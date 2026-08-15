@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { AppShell } from "@/components/shell/app-shell";
 import { StreamGrid } from "@/components/streams/stream-grid";
 import { FunctionUnitLegend } from "@/components/functions/function-unit-legend";
-import { engagementService } from "@/lib/mock/services/engagement-service";
+import { engagementService } from "@/lib/services/engagement-service";
 
 interface StreamsPageProps {
   params: Promise<{ id: string }>;

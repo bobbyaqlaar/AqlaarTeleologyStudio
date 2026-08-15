@@ -16,6 +16,7 @@ from sqlmodel import select
 from audit import Actor, ActorDep, record_audit
 from db import get_session, now_iso
 from db_models import InitiativeRow, SolutionOptionRow, TeleologyRowDB
+from scope import require_consultant, require_edit_unit
 
 router = APIRouter(prefix="/api/v1/solutions", tags=["solutions"])
 
@@ -155,6 +156,7 @@ def set_option_status(
 ) -> SolutionOptionModel:
     if payload.status not in OPTION_STATUSES:
         raise HTTPException(status_code=400, detail="Invalid status")
+    require_consultant(actor, "Only consultants may accept or dismiss solution options")
     with get_session() as session:
         row = session.get(SolutionOptionRow, option_id)
         if not row or row.engagement_id != engagement_id:
@@ -172,6 +174,7 @@ def set_option_status(
                 and teleology.engagement_id == engagement_id
                 and teleology.approval_status == "draft"
             ):
+                require_edit_unit(actor, teleology.function_unit)
                 ambitions = list(teleology.ambitions or [])
                 if row.title not in ambitions:
                     ambitions.append(row.title)
@@ -223,6 +226,7 @@ def set_initiative_status(
 ) -> InitiativeModel:
     if payload.status not in OPTION_STATUSES:
         raise HTTPException(status_code=400, detail="Invalid status")
+    require_consultant(actor, "Only consultants may accept or dismiss initiatives")
     with get_session() as session:
         row = session.get(InitiativeRow, initiative_id)
         if not row or row.engagement_id != engagement_id:

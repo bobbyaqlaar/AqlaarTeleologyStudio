@@ -2,6 +2,7 @@
 
 import { Check, X } from "lucide-react";
 import { FUNCTION_UNIT_MAP } from "@/lib/constants/function-units";
+import { ORG_THEME_MAP } from "@/lib/constants/org-themes";
 import { VALUE_STREAM_META } from "@/lib/constants/value-streams";
 import type { Initiative, InitiativeHorizon, OrgTheme } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
@@ -12,13 +13,6 @@ const HORIZON_META: Record<InitiativeHorizon, { label: string; className: string
   now: { label: "Now", className: "bg-emerald-500/10 text-emerald-500" },
   next: { label: "Next", className: "bg-primary/10 text-primary" },
   later: { label: "Later", className: "bg-muted/60 text-muted-foreground" },
-};
-
-const THEME_LABEL: Record<OrgTheme, string> = {
-  revenue: "Revenue",
-  cost: "Cost",
-  cx: "CX",
-  ttm: "TTM",
 };
 
 interface InitiativeCardProps {
@@ -116,7 +110,7 @@ export function InitiativeCard({
             value ? (
               <p key={theme} className="text-xs text-muted-foreground">
                 <span className="font-medium text-foreground">
-                  {THEME_LABEL[theme as OrgTheme] ?? theme}:
+                  {ORG_THEME_MAP[theme as OrgTheme]?.shortLabel ?? theme}:
                 </span>{" "}
                 {value}
               </p>

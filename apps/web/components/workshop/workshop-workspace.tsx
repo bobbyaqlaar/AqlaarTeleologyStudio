@@ -10,19 +10,21 @@ import {
 } from "lucide-react";
 import { alignmentService } from "@/lib/api/alignment-service";
 import { ontologyService } from "@/lib/api/ontology-service";
+import { realityService } from "@/lib/api/reality-service";
 import { VALUE_STREAM_META } from "@/lib/constants/value-streams";
 import { useRole } from "@/lib/context/role-context";
 import {
   commentService,
   processService,
-} from "@/lib/mock/services/process-service";
-import { teleologyService } from "@/lib/mock/services/teleology-service";
+} from "@/lib/services/process-service";
+import { teleologyService } from "@/lib/services/teleology-service";
 import { extractTasksFromXml } from "@/lib/mock/process-store";
 import type {
   AlignmentReport,
   Engagement,
   FunctionalUnit,
   ProcessComment,
+  RealityReport,
   ValueStreamType,
 } from "@/lib/types";
 import {
@@ -32,6 +34,9 @@ import {
   type WorkshopStreamData,
 } from "@/lib/workshop/types";
 import { ParkingLotPanel } from "@/components/workshop/parking-lot-panel";
+import { AskPanel } from "@/components/ask/ask-panel";
+import type { AskAnswer, AskPrompt } from "@/lib/ask/types";
+import { useAskSession } from "@/lib/ask/use-ask-session";
 import {
   IntroSlide,
   OntologySlide,
@@ -52,9 +57,12 @@ interface WorkshopWorkspaceProps {
 export function WorkshopWorkspace({
   engagement,
 }: WorkshopWorkspaceProps): React.ReactNode {
-  const { role, canEdit } = useRole();
+  const { role, canEditAll, canEditElement } = useRole();
   const [streams, setStreams] = useState<WorkshopStreamData[]>([]);
   const [alignment, setAlignment] = useState<AlignmentReport | null>(null);
+  const [realityByStream, setRealityByStream] = useState<
+    Partial<Record<ValueStreamType, RealityReport>>
+  >({});
   const [loading, setLoading] = useState(true);
   const [slideIndex, setSlideIndex] = useState(0);
   const [showParkingLot, setShowParkingLot] = useState(false);
@@ -75,43 +83,55 @@ export function WorkshopWorkspace({
       .getMatrix(engagement.id)
       .catch(() => null);
 
-    const streamData = await Promise.all(
-      loadedStreamTypes.map(
-        async (streamType): Promise<WorkshopStreamData> => {
-          const [state, graph, comments] = await Promise.all([
-            processService.load(engagement.id, streamType, engagement.industry),
-            ontologyService
-              .getGraph(engagement.id, streamType)
-              .catch(() => null),
-            commentService.list(engagement.id, streamType).catch(() => []),
-          ]);
-          const tasks = extractTasksFromXml(state.bpmnXml).map((task) => {
-            const meta = state.elementMeta[task.id] ?? {};
-            return {
-              id: task.id,
-              name: task.name,
-              functionUnit: meta.functionUnit,
-              systems: meta.systems ?? [],
-            };
-          });
+    const streamBundles = await Promise.all(
+      loadedStreamTypes.map(async (streamType) => {
+        const [state, graph, comments] = await Promise.all([
+          processService.load(engagement.id, streamType, engagement.industry),
+          ontologyService
+            .getGraph(engagement.id, streamType)
+            .catch(() => null),
+          commentService.list(engagement.id, streamType).catch(() => []),
+        ]);
+        const reality = await realityService
+          .getReport(engagement.id, streamType)
+          .catch(() => null);
+        const changed = new Set(reality?.diff.changedStepIds ?? []);
+        const added = new Set(reality?.diff.addedStepIds ?? []);
+        const tasks = extractTasksFromXml(state.bpmnXml).map((task) => {
+          const meta = state.elementMeta[task.id] ?? {};
           return {
-            streamType,
-            approvalStatus:
-              engagement.valueStreams.find((s) => s.type === streamType)
-                ?.approvalStatus ?? "draft",
-            tasks,
-            classes: graph?.classes ?? [],
-            teleologyRows:
-              teleology?.rows.filter(
-                (row) => row.streamType === streamType,
-              ) ?? [],
-            comments,
+            id: task.id,
+            name: task.name,
+            functionUnit: meta.functionUnit,
+            systems: meta.systems ?? [],
+            labelOverride: meta.label,
+            differsFromBaseline: changed.has(task.id) || added.has(task.id),
           };
-        },
-      ),
+        });
+        const stream: WorkshopStreamData = {
+          streamType,
+          approvalStatus:
+            engagement.valueStreams.find((s) => s.type === streamType)
+              ?.approvalStatus ?? "draft",
+          tasks,
+          classes: graph?.classes ?? [],
+          teleologyRows:
+            teleology?.rows.filter((row) => row.streamType === streamType) ??
+            [],
+          comments,
+        };
+        return { stream, reality };
+      }),
     );
 
-    setStreams(streamData);
+    setStreams(streamBundles.map((bundle) => bundle.stream));
+    setRealityByStream(
+      Object.fromEntries(
+        streamBundles
+          .filter((bundle) => bundle.reality)
+          .map((bundle) => [bundle.stream.streamType, bundle.reality]),
+      ) as Partial<Record<ValueStreamType, RealityReport>>,
+    );
     setAlignment(
       await alignmentService.getReport(engagement.id).catch(() => null),
     );
@@ -243,7 +263,16 @@ export function WorkshopWorkspace({
     taskId: string,
     unit: FunctionalUnit | undefined,
   ): Promise<void> => {
-    if (!activeStreamType || !canEdit) {
+    if (!activeStreamType) {
+      return;
+    }
+    const currentTask = streams
+      .find((s) => s.streamType === activeStreamType)
+      ?.tasks.find((t) => t.id === taskId);
+    if (!canEditElement(currentTask?.functionUnit)) {
+      return;
+    }
+    if (unit !== undefined && !canEditElement(unit)) {
       return;
     }
     setBusy(true);
@@ -260,7 +289,9 @@ export function WorkshopWorkspace({
             ? {
                 ...stream,
                 tasks: stream.tasks.map((task) =>
-                  task.id === taskId ? { ...task, functionUnit: unit } : task,
+                  task.id === taskId
+                    ? { ...task, functionUnit: unit, differsFromBaseline: true }
+                    : task,
                 ),
               }
             : stream,
@@ -271,6 +302,190 @@ export function WorkshopWorkspace({
     }
     setBusy(false);
   };
+
+  const handleSetSystems = async (
+    taskId: string,
+    systems: string[],
+  ): Promise<void> => {
+    if (!activeStreamType) {
+      return;
+    }
+    const currentTask = streams
+      .find((s) => s.streamType === activeStreamType)
+      ?.tasks.find((t) => t.id === taskId);
+    if (!canEditElement(currentTask?.functionUnit)) {
+      return;
+    }
+    setBusy(true);
+    try {
+      await processService.setSystems(
+        engagement.id,
+        activeStreamType,
+        taskId,
+        systems,
+      );
+      setStreams((current) =>
+        current.map((stream) =>
+          stream.streamType === activeStreamType
+            ? {
+                ...stream,
+                tasks: stream.tasks.map((task) =>
+                  task.id === taskId
+                    ? { ...task, systems, differsFromBaseline: true }
+                    : task,
+                ),
+              }
+            : stream,
+        ),
+      );
+    } catch {
+      // keep previous systems
+    }
+    setBusy(false);
+  };
+
+  const handleSetLabel = async (
+    taskId: string,
+    label: string,
+  ): Promise<void> => {
+    if (!activeStreamType) {
+      return;
+    }
+    const currentTask = streams
+      .find((s) => s.streamType === activeStreamType)
+      ?.tasks.find((t) => t.id === taskId);
+    if (!canEditElement(currentTask?.functionUnit)) {
+      return;
+    }
+    setBusy(true);
+    try {
+      await processService.setLabel(
+        engagement.id,
+        activeStreamType,
+        taskId,
+        label.trim() || null,
+      );
+      setStreams((current) =>
+        current.map((stream) =>
+          stream.streamType === activeStreamType
+            ? {
+                ...stream,
+                tasks: stream.tasks.map((task) =>
+                  task.id === taskId
+                    ? {
+                        ...task,
+                        labelOverride: label.trim() || undefined,
+                        differsFromBaseline: true,
+                      }
+                    : task,
+                ),
+              }
+            : stream,
+        ),
+      );
+    } catch {
+      // keep previous label
+    }
+    setBusy(false);
+  };
+
+  const askStreamType = activeStreamType ?? loadedStreamTypes[0] ?? "o2c";
+  const askStream = streams.find((s) => s.streamType === askStreamType);
+  const askSteps = useMemo(
+    () =>
+      (askStream?.tasks ?? []).map((task) => ({
+        id: task.id,
+        name: task.name,
+        functionUnit: task.functionUnit,
+        systems: task.systems,
+        labelOverride: task.labelOverride,
+      })),
+    [askStream],
+  );
+  const askObjectives = useMemo(
+    () =>
+      (realityByStream[askStreamType]?.objectives ?? []).map((row) => ({
+        id: row.id,
+        functionUnit: row.functionUnit,
+        goals: row.goals,
+        gaps: row.gaps,
+        ambitions: row.ambitions,
+        implementingStepIds: row.implementingStepIds,
+      })),
+    [realityByStream, askStreamType],
+  );
+
+  const selectedStepId =
+    slide && slide.kind === "step" ? slide.taskId : null;
+
+  const handleAskAnswer = useCallback(
+    async (prompt: AskPrompt, answer: AskAnswer): Promise<void> => {
+      const authorId =
+        role === "stakeholder" ? "user-stakeholder-1" : "user-consultant-1";
+      const authorName =
+        role === "stakeholder" ? "Jordan Lee" : "Alex Morgan";
+      if (answer.freeText || prompt.answerKind === "free_text") {
+        const comment = await commentService.add({
+          engagementId: engagement.id,
+          streamType: askStreamType,
+          authorId,
+          authorName,
+          role,
+          targetType: "bpmn_element",
+          targetId: PARKING_LOT_TARGET,
+          targetLabel: "Workshop parking lot",
+          body: answer.freeText || `Parked: ${prompt.question}`,
+          resolved: false,
+        });
+        applyComment(comment);
+        return;
+      }
+      if (prompt.artefactType !== "bpmn_step") {
+        throw new Error("Answer applies to a process step");
+      }
+      if (answer.functionUnit !== undefined) {
+        await handleRetag(prompt.artefactId, answer.functionUnit ?? undefined);
+      }
+      if (answer.systems) {
+        await handleSetSystems(prompt.artefactId, answer.systems);
+      }
+      if (answer.label !== undefined && answer.label) {
+        await handleSetLabel(prompt.artefactId, answer.label);
+      }
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [askStreamType, engagement.id, role],
+  );
+
+  const handleAskPark = useCallback(
+    async (prompt: AskPrompt, note: string): Promise<void> => {
+      const comment = await commentService.add({
+        engagementId: engagement.id,
+        streamType: askStreamType,
+        authorId:
+          role === "stakeholder" ? "user-stakeholder-1" : "user-consultant-1",
+        authorName: role === "stakeholder" ? "Jordan Lee" : "Alex Morgan",
+        role,
+        targetType: "bpmn_element",
+        targetId: PARKING_LOT_TARGET,
+        targetLabel: "Workshop parking lot",
+        body: note,
+        resolved: false,
+      });
+      applyComment(comment);
+    },
+    [askStreamType, engagement.id, role],
+  );
+
+  const ask = useAskSession({
+    engagementId: engagement.id,
+    streamType: askStreamType,
+    steps: askSteps,
+    objectives: askObjectives,
+    selectedStepId,
+    onAnswer: handleAskAnswer,
+    onPark: handleAskPark,
+  });
 
   if (loading) {
     return (
@@ -421,9 +636,30 @@ export function WorkshopWorkspace({
                   stream={currentStream}
                   task={task}
                   stepIndex={slide.stepIndex}
-                  canEdit={canEdit}
+                  canEdit={canEditElement(task.functionUnit)}
+                  canEditAll={canEditAll}
                   busy={busy}
+                  objectiveChips={(
+                    realityByStream[currentStream.streamType]?.objectives ?? []
+                  )
+                    .filter(
+                      (row) =>
+                        row.implementingStepIds.includes(task.id) ||
+                        (task.functionUnit != null &&
+                          row.functionUnit === task.functionUnit),
+                    )
+                    .flatMap((row) => [
+                      ...row.goals.map((g) => ({ kind: "goal" as const, text: g })),
+                      ...row.gaps.map((g) => ({ kind: "gap" as const, text: g })),
+                    ])
+                    .slice(0, 6)}
                   onRetag={(taskId, unit) => void handleRetag(taskId, unit)}
+                  onSetSystems={(taskId, systems) =>
+                    void handleSetSystems(taskId, systems)
+                  }
+                  onSetLabel={(taskId, label) =>
+                    void handleSetLabel(taskId, label)
+                  }
                   onComment={(taskId, taskName, body) =>
                     void handleStepComment(taskId, taskName, body)
                   }
@@ -441,6 +677,22 @@ export function WorkshopWorkspace({
             <WrapupSlide alignment={alignment} />
           ) : null}
         </main>
+
+        <aside className="hidden w-80 shrink-0 overflow-hidden border-l border-border p-3 xl:block">
+          <AskPanel
+            mode={ask.mode}
+            setMode={ask.setMode}
+            current={ask.current}
+            queue={ask.queue}
+            remaining={ask.remaining}
+            error={ask.error}
+            busy={ask.busy || busy}
+            onSkip={ask.skip}
+            onPark={() => void ask.park()}
+            onAnswer={(answer) => void ask.answer(answer)}
+            onSelectQueueItem={ask.selectIndex}
+          />
+        </aside>
 
         {/* Parking lot rail */}
         {showParkingLot ? (

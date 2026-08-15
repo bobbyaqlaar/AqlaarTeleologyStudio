@@ -20,6 +20,8 @@ OTS is a consultant platform for enterprise digital transformation. It holds ind
 - Postgres persistence, Fuseki semantic store, OpenRouter-primary LLM agents
 - **Industry-standards agent** that keeps the reference baselines in sync with the source PCF standards (see §5.1)
 - Alignment scoring, gap-bridge options, cross-stream initiatives, workshop presenter
+- **Reality ↔ Objectives** compare workspace + function-scoped co-edit (consultant + stakeholder)
+- **Hybrid Ask** (rail / focus / discuss) on Reality and Workshop for show-and-tell interviews
 - Audit trail, PDF export, OIDC SSO (Keycloak dev realm)
 
 **Out of scope (post-v1):** autonomous unsupervised agents, live web crawl of standards bodies (the industry-standards agent syncs from locally-held PCF PDFs), SHACL enforcement in production, hand-authored vertical ontologies beyond the seeded frameworks.
@@ -99,6 +101,7 @@ OTS is a consultant platform for enterprise digital transformation. It holds ind
 | Process | `…/streams/[stream]/process` | `bpmn-editor`, `function-tag-panel`, `gap-suggestions-drawer` | `process`, `gaps` |
 | Ontology | `…/streams/[stream]/ontology` | `owl-graph-viewer`, `thesaurus-panel`, `ai-link-suggestions-panel` | `ontology` (Fuseki) |
 | Teleology | `/engagements/[id]/teleology` | `teleology-workspace`, matrix + drill-down | `teleology` |
+| Reality | `/engagements/[id]/reality` | `reality-workspace` three-pane compare | `reality`, `alignment` |
 | Alignment | `/engagements/[id]/alignment` | `alignment-heatmap`, `solution-option-card` | `alignment`, `agents/bridge-gaps` |
 | Initiatives | `/engagements/[id]/initiatives` | `initiative-card`, `initiative-linkage` | `agents/draft-initiatives`, `solutions` |
 | Workshop | `/engagements/[id]/workshop` | `workshop-workspace`, slides, parking lot | process + ontology + teleology + alignment |
@@ -107,7 +110,7 @@ OTS is a consultant platform for enterprise digital transformation. It holds ind
 | Audit | `/engagements/[id]/audit` | `audit-trail-workspace` | `audit` |
 | Auth | `/auth/callback` | OIDC completion | `/api/auth/token` → Keycloak |
 
-**Service boundary:** `lib/api/*` talks to FastAPI (no mock). `lib/mock/services/*` is fetch-first with in-memory fallback for UI-only dev.
+**Service boundary:** `lib/api/*` talks to FastAPI (no mock). `lib/services/*` is fetch-first with in-memory fallback for UI-only dev (`withApiFallback` surfaces 401/403).
 
 ### 3.2 API (`services/api`)
 
@@ -123,6 +126,7 @@ OTS is a consultant platform for enterprise digital transformation. It holds ind
 | `gaps_router` | `/api/v1/gaps` | Postgres process + Fuseki labels + `llm.py` |
 | `agents_router` | `/api/v1/agents` | Postgres + Fuseki context + `llm.py` |
 | `alignment_router` | `/api/v1/alignment` | Postgres teleology/process + Fuseki mappings + goal links |
+| `reality_router` | `/api/v1/reality` | Baseline disk + process + Fuseki + teleology + alignment slice |
 | `solutions_router` | `/api/v1/solutions` | `solution_options`, `initiatives` lifecycle |
 | `connectors_router` | `/api/v1/connectors` | Postgres + live Jira/Salesforce HTTP |
 | `audit` | `/api/v1/audit` | Read-only audit log |
@@ -272,19 +276,20 @@ Every agent mutation is audit-logged (`agent.*` events).
 
 ```
 Create engagement → Load baselines → [auto draft tags]
-    → Process map (tag, systems, gap drawer)
+    → Process map (tag, systems, gap drawer, Objectives panel)
     → Ontology (map thesaurus, goal links, [auto draft links])
     → Teleology (goals, submit)
+    → Reality ↔ Objectives (baseline vs reality vs goals)
     → Alignment (heatmap, bridge gaps)
     → Initiatives (cross-stream draft)
-    → Workshop (present, parking lot)
+    → Workshop (present, teleology chips, scoped co-edit, parking lot)
     → Review (stakeholder approve)
     → PDF + audit export
 ```
 
-### 6.2 Stakeholder verification
+### 6.2 Stakeholder verification / co-edit
 
-Stakeholders (SSO role `stakeholder` or dev switcher) comment on BPMN steps and approve teleology/stream items in **Review**. Consultants resolve feedback and iterate.
+Stakeholders (SSO role `stakeholder` or dev switcher) edit artefacts within assigned function units (tags, systems, labels, in-scope OWL/teleology), comment on BPMN steps, and approve items in **Review**. Untagged elements and consultant-only actions (baselines, agents, full BPMN XML) stay blocked. Consultants resolve feedback and iterate.
 
 ### 6.3 Admin / operator journey
 

@@ -77,11 +77,12 @@ Mirrors the automated Playwright E2E, so a manual pass covers the same ground.
 - [ ] In *Systems*, use "Add system…" → pick **Salesforce**; a Salesforce badge appears.
 - [ ] **Reload the page** — tags survive (persisted in Postgres, not client state).
 
-### 4.4 AI gap analysis (OpenRouter fallback)
+### 4.4 AI gap analysis (OpenRouter primary)
 - [ ] The *Gap suggestions* drawer below the canvas refreshes after tagging.
-- [ ] With no Anthropic credits you should still see **rich, sentence-level
-      suggestions** (missing steps, hand-off risks) from the OpenRouter
-      fallback — not only "missing function tag" heuristics.
+- [ ] With `OPENROUTER_API_KEY` set you should see **rich, sentence-level
+      suggestions** (missing steps, hand-off risks) from OpenRouter
+      (`heuristic+llm`) — not only "missing function tag" heuristics.
+      Claude appears only as fallback (`heuristic+llm(claude)`).
 
 ### 4.5 Thesaurus concept mapping
 - [ ] Click **Ontology** (top right of the process page).
@@ -96,6 +97,14 @@ Mirrors the automated Playwright E2E, so a manual pass covers the same ground.
 - [ ] Click **Save row** → *"Teleology row saved."*
 - [ ] Click **Submit for review** → *"Submitted for stakeholder review."*
       (badge flips to *in review*).
+
+### 4.6b Reality ↔ Objectives + scoped co-edit
+- [ ] Sidebar **Reality ↔ Objectives** → three panes (Baseline / Enterprise reality / Objectives).
+- [ ] Top strip shows **Alignment score** and weak-link count; objectives pane lists the goal from §4.6.
+- [ ] Click a reality step → navigates toward Process editor.
+- [ ] Switch role to **Stakeholder** (function units include Sales if testing the tagged task).
+- [ ] On Process, select the Sales-tagged step → Systems editable; untagged / out-of-scope steps not editable.
+- [ ] Workshop mode step slide shows **Differs from baseline** / teleology chips when applicable.
 
 ### 4.7 Review & approve as stakeholder
 - [ ] Go to `/engagements/<id>/review`; the queue shows **O2C stream teleology**
@@ -173,9 +182,10 @@ cd apps/web && npm run test:e2e
 
 - Needs `docker compose up -d postgres fuseki` (+ `keycloak` for SSO tests).
 - **Stop any manually running `npm run dev` first.**
-- [ ] Expected: **4 passed** — `consultant-flow`, `demo-script`, 2× `sso-login` (~40–90 s total).
+- [ ] Expected: **5+ passed** — `consultant-flow`, `demo-script`, `reality-scoped-edit`, 2× `sso-login` (longer if LLM drafting runs).
 
-Demo script only: `npm run test:e2e -- e2e/demo-script.spec.ts`
+Demo script only: `npm run test:e2e -- e2e/demo-script.spec.ts`  
+Reality + scope only: `npm run test:e2e -- e2e/reality-scoped-edit.spec.ts`
 
 ---
 

@@ -1,6 +1,7 @@
 import { apiFetch } from "@/lib/api/backend";
+import { withApiFallback } from "@/lib/api/with-api-fallback";
 import { BASELINE_TEMPLATES } from "@/lib/constants/value-streams";
-import { engagementService } from "@/lib/mock/services/engagement-service";
+import { engagementService } from "@/lib/services/engagement-service";
 import { loadBaselineForStream } from "@/lib/mock/store";
 import type { BaselineTemplate, Engagement, ValueStreamType } from "@/lib/types";
 

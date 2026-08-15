@@ -13,22 +13,19 @@ Response items match the web app's AiGapSuggestion type.
 
 from __future__ import annotations
 
-import re
-
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
+from bpmn_utils import extract_tasks
 from db import get_session
 from db_models import EngagementRow, ProcessStateRow
 from fuseki_client import FusekiClient
+from fuseki_safe import fetch_graph_or_empty
 from llm import LlmUnavailable, generate_json
+from stream_ids import validate_stream
 
 router = APIRouter(prefix="/api/v1/gaps", tags=["gaps"])
 fuseki = FusekiClient()
-
-VALID_STREAMS = {"o2c", "p2p", "c2m", "h2r", "t2r"}
-
-TASK_TAG_RE = re.compile(r"<bpmn:task\s+([^>]*?)/?>")
 
 GAP_SCHEMA = {
     "type": "object",
@@ -84,19 +81,6 @@ class GapAnalysisResponse(BaseModel):
 
     suggestions: list[GapSuggestionModel]
     source: str  # "heuristic" | "heuristic+llm" | "heuristic+llm(claude)"
-
-
-def _extract_tasks(bpmn_xml: str) -> list[dict[str, str]]:
-    tasks = []
-    for match in TASK_TAG_RE.finditer(bpmn_xml):
-        attrs = match.group(1)
-        id_match = re.search(r'id="([^"]*)"', attrs)
-        name_match = re.search(r'name="([^"]*)"', attrs)
-        if id_match:
-            tasks.append(
-                {"id": id_match.group(1), "name": name_match.group(1) if name_match else id_match.group(1)}
-            )
-    return tasks
 
 
 def _heuristics(
@@ -192,8 +176,7 @@ def _parse_suggestions(payload: dict) -> list[GapSuggestionModel]:
 
 @router.post("/{engagement_id}/{stream_type}/analyze", response_model=GapAnalysisResponse)
 async def analyze(engagement_id: str, stream_type: str) -> GapAnalysisResponse:
-    if stream_type not in VALID_STREAMS:
-        raise HTTPException(status_code=400, detail="Invalid stream type")
+    validate_stream(stream_type)
 
     with get_session() as session:
         engagement = session.get(EngagementRow, engagement_id)
@@ -206,16 +189,12 @@ async def analyze(engagement_id: str, stream_type: str) -> GapAnalysisResponse:
         bpmn_xml = state.bpmn_xml
         element_meta = state.element_meta or {}
 
-    tasks = _extract_tasks(bpmn_xml)
+    tasks = extract_tasks(bpmn_xml)
     suggestions = _heuristics(tasks, element_meta)
     source = "heuristic"
 
-    try:
-        graph_uri = fuseki.graph_uri(engagement_id, stream_type)
-        classes = await fuseki.fetch_graph(graph_uri)
-        labels = [item["label"] for item in classes]
-    except Exception:
-        labels = []
+    classes = await fetch_graph_or_empty(fuseki, engagement_id, stream_type)
+    labels = [item["label"] for item in classes]
 
     user_prompt = _build_user_prompt(stream_type, industry, tasks, element_meta, labels)
     try:

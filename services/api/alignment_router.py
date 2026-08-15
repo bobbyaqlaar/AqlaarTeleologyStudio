@@ -18,6 +18,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 from sqlmodel import select
 
+from bpmn_utils import extract_tasks
 from db import get_session
 from db_models import (
     CommentRow,
@@ -27,13 +28,13 @@ from db_models import (
     ValueStreamRow,
 )
 from fuseki_client import FusekiClient
-from gaps_router import _extract_tasks
+from fuseki_safe import fetch_graph_or_empty
+from org_themes import EMPTY_ORG
+from stream_ids import validate_stream
 
 router = APIRouter(prefix="/api/v1/alignment", tags=["alignment"])
 fuseki = FusekiClient()
 
-ORG_THEMES = ("revenue", "cost", "cx", "ttm")
-EMPTY_ORG = {theme: [] for theme in ORG_THEMES}
 
 
 class ScoreBreakdownModel(BaseModel):
@@ -189,6 +190,124 @@ def _unit_evidence(
     )
 
 
+async def _build_stream_alignment(
+    engagement_id: str,
+    stream_type: str,
+    approval_status: str,
+    teleology_rows: list[TeleologyRowDB],
+    tasks: list[dict],
+    element_meta: dict,
+    open_comments: list[CommentRow],
+) -> AlignmentStreamModel:
+    classes = await fetch_graph_or_empty(fuseki, engagement_id, stream_type)
+
+    rows = [r for r in teleology_rows if r.stream_type == stream_type]
+    rows_by_unit = {r.function_unit: r for r in rows}
+    row_ids = {r.id for r in rows}
+
+    tagged_units = sorted(
+        {
+            meta["functionUnit"]
+            for meta in element_meta.values()
+            if meta.get("functionUnit")
+        }
+    )
+    unit_keys: list[str | None] = [None]
+    unit_keys += sorted(
+        set(tagged_units)
+        | {r.function_unit for r in rows if r.function_unit is not None}
+    )
+
+    unit_models: list[AlignmentUnitModel] = []
+    for unit in unit_keys:
+        row = rows_by_unit.get(unit)
+        goals = list(row.goals or []) if row else []
+        gaps = list(row.gaps or []) if row else []
+        ambitions = list(row.ambitions or []) if row else []
+        org = {**EMPTY_ORG, **((row.org_ambitions or {}) if row else {})}
+
+        evidence = _unit_evidence(
+            unit, tasks, element_meta, classes, open_comments, row_ids
+        )
+        score, breakdown = _score_unit(goals, ambitions, evidence)
+        unit_models.append(
+            AlignmentUnitModel(
+                function_unit=unit,
+                teleology_row_id=row.id if row else None,
+                approval_status=row.approval_status if row else "draft",
+                goals=goals,
+                gaps=gaps,
+                ambitions=ambitions,
+                org_ambitions=org,
+                evidence=evidence,
+                score=score,
+                score_breakdown=breakdown,
+            )
+        )
+
+    return AlignmentStreamModel(
+        stream_type=stream_type,
+        approval_status=approval_status,
+        units=unit_models,
+    )
+
+
+async def build_alignment_stream_slice(
+    engagement_id: str, stream_type: str
+) -> AlignmentStreamModel | None:
+    """Alignment for one stream only (avoids re-fetching every stream)."""
+    validate_stream(stream_type)
+    with get_session() as session:
+        engagement = session.get(EngagementRow, engagement_id)
+        if not engagement:
+            raise HTTPException(status_code=404, detail="Engagement not found")
+
+        stream = session.exec(
+            select(ValueStreamRow).where(
+                ValueStreamRow.engagement_id == engagement_id,
+                ValueStreamRow.type == stream_type,
+                ValueStreamRow.baseline_loaded == True,  # noqa: E712
+            )
+        ).first()
+        if not stream:
+            return None
+
+        teleology_rows = session.exec(
+            select(TeleologyRowDB).where(
+                TeleologyRowDB.engagement_id == engagement_id,
+                TeleologyRowDB.stream_type == stream_type,
+            )
+        ).all()
+        for row in teleology_rows:
+            session.expunge(row)
+
+        state = session.get(ProcessStateRow, (engagement_id, stream_type))
+        tasks = extract_tasks(state.bpmn_xml) if state else []
+        element_meta = dict(state.element_meta or {}) if state else {}
+
+        open_comments = session.exec(
+            select(CommentRow).where(
+                CommentRow.engagement_id == engagement_id,
+                CommentRow.stream_type == stream_type,
+                CommentRow.resolved == False,  # noqa: E712
+            )
+        ).all()
+        for comment in open_comments:
+            session.expunge(comment)
+        comments = list(open_comments)
+        approval_status = stream.approval_status
+
+    return await _build_stream_alignment(
+        engagement_id,
+        stream_type,
+        approval_status,
+        teleology_rows,
+        tasks,
+        element_meta,
+        comments,
+    )
+
+
 async def build_alignment_report(engagement_id: str) -> AlignmentReportModel:
     """Shared with the agent routers, which reuse the same canvas."""
     with get_session() as session:
@@ -216,7 +335,7 @@ async def build_alignment_report(engagement_id: str) -> AlignmentReportModel:
             state = session.get(ProcessStateRow, (engagement_id, stream_type))
             if state:
                 process_states[stream_type] = (
-                    _extract_tasks(state.bpmn_xml),
+                    extract_tasks(state.bpmn_xml),
                     dict(state.element_meta or {}),
                 )
             open_comments = session.exec(
@@ -237,65 +356,15 @@ async def build_alignment_report(engagement_id: str) -> AlignmentReportModel:
     for stream_type in sorted(stream_status):
         tasks, element_meta = process_states.get(stream_type, ([], {}))
         open_comments = comments_by_stream.get(stream_type, [])
-
-        try:
-            classes = await fuseki.fetch_graph(
-                fuseki.graph_uri(engagement_id, stream_type)
-            )
-        except Exception:
-            classes = []
-
-        rows = [r for r in teleology_rows if r.stream_type == stream_type]
-        rows_by_unit = {r.function_unit: r for r in rows}
-        row_ids = {r.id for r in rows}
-
-        tagged_units = sorted(
-            {
-                meta["functionUnit"]
-                for meta in element_meta.values()
-                if meta.get("functionUnit")
-            }
-        )
-        # Stream-wide unit first (None), then every unit seen in the process
-        # map or the teleology matrix.
-        unit_keys: list[str | None] = [None]
-        unit_keys += sorted(
-            set(tagged_units)
-            | {r.function_unit for r in rows if r.function_unit is not None}
-        )
-
-        unit_models: list[AlignmentUnitModel] = []
-        for unit in unit_keys:
-            row = rows_by_unit.get(unit)
-            goals = list(row.goals or []) if row else []
-            gaps = list(row.gaps or []) if row else []
-            ambitions = list(row.ambitions or []) if row else []
-            org = {**EMPTY_ORG, **((row.org_ambitions or {}) if row else {})}
-
-            evidence = _unit_evidence(
-                unit, tasks, element_meta, classes, open_comments, row_ids
-            )
-            score, breakdown = _score_unit(goals, ambitions, evidence)
-            unit_models.append(
-                AlignmentUnitModel(
-                    function_unit=unit,
-                    teleology_row_id=row.id if row else None,
-                    approval_status=row.approval_status if row else "draft",
-                    goals=goals,
-                    gaps=gaps,
-                    ambitions=ambitions,
-                    org_ambitions=org,
-                    evidence=evidence,
-                    score=score,
-                    score_breakdown=breakdown,
-                )
-            )
-
         stream_models.append(
-            AlignmentStreamModel(
-                stream_type=stream_type,
-                approval_status=stream_status[stream_type],
-                units=unit_models,
+            await _build_stream_alignment(
+                engagement_id,
+                stream_type,
+                stream_status[stream_type],
+                teleology_rows,
+                tasks,
+                element_meta,
+                open_comments,
             )
         )
 

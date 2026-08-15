@@ -184,6 +184,8 @@ export interface BpmnElementMeta {
   functionUnit?: FunctionalUnit;
   /** Enterprise systems realizing this step (system catalog ids). */
   systems?: string[];
+  /** Display label override (stakeholder-safe; does not rewrite BPMN XML). */
+  label?: string;
   /** AI-proposed tags — cleared on accept or dismiss. */
   aiSuggestion?: AiTagSuggestion | null;
 }
@@ -408,6 +410,61 @@ export interface AlignmentReport {
   engagementId: string;
   generatedAt: string;
   streams: AlignmentStream[];
+}
+
+// --- Reality ↔ Objectives compare -----------------------------------------
+
+export interface RealityStep {
+  id: string;
+  name: string;
+  functionUnit?: FunctionalUnit | null;
+  systems: string[];
+  labelOverride?: string | null;
+  linkedClassUris: string[];
+  linkedGoalRowIds: string[];
+}
+
+export interface RealityClass {
+  uri: string;
+  label: string;
+  functionUnit?: FunctionalUnit | null;
+  linkedBpmnElements: string[];
+  supportedGoalIds: string[];
+}
+
+export interface RealityObjectiveRow {
+  id: string;
+  functionUnit?: FunctionalUnit | null;
+  goals: string[];
+  gaps: string[];
+  ambitions: string[];
+  approvalStatus: ApprovalStatus;
+  implementingStepIds: string[];
+  implementingClassUris: string[];
+}
+
+export interface RealityDiff {
+  addedStepIds: string[];
+  removedStepIds: string[];
+  changedStepIds: string[];
+  unlinkedToObjectives: number;
+}
+
+export interface RealityAlignmentSlice {
+  streamScore: number;
+  unitScores: Record<string, number>;
+}
+
+export interface RealityReport {
+  engagementId: string;
+  streamType: ValueStreamType;
+  industry: string;
+  baseline: RealityStep[];
+  reality: RealityStep[];
+  classes: RealityClass[];
+  objectives: RealityObjectiveRow[];
+  diff: RealityDiff;
+  alignment: RealityAlignmentSlice;
 }
 
 // --- Solution options + initiatives (gap-bridge agents) --------------------

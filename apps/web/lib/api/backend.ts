@@ -10,9 +10,12 @@ export const API_BASE =
   process.env.NEXT_PUBLIC_OTS_API_URL ?? "http://localhost:8000";
 
 export class BackendApiError extends Error {
-  constructor(message: string) {
+  readonly status: number;
+
+  constructor(message: string, status = 0) {
     super(message);
     this.name = "BackendApiError";
+    this.status = status;
   }
 }
 
@@ -20,15 +23,23 @@ export async function apiFetch<T>(
   path: string,
   init?: RequestInit,
 ): Promise<T> {
-  const response = await fetch(`${API_BASE}${path}`, {
-    cache: "no-store",
-    ...init,
-    headers: {
-      "Content-Type": "application/json",
-      ...authHeaders(),
-      ...init?.headers,
-    },
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      cache: "no-store",
+      ...init,
+      headers: {
+        "Content-Type": "application/json",
+        ...authHeaders(),
+        ...init?.headers,
+      },
+    });
+  } catch (err) {
+    throw new BackendApiError(
+      err instanceof Error ? err.message : "Network error",
+      0,
+    );
+  }
 
   if (!response.ok) {
     let detail = response.statusText;
@@ -38,7 +49,7 @@ export async function apiFetch<T>(
     } catch {
       // ignore parse errors
     }
-    throw new BackendApiError(detail);
+    throw new BackendApiError(detail, response.status);
   }
 
   if (response.status === 204) {
@@ -70,7 +81,7 @@ export async function apiDownload(
     } catch {
       // ignore parse errors
     }
-    throw new BackendApiError(detail);
+    throw new BackendApiError(detail, response.status);
   }
 
   return response.blob();

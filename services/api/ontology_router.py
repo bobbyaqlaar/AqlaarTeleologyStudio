@@ -3,7 +3,9 @@ from __future__ import annotations
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import Response
 
-from fuseki_client import DEFAULT_INDUSTRY, FusekiClient, FusekiError, VALID_STREAMS
+from audit import Actor, ActorDep
+from fuseki_client import DEFAULT_INDUSTRY, FusekiClient, FusekiError
+from stream_ids import validate_stream
 from models import (
     BaselineCatalogResponse,
     ConceptMappingRequest,
@@ -17,6 +19,7 @@ from models import (
     UnlinkRequest,
     UpdateClassRequest,
 )
+from scope import require_consultant, require_edit_element
 
 router = APIRouter(prefix="/api/v1/ontology", tags=["ontology"])
 fuseki = FusekiClient()
@@ -60,6 +63,7 @@ async def initialize_graph(
     stream_type: str,
     force: bool = Query(default=False),
     industry: str = Query(default=DEFAULT_INDUSTRY),
+    actor: Actor = ActorDep,
 ) -> InitializeResponse:
     _validate_stream(stream_type)
     graph_uri = fuseki.graph_uri(engagement_id, stream_type)
@@ -70,10 +74,16 @@ async def initialize_graph(
         initialized = False
 
         if force:
+            require_consultant(
+                actor, "Only consultants may force-reload ontology baselines"
+            )
             await fuseki.reload_baseline(graph_uri, stream_type, industry)
             initialized = True
             count = await fuseki.graph_triple_count(graph_uri)
         elif count == 0:
+            require_consultant(
+                actor, "Only consultants may initialize ontology baselines"
+            )
             await fuseki.load_baseline(graph_uri, stream_type, industry)
             initialized = True
             count = await fuseki.graph_triple_count(graph_uri)
@@ -120,27 +130,37 @@ async def get_graph(engagement_id: str, stream_type: str) -> OntologyGraphRespon
         raise HTTPException(status_code=error.status_code, detail=str(error)) from error
 
 
+async def _require_class_scope(
+    actor: Actor, graph_uri: str, class_uri: str
+) -> dict:
+    match = await fuseki.fetch_class(graph_uri, class_uri)
+    if not match:
+        raise HTTPException(status_code=404, detail="Class not found")
+    require_edit_element(actor, match.get("functionUnit"))
+    return match
+
+
 @router.patch("/{engagement_id}/{stream_type}/classes", response_model=OwlClassModel)
 async def update_class(
     engagement_id: str,
     stream_type: str,
     payload: UpdateClassRequest,
+    actor: Actor = ActorDep,
 ) -> OwlClassModel:
     _validate_stream(stream_type)
     graph_uri = fuseki.graph_uri(engagement_id, stream_type)
 
     try:
+        await _require_class_scope(actor, graph_uri, payload.uri)
+        if payload.function_unit is not None:
+            require_edit_element(actor, payload.function_unit)
         await fuseki.update_class(
             graph_uri,
             payload.uri,
             payload.label,
             payload.function_unit,
         )
-        classes = await fuseki.fetch_graph(graph_uri)
-        match = next((item for item in classes if item["uri"] == payload.uri), None)
-        if not match:
-            raise HTTPException(status_code=404, detail="Class not found after update")
-        return OwlClassModel(**match)
+        return await _class_or_404(graph_uri, payload.uri)
     except FusekiError as error:
         raise HTTPException(status_code=error.status_code, detail=str(error)) from error
 
@@ -150,17 +170,15 @@ async def create_link(
     engagement_id: str,
     stream_type: str,
     payload: LinkRequest,
+    actor: Actor = ActorDep,
 ) -> OwlClassModel:
     _validate_stream(stream_type)
     graph_uri = fuseki.graph_uri(engagement_id, stream_type)
 
     try:
+        await _require_class_scope(actor, graph_uri, payload.class_uri)
         await fuseki.set_link(graph_uri, payload.class_uri, payload.bpmn_element_id)
-        classes = await fuseki.fetch_graph(graph_uri)
-        match = next((item for item in classes if item["uri"] == payload.class_uri), None)
-        if not match:
-            raise HTTPException(status_code=404, detail="Class not found after link")
-        return OwlClassModel(**match)
+        return await _class_or_404(graph_uri, payload.class_uri)
     except FusekiError as error:
         raise HTTPException(status_code=error.status_code, detail=str(error)) from error
 
@@ -170,21 +188,19 @@ async def unlink(
     engagement_id: str,
     stream_type: str,
     payload: UnlinkRequest,
+    actor: Actor = ActorDep,
 ) -> OwlClassModel:
     _validate_stream(stream_type)
     graph_uri = fuseki.graph_uri(engagement_id, stream_type)
 
     try:
+        await _require_class_scope(actor, graph_uri, payload.class_uri)
         await fuseki.remove_class_link(
             graph_uri,
             payload.class_uri,
             payload.bpmn_element_id,
         )
-        classes = await fuseki.fetch_graph(graph_uri)
-        match = next((item for item in classes if item["uri"] == payload.class_uri), None)
-        if not match:
-            raise HTTPException(status_code=404, detail="Class not found after unlink")
-        return OwlClassModel(**match)
+        return await _class_or_404(graph_uri, payload.class_uri)
     except FusekiError as error:
         raise HTTPException(status_code=error.status_code, detail=str(error)) from error
 
@@ -194,11 +210,13 @@ async def map_concept(
     engagement_id: str,
     stream_type: str,
     payload: ConceptMappingRequest,
+    actor: Actor = ActorDep,
 ) -> OwlClassModel:
     _validate_stream(stream_type)
     graph_uri = fuseki.graph_uri(engagement_id, stream_type)
 
     try:
+        await _require_class_scope(actor, graph_uri, payload.class_uri)
         await fuseki.set_concept_mapping(graph_uri, payload.class_uri, payload.concept_uri)
         return await _class_or_404(graph_uri, payload.class_uri)
     except FusekiError as error:
@@ -210,11 +228,13 @@ async def unmap_concept(
     engagement_id: str,
     stream_type: str,
     payload: ConceptMappingRequest,
+    actor: Actor = ActorDep,
 ) -> OwlClassModel:
     _validate_stream(stream_type)
     graph_uri = fuseki.graph_uri(engagement_id, stream_type)
 
     try:
+        await _require_class_scope(actor, graph_uri, payload.class_uri)
         await fuseki.remove_concept_mapping(graph_uri, payload.class_uri, payload.concept_uri)
         return await _class_or_404(graph_uri, payload.class_uri)
     except FusekiError as error:
@@ -226,12 +246,14 @@ async def link_goal(
     engagement_id: str,
     stream_type: str,
     payload: GoalLinkRequest,
+    actor: Actor = ActorDep,
 ) -> OwlClassModel:
     """Assert ots:supportsGoal: this class supports a teleology row (goal)."""
     _validate_stream(stream_type)
     graph_uri = fuseki.graph_uri(engagement_id, stream_type)
 
     try:
+        await _require_class_scope(actor, graph_uri, payload.class_uri)
         await fuseki.set_goal_link(graph_uri, payload.class_uri, payload.teleology_row_id)
         return await _class_or_404(graph_uri, payload.class_uri)
     except FusekiError as error:
@@ -243,11 +265,13 @@ async def unlink_goal(
     engagement_id: str,
     stream_type: str,
     payload: GoalLinkRequest,
+    actor: Actor = ActorDep,
 ) -> OwlClassModel:
     _validate_stream(stream_type)
     graph_uri = fuseki.graph_uri(engagement_id, stream_type)
 
     try:
+        await _require_class_scope(actor, graph_uri, payload.class_uri)
         await fuseki.remove_goal_link(graph_uri, payload.class_uri, payload.teleology_row_id)
         return await _class_or_404(graph_uri, payload.class_uri)
     except FusekiError as error:
@@ -255,13 +279,11 @@ async def unlink_goal(
 
 
 async def _class_or_404(graph_uri: str, class_uri: str) -> OwlClassModel:
-    classes = await fuseki.fetch_graph(graph_uri)
-    match = next((item for item in classes if item["uri"] == class_uri), None)
+    match = await fuseki.fetch_class(graph_uri, class_uri)
     if not match:
         raise HTTPException(status_code=404, detail="Class not found")
     return OwlClassModel(**match)
 
 
 def _validate_stream(stream_type: str) -> None:
-    if stream_type not in VALID_STREAMS:
-        raise HTTPException(status_code=400, detail="Invalid stream type")
+    validate_stream(stream_type)

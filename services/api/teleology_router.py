@@ -13,10 +13,11 @@ from sqlmodel import select
 from audit import Actor, ActorDep, record_audit
 from db import get_session
 from db_models import TeleologyRowDB, ValueStreamRow
+from org_themes import EMPTY_ORG
+from scope import require_edit_unit
 
 router = APIRouter(prefix="/api/v1/teleology", tags=["teleology"])
 
-EMPTY_ORG = {"revenue": [], "cost": [], "cx": [], "ttm": []}
 VALID_STATUSES = {"draft", "in_review", "approved", "rejected"}
 
 
@@ -151,6 +152,7 @@ def update_row(
 ) -> TeleologyRowModel:
     with get_session() as session:
         row = _get_row_or_404(session, engagement_id, row_id)
+        require_edit_unit(actor, row.function_unit)
         if payload.goals is not None:
             row.goals = payload.goals
         if payload.gaps is not None:
@@ -185,6 +187,7 @@ def add_function_row(
     payload: AddFunctionRowRequest,
     actor: Actor = ActorDep,
 ) -> TeleologyRowModel:
+    require_edit_unit(actor, payload.function_unit)
     with get_session() as session:
         existing = session.exec(
             select(TeleologyRowDB).where(
@@ -237,6 +240,7 @@ def set_status(
         raise HTTPException(status_code=400, detail="Invalid approval status")
     with get_session() as session:
         row = _get_row_or_404(session, engagement_id, row_id)
+        require_edit_unit(actor, row.function_unit)
         previous = row.approval_status
         row.approval_status = payload.approval_status
         row.updated_at = _now()

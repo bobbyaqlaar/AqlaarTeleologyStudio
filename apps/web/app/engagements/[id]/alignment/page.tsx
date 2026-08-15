@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { AlignmentWorkspace } from "@/components/alignment/alignment-workspace";
 import { AppShell } from "@/components/shell/app-shell";
 import { buttonVariants } from "@/components/ui/button";
-import { engagementService } from "@/lib/mock/services/engagement-service";
+import { engagementService } from "@/lib/services/engagement-service";
 import { cn } from "@/lib/utils";
 
 interface AlignmentPageProps {

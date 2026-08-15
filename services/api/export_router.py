@@ -28,14 +28,15 @@ from reportlab.platypus import (
 from sqlmodel import select
 
 from audit import Actor, get_actor, record_audit
-from db import STREAM_TYPES, get_session
+from bpmn_utils import extract_tasks
+from db import get_session
 from db_models import (
     EngagementRow,
     ProcessStateRow,
     TeleologyRowDB,
     ValueStreamRow,
 )
-from gaps_router import _extract_tasks
+from stream_ids import STREAM_TYPES
 
 router = APIRouter(prefix="/api/v1/engagements", tags=["export"])
 
@@ -182,7 +183,7 @@ def export_pdf(
         state = states_by_type.get(stream.type)
         if not state:
             continue
-        tasks = _extract_tasks(state.bpmn_xml)
+        tasks = extract_tasks(state.bpmn_xml)
         meta = state.element_meta or {}
         tagged = sum(1 for t in tasks if meta.get(t["id"], {}).get("functionUnit"))
         story.append(

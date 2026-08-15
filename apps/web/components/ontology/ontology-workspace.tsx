@@ -14,14 +14,15 @@ import {
 } from "@/lib/api/agent-service";
 import { agentTriggerService } from "@/lib/api/agent-trigger-service";
 import { AgentTriggerBanner } from "@/components/ai/agent-trigger-banner";
-import { processService } from "@/lib/mock/services/process-service";
-import { teleologyService } from "@/lib/mock/services/teleology-service";
+import { processService } from "@/lib/services/process-service";
+import { teleologyService } from "@/lib/services/teleology-service";
 import { StreamTabs } from "@/components/streams/stream-tabs";
 import { OwlGraphViewer } from "@/components/ontology/owl-graph-viewer";
 import { OwlClassTree } from "@/components/ontology/owl-class-tree";
 import { OwlClassPanel } from "@/components/ontology/owl-class-panel";
 import { BpmnLinkPanel } from "@/components/ontology/bpmn-link-panel";
 import { GoalLinkPanel } from "@/components/ontology/goal-link-panel";
+import { ObjectivesContextPanel } from "@/components/teleology/objectives-context-panel";
 import { ThesaurusPanel } from "@/components/ontology/thesaurus-panel";
 import { AiLinkSuggestionsPanel } from "@/components/ontology/ai-link-suggestions-panel";
 import { FunctionUnitLegend } from "@/components/functions/function-unit-legend";
@@ -50,7 +51,7 @@ export function OntologyWorkspace({
   loadedStreams,
   industry = "generic",
 }: OntologyWorkspaceProps): React.ReactNode {
-  const { canEdit } = useRole();
+  const { canEdit, canEditAll, canEditElement } = useRole();
   const [graph, setGraph] = useState<OntologyGraph | null>(null);
   const [tasks, setTasks] = useState<
     Array<{ id: string; name: string; functionUnit?: FunctionalUnit }>
@@ -82,7 +83,10 @@ export function OntologyWorkspace({
       const health = await ontologyService.health();
       setApiOnline(health.fuseki);
 
-      await ontologyService.initialize(engagementId, streamType, industry);
+      // Baseline graph init is consultant-only; stakeholders read the existing graph.
+      if (canEditAll) {
+        await ontologyService.initialize(engagementId, streamType, industry);
+      }
       const [graphData, taskData, teleologyData] = await Promise.all([
         ontologyService.getGraph(engagementId, streamType),
         processService.listTasks(engagementId, streamType),
@@ -107,7 +111,7 @@ export function OntologyWorkspace({
         );
       });
 
-      if (canEdit && !autoLinksTriggered.current) {
+      if (canEditAll && !autoLinksTriggered.current) {
         autoLinksTriggered.current = true;
         const trigger = await agentTriggerService.onOntologyGraphReady(
           engagementId,
@@ -130,7 +134,7 @@ export function OntologyWorkspace({
     } finally {
       setLoading(false);
     }
-  }, [engagementId, streamType, industry, canEdit]);
+  }, [engagementId, streamType, industry, canEditAll]);
 
   useEffect(() => {
     void loadData();
@@ -151,8 +155,10 @@ export function OntologyWorkspace({
     });
   };
 
+  const selectedClassEditable = canEditElement(selectedClass?.functionUnit);
+
   const handleDraftLinksWithAi = async (): Promise<void> => {
-    if (!canEdit) {
+    if (!canEditAll) {
       return;
     }
     setDraftingLinks(true);
@@ -178,7 +184,8 @@ export function OntologyWorkspace({
   };
 
   const handleApplyBpmnLink = async (proposal: LinkProposal): Promise<void> => {
-    if (!canEdit) {
+    const unit = graph?.classes.find((c) => c.uri === proposal.classUri)?.functionUnit;
+    if (!canEditElement(unit)) {
       return;
     }
     setLinking(true);
@@ -215,7 +222,8 @@ export function OntologyWorkspace({
   const handleApplyConceptMapping = async (
     proposal: ConceptProposal,
   ): Promise<void> => {
-    if (!canEdit) {
+    const unit = graph?.classes.find((c) => c.uri === proposal.classUri)?.functionUnit;
+    if (!canEditElement(unit)) {
       return;
     }
     setLinking(true);
@@ -263,7 +271,7 @@ export function OntologyWorkspace({
   };
 
   const handleMapConcept = async (conceptUri: string): Promise<void> => {
-    if (!selectedClass || !canEdit) {
+    if (!selectedClass || !selectedClassEditable) {
       return;
     }
     setLinking(true);
@@ -286,7 +294,7 @@ export function OntologyWorkspace({
   };
 
   const handleUnmapConcept = async (conceptUri: string): Promise<void> => {
-    if (!selectedClass || !canEdit) {
+    if (!selectedClass || !selectedClassEditable) {
       return;
     }
     setLinking(true);
@@ -312,7 +320,7 @@ export function OntologyWorkspace({
     label: string;
     functionUnit?: FunctionalUnit;
   }): Promise<void> => {
-    if (!selectedClass || !canEdit) {
+    if (!selectedClass || !selectedClassEditable) {
       return;
     }
 
@@ -350,7 +358,7 @@ export function OntologyWorkspace({
     teleologyRowId: string,
     action: "link" | "unlink",
   ): Promise<void> => {
-    if (!selectedClass || !canEdit) {
+    if (!selectedClass || !selectedClassEditable) {
       return;
     }
     setLinking(true);
@@ -385,7 +393,7 @@ export function OntologyWorkspace({
   };
 
   const handleLink = async (taskId: string): Promise<void> => {
-    if (!selectedClass || !canEdit) {
+    if (!selectedClass || !selectedClassEditable) {
       return;
     }
 
@@ -421,7 +429,7 @@ export function OntologyWorkspace({
     taskId: string,
     classUri: string,
   ): Promise<void> => {
-    if (!canEdit) {
+    if (!selectedClassEditable) {
       return;
     }
 
@@ -549,7 +557,7 @@ export function OntologyWorkspace({
           />
           <OwlClassPanel
             owlClass={selectedClass}
-            canEdit={canEdit}
+            canEdit={selectedClassEditable}
             saving={savingClass}
             onSave={(updates) => void handleSaveClass(updates)}
           />
@@ -560,7 +568,7 @@ export function OntologyWorkspace({
           <AiLinkSuggestionsPanel
             bpmnLinks={bpmnLinkSuggestions}
             conceptMappings={conceptMappingSuggestions}
-            canEdit={canEdit}
+            canEdit={canEditAll}
             drafting={draftingLinks}
             applying={linking}
             onDraft={() => void handleDraftLinksWithAi()}
@@ -593,7 +601,7 @@ export function OntologyWorkspace({
           />
           <ThesaurusPanel
             selectedClass={selectedClass}
-            canEdit={canEdit}
+            canEdit={selectedClassEditable}
             mapping={linking}
             onMap={(conceptUri) => void handleMapConcept(conceptUri)}
             onUnmap={(conceptUri) => void handleUnmapConcept(conceptUri)}
@@ -603,7 +611,7 @@ export function OntologyWorkspace({
             classes={graph.classes}
             selectedClassUri={selectedClass?.uri ?? null}
             selectedTaskId={selectedTaskId}
-            canEdit={canEdit}
+            canEdit={selectedClassEditable}
             linking={linking}
             onSelectTask={(taskId) => {
               setSelectedTaskId(taskId);
@@ -617,10 +625,20 @@ export function OntologyWorkspace({
             onLink={(taskId) => void handleLink(taskId)}
             onUnlink={(taskId, classUri) => void handleUnlink(taskId, classUri)}
           />
+          <ObjectivesContextPanel
+            engagementId={engagementId}
+            streamType={streamType}
+            functionUnit={selectedClass?.functionUnit}
+            rows={teleologyRows}
+            linkedGoalIds={selectedClass?.supportsGoals ?? []}
+            classUri={selectedClass?.uri}
+            canLink={selectedClassEditable}
+            onLinkGoal={(rowId) => void handleGoalLink(rowId, "link")}
+          />
           <GoalLinkPanel
             teleologyRows={teleologyRows}
             selectedClass={selectedClass}
-            canEdit={canEdit}
+            canEdit={selectedClassEditable}
             linking={linking}
             onLink={(rowId) => void handleGoalLink(rowId, "link")}
             onUnlink={(rowId) => void handleGoalLink(rowId, "unlink")}

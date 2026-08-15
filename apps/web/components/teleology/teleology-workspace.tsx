@@ -6,7 +6,8 @@ import { ArrowRight, Loader2, Plus, Sparkles } from "lucide-react";
 import { agentService } from "@/lib/api/agent-service";
 import { FUNCTION_UNITS } from "@/lib/constants/function-units";
 import { VALUE_STREAM_META, VALUE_STREAM_ORDER } from "@/lib/constants/value-streams";
-import { teleologyService } from "@/lib/mock/services/teleology-service";
+import { StreamChipBar } from "@/components/streams/stream-chip-bar";
+import { teleologyService } from "@/lib/services/teleology-service";
 import { useRole } from "@/lib/context/role-context";
 import type {
   FunctionalUnit,
@@ -46,7 +47,8 @@ export function TeleologyWorkspace({
   engagementId,
   loadedStreams,
 }: TeleologyWorkspaceProps): React.ReactNode {
-  const { canEdit, canApprove, functionUnits } = useRole();
+  const { canEdit, canEditAll, canEditUnit, canApprove, functionUnits } =
+    useRole();
   const [matrix, setMatrix] = useState<TeleologyMatrix | null>(null);
   const [activeStream, setActiveStream] = useState<ValueStreamType>(
     loadedStreams[0] ?? "o2c",
@@ -118,10 +120,13 @@ export function TeleologyWorkspace({
     setSelectedRow(updated);
   };
 
+  const selectedRowEditable =
+    selectedRow != null && canEditUnit(selectedRow.functionUnit);
+
   const handleSave = async (
     draft: Pick<TeleologyRow, "goals" | "gaps" | "ambitions" | "orgAmbitions">,
   ): Promise<void> => {
-    if (!selectedRow || !canEdit) {
+    if (!selectedRow || !selectedRowEditable) {
       return;
     }
     setSaving(true);
@@ -137,7 +142,7 @@ export function TeleologyWorkspace({
   };
 
   const handleSubmit = async (): Promise<void> => {
-    if (!selectedRow || !canEdit) {
+    if (!selectedRow || !selectedRowEditable) {
       return;
     }
     setSaving(true);
@@ -179,7 +184,7 @@ export function TeleologyWorkspace({
   };
 
   const handleResetToDraft = async (): Promise<void> => {
-    if (!selectedRow || !canEdit) {
+    if (!selectedRow || !selectedRowEditable) {
       return;
     }
     setSaving(true);
@@ -194,7 +199,7 @@ export function TeleologyWorkspace({
   };
 
   const handleDraftWithAi = async (): Promise<void> => {
-    if (!canEdit) {
+    if (!canEditAll) {
       return;
     }
     setDrafting(true);
@@ -225,7 +230,7 @@ export function TeleologyWorkspace({
   };
 
   const handleAddFunctionRow = async (): Promise<void> => {
-    if (!addFunctionUnit || !canEdit) {
+    if (!addFunctionUnit || !canEditUnit(addFunctionUnit)) {
       return;
     }
     setSaving(true);
@@ -271,31 +276,21 @@ export function TeleologyWorkspace({
   return (
     <div className="mx-auto flex max-w-[1600px] flex-col gap-4">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-wrap gap-2">
-          {VALUE_STREAM_ORDER.filter((streamType) =>
+        <StreamChipBar
+          streams={VALUE_STREAM_ORDER.filter((streamType) =>
             loadedStreams.includes(streamType),
-          ).map((streamType) => {
-            const meta = VALUE_STREAM_META[streamType];
-            const active = streamType === activeStream;
-            return (
-              <Button
-                key={streamType}
-                size="sm"
-                variant={active ? "default" : "outline"}
-                onClick={() => {
-                  setActiveStream(streamType);
-                  const nextRow = matrix.rows.find(
-                    (row) =>
-                      row.streamType === streamType && !row.functionUnit,
-                  );
-                  setSelectedRow(nextRow ?? null);
-                }}
-              >
-                {meta.shortLabel}
-              </Button>
+          )}
+          active={activeStream}
+          onSelect={(streamType) => {
+            setActiveStream(streamType);
+            const nextRow = matrix.rows.find(
+              (row) =>
+                row.streamType === streamType && !row.functionUnit,
             );
-          })}
-        </div>
+            setSelectedRow(nextRow ?? null);
+          }}
+          order={VALUE_STREAM_ORDER}
+        />
         <div className="flex items-center gap-3">
           <p className="text-xs text-muted-foreground">
             {streamRows.length} row{streamRows.length === 1 ? "" : "s"} ·{" "}
@@ -332,23 +327,26 @@ export function TeleologyWorkspace({
                 Stream row plus optional function drill-down per loaded baseline.
               </p>
             </div>
-            {canEdit ? (
+            {canEditAll || availableFunctionUnits.some((u) => canEditUnit(u.id)) ? (
               <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="gap-1.5"
-                  disabled={drafting || saving}
-                  onClick={() => void handleDraftWithAi()}
-                >
-                  {drafting ? (
-                    <Loader2 className="size-4 animate-spin" />
-                  ) : (
-                    <Sparkles className="size-4" />
-                  )}
-                  Draft with AI
-                </Button>
-                {availableFunctionUnits.length > 0 ? (
+                {canEditAll ? (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="gap-1.5"
+                    disabled={drafting || saving}
+                    onClick={() => void handleDraftWithAi()}
+                  >
+                    {drafting ? (
+                      <Loader2 className="size-4 animate-spin" />
+                    ) : (
+                      <Sparkles className="size-4" />
+                    )}
+                    Draft with AI
+                  </Button>
+                ) : null}
+                {availableFunctionUnits.filter((u) => canEditUnit(u.id)).length >
+                0 ? (
                   <>
                     <Select
                       value={addFunctionUnit}
@@ -360,11 +358,13 @@ export function TeleologyWorkspace({
                         <SelectValue placeholder="Function drill-down" />
                       </SelectTrigger>
                       <SelectContent>
-                        {availableFunctionUnits.map((unit) => (
-                          <SelectItem key={unit.id} value={unit.id}>
-                            {unit.label}
-                          </SelectItem>
-                        ))}
+                        {availableFunctionUnits
+                          .filter((unit) => canEditUnit(unit.id))
+                          .map((unit) => (
+                            <SelectItem key={unit.id} value={unit.id}>
+                              {unit.label}
+                            </SelectItem>
+                          ))}
                       </SelectContent>
                     </Select>
                     <Button
@@ -394,7 +394,7 @@ export function TeleologyWorkspace({
 
         <TeleologyRowEditor
           row={selectedRow}
-          canEdit={canEdit}
+          canEdit={selectedRowEditable}
           canApprove={canApprove}
           canApproveRow={
             selectedRow

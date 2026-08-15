@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/shell/app-shell";
 import { ConnectorsWorkspace } from "@/components/connectors/connectors-workspace";
-import { engagementService } from "@/lib/mock/services/engagement-service";
+import { engagementService } from "@/lib/services/engagement-service";
 
 interface ConnectorsPageProps {
   params: Promise<{ id: string }>;

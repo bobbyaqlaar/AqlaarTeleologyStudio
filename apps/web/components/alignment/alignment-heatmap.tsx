@@ -2,18 +2,17 @@
 
 import { ChevronRight } from "lucide-react";
 import { FUNCTION_UNIT_MAP } from "@/lib/constants/function-units";
+import { ORG_THEMES } from "@/lib/constants/org-themes";
 import { VALUE_STREAM_META } from "@/lib/constants/value-streams";
-import type { AlignmentStream, AlignmentUnit, OrgTheme } from "@/lib/types";
+import type { AlignmentStream, AlignmentUnit } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
 import { ScoreBadge } from "@/components/alignment/score-badge";
 import { cn } from "@/lib/utils";
 
-const THEMES: { id: OrgTheme; label: string }[] = [
-  { id: "revenue", label: "Revenue" },
-  { id: "cost", label: "Cost" },
-  { id: "cx", label: "CX" },
-  { id: "ttm", label: "TTM" },
-];
+const THEMES = ORG_THEMES.map((theme) => ({
+  id: theme.id,
+  label: theme.shortLabel,
+}));
 
 const STATUS_VARIANT: Record<
   string,

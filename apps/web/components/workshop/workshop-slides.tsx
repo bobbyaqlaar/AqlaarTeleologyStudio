@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { MessageSquarePlus, Target, Workflow } from "lucide-react";
 import { FUNCTION_UNITS, FUNCTION_UNIT_MAP } from "@/lib/constants/function-units";
-import { SYSTEM_MAP } from "@/lib/constants/systems";
+import { SYSTEM_CATALOG, SYSTEM_MAP } from "@/lib/constants/systems";
 import { VALUE_STREAM_META } from "@/lib/constants/value-streams";
 import type {
   AlignmentReport,
@@ -14,6 +14,7 @@ import type {
 import type { WorkshopStreamData, WorkshopTask } from "@/lib/workshop/types";
 import { ScoreBadge } from "@/components/alignment/score-badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -100,13 +101,22 @@ export function StreamIntroSlide({
   );
 }
 
+interface ObjectiveChip {
+  kind: "goal" | "gap";
+  text: string;
+}
+
 interface StepSlideProps {
   stream: WorkshopStreamData;
   task: WorkshopTask;
   stepIndex: number;
   canEdit: boolean;
+  canEditAll: boolean;
   busy: boolean;
+  objectiveChips: ObjectiveChip[];
   onRetag: (taskId: string, unit: FunctionalUnit | undefined) => void;
+  onSetSystems: (taskId: string, systems: string[]) => void;
+  onSetLabel: (taskId: string, label: string) => void;
   onComment: (taskId: string, taskName: string, body: string) => void;
 }
 
@@ -115,11 +125,18 @@ export function StepSlide({
   task,
   stepIndex,
   canEdit,
+  canEditAll,
   busy,
+  objectiveChips,
   onRetag,
+  onSetSystems,
+  onSetLabel,
   onComment,
 }: StepSlideProps): React.ReactNode {
   const [commentDraft, setCommentDraft] = useState("");
+  const [labelDraft, setLabelDraft] = useState(
+    task.labelOverride ?? task.name,
+  );
   const unitMeta = task.functionUnit
     ? FUNCTION_UNIT_MAP[task.functionUnit]
     : null;
@@ -129,6 +146,7 @@ export function StepSlide({
   const stepComments = stream.comments.filter(
     (comment) => comment.targetId === task.id && !comment.resolved,
   );
+  const displayName = task.labelOverride || task.name;
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
@@ -149,7 +167,7 @@ export function StepSlide({
                   : "opacity-50",
                 itemUnit?.dotClass ?? "bg-muted",
               )}
-              title={item.name}
+              title={item.labelOverride || item.name}
             />
           );
         })}
@@ -160,9 +178,60 @@ export function StepSlide({
           {VALUE_STREAM_META[stream.streamType].shortLabel} · step{" "}
           {stepIndex + 1} of {stream.tasks.length}
         </p>
-        <h2 className="text-4xl font-semibold leading-tight">{task.name}</h2>
         <div className="flex flex-wrap items-center justify-center gap-2">
-          {canEdit ? (
+          {task.differsFromBaseline ? (
+            <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-amber-600">
+              Differs from baseline
+            </span>
+          ) : (
+            <span className="rounded-full border border-border px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+              Matches baseline
+            </span>
+          )}
+        </div>
+        {canEdit ? (
+          <div className="mx-auto flex max-w-xl items-center gap-2">
+            <Input
+              value={labelDraft}
+              onChange={(event) => setLabelDraft(event.target.value)}
+              className="text-center text-lg font-semibold"
+              disabled={busy}
+            />
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={busy || labelDraft.trim() === displayName}
+              onClick={() => onSetLabel(task.id, labelDraft)}
+            >
+              Save label
+            </Button>
+          </div>
+        ) : (
+          <h2 className="text-4xl font-semibold leading-tight">{displayName}</h2>
+        )}
+        {objectiveChips.length > 0 ? (
+          <div className="flex flex-wrap items-center justify-center gap-1.5">
+            {objectiveChips.map((chip) => (
+              <span
+                key={`${chip.kind}-${chip.text}`}
+                className={cn(
+                  "rounded-full px-2.5 py-1 text-xs",
+                  chip.kind === "goal"
+                    ? "bg-primary/10 text-primary"
+                    : "bg-amber-500/10 text-amber-700 dark:text-amber-400",
+                )}
+              >
+                {chip.kind === "goal" ? "Goal" : "Gap"}: {chip.text}
+              </span>
+            ))}
+          </div>
+        ) : (
+          <p className="text-xs text-muted-foreground">
+            No teleology goals/gaps linked to this step yet.
+          </p>
+        )}
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          {canEdit || canEditAll ? (
             <Select
               value={task.functionUnit ?? "unset"}
               onValueChange={(value) =>
@@ -171,13 +240,15 @@ export function StepSlide({
                   value === "unset" ? undefined : (value as FunctionalUnit),
                 )
               }
-              disabled={busy}
+              disabled={busy || !canEdit}
             >
               <SelectTrigger size="sm" className="w-[220px]">
                 <SelectValue placeholder="Assign function unit" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="unset">No function unit</SelectItem>
+                {canEditAll ? (
+                  <SelectItem value="unset">No function unit</SelectItem>
+                ) : null}
                 {FUNCTION_UNITS.map((unit) => (
                   <SelectItem key={unit.id} value={unit.id}>
                     {unit.label}
@@ -193,7 +264,28 @@ export function StepSlide({
           ) : (
             <span className="text-sm text-amber-500">No function unit yet</span>
           )}
-          {task.systems.length > 0 ? (
+          {canEdit ? (
+            <Select
+              value={task.systems[0] ?? "none"}
+              onValueChange={(value) => {
+                const next = value ?? "none";
+                onSetSystems(task.id, next === "none" ? [] : [next]);
+              }}
+              disabled={busy}
+            >
+              <SelectTrigger size="sm" className="w-[220px]">
+                <SelectValue placeholder="Primary system" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">No system — manual</SelectItem>
+                {SYSTEM_CATALOG.map((system) => (
+                  <SelectItem key={system.id} value={system.id}>
+                    {system.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : task.systems.length > 0 ? (
             task.systems.map((systemId) => (
               <span
                 key={systemId}

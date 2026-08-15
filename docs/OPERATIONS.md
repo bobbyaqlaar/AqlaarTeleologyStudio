@@ -217,7 +217,7 @@ docker compose up -d postgres fuseki keycloak
 cd apps/web && npm run test:e2e
 ```
 
-Playwright starts web on **:3100** and API on **:8000**. Specs: `consultant-flow`, `demo-script`, `sso-login`.
+Playwright starts web on **:3100** and API on **:8000**. Specs: `consultant-flow`, `demo-script`, `sso-login`, `reality-scoped-edit` (Reality panes + scoped PATCH 200/403).
 
 ### 6.2 Manual QA
 

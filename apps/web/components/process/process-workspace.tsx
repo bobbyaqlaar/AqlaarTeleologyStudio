@@ -13,6 +13,7 @@ import { GapSuggestionsDrawer } from "@/components/ai/gap-suggestions-drawer";
 import { SystemCoverageMatrix } from "@/components/process/system-coverage-matrix";
 import { FunctionUnitLegend } from "@/components/functions/function-unit-legend";
 import { StreamTabs } from "@/components/streams/stream-tabs";
+import { ObjectivesContextPanel } from "@/components/teleology/objectives-context-panel";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
@@ -29,11 +30,13 @@ import { agentService } from "@/lib/api/agent-service";
 import {
   aiGapService,
   processService,
-} from "@/lib/mock/services/process-service";
+} from "@/lib/services/process-service";
+import { teleologyService } from "@/lib/services/teleology-service";
 import type {
   AiGapSuggestion,
   FunctionalUnit,
   ProcessState,
+  TeleologyRow,
   ValueStreamType,
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -67,7 +70,7 @@ export function ProcessWorkspace({
   industry = "generic",
   functionUnits,
 }: ProcessWorkspaceProps): React.ReactNode {
-  const { canEdit } = useRole();
+  const { canEdit, canEditAll, canEditElement } = useRole();
   const editorRef = useRef<BpmnEditorHandle>(null);
   const [processState, setProcessState] = useState<ProcessState | null>(null);
   const [tasks, setTasks] = useState<
@@ -89,6 +92,7 @@ export function ProcessWorkspace({
   const [saving, setSaving] = useState(false);
   const [draftingTags, setDraftingTags] = useState(false);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
+  const [teleologyRows, setTeleologyRows] = useState<TeleologyRow[]>([]);
 
   const refreshTasks = useCallback(async (): Promise<void> => {
     const nextTasks = await processService.listTasks(engagementId, streamType);
@@ -117,6 +121,14 @@ export function ProcessWorkspace({
       void refreshTasks();
       void aiGapService.analyze(engagementId, streamType).then(setSuggestions);
     });
+    void teleologyService
+      .getMatrix(engagementId)
+      .then((matrix) =>
+        setTeleologyRows(
+          matrix.rows.filter((row) => row.streamType === streamType),
+        ),
+      )
+      .catch(() => setTeleologyRows([]));
   }, [engagementId, streamType, industry, refreshTasks]);
 
   const selectedFunctionUnit = selectedId
@@ -155,8 +167,10 @@ export function ProcessWorkspace({
     setDraftingTags(false);
   };
 
+  const selectedEditable = canEditElement(selectedFunctionUnit);
+
   const handleAcceptSuggestion = async (): Promise<void> => {
-    if (!selectedId || !canEdit || !selectedAiSuggestion) {
+    if (!selectedId || !selectedEditable || !selectedAiSuggestion) {
       return;
     }
     const next = await processService.applySuggestion(
@@ -171,7 +185,7 @@ export function ProcessWorkspace({
   };
 
   const handleDismissSuggestion = async (): Promise<void> => {
-    if (!selectedId || !canEdit) {
+    if (!selectedId || !selectedEditable) {
       return;
     }
     const next = await processService.dismissSuggestion(
@@ -183,7 +197,7 @@ export function ProcessWorkspace({
   };
 
   const handleSetSystems = async (systems: string[]): Promise<void> => {
-    if (!selectedId || !canEdit) {
+    if (!selectedId || !selectedEditable) {
       return;
     }
 
@@ -200,7 +214,10 @@ export function ProcessWorkspace({
   const handleAssignFunction = async (
     functionUnit: FunctionalUnit | undefined,
   ): Promise<void> => {
-    if (!selectedId || !canEdit) {
+    if (!selectedId || !canEditElement(selectedFunctionUnit)) {
+      return;
+    }
+    if (functionUnit !== undefined && !canEditElement(functionUnit)) {
       return;
     }
 
@@ -216,7 +233,7 @@ export function ProcessWorkspace({
   };
 
   const handleXmlChange = async (xml: string): Promise<void> => {
-    if (!canEdit) {
+    if (!canEditAll) {
       return;
     }
 
@@ -228,7 +245,7 @@ export function ProcessWorkspace({
   };
 
   const handleSave = async (): Promise<void> => {
-    if (!processState || !canEdit) {
+    if (!processState || !canEditAll) {
       return;
     }
 
@@ -274,45 +291,47 @@ export function ProcessWorkspace({
           loadedStreams={loadedStreams}
           activeStream={streamType}
         />
-        {canEdit ? (
-          <div className="flex gap-2">
-            <Button
-              size="sm"
-              variant="outline"
-              className="gap-2"
-              disabled={draftingTags || saving}
-              onClick={() => void handleDraftTagsWithAi()}
-            >
-              {draftingTags ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : (
-                <Sparkles className="size-4" />
-              )}
-              Draft tags with AI
-            </Button>
-            <Button
-              size="sm"
-              className="gap-2"
-              disabled={saving || draftingTags}
-              onClick={() => void handleSave()}
-            >
-              <Save className="size-4" />
-              Save process
-            </Button>
-            <Link
-              href={`/engagements/${engagementId}/streams/${streamType}/process-model`}
-              className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
-            >
-              Process model (steps)
-            </Link>
-            <Link
-              href={`/engagements/${engagementId}/streams/${streamType}/ontology`}
-              className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
-            >
-              Ontology
-            </Link>
-          </div>
-        ) : null}
+        <div className="flex gap-2">
+          {canEditAll ? (
+            <>
+              <Button
+                size="sm"
+                variant="outline"
+                className="gap-2"
+                disabled={draftingTags || saving}
+                onClick={() => void handleDraftTagsWithAi()}
+              >
+                {draftingTags ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <Sparkles className="size-4" />
+                )}
+                Draft tags with AI
+              </Button>
+              <Button
+                size="sm"
+                className="gap-2"
+                disabled={saving || draftingTags}
+                onClick={() => void handleSave()}
+              >
+                <Save className="size-4" />
+                Save process
+              </Button>
+            </>
+          ) : null}
+          <Link
+            href={`/engagements/${engagementId}/streams/${streamType}/process-model`}
+            className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
+          >
+            Process model (steps)
+          </Link>
+          <Link
+            href={`/engagements/${engagementId}/streams/${streamType}/ontology`}
+            className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
+          >
+            Ontology
+          </Link>
+        </div>
       </div>
 
       {saveMessage ? (
@@ -334,9 +353,9 @@ export function ProcessWorkspace({
           <div className="h-[520px]">
             <BpmnEditor
               ref={editorRef}
-              key={`${engagementId}-${streamType}-${canEdit ? "edit" : "view"}`}
+              key={`${engagementId}-${streamType}-${canEditAll ? "edit" : "view"}`}
               xml={processState.bpmnXml}
-              readOnly={!canEdit}
+              readOnly={!canEditAll}
               onSelectionChange={(selection) => {
                 setSelectedId(selection?.id ?? null);
                 setSelectedName(selection?.name ?? null);
@@ -363,7 +382,7 @@ export function ProcessWorkspace({
             functionUnit={selectedFunctionUnit}
             availableUnits={functionUnits}
             aiSuggestion={selectedAiSuggestion}
-            canEdit={canEdit}
+            canEdit={selectedEditable}
             onAssign={(unit) => void handleAssignFunction(unit)}
             onAcceptSuggestion={() => void handleAcceptSuggestion()}
             onDismissSuggestion={() => void handleDismissSuggestion()}
@@ -373,8 +392,15 @@ export function ProcessWorkspace({
             elementId={selectedId}
             elementType={selectedType}
             systems={selectedSystems}
-            canEdit={canEdit}
+            canEdit={selectedEditable}
             onChange={(systems) => void handleSetSystems(systems)}
+          />
+
+          <ObjectivesContextPanel
+            engagementId={engagementId}
+            streamType={streamType}
+            functionUnit={selectedFunctionUnit}
+            rows={teleologyRows}
           />
 
           <div className="space-y-2 rounded-lg border border-border bg-card p-4">

@@ -1,4 +1,5 @@
 import { apiFetch } from "@/lib/api/backend";
+import { withApiFallback } from "@/lib/api/with-api-fallback";
 import {
   addProcessComment,
   analyzeProcessGaps,
@@ -60,23 +61,25 @@ export const processService = {
     elementId: string,
     functionUnit: FunctionalUnit | undefined,
   ): Promise<ProcessState> {
-    try {
-      const state = await apiFetch<ProcessState>(
-        `/api/v1/process/${engagementId}/${streamType}/elements/${elementId}`,
-        {
-          method: "PATCH",
-          body: JSON.stringify({ functionUnit: functionUnit ?? null }),
-        },
-      );
-      return saveProcessState(state);
-    } catch {
-      return setElementFunctionUnit(
-        engagementId,
-        streamType,
-        elementId,
-        functionUnit,
-      );
-    }
+    return withApiFallback(
+      async () => {
+        const state = await apiFetch<ProcessState>(
+          `/api/v1/process/${engagementId}/${streamType}/elements/${elementId}`,
+          {
+            method: "PATCH",
+            body: JSON.stringify({ functionUnit: functionUnit ?? null }),
+          },
+        );
+        return saveProcessState(state);
+      },
+      () =>
+        setElementFunctionUnit(
+          engagementId,
+          streamType,
+          elementId,
+          functionUnit,
+        ),
+    );
   },
 
   async setSystems(
@@ -85,15 +88,44 @@ export const processService = {
     elementId: string,
     systems: string[],
   ): Promise<ProcessState> {
-    try {
-      const state = await apiFetch<ProcessState>(
-        `/api/v1/process/${engagementId}/${streamType}/elements/${elementId}`,
-        { method: "PATCH", body: JSON.stringify({ systems }) },
-      );
-      return saveProcessState(state);
-    } catch {
-      return setElementSystems(engagementId, streamType, elementId, systems);
-    }
+    return withApiFallback(
+      async () => {
+        const state = await apiFetch<ProcessState>(
+          `/api/v1/process/${engagementId}/${streamType}/elements/${elementId}`,
+          { method: "PATCH", body: JSON.stringify({ systems }) },
+        );
+        return saveProcessState(state);
+      },
+      () => setElementSystems(engagementId, streamType, elementId, systems),
+    );
+  },
+
+  async setLabel(
+    engagementId: string,
+    streamType: ValueStreamType,
+    elementId: string,
+    label: string | null,
+  ): Promise<ProcessState> {
+    return withApiFallback(
+      async () => {
+        const state = await apiFetch<ProcessState>(
+          `/api/v1/process/${engagementId}/${streamType}/elements/${elementId}`,
+          { method: "PATCH", body: JSON.stringify({ label }) },
+        );
+        return saveProcessState(state);
+      },
+      async () => {
+        const state = await loadProcessState(engagementId, streamType);
+        const entry = { ...state.elementMeta[elementId] };
+        if (label) {
+          entry.label = label;
+        } else {
+          delete entry.label;
+        }
+        state.elementMeta[elementId] = entry;
+        return saveProcessState(state);
+      },
+    );
   },
 
   async applySuggestion(

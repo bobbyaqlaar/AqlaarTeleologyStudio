@@ -34,7 +34,7 @@ Engagement → Value stream (e.g. O2C) → Process (BPMN) + Ontology (OWL) + Tel
 
 ### Consultant workflow (5 steps)
 
-The app stepper follows this sequence. You edit; stakeholders comment and approve in Review.
+The app stepper follows this sequence. Consultants and function-scoped stakeholders co-edit; stakeholders also approve in Review.
 
 | Step | Where in app | What you do |
 |------|----------------|-------------|
@@ -43,26 +43,27 @@ The app stepper follows this sequence. You edit; stakeholders comment and approv
 | **2 — Process** | Process (BPMN) | Customize maps; tag function units; use AI gap hints |
 | **3 — Ontology** | Ontology (OWL) | Graph + class editor; link classes to process steps |
 | **4 — Teleology** | Teleology | Capture goals, gaps, ambitions vs revenue / cost / CX / TTM |
-| **5 — Review** | Review | Stakeholders approve; you resolve feedback |
+| **5 — Review** | Review | Stakeholders approve; consultants resolve feedback |
 
 **Phase 2 surfaces** (sidebar, after teleology):
 
 | Surface | Route | What you do |
 |---------|-------|-------------|
+| **Reality ↔ Objectives** | `/engagements/[id]/reality` | Three-pane compare + **Ask** rail (rail/focus/discuss); jump to Workshop |
 | **Alignment** | `/engagements/[id]/alignment` | Heatmap: current state vs teleology; run **Bridge gaps with AI** for stream-scoped solution options |
 | **Initiatives** | `/engagements/[id]/initiatives` | Cross-stream transformation candidates (e.g. one initiative linking O2C + P2P + C2M) |
-| **Workshop mode** | `/engagements/[id]/workshop` | Full-screen same-screen walkthrough: process steps → ontology → teleology; parking lot + inline edits |
+| **Workshop mode** | `/engagements/[id]/workshop` | Full-screen walkthrough with Ask rail, teleology chips, baseline-diff badges, scoped co-edit |
 
 **Connectors** (optional): Salesforce / Jira import preview to pre-fill templates before or during workshops — see `/engagements/[id]/connectors`.
 
-Detailed guide: [Design spec §2–3](docs/superpowers/specs/2026-06-11-ots-phase1-design.md#2-streams-vs-processes)
+Detailed guides: [SPECS.md](docs/SPECS.md) · [Reality ↔ Objectives co-edit](docs/superpowers/specs/2026-07-18-reality-objectives-coedit-design.md) · [Hybrid Ask + P2](docs/superpowers/specs/2026-08-14-hybrid-ask-p2-design.md) · [Phase 1 streams vs processes](docs/superpowers/specs/2026-06-11-ots-phase1-design.md#2-streams-vs-processes)
 
 ### Roles
 
 | Role | Permissions |
 |------|-------------|
-| Consultant | Edit BPMN, OWL, teleology; run connectors; submit for review; resolve feedback |
-| Stakeholder | Comment and approve/reject within assigned function unit scope |
+| Consultant | Edit BPMN (incl. full XML), OWL, teleology; load baselines; run agents/connectors; resolve comments; accept options/initiatives |
+| Stakeholder | Co-edit in-scope artefacts (function/system tags, labels, OWL/teleology for assigned units or stream-level rows); comment; approve/reject in Review |
 
 Dev role switcher in the header toggles consultant vs stakeholder (with function-unit scope). **SSO:** sign in via Keycloak (OIDC PKCE); Bearer token sent on API calls; dev switcher remains fallback when unsigned.
 

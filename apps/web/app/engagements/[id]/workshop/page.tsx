@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { WorkshopWorkspace } from "@/components/workshop/workshop-workspace";
-import { engagementService } from "@/lib/mock/services/engagement-service";
+import { engagementService } from "@/lib/services/engagement-service";
 
 interface WorkshopPageProps {
   params: Promise<{ id: string }>;

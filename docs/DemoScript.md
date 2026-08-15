@@ -39,7 +39,7 @@ cd apps/web && npm run dev
 
 > “Enterprise transformation fails when process maps, data models, and strategic goals live in separate decks. Ontology-Teleology Studio connects all three — and AI drafts the artefacts; your team verifies them.”
 
-**Show:** Engagements list → quick pan of sidebar labels (Streams, Process, Ontology, Teleology, Alignment, Workshop).
+**Show:** Engagements list → quick pan of sidebar labels (Streams, Process, Ontology, Teleology, Reality ↔ Objectives, Alignment, Workshop).
 
 ---
 
@@ -127,6 +127,21 @@ cd apps/web && npm run dev
 
 ---
 
+## Scene 6b — Reality ↔ Objectives (3:30–3:45)
+
+**Do:**
+
+1. Sidebar **Reality ↔ Objectives**.
+2. Point at three panes: Baseline | Enterprise reality | Objectives.
+3. Click the goal in Objectives — reality steps highlight when linked by function/goal.
+4. Optional: **Present this stream** → Workshop.
+
+**Say:**
+
+> “This is the interview canvas — industry template versus what the enterprise actually runs, versus the goals we just captured. Stakeholders can co-edit in their function scope; consultants keep the structural BPMN pen.”
+
+---
+
 ## Scene 7 — Alignment + bridge gaps (3:45–4:30)
 
 **Do:**
@@ -185,7 +200,7 @@ cd apps/web && npm run dev
 
 **Say:**
 
-> “Stakeholders don’t edit the maps — they verify and approve. Role-aware review keeps governance clean.”
+> “Stakeholders co-edit within their function units — tags, labels, in-scope teleology — then approve in Review. Untagged steps and full BPMN XML stay consultant-only. Role-aware review keeps governance clean.”
 
 ---
 

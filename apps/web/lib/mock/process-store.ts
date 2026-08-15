@@ -135,14 +135,6 @@ export async function loadProcessState(
   return ensureProcessState(engagementId, streamType);
 }
 
-export function getProcessState(
-  engagementId: string,
-  streamType: ValueStreamType,
-): ProcessState | undefined {
-  const state = processStates.get(stateKey(engagementId, streamType));
-  return state ? structuredClone(state) : undefined;
-}
-
 export function saveProcessState(state: ProcessState): ProcessState {
   processStates.set(stateKey(state.engagementId, state.streamType), state);
   return structuredClone(state);

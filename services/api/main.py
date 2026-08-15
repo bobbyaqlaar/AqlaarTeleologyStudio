@@ -25,6 +25,7 @@ from ontology_router import router as ontology_router
 from process_model_router import router as process_model_router
 from process_router import router as process_router
 from profiles_router import router as profiles_router
+from reality_router import router as reality_router
 from solutions_router import router as solutions_router
 from teleology_router import router as teleology_router
 
@@ -68,6 +69,7 @@ app.include_router(export_router)
 app.include_router(connectors_router)
 app.include_router(agents_router)
 app.include_router(alignment_router)
+app.include_router(reality_router)
 app.include_router(solutions_router)
 app.include_router(profiles_router)
 app.include_router(process_model_router)

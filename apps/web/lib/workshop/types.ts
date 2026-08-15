@@ -12,6 +12,10 @@ export interface WorkshopTask {
   name: string;
   functionUnit?: FunctionalUnit;
   systems: string[];
+  /** Display override from element meta. */
+  labelOverride?: string;
+  /** True when reality differs from disk baseline (name/meta). */
+  differsFromBaseline?: boolean;
 }
 
 export interface WorkshopStreamData {

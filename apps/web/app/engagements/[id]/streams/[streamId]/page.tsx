@@ -10,27 +10,27 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { engagementService } from "@/lib/mock/services/engagement-service";
-import { VALUE_STREAM_META } from "@/lib/constants/value-streams";
+import {
+  parseValueStreamId,
+  VALUE_STREAM_META,
+} from "@/lib/constants/value-streams";
+import { engagementService } from "@/lib/services/engagement-service";
 import { cn } from "@/lib/utils";
-import type { ValueStreamType } from "@/lib/types";
 
 interface StreamDetailPageProps {
   params: Promise<{ id: string; streamId: string }>;
 }
-
-const STREAM_IDS = new Set<string>(["o2c", "p2p", "c2m", "h2r", "t2r"]);
 
 export default async function StreamDetailPage({
   params,
 }: StreamDetailPageProps): Promise<React.ReactNode> {
   const { id, streamId } = await params;
 
-  if (!STREAM_IDS.has(streamId)) {
+  const streamType = parseValueStreamId(streamId);
+  if (!streamType) {
     notFound();
   }
 
-  const streamType = streamId as ValueStreamType;
   const engagement = await engagementService.get(id);
 
   if (!engagement) {

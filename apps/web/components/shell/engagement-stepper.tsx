@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Check } from "lucide-react";
 import { WORKFLOW_STEPS } from "@/lib/constants/navigation";
-import { engagementService } from "@/lib/mock/services/engagement-service";
+import { engagementService } from "@/lib/services/engagement-service";
 import type { EngagementProgress, WorkflowStep } from "@/lib/types";
 import { cn } from "@/lib/utils";
 

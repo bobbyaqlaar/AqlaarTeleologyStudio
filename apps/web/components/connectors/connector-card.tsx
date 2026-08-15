@@ -1,6 +1,7 @@
 "use client";
 
 import { Cloud, Link2, Unplug } from "lucide-react";
+import { formatDateTime } from "@/lib/format/datetime";
 import { CONNECTOR_FIXTURE_MAP } from "@/lib/mock/fixtures/connector-fixtures";
 import type { ConnectorConnection, ConnectorType } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
@@ -25,10 +26,7 @@ function formatTimestamp(value: string | null): string {
   if (!value) {
     return "Never";
   }
-  return new Intl.DateTimeFormat("en-GB", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(value));
+  return formatDateTime(value);
 }
 
 export function ConnectorCard({

@@ -12,7 +12,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { streamService } from "@/lib/mock/services/stream-service";
+import { streamService } from "@/lib/services/stream-service";
 import { agentTriggerService } from "@/lib/api/agent-trigger-service";
 import type { ProcessTagsTriggerResult } from "@/lib/api/agent-trigger-service";
 import { AgentTriggerBanner } from "@/components/ai/agent-trigger-banner";

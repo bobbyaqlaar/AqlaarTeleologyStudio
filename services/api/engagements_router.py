@@ -11,7 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlmodel import select
 
 from audit import Actor, ActorDep, record_audit
-from db import STREAM_TYPES, get_session, now_iso
+from db import get_session, now_iso
 from db_models import (
     ActorRow,
     CommentRow,
@@ -29,7 +29,10 @@ from db_models import (
     ValueStreamRow,
 )
 from fuseki_client import FusekiClient
+from fuseki_safe import fetch_graph_or_empty
 from profiles import load_profile
+from scope import ConsultantDep, require_consultant, require_reviewer
+from stream_ids import STREAM_TYPES
 
 router = APIRouter(prefix="/api/v1/engagements", tags=["engagements"])
 fuseki = FusekiClient()
@@ -243,15 +246,10 @@ async def get_progress(engagement_id: str) -> EngagementProgressModel:
 
     ontology_done = False
     for stream_type in loaded_types:
-        try:
-            classes = await fuseki.fetch_graph(
-                fuseki.graph_uri(engagement_id, stream_type)
-            )
-        except Exception:
-            break  # Fuseki down — leave ontology as not-done
-        if any(c["mappedConcepts"] or c["linkedBpmnElements"] for c in classes):
-            ontology_done = True
-            break
+            classes = await fetch_graph_or_empty(fuseki, engagement_id, stream_type)
+            if any(c["mappedConcepts"] or c["linkedBpmnElements"] for c in classes):
+                ontology_done = True
+                break
 
     return EngagementProgressModel(
         streams=bool(loaded),
@@ -276,7 +274,7 @@ def get_engagement(engagement_id: str) -> EngagementModel:
     response_model=EngagementModel,
 )
 def load_baseline(
-    engagement_id: str, stream_type: str, actor: Actor = ActorDep
+    engagement_id: str, stream_type: str, actor: Actor = ConsultantDep
 ) -> EngagementModel:
     with get_session() as session:
         row = _get_or_404(session, engagement_id)
@@ -315,6 +313,7 @@ def set_stream_approval(
     payload: ApprovalRequest,
     actor: Actor = ActorDep,
 ) -> EngagementModel:
+    require_reviewer(actor)
     with get_session() as session:
         row = _get_or_404(session, engagement_id)
         stream = session.exec(
@@ -349,7 +348,7 @@ def set_stream_approval(
 
 @router.delete("/{engagement_id}", status_code=204)
 async def delete_engagement(
-    engagement_id: str, actor: Actor = ActorDep
+    engagement_id: str, actor: Actor = ConsultantDep
 ) -> None:
     """Delete engagement and all child rows (FK-first). Audit events are kept;
     engagement.deleted is recorded before removal. Fuseki graphs cleared best-effort."""

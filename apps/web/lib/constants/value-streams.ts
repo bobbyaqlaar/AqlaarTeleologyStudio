@@ -39,6 +39,13 @@ export const VALUE_STREAM_ORDER: ValueStreamType[] = [
   "t2r",
 ];
 
+const STREAM_ID_SET = new Set<string>(VALUE_STREAM_ORDER);
+
+/** Parse a URL/path segment into a known value stream, or null. */
+export function parseValueStreamId(id: string): ValueStreamType | null {
+  return STREAM_ID_SET.has(id) ? (id as ValueStreamType) : null;
+}
+
 export const BASELINE_TEMPLATES: BaselineTemplate[] = VALUE_STREAM_ORDER.map(
   (type) => ({
     id: `baseline-${type}`,

@@ -9,6 +9,7 @@ import {
   Network,
   Presentation,
   Rocket,
+  Split,
   Target,
   type LucideIcon,
 } from "lucide-react";
@@ -61,6 +62,13 @@ export const ENGAGEMENT_NAV: NavItem[] = [
     icon: Target,
     step: "teleology",
     iteration: 4,
+  },
+  {
+    id: "reality",
+    label: "Reality ↔ Objectives",
+    href: (id) => `/engagements/${id}/reality`,
+    icon: Split,
+    iteration: 6,
   },
   {
     id: "alignment",

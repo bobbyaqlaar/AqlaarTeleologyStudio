@@ -19,7 +19,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlmodel import select
 
 from alignment_router import AlignmentStreamModel, build_alignment_report
-from audit import Actor, ActorDep, record_audit
+from audit import Actor, record_audit
+from bpmn_utils import extract_tasks
 from db import get_session, now_iso
 from db_models import (
     CommentRow,
@@ -30,20 +31,20 @@ from db_models import (
     TeleologyRowDB,
 )
 from fuseki_client import FusekiClient
-from gaps_router import _extract_tasks
+from fuseki_safe import fetch_graph_or_empty
 from llm import LlmUnavailable, generate_json
+from org_themes import EMPTY_ORG
+from scope import ConsultantDep
 from solutions_router import (
     InitiativeModel,
     SolutionOptionModel,
     initiative_to_model,
     option_to_model,
 )
+from stream_ids import validate_stream
 
 router = APIRouter(prefix="/api/v1/agents", tags=["agents"])
 fuseki = FusekiClient()
-
-VALID_STREAMS = {"o2c", "p2p", "c2m", "h2r", "t2r"}
-EMPTY_ORG = {"revenue": [], "cost": [], "cx": [], "ttm": []}
 
 STRING_LIST = {"type": "array", "items": {"type": "string"}}
 
@@ -163,10 +164,9 @@ def _build_context(
     response_model=DraftResultModel,
 )
 async def draft_teleology(
-    engagement_id: str, stream_type: str, actor: Actor = ActorDep
+    engagement_id: str, stream_type: str, actor: Actor = ConsultantDep
 ) -> DraftResultModel:
-    if stream_type not in VALID_STREAMS:
-        raise HTTPException(status_code=400, detail="Invalid stream type")
+    validate_stream(stream_type)
 
     with get_session() as session:
         engagement = session.get(EngagementRow, engagement_id)
@@ -179,7 +179,7 @@ async def draft_teleology(
                 status_code=409,
                 detail="Load the stream baseline and open the process map first.",
             )
-        tasks = _extract_tasks(state.bpmn_xml)
+        tasks = extract_tasks(state.bpmn_xml)
         element_meta = dict(state.element_meta or {})
         comments = session.exec(
             select(CommentRow).where(
@@ -191,13 +191,8 @@ async def draft_teleology(
         for comment in comments:
             session.expunge(comment)
 
-    try:
-        classes = await fuseki.fetch_graph(
-            fuseki.graph_uri(engagement_id, stream_type)
-        )
-        labels = [item["label"] for item in classes]
-    except Exception:
-        labels = []
+    classes = await fetch_graph_or_empty(fuseki, engagement_id, stream_type)
+    labels = [item["label"] for item in classes]
 
     function_units = sorted(
         {
@@ -457,10 +452,9 @@ def _serialize_stream_alignment(stream: AlignmentStreamModel) -> str:
     response_model=BridgeResultModel,
 )
 async def bridge_gaps(
-    engagement_id: str, stream_type: str, actor: Actor = ActorDep
+    engagement_id: str, stream_type: str, actor: Actor = ConsultantDep
 ) -> BridgeResultModel:
-    if stream_type not in VALID_STREAMS:
-        raise HTTPException(status_code=400, detail="Invalid stream type")
+    validate_stream(stream_type)
 
     report = await build_alignment_report(engagement_id)
     stream = next(
@@ -473,14 +467,8 @@ async def bridge_gaps(
         )
 
     row_id_by_unit = {u.function_unit: u.teleology_row_id for u in stream.units}
-    class_by_label: dict[str, str] = {}
-    try:
-        classes = await fuseki.fetch_graph(
-            fuseki.graph_uri(engagement_id, stream_type)
-        )
-        class_by_label = {c["label"]: c["uri"] for c in classes}
-    except Exception:
-        pass
+    classes = await fetch_graph_or_empty(fuseki, engagement_id, stream_type)
+    class_by_label = {c["label"]: c["uri"] for c in classes}
 
     try:
         payload, source = await generate_json(
@@ -666,7 +654,7 @@ class InitiativesResultModel(BaseModel):
     response_model=InitiativesResultModel,
 )
 async def draft_initiatives(
-    engagement_id: str, actor: Actor = ActorDep
+    engagement_id: str, actor: Actor = ConsultantDep
 ) -> InitiativesResultModel:
     report = await build_alignment_report(engagement_id)
     if len(report.streams) < 2:
@@ -848,13 +836,12 @@ class TagsResultModel(BaseModel):
     response_model=TagsResultModel,
 )
 async def draft_process_tags(
-    engagement_id: str, stream_type: str, actor: Actor = ActorDep
+    engagement_id: str, stream_type: str, actor: Actor = ConsultantDep
 ) -> TagsResultModel:
     """Propose function/system tags for untagged steps. Proposals are stored
     as element_meta.aiSuggestion — the real tags are only written when the
     consultant accepts them in the process workspace."""
-    if stream_type not in VALID_STREAMS:
-        raise HTTPException(status_code=400, detail="Invalid stream type")
+    validate_stream(stream_type)
 
     with get_session() as session:
         engagement = session.get(EngagementRow, engagement_id)
@@ -867,7 +854,7 @@ async def draft_process_tags(
                 status_code=409,
                 detail="Load the stream baseline and open the process map first.",
             )
-        tasks = _extract_tasks(state.bpmn_xml)
+        tasks = extract_tasks(state.bpmn_xml)
         element_meta = dict(state.element_meta or {})
 
     untagged = [
@@ -1048,13 +1035,12 @@ class LinksResultModel(BaseModel):
     response_model=LinksResultModel,
 )
 async def draft_ontology_links(
-    engagement_id: str, stream_type: str, actor: Actor = ActorDep
+    engagement_id: str, stream_type: str, actor: Actor = ConsultantDep
 ) -> LinksResultModel:
     """Propose class↔step links and thesaurus mappings. Nothing is written
     to Fuseki — the consultant applies each proposal through the existing
     verified link/map endpoints, or dismisses it."""
-    if stream_type not in VALID_STREAMS:
-        raise HTTPException(status_code=400, detail="Invalid stream type")
+    validate_stream(stream_type)
 
     with get_session() as session:
         engagement = session.get(EngagementRow, engagement_id)
@@ -1062,7 +1048,7 @@ async def draft_ontology_links(
             raise HTTPException(status_code=404, detail="Engagement not found")
         industry = engagement.industry
         state = session.get(ProcessStateRow, (engagement_id, stream_type))
-        tasks = _extract_tasks(state.bpmn_xml) if state else []
+        tasks = extract_tasks(state.bpmn_xml) if state else []
 
     try:
         classes = await fuseki.fetch_graph(

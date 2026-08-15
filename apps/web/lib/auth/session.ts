@@ -1,4 +1,4 @@
-import type { UserRole } from "@/lib/types";
+import type { FunctionalUnit, UserRole } from "@/lib/types";
 
 /** In-memory auth state shared by the fetch helpers (client-side only).
  * SSO session wins; otherwise the dev role switcher identity is sent via
@@ -21,6 +21,7 @@ let demoIdentity: { id: string; name: string; role: UserRole } = {
   name: "Alex Morgan",
   role: "consultant",
 };
+let demoFunctionUnits: FunctionalUnit[] = ["finance", "operations"];
 
 export function setAuthSession(session: AuthSession | null): void {
   currentSession = session;
@@ -66,16 +67,24 @@ export function setDemoIdentity(identity: {
   demoIdentity = identity;
 }
 
+export function setDemoFunctionUnits(units: FunctionalUnit[]): void {
+  demoFunctionUnits = units;
+}
+
 /** Headers for every API call: Bearer token when signed in, demo headers
  * otherwise (API AUTH_MODE=optional accepts both). */
 export function authHeaders(): Record<string, string> {
   const session = getAuthSession();
-  if (session) {
-    return { Authorization: `Bearer ${session.accessToken}` };
+  const headers: Record<string, string> = {};
+  if (demoFunctionUnits.length > 0) {
+    headers["X-OTS-Function-Units"] = demoFunctionUnits.join(",");
   }
-  return {
-    "X-OTS-User-Id": demoIdentity.id,
-    "X-OTS-User-Name": demoIdentity.name,
-    "X-OTS-User-Role": demoIdentity.role,
-  };
+  if (session) {
+    headers.Authorization = `Bearer ${session.accessToken}`;
+    return headers;
+  }
+  headers["X-OTS-User-Id"] = demoIdentity.id;
+  headers["X-OTS-User-Name"] = demoIdentity.name;
+  headers["X-OTS-User-Role"] = demoIdentity.role;
+  return headers;
 }

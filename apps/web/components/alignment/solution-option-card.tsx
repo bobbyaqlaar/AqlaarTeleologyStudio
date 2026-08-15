@@ -1,10 +1,8 @@
 "use client";
 
-import { Check, X } from "lucide-react";
 import { FUNCTION_UNIT_MAP } from "@/lib/constants/function-units";
 import type { SolutionOption, SolutionOptionType } from "@/lib/types";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { DraftActionCard } from "@/components/shared/draft-action-card";
 import { cn } from "@/lib/utils";
 
 const OPTION_TYPE_META: Record<
@@ -18,7 +16,7 @@ const OPTION_TYPE_META: Record<
   strategic: { label: "Strategic", className: "bg-primary/10 text-primary" },
   transformational: {
     label: "Transformational",
-    className: "bg-purple-500/10 text-purple-500",
+    className: "bg-amber-500/10 text-amber-700",
   },
 };
 
@@ -53,53 +51,42 @@ export function SolutionOptionCard({
     : null;
 
   return (
-    <div
-      className={cn(
-        "space-y-3 rounded-lg border border-border bg-card p-4",
-        option.status === "accepted" && "border-emerald-500/40",
-        option.status === "dismissed" && "opacity-50",
-      )}
-    >
-      <div className="flex items-start justify-between gap-3">
-        <div className="space-y-1">
-          <p className="font-medium leading-snug">{option.title}</p>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span
-              className={cn(
-                "rounded-full px-2 py-0.5 text-xs font-medium",
-                typeMeta.className,
-              )}
-            >
-              {typeMeta.label}
-            </span>
-            {functionMeta ? (
-              <span className="flex items-center gap-1 rounded-full bg-muted/40 px-2 py-0.5 text-xs">
-                <span
-                  className={cn("size-1.5 rounded-full", functionMeta.dotClass)}
-                  aria-hidden
-                />
-                {functionMeta.label}
-              </span>
-            ) : (
-              <span className="rounded-full bg-muted/40 px-2 py-0.5 text-xs">
-                Stream-wide
-              </span>
+    <DraftActionCard
+      title={option.title}
+      status={option.status}
+      canEdit={canEdit}
+      busy={busy}
+      onAccept={() => onAccept(option)}
+      onDismiss={() => onDismiss(option)}
+      badges={
+        <>
+          <span
+            className={cn(
+              "rounded-full px-2 py-0.5 text-xs font-medium",
+              typeMeta.className,
             )}
-            <span className="text-xs text-muted-foreground">
-              effort {option.effort} · impact {option.impact}
-            </span>
-          </div>
-        </div>
-        {option.status !== "draft" ? (
-          <Badge
-            variant={option.status === "accepted" ? "default" : "secondary"}
-            className="capitalize"
           >
-            {option.status}
-          </Badge>
-        ) : null}
-      </div>
-
+            {typeMeta.label}
+          </span>
+          {functionMeta ? (
+            <span className="flex items-center gap-1 rounded-full bg-muted/40 px-2 py-0.5 text-xs">
+              <span
+                className={cn("size-1.5 rounded-full", functionMeta.dotClass)}
+                aria-hidden
+              />
+              {functionMeta.label}
+            </span>
+          ) : (
+            <span className="rounded-full bg-muted/40 px-2 py-0.5 text-xs">
+              Stream-wide
+            </span>
+          )}
+          <span className="text-xs text-muted-foreground">
+            effort {option.effort} · impact {option.impact}
+          </span>
+        </>
+      }
+    >
       <p className="text-sm text-muted-foreground">{option.rationale}</p>
 
       {option.proposedChanges.length > 0 ? (
@@ -133,7 +120,7 @@ export function SolutionOptionCard({
               key={`${option.id}-step-${step.name}`}
               className="rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground"
             >
-              ⚙ {step.name}
+              {step.name}
             </span>
           ))}
           {option.impactedClasses.map((cls) => (
@@ -141,35 +128,11 @@ export function SolutionOptionCard({
               key={`${option.id}-class-${cls.label}`}
               className="rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground"
             >
-              ◆ {cls.label}
+              {cls.label}
             </span>
           ))}
         </div>
       ) : null}
-
-      {canEdit && option.status === "draft" ? (
-        <div className="flex gap-2 border-t border-border/70 pt-3">
-          <Button
-            size="sm"
-            className="gap-1.5"
-            disabled={busy}
-            onClick={() => onAccept(option)}
-          >
-            <Check className="size-4" />
-            Accept
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            className="gap-1.5"
-            disabled={busy}
-            onClick={() => onDismiss(option)}
-          >
-            <X className="size-4" />
-            Dismiss
-          </Button>
-        </div>
-      ) : null}
-    </div>
+    </DraftActionCard>
   );
 }

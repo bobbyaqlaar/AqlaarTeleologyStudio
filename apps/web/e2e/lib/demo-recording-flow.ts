@@ -98,6 +98,18 @@ export async function runDemoRecordingFlow(
     page.getByText("Submitted for stakeholder review."),
   ).toBeVisible();
 
+  // Scene 6b — Reality ↔ Objectives
+  await page.getByRole("link", { name: "Reality ↔ Objectives" }).click();
+  await expect(page).toHaveURL(/\/reality$/);
+  await expect(
+    page.getByRole("heading", { name: "Reality ↔ Objectives" }),
+  ).toBeVisible();
+  await expect(page.getByText("Baseline", { exact: true })).toBeVisible();
+  await expect(page.getByText("Enterprise reality", { exact: true })).toBeVisible();
+  await expect(page.locator('[data-slot="ask-rail"]')).toBeVisible({
+    timeout: 30_000,
+  });
+
   // Scene 7 — Alignment + bridge gaps
   await page.getByRole("link", { name: "Alignment", exact: true }).click();
   await expect(page).toHaveURL(/\/alignment$/);

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Eye, RefreshCw } from "lucide-react";
 import { CONNECTOR_FIXTURE_MAP } from "@/lib/mock/fixtures/connector-fixtures";
-import { connectorService } from "@/lib/mock/services/connector-service";
+import { connectorService } from "@/lib/services/connector-service";
 import { VALUE_STREAM_META } from "@/lib/constants/value-streams";
 import { useRole } from "@/lib/context/role-context";
 import type {

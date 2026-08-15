@@ -30,6 +30,13 @@ class Actor:
     id: str
     name: str
     role: str
+    function_units: list[str]
+
+
+def _parse_function_units(raw: str | None) -> list[str]:
+    if not raw:
+        return []
+    return [part.strip() for part in raw.split(",") if part.strip()]
 
 
 def get_actor(
@@ -37,7 +44,12 @@ def get_actor(
     user_id: str | None = Header(default=None, alias="X-OTS-User-Id"),
     user_name: str | None = Header(default=None, alias="X-OTS-User-Name"),
     user_role: str | None = Header(default=None, alias="X-OTS-User-Role"),
+    function_units_header: str | None = Header(
+        default=None, alias="X-OTS-Function-Units"
+    ),
 ) -> Actor:
+    units = _parse_function_units(function_units_header)
+
     # SSO path: a valid OIDC bearer token wins over headers (see auth.py).
     if AUTH_MODE != "off" and authorization and authorization.startswith("Bearer "):
         try:
@@ -45,7 +57,9 @@ def get_actor(
         except Exception as exc:
             raise unauthorized(f"Invalid bearer token: {exc}") from exc
         sub, name, role = claims_to_identity(claims)
-        return Actor(id=sub, name=name, role=role)
+        # Scope still comes from the client header (dev switcher / profile);
+        # JWT realm roles do not carry function units today.
+        return Actor(id=sub, name=name, role=role, function_units=units)
 
     if AUTH_MODE == "required":
         raise unauthorized("Bearer token required")
@@ -54,6 +68,7 @@ def get_actor(
         id=user_id or "user-consultant-1",
         name=user_name or "Alex Morgan",
         role=user_role or "consultant",
+        function_units=units,
     )
 
 

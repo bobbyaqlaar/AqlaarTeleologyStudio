@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Send } from "lucide-react";
-import { reviewService } from "@/lib/mock/services/review-service";
-import { engagementService } from "@/lib/mock/services/engagement-service";
+import { reviewService } from "@/lib/services/review-service";
+import { engagementService } from "@/lib/services/engagement-service";
 import { VALUE_STREAM_META } from "@/lib/constants/value-streams";
 import { useRole } from "@/lib/context/role-context";
 import type { Engagement, ReviewQueue, ReviewQueueItem } from "@/lib/types";

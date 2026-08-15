@@ -1,11 +1,12 @@
 import { apiFetch } from "@/lib/api/backend";
+import { withApiFallback } from "@/lib/api/with-api-fallback";
 import { solutionsService } from "@/lib/api/solutions-service";
 import { FUNCTION_UNIT_MAP } from "@/lib/constants/function-units";
 import { VALUE_STREAM_META } from "@/lib/constants/value-streams";
 import { updateStreamApprovalStatus } from "@/lib/mock/store";
-import { commentService } from "@/lib/mock/services/process-service";
-import { engagementService } from "@/lib/mock/services/engagement-service";
-import { teleologyService } from "@/lib/mock/services/teleology-service";
+import { commentService } from "@/lib/services/process-service";
+import { engagementService } from "@/lib/services/engagement-service";
+import { teleologyService } from "@/lib/services/teleology-service";
 import type {
   ApprovalStatus,
   Engagement,

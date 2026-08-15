@@ -96,9 +96,11 @@ agent instead — see §12.5. Both paths share the same deterministic, validated
 
 | Role | Can do | Cannot do |
 |------|--------|-----------|
-| **Consultant** | Edit BPMN, OWL, teleology; run agents and connectors; submit for review; resolve feedback | Approve own submissions |
-| **Stakeholder** | Comment; approve/reject in review queue (scoped by function unit when configured) | Edit process/ontology/teleology |
+| **Consultant** | Full edit of BPMN XML, OWL, teleology; load baselines; run agents and connectors; submit for review; resolve feedback | Approve own submissions |
+| **Stakeholder** | Edit in-scope artefacts (function/system tags, labels, ontology classes, teleology rows for assigned function units or stream-level rows); comment; approve/reject in Review | Load baselines; save full BPMN XML; run agents; edit connectors; edit **untagged** steps/classes or out-of-scope units |
 | **Admin** | Operate stack, env, Keycloak, ingest; no separate UI — uses consultant + infrastructure tools | — |
+
+**Scope:** Dev role switcher sets role + function units (sent as `X-OTS-Function-Units`). API enforces the same rules server-side. Untagged elements are consultant-only until tagged.
 
 Toggle role in the header **before** approving in Review. A full page reload resets to consultant unless SSO session is active.
 
@@ -127,7 +129,8 @@ You land on the value-stream grid (O2C, P2P, C2M, H2R, T2R).
 
 `/engagements/{id}` shows client summary, baselines loaded count, and **Consultant toolkit** cards:
 
-- **Workshop mode** — full-screen presenter
+- **Reality ↔ Objectives** — baseline vs customized process vs teleology (sidebar after Teleology)
+- **Workshop mode** — full-screen presenter with scoped co-edit
 - **Alignment** — heatmap vs teleology
 - **Initiatives** — cross-stream transformation candidates
 
@@ -246,7 +249,29 @@ Accepted options surface in **Review**.
 
 Use initiatives for the “bigger picture” beyond single-stream solution options.
 
-### 8.2 Workshop mode
+### 8.2 Reality ↔ Objectives
+
+`/engagements/{id}/reality`
+
+Primary compare surface for interviews:
+
+| Pane | Content |
+|------|---------|
+| Baseline | Industry template steps from disk |
+| Enterprise reality | Current customized process (tags, systems, labels) |
+| Objectives | Teleology goals/gaps/ambitions; click to highlight implementing steps |
+
+Top strip shows alignment score and count of steps weakly linked to teleology. Use **Present this stream** to jump into Workshop mode.
+
+### 8.3 Interview session (recommended)
+
+1. Load baselines (consultant).
+2. Open **Reality ↔ Objectives** — walk baseline vs reality vs goals with the interviewee.
+3. Switch role to **Stakeholder** (dev switcher) with their function units — they edit in-scope tags/systems/labels; consultant keeps full BPMN edit + agents.
+4. Open **Workshop mode** for step-by-step presentation (objective chips + baseline-diff badge on each step).
+5. Finish in **Review** for approvals.
+
+### 8.4 Workshop mode
 
 `/engagements/{id}/workshop`
 
@@ -256,7 +281,7 @@ Full-screen presenter (no app sidebar):
 |------------|---------|
 | Welcome | Client + loaded streams |
 | Stream intro | Per-stream overview |
-| Step spotlight | Function tag, systems, ontology, inline comments |
+| Step spotlight | Function/systems/label (scoped edit), teleology chips, baseline-diff badge, ontology, comments |
 | Ontology | Class summary for stream |
 | Teleology | Goals and gaps |
 | Wrap-up | Alignment scores |

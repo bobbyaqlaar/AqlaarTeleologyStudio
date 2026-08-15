@@ -17,6 +17,7 @@ import type {
 import { AlignmentDetailPanel } from "@/components/alignment/alignment-detail-panel";
 import { AlignmentHeatmap } from "@/components/alignment/alignment-heatmap";
 import { SolutionOptionCard } from "@/components/alignment/solution-option-card";
+import { StreamChipBar } from "@/components/streams/stream-chip-bar";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -196,20 +197,14 @@ export function AlignmentWorkspace({
   return (
     <div className="mx-auto flex max-w-[1600px] flex-col gap-4">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-wrap gap-2">
-          {VALUE_STREAM_ORDER.filter((streamType) =>
+        <StreamChipBar
+          streams={VALUE_STREAM_ORDER.filter((streamType) =>
             report.streams.some((s) => s.streamType === streamType),
-          ).map((streamType) => (
-            <Button
-              key={streamType}
-              size="sm"
-              variant={streamType === activeStream ? "default" : "outline"}
-              onClick={() => setActiveStream(streamType)}
-            >
-              {VALUE_STREAM_META[streamType].shortLabel}
-            </Button>
-          ))}
-        </div>
+          )}
+          active={activeStream}
+          onSelect={setActiveStream}
+          order={VALUE_STREAM_ORDER}
+        />
         <div className="flex items-center gap-2">
           <Button
             size="sm"

@@ -11,11 +11,11 @@ from audit import Actor, ActorDep, record_audit
 from db import get_session, now_iso
 from db_models import EngagementRow, ProcessStateRow
 from fuseki_client import FusekiClient
+from scope import ConsultantDep, require_consultant, require_edit_element
+from stream_ids import validate_stream
 
 router = APIRouter(prefix="/api/v1/process", tags=["process"])
 fuseki = FusekiClient()
-
-VALID_STREAMS = {"o2c", "p2p", "c2m", "h2r", "t2r"}
 
 
 class ProcessStateModel(BaseModel):
@@ -38,6 +38,8 @@ class ElementMetaRequest(BaseModel):
 
     function_unit: str | None = Field(default=None, alias="functionUnit")
     systems: list[str] | None = None
+    # Optional display label override (stakeholder-safe; avoids full XML edit)
+    label: str | None = None
     # AI tag proposal (draft-then-verify): send null to clear on accept/dismiss
     ai_suggestion: dict | None = Field(default=None, alias="aiSuggestion")
 
@@ -83,8 +85,7 @@ def _ensure_state(session, engagement_id: str, stream_type: str) -> ProcessState
 
 
 def _validate(stream_type: str) -> None:
-    if stream_type not in VALID_STREAMS:
-        raise HTTPException(status_code=400, detail="Invalid stream type")
+    validate_stream(stream_type)
 
 
 @router.get("/{engagement_id}/{stream_type}", response_model=ProcessStateModel)
@@ -99,7 +100,7 @@ def save_xml(
     engagement_id: str,
     stream_type: str,
     payload: SaveXmlRequest,
-    actor: Actor = ActorDep,
+    actor: Actor = ConsultantDep,
 ) -> ProcessStateModel:
     _validate(stream_type)
     with get_session() as session:
@@ -137,8 +138,13 @@ def set_element_meta(
         row = _ensure_state(session, engagement_id, stream_type)
         meta = dict(row.element_meta or {})
         entry = dict(meta.get(element_id, {}))
+        current_unit = entry.get("functionUnit")
+        require_edit_element(actor, current_unit)
+
         fields = payload.model_dump(exclude_unset=True, by_alias=False)
         if "function_unit" in fields:
+            # Retargeting into/out of another unit also needs scope on the target.
+            require_edit_element(actor, payload.function_unit)
             if payload.function_unit:
                 entry["functionUnit"] = payload.function_unit
             else:
@@ -148,7 +154,13 @@ def set_element_meta(
                 entry["systems"] = payload.systems
             else:
                 entry.pop("systems", None)
+        if "label" in fields:
+            if payload.label:
+                entry["label"] = payload.label
+            else:
+                entry.pop("label", None)
         if "ai_suggestion" in fields:
+            require_consultant(actor, "Only consultants may set AI tag suggestions")
             if payload.ai_suggestion:
                 entry["aiSuggestion"] = payload.ai_suggestion
             else:

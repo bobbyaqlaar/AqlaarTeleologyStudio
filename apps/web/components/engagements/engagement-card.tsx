@@ -20,7 +20,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { engagementService } from "@/lib/mock/services/engagement-service";
+import { engagementService } from "@/lib/services/engagement-service";
 import { useRole } from "@/lib/context/role-context";
 import type { Engagement } from "@/lib/types";
 import { cn } from "@/lib/utils";

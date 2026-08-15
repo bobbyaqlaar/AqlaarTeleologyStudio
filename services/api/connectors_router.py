@@ -22,6 +22,7 @@ from sqlmodel import select
 
 import connector_clients
 from audit import Actor, ActorDep, record_audit
+from bpmn_utils import extract_tasks
 from db import get_session, now_iso
 from db_models import (
     ConnectorConnectionRow,
@@ -29,7 +30,7 @@ from db_models import (
     EngagementRow,
     ProcessStateRow,
 )
-from gaps_router import _extract_tasks
+from scope import require_consultant
 
 router = APIRouter(prefix="/api/v1/connectors", tags=["connectors"])
 
@@ -318,7 +319,9 @@ def update_mapping(
     engagement_id: str,
     mapping_id: str,
     payload: UpdateMappingRequest,
+    actor: Actor = ActorDep,
 ) -> MappingModel:
+    require_consultant(actor, "Only consultants may edit connector mappings")
     with get_session() as session:
         row = session.get(ConnectorMappingRow, mapping_id)
         if not row or row.engagement_id != engagement_id:
@@ -332,6 +335,18 @@ def update_mapping(
         if payload.target_type is not None:
             row.target_type = payload.target_type
         session.add(row)
+        record_audit(
+            session,
+            actor,
+            action="connector.mapping_updated",
+            artefact_type="connector_mapping",
+            artefact_id=mapping_id,
+            engagement_id=engagement_id,
+            detail={
+                "connectorType": row.connector_type,
+                "fields": sorted(payload.model_dump(exclude_unset=True).keys()),
+            },
+        )
         session.commit()
         session.refresh(row)
         return _to_mapping(row)
@@ -339,7 +354,7 @@ def update_mapping(
 
 def _stream_tasks(session, engagement_id: str, stream_type: str) -> list[dict]:
     state = session.get(ProcessStateRow, (engagement_id, stream_type))
-    return _extract_tasks(state.bpmn_xml) if state else []
+    return extract_tasks(state.bpmn_xml) if state else []
 
 
 @router.post(
@@ -475,7 +490,7 @@ def apply_preview(
         )
         applied = 0
         if state:
-            tasks = _extract_tasks(state.bpmn_xml)
+            tasks = extract_tasks(state.bpmn_xml)
             by_id = {t["id"] for t in tasks}
             by_name = {t["name"].lower(): t["id"] for t in tasks}
             meta = dict(state.element_meta or {})

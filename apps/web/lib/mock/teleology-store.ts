@@ -250,7 +250,3 @@ export function setTeleologyRowStatus(
 
   return structuredClone(rows[index]);
 }
-
-export function resetTeleologyStore(): void {
-  rows = structuredClone(seedRows);
-}

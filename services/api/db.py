@@ -23,6 +23,8 @@ from db_models import (
     TeleologyRowDB,
     ValueStreamRow,
 )
+from org_themes import EMPTY_ORG
+from stream_ids import STREAM_TYPES
 
 DATABASE_URL = os.getenv(
     "OTS_DATABASE_URL",
@@ -30,8 +32,6 @@ DATABASE_URL = os.getenv(
 )
 
 engine = create_engine(DATABASE_URL, pool_pre_ping=True)
-
-STREAM_TYPES = ["o2c", "p2p", "c2m", "h2r", "t2r"]
 
 
 def now_iso() -> str:
@@ -160,7 +160,7 @@ def _seed_workshop_rows() -> None:
             )
         )
 
-        empty_org = {"revenue": [], "cost": [], "cx": [], "ttm": []}
+        empty_org = dict(EMPTY_ORG)
         session.add(
             TeleologyRowDB(
                 id="tel-o2c-stream-acme-001",

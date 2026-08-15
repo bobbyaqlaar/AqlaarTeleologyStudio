@@ -6,6 +6,8 @@ from typing import Any
 
 import httpx
 
+from stream_ids import VALID_STREAMS
+
 FUSEKI_URL = os.getenv("FUSEKI_URL", "http://localhost:3030").rstrip("/")
 FUSEKI_DATASET = os.getenv("FUSEKI_DATASET", "ots")
 FUSEKI_USER = os.getenv("FUSEKI_USER", "admin")
@@ -13,7 +15,6 @@ FUSEKI_PASSWORD = os.getenv("FUSEKI_PASSWORD", "admin")
 BASELINE_DIR = Path(os.getenv("OTS_BASELINE_DIR", "../../data/baselines")).resolve()
 THESAURUS_DIR = Path(os.getenv("OTS_THESAURUS_DIR", "../../data/thesaurus")).resolve()
 
-VALID_STREAMS = {"o2c", "p2p", "c2m", "h2r", "t2r"}
 DEFAULT_INDUSTRY = "generic"
 
 
@@ -86,15 +87,11 @@ class FusekiClient:
 
     @staticmethod
     def baseline_path(stream_type: str, industry: str = DEFAULT_INDUSTRY) -> Path:
-        industry_path = BASELINE_DIR / industry / f"{stream_type}.ttl"
-        if industry_path.exists():
-            return industry_path
-        # Legacy flat layout (pre-ingestion-agent)
-        return BASELINE_DIR / f"{stream_type}.ttl"
+        return BASELINE_DIR / industry / f"{stream_type}.ttl"
 
     @staticmethod
     def list_baselines() -> dict[str, list[str]]:
-        """industry → available stream types, from data/baselines layout."""
+        """industry → available stream types, from data/baselines/{industry}/."""
         catalog: dict[str, list[str]] = {}
         if not BASELINE_DIR.exists():
             return catalog
@@ -105,9 +102,6 @@ class FusekiClient:
                 )
                 if streams:
                     catalog[child.name] = streams
-        flat = sorted(p.stem for p in BASELINE_DIR.glob("*.ttl") if p.stem in VALID_STREAMS)
-        if flat and DEFAULT_INDUSTRY not in catalog:
-            catalog[DEFAULT_INDUSTRY] = flat
         return catalog
 
     async def _put_ttl(self, graph_uri: str, ttl: str, context: str) -> None:
@@ -348,6 +342,35 @@ class FusekiClient:
         ORDER BY ?label
         """
         result = await self.query(query)
+        return self._classes_from_bindings(result)
+
+    async def fetch_class(
+        self, graph_uri: str, class_uri: str
+    ) -> dict[str, Any] | None:
+        iri = self._iri(class_uri)
+        query = f"""
+        PREFIX ots: <http://ots.local/ontology/>
+        PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+        PREFIX owl: <http://www.w3.org/2002/07/owl#>
+
+        SELECT ?class ?label ?functionUnit ?bpmnElement ?concept ?goalRow WHERE {{
+          GRAPH <{graph_uri}> {{
+            BIND({iri} AS ?class)
+            ?class a owl:Class .
+            OPTIONAL {{ ?class rdfs:label ?label }}
+            OPTIONAL {{ ?class ots:functionUnit ?functionUnit }}
+            OPTIONAL {{ ?class ots:linkedBpmnElement ?bpmnElement }}
+            OPTIONAL {{ ?class ots:mapsToConcept ?concept }}
+            OPTIONAL {{ ?class ots:supportsGoal ?goalRow }}
+          }}
+        }}
+        """
+        result = await self.query(query)
+        classes = self._classes_from_bindings(result)
+        return classes[0] if classes else None
+
+    @staticmethod
+    def _classes_from_bindings(result: dict[str, Any]) -> list[dict[str, Any]]:
         class_map: dict[str, dict[str, Any]] = {}
 
         for binding in result.get("results", {}).get("bindings", []):

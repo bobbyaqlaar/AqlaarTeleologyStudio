@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/shell/app-shell";
 import { AuditTrailWorkspace } from "@/components/audit/audit-trail-workspace";
-import { engagementService } from "@/lib/mock/services/engagement-service";
+import { engagementService } from "@/lib/services/engagement-service";
 
 interface AuditPageProps {
   params: Promise<{ id: string }>;

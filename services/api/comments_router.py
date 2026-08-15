@@ -13,6 +13,7 @@ from sqlmodel import select
 from audit import Actor, ActorDep, record_audit
 from db import get_session
 from db_models import CommentRow
+from scope import require_consultant
 
 router = APIRouter(prefix="/api/v1/comments", tags=["comments"])
 
@@ -40,9 +41,10 @@ class CreateCommentRequest(BaseModel):
 
     engagement_id: str = Field(alias="engagementId")
     stream_type: str = Field(alias="streamType")
-    author_id: str = Field(alias="authorId")
-    author_name: str = Field(alias="authorName")
-    role: str
+    # Author fields ignored for identity — ActorDep is source of truth.
+    author_id: str | None = Field(default=None, alias="authorId")
+    author_name: str | None = Field(default=None, alias="authorName")
+    role: str | None = None
     target_type: str = Field(default="bpmn_element", alias="targetType")
     target_id: str = Field(alias="targetId")
     target_label: str = Field(alias="targetLabel")
@@ -101,15 +103,17 @@ def list_comments(
 
 
 @router.post("", response_model=CommentModel)
-def create_comment(payload: CreateCommentRequest) -> CommentModel:
+def create_comment(
+    payload: CreateCommentRequest, actor: Actor = ActorDep
+) -> CommentModel:
     with get_session() as session:
         row = CommentRow(
             id=f"comment-{uuid.uuid4().hex[:8]}",
             engagement_id=payload.engagement_id,
             stream_type=payload.stream_type,
-            author_id=payload.author_id,
-            author_name=payload.author_name,
-            role=payload.role,
+            author_id=actor.id,
+            author_name=actor.name,
+            role=actor.role,
             target_type=payload.target_type,
             target_id=payload.target_id,
             target_label=payload.target_label,
@@ -121,7 +125,7 @@ def create_comment(payload: CreateCommentRequest) -> CommentModel:
         session.add(row)
         record_audit(
             session,
-            Actor(id=payload.author_id, name=payload.author_name, role=payload.role),
+            actor,
             action="comment.created",
             artefact_type="comment",
             artefact_id=row.id,
@@ -139,6 +143,7 @@ def create_comment(payload: CreateCommentRequest) -> CommentModel:
 
 @router.post("/{comment_id}/resolve", response_model=CommentModel)
 def resolve_comment(comment_id: str, actor: Actor = ActorDep) -> CommentModel:
+    require_consultant(actor, "Only consultants may resolve comments")
     with get_session() as session:
         row = session.get(CommentRow, comment_id)
         if not row:

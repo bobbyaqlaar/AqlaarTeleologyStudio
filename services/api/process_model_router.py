@@ -9,12 +9,13 @@ docs/superpowers/specs/2026-07-13-actor-method-process-model-design.md.
 from __future__ import annotations
 
 import uuid
-from xml.etree import ElementTree as ET
 
 from fastapi import APIRouter, HTTPException, Query, Response
 from pydantic import BaseModel, ConfigDict, Field
 from sqlmodel import select
 
+from audit import Actor, ActorDep
+from bpmn_utils import extract_baseline_task_units
 from db import get_session, now_iso
 from db_models import (
     ActorRow,
@@ -28,6 +29,7 @@ from fuseki_client import FusekiClient
 from process_model_bpmn import generate_bpmn
 from process_validation import validate_process
 from profiles import FUNCTION_UNIT_LIBRARY
+from scope import require_consultant
 
 router = APIRouter(prefix="/api/v1/process-model", tags=["process-model"])
 fuseki = FusekiClient()
@@ -219,7 +221,8 @@ def list_actors(engagement_id: str | None = Query(default=None, alias="engagemen
 
 
 @router.post("/actors", response_model=ActorModel)
-def create_actor(payload: CreateActorRequest):
+def create_actor(payload: CreateActorRequest, actor: Actor = ActorDep):
+    require_consultant(actor, "Only consultants may manage process-model actors")
     if payload.function_unit not in FUNCTION_UNIT_LIBRARY:
         raise HTTPException(
             status_code=400,
@@ -245,7 +248,8 @@ def create_actor(payload: CreateActorRequest):
 
 
 @router.delete("/actors/{actor_id}", status_code=204)
-def delete_actor(actor_id: str):
+def delete_actor(actor_id: str, actor: Actor = ActorDep):
+    require_consultant(actor, "Only consultants may manage process-model actors")
     with get_session() as session:
         row = session.get(ActorRow, actor_id)
         if row:
@@ -271,7 +275,8 @@ def list_methods(
 
 
 @router.post("/methods", response_model=MethodModel)
-def create_method(payload: CreateMethodRequest):
+def create_method(payload: CreateMethodRequest, actor: Actor = ActorDep):
+    require_consultant(actor, "Only consultants may manage process-model methods")
     with get_session() as session:
         if not session.get(ActorRow, payload.actor_id):
             raise HTTPException(status_code=404, detail="Actor not found")
@@ -305,7 +310,8 @@ def create_method(payload: CreateMethodRequest):
 
 
 @router.delete("/methods/{method_id}", status_code=204)
-def delete_method(method_id: str):
+def delete_method(method_id: str, actor: Actor = ActorDep):
+    require_consultant(actor, "Only consultants may manage process-model methods")
     with get_session() as session:
         for param in session.exec(
             select(MethodParamRow).where(MethodParamRow.method_id == method_id)
@@ -435,8 +441,12 @@ def get_generated_bpmn(engagement_id: str, stream_type: str) -> Response:
 
 @router.post("/{engagement_id}/{stream_type}/steps", response_model=ProcessModelResponse)
 async def add_step(
-    engagement_id: str, stream_type: str, payload: CreateStepRequest
+    engagement_id: str,
+    stream_type: str,
+    payload: CreateStepRequest,
+    actor: Actor = ActorDep,
 ) -> ProcessModelResponse:
+    require_consultant(actor, "Only consultants may edit the process model")
     with get_session() as session:
         if not session.get(EngagementRow, engagement_id):
             raise HTTPException(status_code=404, detail="Engagement not found")
@@ -467,8 +477,13 @@ async def add_step(
     response_model=ProcessModelResponse,
 )
 async def update_step(
-    engagement_id: str, stream_type: str, step_id: str, payload: UpdateStepRequest
+    engagement_id: str,
+    stream_type: str,
+    step_id: str,
+    payload: UpdateStepRequest,
+    actor: Actor = ActorDep,
 ) -> ProcessModelResponse:
+    require_consultant(actor, "Only consultants may edit the process model")
     with get_session() as session:
         row = session.get(ProcessStepRow, step_id)
         if not row:
@@ -491,8 +506,12 @@ async def update_step(
     response_model=ProcessModelResponse,
 )
 async def delete_step(
-    engagement_id: str, stream_type: str, step_id: str
+    engagement_id: str,
+    stream_type: str,
+    step_id: str,
+    actor: Actor = ActorDep,
 ) -> ProcessModelResponse:
+    require_consultant(actor, "Only consultants may edit the process model")
     with get_session() as session:
         row = session.get(ProcessStepRow, step_id)
         if row:
@@ -503,8 +522,12 @@ async def delete_step(
 
 @router.post("/{engagement_id}/{stream_type}/globals", response_model=ProcessModelResponse)
 async def add_global(
-    engagement_id: str, stream_type: str, payload: CreateGlobalRequest
+    engagement_id: str,
+    stream_type: str,
+    payload: CreateGlobalRequest,
+    actor: Actor = ActorDep,
 ) -> ProcessModelResponse:
+    require_consultant(actor, "Only consultants may edit the process model")
     with get_session() as session:
         session.add(
             ProcessGlobalRow(
@@ -526,8 +549,12 @@ async def add_global(
     response_model=ProcessModelResponse,
 )
 async def delete_global(
-    engagement_id: str, stream_type: str, global_id: str
+    engagement_id: str,
+    stream_type: str,
+    global_id: str,
+    actor: Actor = ActorDep,
 ) -> ProcessModelResponse:
+    require_consultant(actor, "Only consultants may edit the process model")
     with get_session() as session:
         row = session.get(ProcessGlobalRow, global_id)
         if row:
@@ -538,37 +565,13 @@ async def delete_global(
 
 # --- Phase 2: seed the process model from a generated baseline -----------
 
-_BPMN_NS = "http://www.omg.org/spec/BPMN/20100524/MODEL"
-
-
-def _parse_baseline_tasks(xml: str) -> list[tuple[str, str]]:
-    """Ordered [(task_name, function_unit)] from a baseline BPMN (lanes carry the
-    function unit; tasks appear in document order in the process)."""
-    root = ET.fromstring(xml)
-    process = root.find(f"{{{_BPMN_NS}}}process")
-    if process is None:
-        return []
-    unit_by_node: dict[str, str] = {}
-    lane_set = process.find(f"{{{_BPMN_NS}}}laneSet")
-    if lane_set is not None:
-        for lane in lane_set.findall(f"{{{_BPMN_NS}}}lane"):
-            unit = lane.get("name") or "operations"
-            for ref in lane.findall(f"{{{_BPMN_NS}}}flowNodeRef"):
-                if ref.text:
-                    unit_by_node[ref.text] = unit
-    tasks: list[tuple[str, str]] = []
-    for task in process.findall(f"{{{_BPMN_NS}}}task"):
-        name = task.get("name") or task.get("id") or "Step"
-        tasks.append((name, unit_by_node.get(task.get("id", ""), "operations")))
-    return tasks
-
 
 @router.post(
     "/{engagement_id}/{stream_type}/seed-from-baseline",
     response_model=ProcessModelResponse,
 )
 async def seed_from_baseline(
-    engagement_id: str, stream_type: str
+    engagement_id: str, stream_type: str, actor: Actor = ActorDep
 ) -> ProcessModelResponse:
     """Bootstrap the actor-method model for an engagement+stream from its
     generated baseline: each BPMN task → an engagement method (owned by a
@@ -576,6 +579,7 @@ async def seed_from_baseline(
     Parameters start empty; consultants add typed I/O in workshops. Idempotent:
     a prior seed for this stream (its steps + the engagement methods those steps
     referenced) is cleared first."""
+    require_consultant(actor, "Only consultants may seed the process model")
     with get_session() as session:
         engagement = session.get(EngagementRow, engagement_id)
         if not engagement:
@@ -588,7 +592,7 @@ async def seed_from_baseline(
                 status_code=404,
                 detail=f"Baseline BPMN not found for {engagement.industry}/{stream_type}",
             )
-        tasks = _parse_baseline_tasks(bpmn_path.read_text(encoding="utf-8"))
+        tasks = extract_baseline_task_units(bpmn_path.read_text(encoding="utf-8"))
 
         # Clear a prior seed: steps for this stream + the engagement methods
         # (1:1 with steps) they referenced, and those methods' params.

@@ -13,7 +13,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { engagementService } from "@/lib/mock/services/engagement-service";
+import { engagementService } from "@/lib/services/engagement-service";
 import { VALUE_STREAM_META } from "@/lib/constants/value-streams";
 import { cn } from "@/lib/utils";
 

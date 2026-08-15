@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { MessageSquarePlus, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { commentService } from "@/lib/mock/services/process-service";
+import { commentService } from "@/lib/services/process-service";
 import type { FunctionalUnit, ProcessComment, ValueStreamType } from "@/lib/types";
 import { useRole } from "@/lib/context/role-context";
 import { cn } from "@/lib/utils";

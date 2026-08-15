@@ -11,9 +11,14 @@ import {
 import { beginLogin, logout } from "@/lib/auth/oidc";
 import {
   getAuthSession,
+  setDemoFunctionUnits,
   setDemoIdentity,
   type AuthSession,
 } from "@/lib/auth/session";
+import {
+  canEditElement as scopedCanEditElement,
+  canEditUnit as scopedCanEditUnit,
+} from "@/lib/auth/scoped-edit";
 import type { FunctionalUnit, UserRole } from "@/lib/types";
 
 interface RoleContextValue {
@@ -21,8 +26,12 @@ interface RoleContextValue {
   setRole: (role: UserRole) => void;
   functionUnits: FunctionalUnit[];
   setFunctionUnits: (units: FunctionalUnit[]) => void;
+  /** Consultant-only structural / agent actions (legacy name kept). */
   canEdit: boolean;
+  canEditAll: boolean;
   canApprove: boolean;
+  canEditUnit: (unit: FunctionalUnit | null | undefined) => boolean;
+  canEditElement: (unit: FunctionalUnit | null | undefined) => boolean;
   /** SSO session when signed in via Keycloak; null in dev-switcher mode. */
   session: AuthSession | null;
   signIn: () => void;
@@ -51,6 +60,7 @@ export function RoleProvider({ children }: { children: ReactNode }): ReactNode {
   // Keep the demo identity headers in sync with the dev switcher.
   useEffect(() => {
     if (session) {
+      setDemoFunctionUnits(functionUnits);
       return;
     }
     setDemoIdentity(
@@ -58,16 +68,22 @@ export function RoleProvider({ children }: { children: ReactNode }): ReactNode {
         ? { id: "user-stakeholder-1", name: "Jordan Lee", role }
         : { id: "user-consultant-1", name: "Alex Morgan", role },
     );
-  }, [role, session]);
+    setDemoFunctionUnits(functionUnits);
+  }, [role, session, functionUnits]);
 
-  const value = useMemo<RoleContextValue>(
-    () => ({
+  const value = useMemo<RoleContextValue>(() => {
+    const canEditAll = role === "consultant";
+    const actor = { canEditAll, functionUnits };
+    return {
       role,
       setRole,
       functionUnits,
       setFunctionUnits,
-      canEdit: role === "consultant",
+      canEdit: canEditAll,
+      canEditAll,
       canApprove: role === "stakeholder",
+      canEditUnit: (unit) => scopedCanEditUnit(actor, unit),
+      canEditElement: (unit) => scopedCanEditElement(actor, unit),
       session,
       signIn: () => {
         void beginLogin(window.location.pathname + window.location.search);
@@ -76,9 +92,8 @@ export function RoleProvider({ children }: { children: ReactNode }): ReactNode {
         logout(session);
         setSession(null);
       },
-    }),
-    [role, functionUnits, session],
-  );
+    };
+  }, [role, functionUnits, session]);
 
   return (
     <RoleContext.Provider value={value}>{children}</RoleContext.Provider>

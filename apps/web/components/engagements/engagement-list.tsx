@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { EngagementCard } from "@/components/engagements/engagement-card";
 import { CreateEngagementDialog } from "@/components/engagements/create-engagement-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { engagementService } from "@/lib/mock/services/engagement-service";
+import { engagementService } from "@/lib/services/engagement-service";
 import type { Engagement } from "@/lib/types";
 
 export function EngagementList(): React.ReactNode {

@@ -64,11 +64,9 @@
 | ID | Item | Status | Notes |
 |----|------|--------|-------|
 | PB-030 | SHACL shapes + `ots-ingest validate` SHACL pass | Open | Plan §1.6 — `shapes.ttl` never written |
-| PB-031 | Delete legacy flat `data/baselines/*.ttl` after confirming no consumers | Open | Superseded by `{industry}/` layout |
 | PB-032 | Dedup minor eTOM/SID thesaurus duplicate concepts | Open | Optional cleanup |
 | PB-033 | Extend Playwright for Actor–Method process-model path | Open | Seed → bind → validate → Apply fix |
 | PB-034 | SSO-required mode E2E (`OTS_AUTH_MODE=required`) | Open | Optional mode covered |
-| PB-035 | Reconcile legacy `TODO-implementation-plan.md` into archive/backlog only | Open | Keep plan as session log or freeze |
 
 ---
 
@@ -88,7 +86,7 @@
 1. **PB-001** — connector creds if demo needs live CRM/tickets.  
 2. **PB-011 / PB-012** — harden education + draft mappings.  
 3. **PB-010** — finish APQC↔eTOM candidate review.  
-4. **PB-022 / PB-033** — promote Actor–Method UX + E2E.
+4. **PB-022 / PB-033** — promote Actor–Method UX + E2E (follow-on after Reality ↔ Objectives).
 
 ---
 

@@ -11,7 +11,9 @@
 | [DemoScript.md](./DemoScript.md) | Demo recording script |
 | [manual-test-script.md](./manual-test-script.md) | Manual QA checklist |
 | [TODO-implementation-plan.md](./TODO-implementation-plan.md) | Legacy session log (not the product queue) |
-| [superpowers/specs/](./superpowers/specs/) | Historical design specs |
+| [CRITICAL_REVIEW_2026-08-14.md](./CRITICAL_REVIEW_2026-08-14.md) | DRY / gaps / shared-lib audit + action list |
+| [superpowers/specs/2026-08-14-hybrid-ask-p2-design.md](./superpowers/specs/2026-08-14-hybrid-ask-p2-design.md) | Hybrid Ask (rail/focus/discuss) + P2 web libs |
+| [superpowers/specs/](./superpowers/specs/) | Design specs (incl. Reality ↔ Objectives co-edit) |
 
 ## Backlog governance
 

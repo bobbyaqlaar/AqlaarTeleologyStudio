@@ -107,6 +107,18 @@ Detailed session notes remain in [TODO-implementation-plan.md](./TODO-implementa
 
 ---
 
+## Reality ↔ Objectives + scoped co-edit
+
+| ID | Item | Completed | Notes |
+|----|------|-----------|-------|
+| RO.1 | Scoped co-edit (`canEditUnit` / API `scope.py`) | 2026-07-18 | Stakeholder function-unit mutations |
+| RO.2 | Reality API + three-pane workspace | 2026-07-18 | `/reality`, `reality_router` |
+| RO.3 | Workshop teleology chips + baseline-diff + inline scoped edit | 2026-07-18 | |
+| RO.4 | Objectives context panels on Process/Ontology | 2026-07-18 | |
+| RO.5 | Spec + UserManual interview path + Playwright | 2026-07-18 | `reality-scoped-edit.spec.ts` |
+
+---
+
 ## Documentation (prior pack)
 
 | ID | Item | Completed | Notes |
@@ -123,3 +135,5 @@ Detailed session notes remain in [TODO-implementation-plan.md](./TODO-implementa
 | “Connectors state mock-only” | Superseded — API Postgres connectors + web API-only |
 | “Anthropic credits required for LLM” | Superseded — OpenRouter primary |
 | “Agent triggers button-only” | Superseded — event triggers shipped (scheduling still open → backlog) |
+| PB-031 · Delete legacy flat `data/baselines/*.ttl` | 2026-08-16 — removed; `baseline_path` industry-only |
+| PB-035 · Reconcile `TODO-implementation-plan.md` | 2026-08-14 — file frozen; backlog + archive are the queue |

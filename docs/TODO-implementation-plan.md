@@ -1,6 +1,10 @@
 # OTS Implementation TODO — Resumable Plan
 
-**Created:** 2026-07-08. **Owner:** Bobby. **Purpose:** Full plan to finish Ontology-Teleology Studio. Written so any new session can resume without prior context. Update checkboxes + "Session log" at bottom as work proceeds.
+> **FROZEN 2026-08-14 (PB-035 closed).** This file is a **legacy session log**, not the product queue.  
+> **Use instead:** [PRODUCT_BACKLOG.md](./PRODUCT_BACKLOG.md) (open work) · [PRODUCT_ARCHIVE.md](./PRODUCT_ARCHIVE.md) (shipped).  
+> Do not add new open checkboxes here. Historical notes below are kept for archaeology only.
+
+**Created:** 2026-07-08. **Owner:** Bobby. Originally: full plan to finish OTS so any new session could resume without prior context.
 
 ## Context (read first in new session)
 

@@ -169,7 +169,3 @@ export function removeEngagement(engagementId: string): boolean {
   engagements.splice(index, 1);
   return true;
 }
-
-export function resetEngagementStore(): void {
-  engagements = structuredClone(seedEngagements);
-}

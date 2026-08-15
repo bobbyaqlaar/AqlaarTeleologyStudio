@@ -1,0 +1,290 @@
+"""Reality ↔ Objectives compare payload for one engagement stream.
+
+Joins disk baseline BPMN, current Postgres process state, Fuseki ontology
+(with goal links), teleology rows, and a single-stream alignment slice.
+"""
+
+from __future__ import annotations
+
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, ConfigDict, Field
+from sqlmodel import select
+
+from alignment_router import build_alignment_stream_slice
+from bpmn_utils import extract_tasks
+from db import get_session
+from db_models import EngagementRow, ProcessStateRow, TeleologyRowDB, ValueStreamRow
+from fuseki_client import FusekiClient
+from fuseki_safe import fetch_graph_or_empty
+from stream_ids import validate_stream
+
+router = APIRouter(prefix="/api/v1/reality", tags=["reality"])
+fuseki = FusekiClient()
+
+
+class RealityStepModel(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, ser_json_by_alias=True)
+
+    id: str
+    name: str
+    function_unit: str | None = Field(default=None, alias="functionUnit")
+    systems: list[str] = Field(default_factory=list)
+    label_override: str | None = Field(default=None, alias="labelOverride")
+    linked_class_uris: list[str] = Field(
+        default_factory=list, alias="linkedClassUris"
+    )
+    linked_goal_row_ids: list[str] = Field(
+        default_factory=list, alias="linkedGoalRowIds"
+    )
+
+
+class RealityClassModel(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, ser_json_by_alias=True)
+
+    uri: str
+    label: str
+    function_unit: str | None = Field(default=None, alias="functionUnit")
+    linked_bpmn_elements: list[str] = Field(
+        default_factory=list, alias="linkedBpmnElements"
+    )
+    supported_goal_ids: list[str] = Field(
+        default_factory=list, alias="supportedGoalIds"
+    )
+
+
+class ObjectiveRowModel(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, ser_json_by_alias=True)
+
+    id: str
+    function_unit: str | None = Field(default=None, alias="functionUnit")
+    goals: list[str]
+    gaps: list[str]
+    ambitions: list[str]
+    approval_status: str = Field(alias="approvalStatus")
+    implementing_step_ids: list[str] = Field(
+        default_factory=list, alias="implementingStepIds"
+    )
+    implementing_class_uris: list[str] = Field(
+        default_factory=list, alias="implementingClassUris"
+    )
+
+
+class DiffModel(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, ser_json_by_alias=True)
+
+    added_step_ids: list[str] = Field(alias="addedStepIds")
+    removed_step_ids: list[str] = Field(alias="removedStepIds")
+    changed_step_ids: list[str] = Field(alias="changedStepIds")
+    unlinked_to_objectives: int = Field(alias="unlinkedToObjectives")
+
+
+class AlignmentSliceModel(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, ser_json_by_alias=True)
+
+    stream_score: int = Field(alias="streamScore")
+    unit_scores: dict[str, int] = Field(alias="unitScores")
+
+
+class RealityReportModel(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, ser_json_by_alias=True)
+
+    engagement_id: str = Field(alias="engagementId")
+    stream_type: str = Field(alias="streamType")
+    industry: str
+    baseline: list[RealityStepModel]
+    reality: list[RealityStepModel]
+    classes: list[RealityClassModel]
+    objectives: list[ObjectiveRowModel]
+    diff: DiffModel
+    alignment: AlignmentSliceModel
+
+
+def _baseline_steps(industry: str, stream_type: str) -> list[RealityStepModel]:
+    bpmn_path = fuseki.baseline_path(stream_type, industry).with_suffix(".bpmn")
+    if not bpmn_path.exists():
+        return []
+    tasks = extract_tasks(bpmn_path.read_text(encoding="utf-8"))
+    return [
+        RealityStepModel(id=t["id"], name=t["name"], function_unit=None, systems=[])
+        for t in tasks
+    ]
+
+
+def _reality_steps(
+    tasks: list[dict[str, str]],
+    element_meta: dict,
+    classes: list[dict],
+) -> list[RealityStepModel]:
+    class_by_step: dict[str, list[str]] = {}
+    goals_by_step: dict[str, set[str]] = {}
+    for owl in classes:
+        for bpmn_id in owl.get("linkedBpmnElements") or []:
+            class_by_step.setdefault(bpmn_id, []).append(owl["uri"])
+            for goal_id in owl.get("supportsGoals") or []:
+                goals_by_step.setdefault(bpmn_id, set()).add(goal_id)
+
+    steps: list[RealityStepModel] = []
+    for task in tasks:
+        meta = element_meta.get(task["id"], {}) or {}
+        steps.append(
+            RealityStepModel(
+                id=task["id"],
+                name=task["name"],
+                function_unit=meta.get("functionUnit"),
+                systems=list(meta.get("systems") or []),
+                label_override=meta.get("label"),
+                linked_class_uris=class_by_step.get(task["id"], []),
+                linked_goal_row_ids=sorted(goals_by_step.get(task["id"], set())),
+            )
+        )
+    return steps
+
+
+def _class_models(classes: list[dict]) -> list[RealityClassModel]:
+    result: list[RealityClassModel] = []
+    for owl in classes:
+        result.append(
+            RealityClassModel(
+                uri=owl["uri"],
+                label=owl.get("label") or owl["uri"],
+                function_unit=owl.get("functionUnit"),
+                linked_bpmn_elements=list(owl.get("linkedBpmnElements") or []),
+                supported_goal_ids=list(owl.get("supportsGoals") or []),
+            )
+        )
+    return result
+
+
+@router.get("/{engagement_id}/{stream_type}", response_model=RealityReportModel)
+async def get_reality_report(
+    engagement_id: str, stream_type: str
+) -> RealityReportModel:
+    validate_stream(stream_type)
+
+    with get_session() as session:
+        engagement = session.get(EngagementRow, engagement_id)
+        if not engagement:
+            raise HTTPException(status_code=404, detail="Engagement not found")
+
+        stream = session.exec(
+            select(ValueStreamRow).where(
+                ValueStreamRow.engagement_id == engagement_id,
+                ValueStreamRow.type == stream_type,
+            )
+        ).first()
+        if not stream or not stream.baseline_loaded:
+            raise HTTPException(
+                status_code=409,
+                detail="Load the stream baseline before opening Reality",
+            )
+
+        industry = engagement.industry
+        state = session.get(ProcessStateRow, (engagement_id, stream_type))
+        teleology_rows = session.exec(
+            select(TeleologyRowDB).where(
+                TeleologyRowDB.engagement_id == engagement_id,
+                TeleologyRowDB.stream_type == stream_type,
+            )
+        ).all()
+        for row in teleology_rows:
+            session.expunge(row)
+
+        bpmn_xml = state.bpmn_xml if state else ""
+        element_meta = dict(state.element_meta or {}) if state else {}
+
+    baseline = _baseline_steps(industry, stream_type)
+    tasks = extract_tasks(bpmn_xml) if bpmn_xml else []
+    classes_raw = await fetch_graph_or_empty(fuseki, engagement_id, stream_type)
+
+    reality = _reality_steps(tasks, element_meta, classes_raw)
+    class_models = _class_models(classes_raw)
+
+    goal_to_classes: dict[str, list[str]] = {}
+    goal_to_steps: dict[str, set[str]] = {}
+    for owl in class_models:
+        for goal_id in owl.supported_goal_ids:
+            goal_to_classes.setdefault(goal_id, []).append(owl.uri)
+            for step_id in owl.linked_bpmn_elements:
+                goal_to_steps.setdefault(goal_id, set()).add(step_id)
+
+    unit_to_steps: dict[str | None, list[str]] = {}
+    for step in reality:
+        unit_to_steps.setdefault(step.function_unit, []).append(step.id)
+
+    objectives: list[ObjectiveRowModel] = []
+    for row in teleology_rows:
+        implementing_steps = sorted(
+            set(goal_to_steps.get(row.id, set()))
+            | set(unit_to_steps.get(row.function_unit, []))
+        )
+        objectives.append(
+            ObjectiveRowModel(
+                id=row.id,
+                function_unit=row.function_unit,
+                goals=list(row.goals or []),
+                gaps=list(row.gaps or []),
+                ambitions=list(row.ambitions or []),
+                approval_status=row.approval_status,
+                implementing_step_ids=implementing_steps,
+                implementing_class_uris=goal_to_classes.get(row.id, []),
+            )
+        )
+
+    baseline_by_id = {s.id: s for s in baseline}
+    reality_by_id = {s.id: s for s in reality}
+    added = sorted(set(reality_by_id) - set(baseline_by_id))
+    removed = sorted(set(baseline_by_id) - set(reality_by_id))
+    changed: list[str] = []
+    for step_id in set(baseline_by_id) & set(reality_by_id):
+        b = baseline_by_id[step_id]
+        r = reality_by_id[step_id]
+        display_name = r.label_override or r.name
+        if display_name != b.name or bool(r.systems) or r.function_unit is not None:
+            if display_name != b.name or r.systems or (
+                r.function_unit is not None
+            ):
+                changed.append(step_id)
+    changed = sorted(set(changed))
+
+    unlinked = sum(
+        1
+        for step in reality
+        if step.function_unit
+        and not step.linked_goal_row_ids
+        and not any(
+            step.id in obj.implementing_step_ids
+            for obj in objectives
+            if obj.function_unit == step.function_unit
+            and (obj.goals or obj.gaps or obj.ambitions)
+        )
+    )
+
+    stream_align = await build_alignment_stream_slice(engagement_id, stream_type)
+    unit_scores: dict[str, int] = {}
+    stream_score = 0
+    if stream_align:
+        scores = [u.score for u in stream_align.units]
+        stream_score = round(sum(scores) / len(scores)) if scores else 0
+        for unit in stream_align.units:
+            key = unit.function_unit or "_stream"
+            unit_scores[key] = unit.score
+
+    return RealityReportModel(
+        engagement_id=engagement_id,
+        stream_type=stream_type,
+        industry=industry,
+        baseline=baseline,
+        reality=reality,
+        classes=class_models,
+        objectives=objectives,
+        diff=DiffModel(
+            added_step_ids=added,
+            removed_step_ids=removed,
+            changed_step_ids=changed,
+            unlinked_to_objectives=unlinked,
+        ),
+        alignment=AlignmentSliceModel(
+            stream_score=stream_score,
+            unit_scores=unit_scores,
+        ),
+    )
