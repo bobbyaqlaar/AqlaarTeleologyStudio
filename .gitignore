@@ -22,6 +22,9 @@ out/
 .env.*
 !.env.example
 
+# Demo narrative (local / recording only — not published in repo)
+docs/DemoScript.md
+
 # Crawler venv (not a project env)
 ReferenceDocs/crawler-env/
 

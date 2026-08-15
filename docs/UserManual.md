@@ -129,8 +129,8 @@ You land on the value-stream grid (O2C, P2P, C2M, H2R, T2R).
 
 `/engagements/{id}` shows client summary, baselines loaded count, and **Consultant toolkit** cards:
 
-- **Reality ↔ Objectives** — baseline vs customized process vs teleology (sidebar after Teleology)
-- **Workshop mode** — full-screen presenter with scoped co-edit
+- **Reality ↔ Objectives** — baseline vs customized process vs teleology; **Ask** rail for show-and-tell (sidebar after Teleology)
+- **Workshop mode** — full-screen presenter with scoped co-edit + Ask (rail / focus / discuss)
 - **Alignment** — heatmap vs teleology
 - **Initiatives** — cross-stream transformation candidates
 
@@ -261,21 +261,23 @@ Primary compare surface for interviews:
 | Enterprise reality | Current customized process (tags, systems, labels) |
 | Objectives | Teleology goals/gaps/ambitions; click to highlight implementing steps |
 
-Top strip shows alignment score and count of steps weakly linked to teleology. Use **Present this stream** to jump into Workshop mode.
+**Ask** (right rail by default): hybrid prompt queue (fixed script + gap-driven). Switch **Focus** for one-question wizard or **Discuss** for chat-style. Micro-edits **Apply** immediately; **Skip** defers in-session; **Park** sends to the parking lot / Review.
+
+Top strip shows alignment score and count of steps weakly linked to teleology. Use **Present this stream** to jump into Workshop mode (same Ask session model).
 
 ### 8.3 Interview session (recommended)
 
 1. Load baselines (consultant).
-2. Open **Reality ↔ Objectives** — walk baseline vs reality vs goals with the interviewee.
+2. Open **Reality ↔ Objectives** — walk baseline vs reality vs goals; use **Ask** to drive the interview.
 3. Switch role to **Stakeholder** (dev switcher) with their function units — they edit in-scope tags/systems/labels; consultant keeps full BPMN edit + agents.
-4. Open **Workshop mode** for step-by-step presentation (objective chips + baseline-diff badge on each step).
+4. Open **Workshop mode** for step-by-step presentation (Ask rail, objective chips, baseline-diff badge).
 5. Finish in **Review** for approvals.
 
 ### 8.4 Workshop mode
 
 `/engagements/{id}/workshop`
 
-Full-screen presenter (no app sidebar):
+Full-screen presenter (no app sidebar). Same **Ask** modes as Reality (rail / focus / discuss) beside the slides.
 
 | Slide type | Content |
 |------------|---------|
