@@ -50,7 +50,6 @@
 
 | ID | Item | Status | Notes |
 |----|------|--------|-------|
- 
 | PB-032 | Dedup minor eTOM/SID thesaurus duplicate concepts | Open | Optional cleanup |
 | PB-034 | SSO-required mode E2E (`OTS_AUTH_MODE=required`) | Open | Optional mode covered |
 
