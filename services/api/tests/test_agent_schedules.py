@@ -12,6 +12,36 @@ from services.api.agent_schedule import (
     mark_run_failure,
     mark_run_success,
 )
+from services.api.db_models import AgentScheduleRow
+from sqlmodel import SQLModel, create_engine, Session
+
+
+def test_select_due_schedules_db_limits_and_orders() -> None:
+    from datetime import timezone
+    from services.api.agent_schedule import select_due_schedules
+
+    engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+    # Create only AgentScheduleRow table to avoid DB-specific types elsewhere.
+    AgentScheduleRow.__table__.create(engine)
+
+    now = datetime(2026, 8, 17, 12, 0, tzinfo=timezone.utc)
+
+    rows = [
+        AgentScheduleRow(id="r1", engagement_id="e1", stream_type="s", job_type="process-tags", enabled=True, next_due_at=None),
+        AgentScheduleRow(id="r2", engagement_id="e1", stream_type="s", job_type="ontology-links", enabled=True, next_due_at=now - timedelta(hours=1)),
+        AgentScheduleRow(id="r3", engagement_id="e1", stream_type="s", job_type="process-tags-2", enabled=True, next_due_at=now + timedelta(hours=2)),
+        AgentScheduleRow(id="r4", engagement_id="e1", stream_type="s", job_type="process-tags-3", enabled=False, next_due_at=now - timedelta(hours=1)),
+    ]
+
+    with Session(engine) as session:
+        for r in rows:
+            session.add(r)
+        session.commit()
+
+        due = select_due_schedules(session, now=now, limit=2)
+
+        # Expect null next_due_at first, then earliest due, limited to 2 rows.
+        assert [r.id for r in due] == ["r1", "r2"]
 
 
 def _fake_row(

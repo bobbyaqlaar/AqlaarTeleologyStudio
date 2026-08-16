@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
 
 import sqlalchemy as sa
 from sqlalchemy import Column, Text
@@ -65,7 +65,12 @@ class AgentScheduleRow(SQLModel, table=True):
         sa_column=Column(sa.DateTime(timezone=True), nullable=True),
     )
     updated_at: datetime = Field(
-        sa_column=Column(sa.DateTime(timezone=True), nullable=False),
+        default_factory=lambda: datetime.now(timezone.utc),
+        sa_column=Column(
+            sa.DateTime(timezone=True),
+            nullable=False,
+            server_default=sa.func.now(),
+        ),
     )
 
 

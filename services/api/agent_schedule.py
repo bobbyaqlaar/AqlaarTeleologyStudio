@@ -7,10 +7,8 @@ from typing import Protocol
 from fastapi import HTTPException
 from sqlmodel import Session, select
 
-try:
-    from db_models import AgentScheduleRow
-except ModuleNotFoundError:
-    from services.api.db_models import AgentScheduleRow
+# Use explicit absolute import. Avoid brittle fallback.
+from services.api.db_models import AgentScheduleRow
 
 JOB_TYPES = frozenset({"process-tags", "ontology-links"})
 
