@@ -180,6 +180,17 @@ Daily operator duties are thin; consultants use the UI ([UserManual.md](./UserMa
 | Port conflict web | OTS uses **3001**; do not bind OTS to 3000 |
 | One Next.dev only | Stop other `npm run dev` in `apps/web` before Playwright |
 
+### Cron runner — agent schedules
+
+Use external cron to drive per-engagement agent schedules. Example (run every 15–60 minutes):
+
+```bash
+# call due-run endpoint
+curl -X POST -H "X-OTS-Cron-Secret: $OTS_CRON_SECRET" http://localhost:8000/api/v1/agents/run-due
+```
+
+If `OTS_CRON_SECRET` unset in environment, `run-due` should return HTTP 503 (see spec).
+
 ---
 
 ## 5. Maintain — standards and profiles

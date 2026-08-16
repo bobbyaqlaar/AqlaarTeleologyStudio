@@ -82,6 +82,7 @@ Detailed session notes remain in [TODO-implementation-plan.md](./TODO-implementa
 | A.9 | OpenRouter as primary LLM route | 2026-07-12 | Claude fallback |
 | A.10 | E2E: alignment → bridge → initiatives → workshop + SSO | 2026-07-12 | `demo-script.spec.ts` |
 | A.11 | Guided journey / progress stepper fix | 2026-07-11 | `98dc3f8` |
+| PB-020 | Agent scheduling (external cron + per-engagement prefs) | 2026-08-17 | Spec: `docs/superpowers/specs/2026-08-17-agent-scheduling-design.md`; docs updated `.env.example`, `OPERATIONS.md`, `SPECS.md`, `UserManual.md`; commit `docs: archive PB-020 agent scheduling` |
 
 ---
 

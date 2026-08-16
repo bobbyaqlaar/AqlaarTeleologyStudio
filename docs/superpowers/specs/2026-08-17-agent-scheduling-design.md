@@ -1,7 +1,7 @@
 # Agent Scheduling (External Cron + Per-Engagement Prefs) — Design Spec
 
 **Date:** 2026-08-17  
-**Status:** Approved  
+**Status:** Implemented  
 **Backlog:** PB-020 (agent scheduling beyond event triggers)  
 **Builds on:** Spec §16 drafting agents; `agent-trigger-service.ts` event triggers (baseline load / ontology ready); `services/api/agents_router.py`  
 **Deferred:** Scheduling teleology / bridge-gaps / initiatives (product “2 later”)
@@ -123,13 +123,13 @@ Thin panel on **engagement overview** (consultant):
 
 ## Done when
 
-- [ ] Migration + models for `agent_schedules`  
-- [ ] GET/PUT engagement schedules (consultant)  
-- [ ] `POST /agents/run-due` with secret; processes due `process-tags` + `ontology-links`  
-- [ ] Engagement overview thin schedule UI  
-- [ ] `.env.example` + OPERATIONS cron snippet  
-- [ ] SPECS note; PB-020 archived  
-- [ ] Basic tests: due selection, secret reject, enable→next_due
+- [x] Migration + models for `agent_schedules`  
+- [x] GET/PUT engagement schedules (consultant)  
+- [x] `POST /agents/run-due` with secret; processes due `process-tags` + `ontology-links`  
+- [x] Engagement overview thin schedule UI  
+- [x] `.env.example` + OPERATIONS cron snippet  
+- [x] SPECS note; PB-020 archived  
+- [x] Basic tests: due selection, secret reject, enable→next_due
 
 ---
 

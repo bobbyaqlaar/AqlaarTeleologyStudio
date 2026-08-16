@@ -363,6 +363,17 @@ curl -s -X POST http://localhost:8000/api/v1/gaps/eng-acme-001/o2c/analyze | pyt
 curl -s -X POST http://localhost:8000/api/v1/agents/eng-acme-001/o2c/draft-process-tags | python3 -m json.tool
 ```
 
+### Cron-run agent schedules (admin)
+
+Call due-run endpoint to process per-engagement scheduled drafts. Example:
+
+```bash
+# every 15-60m
+curl -X POST -H "X-OTS-Cron-Secret: $OTS_CRON_SECRET" http://localhost:8000/api/v1/agents/run-due
+```
+
+If `OTS_CRON_SECRET` unset → endpoint returns HTTP 503. See OPERATIONS.md and spec for details.
+
 ### 12.2 Audit agent runs
 
 ```bash

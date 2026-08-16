@@ -274,6 +274,10 @@ All drafting agents share `services/api/llm.py`:
 | Bridge gaps | Button on alignment | `POST /agents/.../bridge-gaps` | `solution_options` |
 | Draft initiatives | Button (≥2 streams loaded) | `POST /agents/{eng}/draft-initiatives` | `initiatives` |
 
+Scheduling note:
+
+Per-engagement agent scheduling implemented (external cron). External runner POSTs `/api/v1/agents/run-due` with header `X-OTS-Cron-Secret` (env `OTS_CRON_SECRET`). See design spec: `docs/superpowers/specs/2026-08-17-agent-scheduling-design.md`.
+
 **Event triggers (web):** `agent-trigger-service.ts` debounces 60s per engagement+stream; shows `AgentTriggerBanner` on completion.
 
 Every agent mutation is audit-logged (`agent.*` events).
