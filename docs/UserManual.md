@@ -180,9 +180,10 @@ Sidebar **Ontology (OWL)** for the active stream.
 
 ### 5.3 Thesaurus mapping
 
-1. In **Thesaurus**, choose framework (APQC / eTOM / SID).
+1. In **Thesaurus**, choose framework (APQC / eTOM / SID / **Schema.org** / **Dublin Core**).
 2. Search concepts (e.g. `order`).
 3. Click **Map** on a result — creates `ots:mapsToConcept` in Fuseki.
+4. For Schema.org / Dublin Core maps (consultant): click **Promote to engagement seeds** to copy the canonical type into the engagement seeds graph and link with `owl:equivalentClass`. Use **Demote** to remove the stub when unused.
 
 ### 5.4 BPMN links and goal traceability
 

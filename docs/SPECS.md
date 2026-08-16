@@ -68,7 +68,7 @@ OTS is a consultant platform for enterprise digital transformation. It holds ind
 | **Engagement** | Client project shell, progress, participants | `engagements`, `value_streams` |
 | **Streams** | Which journeys apply; baseline load per stream | Baseline TTL/BPMN from `data/baselines/{industry}/` |
 | **Process** | BPMN customization, function tags, systems | `process_states.bpmn_xml`, `element_meta` |
-| **Ontology** | OWL graph per stream, class editor, BPMN links, thesaurus map | Fuseki graph `urn:ots:engagement:{id}:stream:{stream}` |
+| **Ontology** | OWL graph per stream, class editor, BPMN links, thesaurus map, seed promote | Fuseki stream graph + `urn:ots:engagement:{id}:seeds` |
 | **Teleology** | Goals, gaps, ambitions vs org themes | `teleology_rows` |
 | **Discovery** | Current vs desired alignment, evidence join | `GET /alignment/{eng}` |
 | **Solutions** | Stream-scoped options + cross-stream initiatives | `solution_options`, `initiatives` |
@@ -186,15 +186,23 @@ wraps this pipeline to keep the reference baselines current — see §5.1.
 urn:ots:engagement:{engagementId}:stream:{streamType}
 ```
 
-Triples include: `rdfs:label`, `ots:functionUnit`, `ots:precedes`, `ots:linkedBpmnElement`, `ots:mapsToConcept`, `ots:supportsGoal`.
+Triples include: `rdfs:label`, `ots:functionUnit`, `ots:precedes`, `ots:linkedBpmnElement`, `ots:mapsToConcept`, `ots:supportsGoal`, `owl:equivalentClass` (to engagement seeds).
+
+**Engagement seeds (promoted Schema.org / Dublin Core types):**
+
+```
+urn:ots:engagement:{engagementId}:seeds
+```
+
+Consultants **Promote** a mapped thesaurus concept into this graph; stream classes link via `owl:equivalentClass`. Baseline stream reload does not clear the seeds graph.
 
 **Thesaurus (shared, lazy-loaded):**
 
 ```
-urn:ots:thesaurus:apqc | etom | sid
+urn:ots:thesaurus:apqc | etom | sid | schema | dc
 ```
 
-Initialized from `data/thesaurus/*.ttl` on first search or mapping.
+Initialized from `data/thesaurus/*.ttl` on first search or mapping (`schema.ttl`, `dc.ttl` are curated workshop seeds).
 
 ### 4.3 Cross-store joins (alignment report)
 

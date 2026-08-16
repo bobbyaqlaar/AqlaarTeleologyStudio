@@ -1,5 +1,6 @@
 # Workshop Seed Vocabulary Implementation Plan
 
+> **Status:** Implemented 2026-08-16  
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Ship curated Schema.org + Dublin Core SKOS thesauri and consultant Promote/Demote into a per-engagement Fuseki seeds graph (`urn:ots:engagement:{id}:seeds`), with map-first hybrid binding.

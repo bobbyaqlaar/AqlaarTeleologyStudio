@@ -1,7 +1,7 @@
 # Workshop seed vocabulary (Schema.org + SKOS + Dublin Core) — Design
 
 **Date:** 2026-08-16  
-**Status:** Approved for planning (Approach 3)  
+**Status:** Implemented  
 **Slice:** Workshop vocabulary first (critical-review / neurosymbolic path A)  
 **Builds on:** Ontology thesaurus + `ots:mapsToConcept`; Fuseki named graphs; shared API libs (`stream_ids`, `fuseki_client`, `scope`)
 
