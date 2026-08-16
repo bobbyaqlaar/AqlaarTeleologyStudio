@@ -1,0 +1,32 @@
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix ots: <http://ots.local/ontology/> .
+
+# NodeShapes for ingest SHACL validation.
+# Keep in sync with services/api/function_units.py -> FUNCTION_UNIT_IDS
+
+ots:ClassShape
+    a sh:NodeShape ;
+    sh:targetClass owl:Class ;
+    sh:property [
+        sh:path rdfs:label ;
+        sh:minCount 1 ;
+    ] ;
+    sh:property [
+        sh:path ots:functionUnit ;
+        sh:in (
+            "sales"
+            "marketing"
+            "customer_care"
+            "finance"
+            "procurement_scm"
+            "production"
+            "operations"
+            "hr"
+            "products"
+            "it"
+            "networks"
+        ) ;
+    ] .
+

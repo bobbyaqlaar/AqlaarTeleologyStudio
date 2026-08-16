@@ -12,6 +12,9 @@ from pathlib import Path
 from rdflib import OWL, RDF, RDFS, Graph, Namespace
 
 from services.api.function_units import FUNCTION_UNITS
+from services.ingest.shacl_validate import validate_graph_shacl
+
+OTS = Namespace("http://ots.local/ontology/")
 
 
 def validate_ttl(path: Path) -> list[str]:
@@ -63,5 +66,9 @@ def validate_ttl(path: Path) -> list[str]:
     ]
     if len(roots) != 1:
         problems.append(f"expected exactly 1 root class, found {len(roots)}: {roots}")
+
+    # SHACL validations
+    for v in validate_graph_shacl(graph):
+        problems.append(f"shacl: {v.focus} {v.path}: {v.message}")
 
     return problems
