@@ -19,7 +19,7 @@ from models import (
     UnlinkRequest,
     UpdateClassRequest,
 )
-from scope import require_consultant, require_edit_element
+from scope import ConsultantDep, require_consultant, require_edit_element
 
 router = APIRouter(prefix="/api/v1/ontology", tags=["ontology"])
 fuseki = FusekiClient()
@@ -121,10 +121,21 @@ async def get_graph(engagement_id: str, stream_type: str) -> OntologyGraphRespon
     try:
         await fuseki.ensure_dataset()
         payload = await _load_ontology_payload(graph_uri, stream_type)
+        classes = await fuseki.enrich_equivalent_seeds(
+            engagement_id, list(payload["classes"])
+        )
+        seed_classes: list[dict] = []
+        try:
+            seed_classes = await fuseki.fetch_graph(
+                fuseki.seeds_graph_uri(engagement_id)
+            )
+        except FusekiError:
+            seed_classes = []
         return OntologyGraphResponse(
             graphUri=graph_uri,
-            classes=[OwlClassModel(**item) for item in payload["classes"]],
+            classes=[OwlClassModel(**item) for item in classes],
             edges=[OntologyEdgeModel(**item) for item in payload["edges"]],
+            seedClasses=[OwlClassModel(**item) for item in seed_classes],
         )
     except FusekiError as error:
         raise HTTPException(status_code=error.status_code, detail=str(error)) from error
@@ -160,7 +171,7 @@ async def update_class(
             payload.label,
             payload.function_unit,
         )
-        return await _class_or_404(graph_uri, payload.uri)
+        return await _class_or_404(engagement_id, graph_uri, payload.uri)
     except FusekiError as error:
         raise HTTPException(status_code=error.status_code, detail=str(error)) from error
 
@@ -178,7 +189,7 @@ async def create_link(
     try:
         await _require_class_scope(actor, graph_uri, payload.class_uri)
         await fuseki.set_link(graph_uri, payload.class_uri, payload.bpmn_element_id)
-        return await _class_or_404(graph_uri, payload.class_uri)
+        return await _class_or_404(engagement_id, graph_uri, payload.class_uri)
     except FusekiError as error:
         raise HTTPException(status_code=error.status_code, detail=str(error)) from error
 
@@ -200,7 +211,7 @@ async def unlink(
             payload.class_uri,
             payload.bpmn_element_id,
         )
-        return await _class_or_404(graph_uri, payload.class_uri)
+        return await _class_or_404(engagement_id, graph_uri, payload.class_uri)
     except FusekiError as error:
         raise HTTPException(status_code=error.status_code, detail=str(error)) from error
 
@@ -218,12 +229,15 @@ async def map_concept(
     try:
         await _require_class_scope(actor, graph_uri, payload.class_uri)
         await fuseki.set_concept_mapping(graph_uri, payload.class_uri, payload.concept_uri)
-        return await _class_or_404(graph_uri, payload.class_uri)
+        return await _class_or_404(engagement_id, graph_uri, payload.class_uri)
     except FusekiError as error:
         raise HTTPException(status_code=error.status_code, detail=str(error)) from error
 
 
-@router.post("/{engagement_id}/{stream_type}/concept-mapping/remove", response_model=OwlClassModel)
+@router.post(
+    "/{engagement_id}/{stream_type}/concept-mapping/remove",
+    response_model=OwlClassModel,
+)
 async def unmap_concept(
     engagement_id: str,
     stream_type: str,
@@ -235,8 +249,62 @@ async def unmap_concept(
 
     try:
         await _require_class_scope(actor, graph_uri, payload.class_uri)
-        await fuseki.remove_concept_mapping(graph_uri, payload.class_uri, payload.concept_uri)
-        return await _class_or_404(graph_uri, payload.class_uri)
+        await fuseki.remove_concept_mapping(
+            graph_uri, payload.class_uri, payload.concept_uri
+        )
+        return await _class_or_404(engagement_id, graph_uri, payload.class_uri)
+    except FusekiError as error:
+        raise HTTPException(status_code=error.status_code, detail=str(error)) from error
+
+
+@router.post(
+    "/{engagement_id}/{stream_type}/seeds/promote",
+    response_model=OwlClassModel,
+)
+async def promote_seed(
+    engagement_id: str,
+    stream_type: str,
+    payload: ConceptMappingRequest,
+    actor: Actor = ConsultantDep,
+) -> OwlClassModel:
+    _validate_stream(stream_type)
+    graph_uri = fuseki.graph_uri(engagement_id, stream_type)
+
+    try:
+        await _require_class_scope(actor, graph_uri, payload.class_uri)
+        await fuseki.promote_seed(
+            engagement_id,
+            stream_type,
+            payload.class_uri,
+            payload.concept_uri,
+        )
+        return await _class_or_404(engagement_id, graph_uri, payload.class_uri)
+    except FusekiError as error:
+        raise HTTPException(status_code=error.status_code, detail=str(error)) from error
+
+
+@router.post(
+    "/{engagement_id}/{stream_type}/seeds/demote",
+    response_model=OwlClassModel,
+)
+async def demote_seed(
+    engagement_id: str,
+    stream_type: str,
+    payload: ConceptMappingRequest,
+    actor: Actor = ConsultantDep,
+) -> OwlClassModel:
+    _validate_stream(stream_type)
+    graph_uri = fuseki.graph_uri(engagement_id, stream_type)
+
+    try:
+        await _require_class_scope(actor, graph_uri, payload.class_uri)
+        await fuseki.demote_seed(
+            engagement_id,
+            stream_type,
+            payload.class_uri,
+            payload.concept_uri,
+        )
+        return await _class_or_404(engagement_id, graph_uri, payload.class_uri)
     except FusekiError as error:
         raise HTTPException(status_code=error.status_code, detail=str(error)) from error
 
@@ -255,7 +323,7 @@ async def link_goal(
     try:
         await _require_class_scope(actor, graph_uri, payload.class_uri)
         await fuseki.set_goal_link(graph_uri, payload.class_uri, payload.teleology_row_id)
-        return await _class_or_404(graph_uri, payload.class_uri)
+        return await _class_or_404(engagement_id, graph_uri, payload.class_uri)
     except FusekiError as error:
         raise HTTPException(status_code=error.status_code, detail=str(error)) from error
 
@@ -273,16 +341,19 @@ async def unlink_goal(
     try:
         await _require_class_scope(actor, graph_uri, payload.class_uri)
         await fuseki.remove_goal_link(graph_uri, payload.class_uri, payload.teleology_row_id)
-        return await _class_or_404(graph_uri, payload.class_uri)
+        return await _class_or_404(engagement_id, graph_uri, payload.class_uri)
     except FusekiError as error:
         raise HTTPException(status_code=error.status_code, detail=str(error)) from error
 
 
-async def _class_or_404(graph_uri: str, class_uri: str) -> OwlClassModel:
+async def _class_or_404(
+    engagement_id: str, graph_uri: str, class_uri: str
+) -> OwlClassModel:
     match = await fuseki.fetch_class(graph_uri, class_uri)
     if not match:
         raise HTTPException(status_code=404, detail="Class not found")
-    return OwlClassModel(**match)
+    enriched = await fuseki.enrich_equivalent_seeds(engagement_id, [match])
+    return OwlClassModel(**enriched[0])
 
 
 def _validate_stream(stream_type: str) -> None:

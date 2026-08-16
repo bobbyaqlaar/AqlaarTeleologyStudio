@@ -550,6 +550,171 @@ class FusekiClient:
         """
         await self.update(update)
 
+    async def resolve_concept_exact_match(self, concept_uri: str) -> tuple[str, str]:
+        """Return (seed_iri, label) for a thesaurus concept URI."""
+        concept_iri = self._iri(concept_uri)
+        for framework in self.list_thesauri():
+            await self.ensure_thesaurus_loaded(framework)
+            graph_uri = self.thesaurus_graph_uri(framework)
+            query = f"""
+            PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+
+            SELECT ?match ?label WHERE {{
+              GRAPH <{graph_uri}> {{
+                {concept_iri} a skos:Concept .
+                OPTIONAL {{ {concept_iri} skos:prefLabel ?label }}
+                OPTIONAL {{ {concept_iri} skos:exactMatch ?match }}
+              }}
+            }}
+            LIMIT 1
+            """
+            result = await self.query(query)
+            bindings = result.get("results", {}).get("bindings", [])
+            if not bindings:
+                continue
+            binding = bindings[0]
+            label = binding.get("label", {}).get(
+                "value", concept_uri.rstrip("/").split("/")[-1]
+            )
+            match = binding.get("match", {}).get("value")
+            seed_iri = match if match else concept_uri
+            return seed_iri, label
+        raise FusekiError(f"Thesaurus concept not found: {concept_uri}", 404)
+
+    async def _class_has_concept_mapping(
+        self, graph_uri: str, class_uri: str, concept_uri: str
+    ) -> bool:
+        query = f"""
+        PREFIX ots: <http://ots.local/ontology/>
+        ASK {{
+          GRAPH <{graph_uri}> {{
+            {self._iri(class_uri)} ots:mapsToConcept <{concept_uri}> .
+          }}
+        }}
+        """
+        result = await self.query(query)
+        return bool(result.get("boolean"))
+
+    async def promote_seed(
+        self,
+        engagement_id: str,
+        stream_type: str,
+        class_uri: str,
+        concept_uri: str,
+    ) -> None:
+        stream_uri = self.graph_uri(engagement_id, stream_type)
+        seeds_uri = self.seeds_graph_uri(engagement_id)
+        if not await self._class_has_concept_mapping(stream_uri, class_uri, concept_uri):
+            raise FusekiError(
+                "Map the thesaurus concept before promoting a seed",
+                400,
+            )
+        seed_iri, label = await self.resolve_concept_exact_match(concept_uri)
+        await self.update(
+            f"""
+            PREFIX owl: <http://www.w3.org/2002/07/owl#>
+            PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+            INSERT DATA {{
+              GRAPH <{seeds_uri}> {{
+                <{seed_iri}> a owl:Class ;
+                  rdfs:label "{self._escape(label)}"@en .
+              }}
+            }}
+            """
+        )
+        await self.update(
+            f"""
+            PREFIX owl: <http://www.w3.org/2002/07/owl#>
+            INSERT DATA {{
+              GRAPH <{stream_uri}> {{
+                {self._iri(class_uri)} owl:equivalentClass <{seed_iri}> .
+              }}
+            }}
+            """
+        )
+
+    async def demote_seed(
+        self,
+        engagement_id: str,
+        stream_type: str,
+        class_uri: str,
+        concept_uri: str,
+    ) -> None:
+        stream_uri = self.graph_uri(engagement_id, stream_type)
+        seeds_uri = self.seeds_graph_uri(engagement_id)
+        seed_iri, _label = await self.resolve_concept_exact_match(concept_uri)
+        await self.update(
+            f"""
+            PREFIX owl: <http://www.w3.org/2002/07/owl#>
+            DELETE DATA {{
+              GRAPH <{stream_uri}> {{
+                {self._iri(class_uri)} owl:equivalentClass <{seed_iri}> .
+              }}
+            }}
+            """
+        )
+        still_used = await self.query(
+            f"""
+            PREFIX owl: <http://www.w3.org/2002/07/owl#>
+            ASK {{
+              GRAPH ?g {{
+                ?c owl:equivalentClass <{seed_iri}> .
+              }}
+              FILTER(STRSTARTS(STR(?g), "urn:ots:engagement:{engagement_id}:stream:"))
+            }}
+            """
+        )
+        if still_used.get("boolean"):
+            return
+        await self.update(
+            f"""
+            PREFIX owl: <http://www.w3.org/2002/07/owl#>
+            PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+            DELETE {{
+              GRAPH <{seeds_uri}> {{
+                <{seed_iri}> ?p ?o .
+              }}
+            }}
+            WHERE {{
+              GRAPH <{seeds_uri}> {{
+                <{seed_iri}> ?p ?o .
+              }}
+            }}
+            """
+        )
+
+    async def enrich_equivalent_seeds(
+        self,
+        engagement_id: str,
+        classes: list[dict[str, Any]],
+    ) -> list[dict[str, Any]]:
+        """Union owl:equivalentClass with mapped concepts whose exactMatch is in seeds."""
+        if not classes:
+            return classes
+        try:
+            seeds = await self.fetch_graph(self.seeds_graph_uri(engagement_id))
+        except FusekiError:
+            return classes
+        seed_uris = {item["uri"] for item in seeds}
+        if not seed_uris:
+            return classes
+
+        concept_cache: dict[str, str] = {}
+        for item in classes:
+            seeds_list: list[str] = list(item.get("equivalentSeeds") or [])
+            for concept_uri in item.get("mappedConcepts") or []:
+                if concept_uri not in concept_cache:
+                    try:
+                        seed_iri, _ = await self.resolve_concept_exact_match(concept_uri)
+                        concept_cache[concept_uri] = seed_iri
+                    except FusekiError:
+                        concept_cache[concept_uri] = ""
+                seed_iri = concept_cache[concept_uri]
+                if seed_iri and seed_iri in seed_uris and seed_iri not in seeds_list:
+                    seeds_list.append(seed_iri)
+            item["equivalentSeeds"] = seeds_list
+        return classes
+
     @staticmethod
     def _iri(value: str) -> str:
         if value.startswith("http://") or value.startswith("https://"):
