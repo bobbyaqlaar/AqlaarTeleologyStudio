@@ -53,7 +53,8 @@ export async function runDemoRecordingFlow(
   await o2cCard.getByRole("button", { name: "Edit process" }).click();
   await expect(page).toHaveURL(/\/streams\/o2c\/process$/);
 
-  // Scene 4 — Process tagging
+  // Scene 4 — Process tagging (BPMN tab; Steps is default UX)
+  await page.getByRole("button", { name: "BPMN diagram" }).click();
   await expect(page.locator(".djs-container")).toBeVisible();
   const taskButton = page
     .getByRole("button", { name: /Develop Sales Proposal/ })

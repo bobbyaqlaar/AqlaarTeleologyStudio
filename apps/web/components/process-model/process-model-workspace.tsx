@@ -32,12 +32,15 @@ interface ProcessModelWorkspaceProps {
   engagementId: string;
   streamType: string;
   functionUnits?: FunctionalUnit[];
+  /** When true, only Steps UI (parent owns Steps|BPMN tabs). */
+  hideDiagramToggle?: boolean;
 }
 
 export function ProcessModelWorkspace({
   engagementId,
   streamType,
   functionUnits,
+  hideDiagramToggle = false,
 }: ProcessModelWorkspaceProps): React.ReactNode {
   const { canEdit } = useRole();
   const [model, setModel] = useState<ProcessModel | null>(null);
@@ -46,7 +49,9 @@ export function ProcessModelWorkspace({
   const [bpmnXml, setBpmnXml] = useState<string>("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [view, setView] = useState<"steps" | "bpmn">("steps");
+  const [view, setView] = useState<"steps" | "bpmn">(
+    hideDiagramToggle ? "steps" : "steps",
+  );
   const [checkResult, setCheckResult] = useState<{
     valid: boolean;
     errors: number;
@@ -232,28 +237,30 @@ export function ProcessModelWorkspace({
           ) : null}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex overflow-hidden rounded-md border border-border">
-            <button
-              type="button"
-              onClick={() => setView("steps")}
-              className={cn(
-                "flex items-center gap-1 px-3 py-1.5 text-sm",
-                view === "steps" ? "bg-accent text-accent-foreground" : "text-muted-foreground",
-              )}
-            >
-              <ListOrdered className="size-4" /> Steps
-            </button>
-            <button
-              type="button"
-              onClick={() => setView("bpmn")}
-              className={cn(
-                "flex items-center gap-1 border-l border-border px-3 py-1.5 text-sm",
-                view === "bpmn" ? "bg-accent text-accent-foreground" : "text-muted-foreground",
-              )}
-            >
-              <Workflow className="size-4" /> BPMN
-            </button>
-          </div>
+          {!hideDiagramToggle ? (
+            <div className="inline-flex overflow-hidden rounded-md border border-border">
+              <button
+                type="button"
+                onClick={() => setView("steps")}
+                className={cn(
+                  "flex items-center gap-1 px-3 py-1.5 text-sm",
+                  view === "steps" ? "bg-accent text-accent-foreground" : "text-muted-foreground",
+                )}
+              >
+                <ListOrdered className="size-4" /> Steps
+              </button>
+              <button
+                type="button"
+                onClick={() => setView("bpmn")}
+                className={cn(
+                  "flex items-center gap-1 border-l border-border px-3 py-1.5 text-sm",
+                  view === "bpmn" ? "bg-accent text-accent-foreground" : "text-muted-foreground",
+                )}
+              >
+                <Workflow className="size-4" /> BPMN
+              </button>
+            </div>
+          ) : null}
           <Button size="sm" disabled={busy} onClick={applyCheck} className="gap-2">
             {busy ? <Loader2 className="size-4 animate-spin" /> : <CheckCircle2 className="size-4" />}
             Apply &amp; check

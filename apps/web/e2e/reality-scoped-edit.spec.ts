@@ -32,6 +32,7 @@ test("reality panes load; stakeholder can edit in-scope element meta", async ({
   // Consultant tags a sales task so scoped stakeholder can edit systems later.
   await o2cCard.getByRole("button", { name: "Edit process" }).click();
   await expect(page).toHaveURL(/\/streams\/o2c\/process$/);
+  await page.getByRole("button", { name: "BPMN diagram" }).click();
   await expect(page.locator(".djs-container")).toBeVisible();
   const taskButton = page
     .getByRole("button", { name: /Develop Sales Proposal/ })

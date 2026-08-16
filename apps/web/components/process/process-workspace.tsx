@@ -27,6 +27,7 @@ import { FUNCTION_UNITS } from "@/lib/constants/function-units";
 import { VALUE_STREAM_META } from "@/lib/constants/value-streams";
 import { useRole } from "@/lib/context/role-context";
 import { agentService } from "@/lib/api/agent-service";
+import { processModelService } from "@/lib/api/process-model-service";
 import {
   aiGapService,
   processService,
@@ -61,6 +62,10 @@ interface ProcessWorkspaceProps {
   loadedStreams: ValueStreamType[];
   industry?: string;
   functionUnits?: FunctionalUnit[];
+  /** Show control to re-seed Actor–Method steps from stored BPMN. */
+  showRefreshSteps?: boolean;
+  /** Hide legacy link to /process-model (unified Process owns navigation). */
+  hideProcessModelLink?: boolean;
 }
 
 export function ProcessWorkspace({
@@ -69,6 +74,8 @@ export function ProcessWorkspace({
   loadedStreams,
   industry = "generic",
   functionUnits,
+  showRefreshSteps = false,
+  hideProcessModelLink = false,
 }: ProcessWorkspaceProps): React.ReactNode {
   const { canEdit, canEditAll, canEditElement } = useRole();
   const editorRef = useRef<BpmnEditorHandle>(null);
@@ -294,6 +301,32 @@ export function ProcessWorkspace({
         <div className="flex gap-2">
           {canEditAll ? (
             <>
+              {showRefreshSteps ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="gap-2"
+                  disabled={saving || draftingTags}
+                  onClick={() => {
+                    void (async () => {
+                      setSaving(true);
+                      try {
+                        await processModelService.seedFromProcess(
+                          engagementId,
+                          streamType,
+                        );
+                        setSaveMessage("Steps refreshed from diagram.");
+                      } catch {
+                        setSaveMessage("Could not refresh steps from diagram.");
+                      } finally {
+                        setSaving(false);
+                      }
+                    })();
+                  }}
+                >
+                  Refresh steps from diagram
+                </Button>
+              ) : null}
               <Button
                 size="sm"
                 variant="outline"
@@ -319,12 +352,14 @@ export function ProcessWorkspace({
               </Button>
             </>
           ) : null}
-          <Link
-            href={`/engagements/${engagementId}/streams/${streamType}/process-model`}
-            className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
-          >
-            Process model (steps)
-          </Link>
+          {!hideProcessModelLink ? (
+            <Link
+              href={`/engagements/${engagementId}/streams/${streamType}/process-model`}
+              className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
+            >
+              Process model (steps)
+            </Link>
+          ) : null}
           <Link
             href={`/engagements/${engagementId}/streams/${streamType}/ontology`}
             className={cn(buttonVariants({ variant: "outline", size: "sm" }))}

@@ -138,32 +138,44 @@ You land on the value-stream grid (O2C, P2P, C2M, H2R, T2R).
 
 ---
 
-## 4. Consultant — process discovery (BPMN)
+## 4. Consultant — process discovery
 
-### 4.1 Open the process map
+### 4.1 Open Process
 
-From a loaded stream card → **Edit process**, or sidebar **Process (BPMN)**.
+From a loaded stream card → **Edit process**, or sidebar **Process**.
 
-### 4.2 Customize and tag steps
+Default tab is **Steps** (Actor–Method): actors, methods, typed bindings, dataflow check.
 
-1. Click a task in the canvas or **Process steps** list.
-2. **Function unit** — pick one of 11 enterprise functions (Sales, Finance, Operations, …).
-3. **Systems** — add systems from the catalog (e.g. Salesforce).
-4. Changes persist to Postgres; reload the page to confirm.
+Second tab is **BPMN diagram**: full editable map; `process_states.bpmn_xml` is the file of record. Legacy `/process-model` redirects here.
 
-### 4.3 AI assistance
+### 4.2 Steps (Actor–Method)
+
+1. **Seed from baseline** to import tasks into step cards.
+2. Bind actors / methods / inputs; reorder or add steps.
+3. **Apply & check** for dataflow validation.
+4. Step changes regenerate and **write** BPMN storage.
+
+### 4.3 BPMN diagram — customize and tag
+
+1. Open **BPMN diagram** tab (or `?view=bpmn`).
+2. Click a task on the canvas or **Process steps** list.
+3. **Function unit** — pick one of 11 enterprise functions (Sales, Finance, Operations, …).
+4. **Systems** — add systems from the catalog (e.g. Salesforce).
+5. **Save process**; use **Refresh steps from diagram** when Steps should match an edited diagram.
+
+### 4.4 AI assistance
 
 | Action | How |
 |--------|-----|
 | Gap suggestions | **Gap suggestions** drawer — auto-refreshes; calls gap analysis API |
-| Draft tags (manual) | **Draft tags with AI** on process workspace |
+| Draft tags (manual) | **Draft tags with AI** on BPMN tab |
 | Draft tags (auto) | Triggered on baseline load (banner on streams page) |
 
 For each AI process-tag suggestion: **Accept** applies the tag; **Dismiss** clears `aiSuggestion`.
 
-### 4.4 Stakeholder comments
+### 4.5 Stakeholder comments
 
-Use the comment thread on a selected step. Comments appear in **Review** for resolution.
+Use the comment thread on a selected BPMN step. Comments appear in **Review** for resolution.
 
 ---
 

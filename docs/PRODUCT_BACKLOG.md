@@ -42,7 +42,6 @@
 |----|------|--------|-------|
 | PB-020 | Agent scheduling (cron/periodic) beyond event triggers | Open | Spec §16; event triggers already shipped |
 | PB-021 | Optional BPMN customization drafting agent | Open | Post workshop automation |
-| PB-022 | Make Actor–Method process model the default process UX | Open | Today optional alongside classic BPMN editor |
 | PB-023 | Engagement-level edit UI for functionUnits / valueStreams config | Open | Seeded from profile at create; later edit path thin |
 
 ---
@@ -53,7 +52,6 @@
 |----|------|--------|-------|
 | PB-030 | SHACL shapes + `ots-ingest validate` SHACL pass | Open | Plan §1.6 — `shapes.ttl` never written |
 | PB-032 | Dedup minor eTOM/SID thesaurus duplicate concepts | Open | Optional cleanup |
-| PB-033 | Extend Playwright for Actor–Method process-model path | Open | Seed → bind → validate → Apply fix |
 | PB-034 | SSO-required mode E2E (`OTS_AUTH_MODE=required`) | Open | Optional mode covered |
 
 ---
@@ -72,9 +70,9 @@
 ## Suggested next slice
 
 1. **PB-001** — connector creds if demo needs live CRM/tickets.  
-2. **PB-022 / PB-033** — promote Actor–Method UX + E2E.  
-3. **PB-030** — SHACL shapes + validate pass.  
-4. **PB-020** — agent scheduling beyond event triggers.
+2. **PB-030** — SHACL shapes + validate pass.  
+3. **PB-020** — agent scheduling beyond event triggers.  
+4. **PB-023** — engagement edit UI for units/streams.
 
 ---
 

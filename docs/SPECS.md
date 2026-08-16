@@ -98,7 +98,7 @@ OTS is a consultant platform for enterprise digital transformation. It holds ind
 |------|-------|----------------|-------------------|
 | Shell | All except workshop | `app-shell`, `app-sidebar`, `engagement-stepper`, `role-switcher` | `engagements/progress` |
 | Streams | `/engagements/[id]/streams` | `stream-grid`, `agent-trigger-banner` | `engagements/load-baseline` |
-| Process | `…/streams/[stream]/process` | `bpmn-editor`, `function-tag-panel`, `gap-suggestions-drawer` | `process`, `gaps` |
+| Process | `…/streams/[stream]/process` | `process-unified-workspace` (Steps default + BPMN tab), `process-model-workspace`, `bpmn-editor`, `function-tag-panel` | `process`, `process-model`, `gaps` |
 | Ontology | `…/streams/[stream]/ontology` | `owl-graph-viewer`, `thesaurus-panel`, `ai-link-suggestions-panel` | `ontology` (Fuseki) |
 | Teleology | `/engagements/[id]/teleology` | `teleology-workspace`, matrix + drill-down | `teleology` |
 | Reality | `/engagements/[id]/reality` | `reality-workspace` three-pane compare | `reality`, `alignment` |
@@ -119,7 +119,7 @@ OTS is a consultant platform for enterprise digital transformation. It holds ind
 | `engagements_router` | `/api/v1/engagements` | Postgres; per-engagement config from `profiles.py`; triggers Fuseki init on baseline load |
 | `profiles_router` | `/api/v1/profiles` | Industry profiles (function units + value streams) from `data/profiles/*.json` |
 | `process_router` | `/api/v1/process` | Postgres BPMN + element meta |
-| `process_model_router` | `/api/v1/process-model` | Actor–method model: actors, methods, typed params, steps, globals, dataflow validation, generated BPMN |
+| `process_model_router` | `/api/v1/process-model` | Actor–method model: actors, methods, typed params, steps, globals, dataflow validation; generated BPMN written to `process_states`; `seed-from-process` re-seeds Steps from stored BPMN |
 | `ontology_router` | `/api/v1/ontology` | Fuseki SPARQL; baseline TTL from disk |
 | `teleology_router` | `/api/v1/teleology` | Postgres matrix |
 | `comments_router` | `/api/v1/comments` | Postgres threads |

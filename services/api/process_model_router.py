@@ -23,6 +23,7 @@ from db_models import (
     MethodParamRow,
     MethodRow,
     ProcessGlobalRow,
+    ProcessStateRow,
     ProcessStepRow,
 )
 from fuseki_client import FusekiClient
@@ -425,17 +426,9 @@ async def validate(engagement_id: str, stream_type: str) -> dict:
 @router.get("/{engagement_id}/{stream_type}/bpmn")
 def get_generated_bpmn(engagement_id: str, stream_type: str) -> Response:
     with get_session() as session:
-        step_rows = _steps_for(session, engagement_id, stream_type)
-        steps = []
-        for row in step_rows:
-            method = session.get(MethodRow, row.method_id)
-            actor = session.get(ActorRow, method.actor_id) if method else None
-            steps.append({
-                "id": row.id,
-                "name": row.label or (method.name if method else row.method_id),
-                "function_unit": actor.function_unit if actor else "operations",
-            })
-        xml = generate_bpmn(stream_type, steps)
+        xml = generate_bpmn(
+            stream_type, _step_dicts_for_bpmn(session, engagement_id, stream_type)
+        )
         return Response(content=xml, media_type="application/xml")
 
 
@@ -468,6 +461,8 @@ async def add_step(
                 label=payload.label,
             )
         )
+        session.flush()
+        _persist_generated_bpmn(session, engagement_id, stream_type)
         session.commit()
         return await _build_response(session, engagement_id, stream_type)
 
@@ -497,6 +492,8 @@ async def update_step(
         if payload.label is not None:
             row.label = payload.label
         session.add(row)
+        session.flush()
+        _persist_generated_bpmn(session, engagement_id, stream_type)
         session.commit()
         return await _build_response(session, engagement_id, stream_type)
 
@@ -516,6 +513,8 @@ async def delete_step(
         row = session.get(ProcessStepRow, step_id)
         if row:
             session.delete(row)
+            session.flush()
+            _persist_generated_bpmn(session, engagement_id, stream_type)
             session.commit()
         return await _build_response(session, engagement_id, stream_type)
 
@@ -563,7 +562,119 @@ async def delete_global(
         return await _build_response(session, engagement_id, stream_type)
 
 
-# --- Phase 2: seed the process model from a generated baseline -----------
+# --- Phase 2: seed the process model from BPMN tasks ---------------------
+
+
+def _step_dicts_for_bpmn(session, engagement_id: str, stream_type: str) -> list[dict]:
+    step_rows = _steps_for(session, engagement_id, stream_type)
+    steps: list[dict] = []
+    for row in step_rows:
+        method = session.get(MethodRow, row.method_id)
+        actor_row = session.get(ActorRow, method.actor_id) if method else None
+        steps.append(
+            {
+                "id": row.id,
+                "name": row.label or (method.name if method else row.method_id),
+                "function_unit": actor_row.function_unit if actor_row else "operations",
+            }
+        )
+    return steps
+
+
+def _persist_generated_bpmn(session, engagement_id: str, stream_type: str) -> None:
+    """Write generated BPMN into process_states (file of record). Keeps element_meta."""
+    xml = generate_bpmn(stream_type, _step_dicts_for_bpmn(session, engagement_id, stream_type))
+    row = session.get(ProcessStateRow, (engagement_id, stream_type))
+    if row:
+        row.bpmn_xml = xml
+        row.updated_at = now_iso()
+        session.add(row)
+    else:
+        session.add(
+            ProcessStateRow(
+                engagement_id=engagement_id,
+                stream_type=stream_type,
+                bpmn_xml=xml,
+                element_meta={},
+                updated_at=now_iso(),
+            )
+        )
+
+
+def _seed_from_tasks(
+    session,
+    engagement_id: str,
+    stream_type: str,
+    tasks: list[tuple[str, str]],
+) -> None:
+    """Replace stream steps from (name, function_unit) task list. Caller commits."""
+    old_steps = _steps_for(session, engagement_id, stream_type)
+    old_method_ids = [s.method_id for s in old_steps]
+    for step in old_steps:
+        session.delete(step)
+    for mid in old_method_ids:
+        method = session.get(MethodRow, mid)
+        if method and method.engagement_id == engagement_id:
+            for param in session.exec(
+                select(MethodParamRow).where(MethodParamRow.method_id == mid)
+            ).all():
+                session.delete(param)
+            session.delete(method)
+    session.flush()
+
+    existing_actors = session.exec(
+        select(ActorRow).where(ActorRow.engagement_id == engagement_id)
+    ).all()
+    actor_by_unit = {
+        a.function_unit: a.id
+        for a in existing_actors
+        if a.kind == "role" and a.name == f"{a.function_unit} function"
+    }
+    for _name, unit in tasks:
+        if unit not in actor_by_unit:
+            actor_id = f"actor-{uuid.uuid4().hex[:8]}"
+            session.add(
+                ActorRow(
+                    id=actor_id,
+                    engagement_id=engagement_id,
+                    name=f"{unit} function",
+                    kind="role",
+                    function_unit=unit,
+                    description="Seeded from baseline",
+                    created_at=now_iso(),
+                )
+            )
+            actor_by_unit[unit] = actor_id
+    session.flush()
+
+    method_ids: list[str] = []
+    for name, unit in tasks:
+        mid = f"method-{uuid.uuid4().hex[:8]}"
+        session.add(
+            MethodRow(
+                id=mid,
+                actor_id=actor_by_unit[unit],
+                engagement_id=engagement_id,
+                name=name,
+                description=None,
+                created_at=now_iso(),
+            )
+        )
+        method_ids.append(mid)
+    session.flush()
+    for seq, (mid, (name, _unit)) in enumerate(zip(method_ids, tasks)):
+        session.add(
+            ProcessStepRow(
+                id=f"step-{uuid.uuid4().hex[:8]}",
+                engagement_id=engagement_id,
+                stream_type=stream_type,
+                method_id=mid,
+                seq=seq,
+                label=name,
+            )
+        )
+    session.flush()
+    _persist_generated_bpmn(session, engagement_id, stream_type)
 
 
 @router.post(
@@ -573,12 +684,7 @@ async def delete_global(
 async def seed_from_baseline(
     engagement_id: str, stream_type: str, actor: Actor = ActorDep
 ) -> ProcessModelResponse:
-    """Bootstrap the actor-method model for an engagement+stream from its
-    generated baseline: each BPMN task → an engagement method (owned by a
-    get-or-created actor tagged to the task's function unit) + a step in order.
-    Parameters start empty; consultants add typed I/O in workshops. Idempotent:
-    a prior seed for this stream (its steps + the engagement methods those steps
-    referenced) is cleared first."""
+    """Bootstrap from industry baseline BPMN file. Idempotent replace for stream."""
     require_consultant(actor, "Only consultants may seed the process model")
     with get_session() as session:
         engagement = session.get(EngagementRow, engagement_id)
@@ -593,64 +699,35 @@ async def seed_from_baseline(
                 detail=f"Baseline BPMN not found for {engagement.industry}/{stream_type}",
             )
         tasks = extract_baseline_task_units(bpmn_path.read_text(encoding="utf-8"))
+        _seed_from_tasks(session, engagement_id, stream_type, tasks)
+        session.commit()
+        return await _build_response(session, engagement_id, stream_type)
 
-        # Clear a prior seed: steps for this stream + the engagement methods
-        # (1:1 with steps) they referenced, and those methods' params.
-        old_steps = _steps_for(session, engagement_id, stream_type)
-        old_method_ids = [s.method_id for s in old_steps]
-        for step in old_steps:
-            session.delete(step)
-        for mid in old_method_ids:
-            method = session.get(MethodRow, mid)
-            if method and method.engagement_id == engagement_id:
-                for param in session.exec(
-                    select(MethodParamRow).where(MethodParamRow.method_id == mid)
-                ).all():
-                    session.delete(param)
-                session.delete(method)
-        session.flush()
 
-        # Get-or-create one engagement actor per function unit used.
-        existing_actors = session.exec(
-            select(ActorRow).where(ActorRow.engagement_id == engagement_id)
-        ).all()
-        actor_by_unit = {
-            a.function_unit: a.id
-            for a in existing_actors
-            if a.kind == "role" and a.name == f"{a.function_unit} function"
-        }
-        for _name, unit in tasks:
-            if unit not in actor_by_unit:
-                actor_id = f"actor-{uuid.uuid4().hex[:8]}"
-                session.add(
-                    ActorRow(
-                        id=actor_id, engagement_id=engagement_id,
-                        name=f"{unit} function", kind="role", function_unit=unit,
-                        description="Seeded from baseline", created_at=now_iso(),
-                    )
-                )
-                actor_by_unit[unit] = actor_id
-        session.flush()
-
-        # Methods (one per task), then steps in order.
-        method_ids: list[str] = []
-        for name, unit in tasks:
-            mid = f"method-{uuid.uuid4().hex[:8]}"
-            session.add(
-                MethodRow(
-                    id=mid, actor_id=actor_by_unit[unit], engagement_id=engagement_id,
-                    name=name, description=None, created_at=now_iso(),
-                )
+@router.post(
+    "/{engagement_id}/{stream_type}/seed-from-process",
+    response_model=ProcessModelResponse,
+)
+async def seed_from_process(
+    engagement_id: str, stream_type: str, actor: Actor = ActorDep
+) -> ProcessModelResponse:
+    """Re-seed steps from the engagement's stored process BPMN (file of record)."""
+    require_consultant(actor, "Only consultants may seed the process model")
+    with get_session() as session:
+        if not session.get(EngagementRow, engagement_id):
+            raise HTTPException(status_code=404, detail="Engagement not found")
+        state = session.get(ProcessStateRow, (engagement_id, stream_type))
+        if not state or not state.bpmn_xml:
+            raise HTTPException(
+                status_code=404,
+                detail="No process BPMN stored for this stream — load a baseline first",
             )
-            method_ids.append(mid)
-        session.flush()
-        for seq, (mid, (name, _unit)) in enumerate(zip(method_ids, tasks)):
-            session.add(
-                ProcessStepRow(
-                    id=f"step-{uuid.uuid4().hex[:8]}",
-                    engagement_id=engagement_id, stream_type=stream_type,
-                    method_id=mid, seq=seq, label=name,
-                )
+        tasks = extract_baseline_task_units(state.bpmn_xml)
+        if not tasks:
+            raise HTTPException(
+                status_code=400,
+                detail="Stored BPMN has no tasks to import into Steps",
             )
+        _seed_from_tasks(session, engagement_id, stream_type, tasks)
         session.commit()
         return await _build_response(session, engagement_id, stream_type)

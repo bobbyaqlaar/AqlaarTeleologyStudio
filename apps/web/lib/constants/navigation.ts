@@ -41,7 +41,7 @@ export const ENGAGEMENT_NAV: NavItem[] = [
   },
   {
     id: "process",
-    label: "Process (BPMN)",
+    label: "Process",
     href: (id) => `/engagements/${id}/streams/o2c/process`,
     icon: Network,
     step: "process",

@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/shell/app-shell";
-import { ProcessWorkspace } from "@/components/process/process-workspace";
+import { ProcessUnifiedWorkspace } from "@/components/process/process-unified-workspace";
 import {
   parseValueStreamId,
   VALUE_STREAM_META,
@@ -9,13 +9,15 @@ import { engagementService } from "@/lib/services/engagement-service";
 
 interface ProcessPageProps {
   params: Promise<{ id: string; streamId: string }>;
+  searchParams: Promise<{ view?: string }>;
 }
-
 
 export default async function ProcessPage({
   params,
+  searchParams,
 }: ProcessPageProps): Promise<React.ReactNode> {
   const { id, streamId } = await params;
+  const { view } = await searchParams;
 
   const streamType = parseValueStreamId(streamId);
   if (!streamType) {
@@ -38,6 +40,7 @@ export default async function ProcessPage({
     .map((item) => item.type);
 
   const meta = VALUE_STREAM_META[streamType];
+  const initialView = view === "bpmn" ? "bpmn" : "steps";
 
   return (
     <AppShell
@@ -50,14 +53,15 @@ export default async function ProcessPage({
       ]}
       engagementId={engagement.id}
       currentStep="process"
-      title={`Process map · ${meta.label}`}
+      title={`Process · ${meta.label}`}
     >
-      <ProcessWorkspace
+      <ProcessUnifiedWorkspace
         engagementId={engagement.id}
         streamType={streamType}
         loadedStreams={loadedStreams}
         industry={engagement.industry}
         functionUnits={engagement.functionUnits}
+        initialView={initialView}
       />
     </AppShell>
   );

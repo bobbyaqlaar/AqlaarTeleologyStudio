@@ -39,6 +39,13 @@ export const processModelService = {
     );
   },
 
+  seedFromProcess(engagementId: string, streamType: string): Promise<ProcessModel> {
+    return apiFetch(
+      `/api/v1/process-model/${engagementId}/${streamType}/seed-from-process`,
+      { method: "POST" },
+    );
+  },
+
   listActors(engagementId: string): Promise<ProcessActor[]> {
     return apiFetch(`/api/v1/process-model/actors?engagementId=${engagementId}`);
   },

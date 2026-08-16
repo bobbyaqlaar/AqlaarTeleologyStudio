@@ -29,7 +29,7 @@ Services are fetch-first against FastAPI/Postgres/Fuseki with in-memory mock fal
 **Streams = which journeys. Process = what happens inside each journey.** Load baselines first; customize in workshops second.
 
 ```
-Engagement → Value stream (e.g. O2C) → Process (BPMN) + Ontology (OWL) + Teleology
+Engagement → Value stream (e.g. O2C) → Process (Steps + BPMN) + Ontology (OWL) + Teleology
 ```
 
 ### Consultant workflow (5 steps)
@@ -40,7 +40,7 @@ The app stepper follows this sequence. Consultants and function-scoped stakehold
 |------|----------------|-------------|
 | **0** | Engagements | Create engagement for client |
 | **1 — Streams** | Value streams | Load baseline per O2C / P2P / C2M / H2R / T2R |
-| **2 — Process** | Process (BPMN) | Customize maps; tag function units; use AI gap hints |
+| **2 — Process** | Process | Steps (Actor–Method) default; BPMN tab for diagram edit + tags |
 | **3 — Ontology** | Ontology (OWL) | Graph + class editor; link classes to process steps |
 | **4 — Teleology** | Teleology | Capture goals, gaps, ambitions vs revenue / cost / CX / TTM |
 | **5 — Review** | Review | Stakeholders approve; consultants resolve feedback |
