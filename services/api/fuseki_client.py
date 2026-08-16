@@ -65,6 +65,10 @@ class FusekiClient:
     def graph_uri(self, engagement_id: str, stream_type: str) -> str:
         return f"urn:ots:engagement:{engagement_id}:stream:{stream_type}"
 
+    @staticmethod
+    def seeds_graph_uri(engagement_id: str) -> str:
+        return f"urn:ots:engagement:{engagement_id}:seeds"
+
     async def graph_triple_count(self, graph_uri: str) -> int:
         query = f"""
         SELECT (COUNT(?s) AS ?count) WHERE {{
@@ -329,7 +333,7 @@ class FusekiClient:
         PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
         PREFIX owl: <http://www.w3.org/2002/07/owl#>
 
-        SELECT ?class ?label ?functionUnit ?bpmnElement ?concept ?goalRow WHERE {{
+        SELECT ?class ?label ?functionUnit ?bpmnElement ?concept ?goalRow ?equiv WHERE {{
           GRAPH <{graph_uri}> {{
             ?class a owl:Class .
             OPTIONAL {{ ?class rdfs:label ?label }}
@@ -337,6 +341,7 @@ class FusekiClient:
             OPTIONAL {{ ?class ots:linkedBpmnElement ?bpmnElement }}
             OPTIONAL {{ ?class ots:mapsToConcept ?concept }}
             OPTIONAL {{ ?class ots:supportsGoal ?goalRow }}
+            OPTIONAL {{ ?class owl:equivalentClass ?equiv }}
           }}
         }}
         ORDER BY ?label
@@ -353,7 +358,7 @@ class FusekiClient:
         PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
         PREFIX owl: <http://www.w3.org/2002/07/owl#>
 
-        SELECT ?class ?label ?functionUnit ?bpmnElement ?concept ?goalRow WHERE {{
+        SELECT ?class ?label ?functionUnit ?bpmnElement ?concept ?goalRow ?equiv WHERE {{
           GRAPH <{graph_uri}> {{
             BIND({iri} AS ?class)
             ?class a owl:Class .
@@ -362,6 +367,7 @@ class FusekiClient:
             OPTIONAL {{ ?class ots:linkedBpmnElement ?bpmnElement }}
             OPTIONAL {{ ?class ots:mapsToConcept ?concept }}
             OPTIONAL {{ ?class ots:supportsGoal ?goalRow }}
+            OPTIONAL {{ ?class owl:equivalentClass ?equiv }}
           }}
         }}
         """
@@ -383,6 +389,7 @@ class FusekiClient:
                     "linkedBpmnElements": [],
                     "mappedConcepts": [],
                     "supportsGoals": [],
+                    "equivalentSeeds": [],
                 }
 
             bpmn = binding.get("bpmnElement", {}).get("value")
@@ -396,6 +403,10 @@ class FusekiClient:
             goal_row = binding.get("goalRow", {}).get("value")
             if goal_row and goal_row not in class_map[class_uri]["supportsGoals"]:
                 class_map[class_uri]["supportsGoals"].append(goal_row)
+
+            equiv = binding.get("equiv", {}).get("value")
+            if equiv and equiv not in class_map[class_uri]["equivalentSeeds"]:
+                class_map[class_uri]["equivalentSeeds"].append(equiv)
 
         return list(class_map.values())
 

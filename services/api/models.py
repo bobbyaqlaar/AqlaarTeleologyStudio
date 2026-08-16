@@ -20,6 +20,7 @@ class OwlClassModel(BaseModel):
     linked_bpmn_elements: list[str] = Field(default_factory=list, alias="linkedBpmnElements")
     mapped_concepts: list[str] = Field(default_factory=list, alias="mappedConcepts")
     supports_goals: list[str] = Field(default_factory=list, alias="supportsGoals")
+    equivalent_seeds: list[str] = Field(default_factory=list, alias="equivalentSeeds")
 
 
 class OntologyEdgeModel(BaseModel):
@@ -38,6 +39,7 @@ class OntologyGraphResponse(BaseModel):
     graph_uri: str = Field(alias="graphUri")
     classes: list[OwlClassModel]
     edges: list[OntologyEdgeModel]
+    seed_classes: list[OwlClassModel] = Field(default_factory=list, alias="seedClasses")
 
 
 class UpdateClassRequest(BaseModel):
