@@ -1,10 +1,14 @@
 from __future__ import annotations
 
+import importlib
+import sys
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from fastapi import HTTPException
+from fastapi import FastAPI, HTTPException
+from fastapi.testclient import TestClient
 
 from services.api.agent_schedule import (
     require_cron_secret,
@@ -14,6 +18,10 @@ from services.api.agent_schedule import (
 )
 from services.api.db_models import AgentScheduleRow
 from sqlmodel import SQLModel, create_engine, Session
+
+API_DIR = Path(__file__).resolve().parents[1]
+if str(API_DIR) not in sys.path:
+    sys.path.insert(0, str(API_DIR))
 
 
 def test_select_due_schedules_db_limits_and_orders() -> None:
@@ -103,3 +111,79 @@ def test_require_cron_secret_raises_401_on_mismatch(
         require_cron_secret("bad")
 
     assert excinfo.value.status_code == 401
+
+
+def _agents_test_client() -> TestClient:
+    for name in [
+        "auth",
+        "db_models",
+        "stream_ids",
+        "org_themes",
+        "models",
+        "agent_schedule",
+        "db",
+        "audit",
+        "bpmn_utils",
+        "fuseki_client",
+        "fuseki_safe",
+        "scope",
+        "solutions_router",
+        "alignment_router",
+        "llm",
+    ]:
+        sys.modules[name] = importlib.import_module(f"services.api.{name}")
+
+    agents_router = importlib.import_module("services.api.agents_router")
+
+    app = FastAPI()
+    app.include_router(agents_router.router)
+    return TestClient(app)
+
+
+def test_run_due_endpoint_rejects_missing_secret(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("OTS_CRON_SECRET", raising=False)
+
+    response = _agents_test_client().post("/api/v1/agents/run-due")
+
+    assert response.status_code == 503
+    assert response.json() == {"detail": "OTS_CRON_SECRET is not configured"}
+
+
+def test_run_due_endpoint_rejects_bad_secret(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("OTS_CRON_SECRET", "good")
+
+    response = _agents_test_client().post(
+        "/api/v1/agents/run-due",
+        headers={"X-OTS-Cron-Secret": "bad"},
+    )
+
+    assert response.status_code == 401
+    assert response.json() == {"detail": "Invalid cron secret"}
+
+
+def test_upsert_schedule_row_enabling_sets_next_due() -> None:
+    from services.api.agent_schedule import upsert_schedule_row
+
+    now = datetime(2026, 8, 17, 12, 0, tzinfo=timezone.utc)
+
+    row = upsert_schedule_row(
+        None,
+        engagement_id="eng-1",
+        stream_type="o2c",
+        job_type="process-tags",
+        enabled=True,
+        interval_hours=12,
+        now=now,
+    )
+
+    assert row.engagement_id == "eng-1"
+    assert row.stream_type == "o2c"
+    assert row.job_type == "process-tags"
+    assert row.enabled is True
+    assert row.interval_hours == 12
+    assert row.next_due_at == now
+    assert row.updated_at == now

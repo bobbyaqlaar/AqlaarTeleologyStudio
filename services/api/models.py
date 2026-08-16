@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+from datetime import datetime
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -114,3 +117,53 @@ class GoalLinkRequest(BaseModel):
 class HealthResponse(BaseModel):
     status: str
     fuseki: bool
+
+
+class AgentScheduleModel(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, ser_json_by_alias=True)
+
+    id: str
+    engagement_id: str = Field(alias="engagementId")
+    stream_type: str = Field(alias="streamType")
+    job_type: str = Field(alias="jobType")
+    enabled: bool
+    interval_hours: int = Field(alias="intervalHours")
+    last_run_at: datetime | None = Field(default=None, alias="lastRunAt")
+    next_due_at: datetime | None = Field(default=None, alias="nextDueAt")
+    updated_at: datetime = Field(alias="updatedAt")
+
+
+class AgentScheduleUpdateModel(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    stream_type: str = Field(alias="streamType")
+    job_type: Literal["process-tags", "ontology-links"] = Field(alias="jobType")
+    enabled: bool
+    interval_hours: int = Field(alias="intervalHours", ge=1)
+
+
+class AgentSchedulesPutRequest(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    schedules: list[AgentScheduleUpdateModel]
+
+
+class RunDueResultModel(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, ser_json_by_alias=True)
+
+    id: str
+    engagement_id: str = Field(alias="engagementId")
+    stream_type: str = Field(alias="streamType")
+    job_type: str = Field(alias="jobType")
+    status: Literal["succeeded", "failed", "skipped"]
+    detail: str | None = None
+
+
+class RunDueResponseModel(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, ser_json_by_alias=True)
+
+    processed: int
+    succeeded: int
+    failed: int
+    skipped: int
+    results: list[RunDueResultModel]

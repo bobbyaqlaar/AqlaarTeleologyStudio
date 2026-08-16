@@ -13,16 +13,26 @@ rows are refreshed. Every run is audit-logged with the LLM source.
 from __future__ import annotations
 
 import uuid
+from datetime import datetime, timezone
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Header
 from pydantic import BaseModel, ConfigDict, Field
 from sqlmodel import select
 
+from agent_schedule import (
+    JOB_TYPES,
+    is_within_floor,
+    mark_run_failure,
+    mark_run_success,
+    require_cron_secret,
+    select_due_schedules,
+)
 from alignment_router import AlignmentStreamModel, build_alignment_report
 from audit import Actor, record_audit
 from bpmn_utils import extract_tasks
 from db import get_session, now_iso
 from db_models import (
+    AgentScheduleRow,
     CommentRow,
     EngagementRow,
     InitiativeRow,
@@ -33,6 +43,7 @@ from db_models import (
 from fuseki_client import FusekiClient
 from fuseki_safe import fetch_graph_or_empty
 from llm import LlmUnavailable, generate_json
+from models import RunDueResponseModel, RunDueResultModel
 from org_themes import EMPTY_ORG
 from scope import ConsultantDep
 from solutions_router import (
@@ -841,6 +852,12 @@ async def draft_process_tags(
     """Propose function/system tags for untagged steps. Proposals are stored
     as element_meta.aiSuggestion — the real tags are only written when the
     consultant accepts them in the process workspace."""
+    return await _run_draft_process_tags(engagement_id, stream_type, actor)
+
+
+async def _run_draft_process_tags(
+    engagement_id: str, stream_type: str, actor: Actor
+) -> TagsResultModel:
     validate_stream(stream_type)
 
     with get_session() as session:
@@ -1040,6 +1057,16 @@ async def draft_ontology_links(
     """Propose class↔step links and thesaurus mappings. Nothing is written
     to Fuseki — the consultant applies each proposal through the existing
     verified link/map endpoints, or dismisses it."""
+    return await _run_draft_ontology_links(engagement_id, stream_type, actor)
+
+
+async def _run_draft_ontology_links(
+    engagement_id: str,
+    stream_type: str,
+    actor: Actor,
+    *,
+    allow_empty: bool = False,
+) -> LinksResultModel:
     validate_stream(stream_type)
 
     with get_session() as session:
@@ -1059,6 +1086,14 @@ async def draft_ontology_links(
             status_code=502, detail=f"Ontology graph unavailable: {exc}"
         ) from exc
     if not classes:
+        if allow_empty:
+            return LinksResultModel(
+                engagement_id=engagement_id,
+                stream_type=stream_type,
+                bpmn_links=[],
+                concept_mappings=[],
+                source="none",
+            )
         raise HTTPException(
             status_code=409, detail="Initialize the ontology graph first."
         )
@@ -1167,4 +1202,110 @@ async def draft_ontology_links(
         bpmn_links=bpmn_links,
         concept_mappings=concept_mappings,
         source=source,
+    )
+
+
+def _cron_actor() -> Actor:
+    return Actor(id="cron", name="Cron", role="consultant", function_units=[])
+
+
+async def _run_scheduled_job(row: AgentScheduleRow, actor: Actor) -> str | None:
+    if row.job_type == "process-tags":
+        result = await _run_draft_process_tags(row.engagement_id, row.stream_type, actor)
+        return f"{len(result.suggestions)} suggestions"
+    if row.job_type == "ontology-links":
+        result = await _run_draft_ontology_links(
+            row.engagement_id,
+            row.stream_type,
+            actor,
+            allow_empty=True,
+        )
+        if result.source == "none":
+            return "No ontology graph; no-op"
+        return (
+            f"{len(result.bpmn_links)} BPMN links, "
+            f"{len(result.concept_mappings)} concept mappings"
+        )
+    raise HTTPException(status_code=400, detail=f"Unsupported job type: {row.job_type}")
+
+
+@router.post("/run-due", response_model=RunDueResponseModel)
+async def run_due(
+    x_ots_cron_secret: str | None = Header(default=None, alias="X-OTS-Cron-Secret")
+) -> RunDueResponseModel:
+    require_cron_secret(x_ots_cron_secret)
+
+    now = datetime.now(timezone.utc)
+    actor = _cron_actor()
+    results: list[RunDueResultModel] = []
+    succeeded = 0
+    failed = 0
+    skipped = 0
+
+    with get_session() as session:
+        rows = select_due_schedules(session, now=now, limit=20)
+        for row in rows:
+            status: str
+            detail: str | None = None
+
+            if row.job_type not in JOB_TYPES:
+                status = "failed"
+                detail = f"Unsupported job type: {row.job_type}"
+                mark_run_failure(row, now)
+                failed += 1
+            elif is_within_floor(row, now):
+                status = "skipped"
+                detail = "Skipped within 5-minute floor"
+                skipped += 1
+            else:
+                try:
+                    detail = await _run_scheduled_job(row, actor)
+                    mark_run_success(row, now)
+                    status = "succeeded"
+                    succeeded += 1
+                except HTTPException as exc:
+                    mark_run_failure(row, now)
+                    status = "failed"
+                    detail = str(exc.detail)
+                    failed += 1
+                except Exception as exc:
+                    mark_run_failure(row, now)
+                    status = "failed"
+                    detail = str(exc)
+                    failed += 1
+
+            session.add(row)
+            record_audit(
+                session,
+                actor,
+                action="agent.schedule_run",
+                artefact_type="agent_schedule",
+                artefact_id=row.id,
+                engagement_id=row.engagement_id,
+                detail={
+                    "streamType": row.stream_type,
+                    "jobType": row.job_type,
+                    "status": status,
+                    "detail": detail,
+                },
+            )
+            results.append(
+                RunDueResultModel(
+                    id=row.id,
+                    engagement_id=row.engagement_id,
+                    stream_type=row.stream_type,
+                    job_type=row.job_type,
+                    status=status,
+                    detail=detail,
+                )
+            )
+
+        session.commit()
+
+    return RunDueResponseModel(
+        processed=len(results),
+        succeeded=succeeded,
+        failed=failed,
+        skipped=skipped,
+        results=results,
     )

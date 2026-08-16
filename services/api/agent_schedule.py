@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import uuid
 from datetime import datetime, timedelta
 from typing import Protocol
 
@@ -69,4 +70,28 @@ def is_within_floor(
     if row.last_run_at is None:
         return False
     return now - row.last_run_at < timedelta(minutes=floor_minutes)
+
+
+def upsert_schedule_row(
+    row: AgentScheduleRow | None,
+    *,
+    engagement_id: str,
+    stream_type: str,
+    job_type: str,
+    enabled: bool,
+    interval_hours: int,
+    now: datetime,
+) -> AgentScheduleRow:
+    schedule = row or AgentScheduleRow(
+        id=f"ags-{uuid.uuid4().hex[:12]}",
+        engagement_id=engagement_id,
+        stream_type=stream_type,
+        job_type=job_type,
+    )
+    schedule.enabled = enabled
+    schedule.interval_hours = interval_hours
+    if enabled and schedule.next_due_at is None:
+        schedule.next_due_at = now
+    schedule.updated_at = now
+    return schedule
 

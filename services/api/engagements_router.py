@@ -4,6 +4,7 @@ the mock store without UI changes."""
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 import uuid
 
 from fastapi import APIRouter, HTTPException
@@ -11,9 +12,11 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlmodel import select
 
 from audit import Actor, ActorDep, record_audit
+from agent_schedule import upsert_schedule_row
 from db import get_session, now_iso
 from db_models import (
     ActorRow,
+    AgentScheduleRow,
     CommentRow,
     ConnectorConnectionRow,
     ConnectorMappingRow,
@@ -30,9 +33,10 @@ from db_models import (
 )
 from fuseki_client import FusekiClient
 from fuseki_safe import fetch_graph_or_empty
+from models import AgentScheduleModel, AgentSchedulesPutRequest
 from profiles import load_profile
 from scope import ConsultantDep, require_consultant, require_reviewer
-from stream_ids import STREAM_TYPES
+from stream_ids import STREAM_TYPES, validate_stream
 
 router = APIRouter(prefix="/api/v1/engagements", tags=["engagements"])
 fuseki = FusekiClient()
@@ -132,6 +136,30 @@ def _get_or_404(session, engagement_id: str) -> EngagementRow:
     if not row:
         raise HTTPException(status_code=404, detail="Engagement not found")
     return row
+
+
+def _schedule_to_model(row: AgentScheduleRow) -> AgentScheduleModel:
+    return AgentScheduleModel(
+        id=row.id,
+        engagement_id=row.engagement_id,
+        stream_type=row.stream_type,
+        job_type=row.job_type,
+        enabled=row.enabled,
+        interval_hours=row.interval_hours,
+        last_run_at=row.last_run_at,
+        next_due_at=row.next_due_at,
+        updated_at=row.updated_at,
+    )
+
+
+def _schedule_rows_for(session, engagement_id: str) -> list[AgentScheduleRow]:
+    return list(
+        session.exec(
+            select(AgentScheduleRow)
+            .where(AgentScheduleRow.engagement_id == engagement_id)
+            .order_by(AgentScheduleRow.stream_type, AgentScheduleRow.job_type)
+        ).all()
+    )
 
 
 @router.get("", response_model=list[EngagementModel])
@@ -267,6 +295,67 @@ def get_engagement(engagement_id: str) -> EngagementModel:
     with get_session() as session:
         row = _get_or_404(session, engagement_id)
         return _to_model(row, _streams_for(session, engagement_id))
+
+
+@router.get(
+    "/{engagement_id}/agent-schedules",
+    response_model=list[AgentScheduleModel],
+)
+def list_agent_schedules(
+    engagement_id: str, actor: Actor = ConsultantDep
+) -> list[AgentScheduleModel]:
+    with get_session() as session:
+        _get_or_404(session, engagement_id)
+        return [_schedule_to_model(row) for row in _schedule_rows_for(session, engagement_id)]
+
+
+@router.put(
+    "/{engagement_id}/agent-schedules",
+    response_model=list[AgentScheduleModel],
+)
+def put_agent_schedules(
+    engagement_id: str,
+    payload: AgentSchedulesPutRequest,
+    actor: Actor = ConsultantDep,
+) -> list[AgentScheduleModel]:
+    now = datetime.now(timezone.utc)
+    with get_session() as session:
+        _get_or_404(session, engagement_id)
+        valid_streams = {stream.type for stream in _streams_for(session, engagement_id)}
+        existing = {
+            (row.stream_type, row.job_type): row
+            for row in _schedule_rows_for(session, engagement_id)
+        }
+
+        for item in payload.schedules:
+            validate_stream(item.stream_type)
+            if item.stream_type not in valid_streams:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Stream not configured for engagement: {item.stream_type}",
+                )
+            row = upsert_schedule_row(
+                existing.get((item.stream_type, item.job_type)),
+                engagement_id=engagement_id,
+                stream_type=item.stream_type,
+                job_type=item.job_type,
+                enabled=item.enabled,
+                interval_hours=item.interval_hours,
+                now=now,
+            )
+            session.add(row)
+
+        record_audit(
+            session,
+            actor,
+            action="engagement.agent_schedules_updated",
+            artefact_type="engagement",
+            artefact_id=engagement_id,
+            engagement_id=engagement_id,
+            detail={"count": len(payload.schedules)},
+        )
+        session.commit()
+        return [_schedule_to_model(row) for row in _schedule_rows_for(session, engagement_id)]
 
 
 @router.post(
