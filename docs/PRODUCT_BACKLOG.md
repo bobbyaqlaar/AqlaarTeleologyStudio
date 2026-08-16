@@ -44,7 +44,6 @@
 | PB-011 | Curate Education `c2m` / `t2r` stream subtrees | Open | Agent draft matched nothing; edit `streams_education.yaml` |
 | PB-012 | Review all `AGENT-GENERATED DRAFT` stream mappings | Open | Promote curated files (remove draft marker) after consultant OK |
 | PB-013 | Deepen generic APQC baselines via `streams.yaml` | Open | Full parse in `cache/apqc.jsonl`; mapping tweak, not new parser |
-| PB-014 | Optional LLM refinement in industry-standards agent | Open | Documented extension via `llm.py`. Also: refresh `data/thesaurus/schema.ttl` + `dc.ttl` from published dumps (same agent — not a separate agent) |
 
 ---
 

@@ -31,11 +31,23 @@ uv run ots-industry-agent check                # drift report (no writes); exits
 uv run ots-industry-agent sync --all           # sync every changed industry
 uv run ots-industry-agent sync --all --force   # re-emit everything
 uv run ots-industry-agent sync --industry healthcare_provider --force
+uv run ots-industry-agent sync --industry education --llm-refine   # opt-in LLM refine (needs OPENROUTER_API_KEY or ANTHROPIC_API_KEY)
+uv run ots-industry-agent check-seeds          # Schema.org / DCMI dump drift vs manifest
+uv run ots-industry-agent sync-seeds           # refresh data/thesaurus/schema.ttl + dc.ttl
+uv run ots-industry-agent sync-seeds --force
 ```
 
 `sync` is idempotent: it skips an industry whose source-PDF hash matches the
 manifest (`data/baselines/.industry_manifest.json`) and whose outputs exist,
 unless `--force`.
+
+`--llm-refine` only rewrites mappings that still carry the `AGENT-GENERATED DRAFT`
+marker. Without LLM credentials the flag exits 1 before any sync writes. On LLM
+failure for an industry, the heuristic draft is kept and sync continues.
+
+`sync-seeds` fetches published Schema.org JSON-LD and DCMI terms Turtle, keeps a
+fixed allowlist (Org/Person/Product/SoftwareApplication/Order + DC Agent/Document/
+creator/subject/created), and updates `data/thesaurus/.seed_manifest.json`.
 
 ## Running periodically
 
@@ -66,8 +78,7 @@ drift, `sync --all` + PR — same contract as CI.
 - Mappings are keyword heuristics — good for PCFs that mirror the cross-industry
   structure, thinner for industries with bespoke terminology (e.g. Education's
   `c2m`/`t2r` came up empty and need manual subtree selection). Streams with no
-  matched subtree still emit a valid minimal `Start → End` BPMN.
+  matched subtree still emit a valid minimal `Start → End` BPMN. Use
+  `--llm-refine` when credentials are available to sharpen draft mappings.
 - `telecom` (uses TM Forum eTOM baselines) and `NACE corrosion` (not an industry
   PCF) are excluded from discovery.
-- An optional LLM refinement pass over the draft mapping (via the shared
-  `services/api/llm.py`) is a natural extension; heuristics are the always-on default.

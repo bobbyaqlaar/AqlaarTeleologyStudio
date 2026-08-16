@@ -238,15 +238,16 @@ detects the change and regenerates that industry's process baselines.
 
 **Pipeline per industry:** parse PDF → `ProcessElement` cache → propose a value-stream →
 PCF-subtree mapping (keyword heuristics over the industry's own level-1/2 categories → a
-*draft* `streams_{slug}.yaml`) → derive the engagement profile (`data/profiles/{slug}.json`:
+*draft* `streams_{slug}.yaml`; optional `--llm-refine` via shared `llm.py`) → derive the engagement profile (`data/profiles/{slug}.json`:
 function-unit subset + value streams) → emit OWL TTL + BPMN + SKOS thesaurus → validate.
 
 | Aspect | Behaviour |
 |--------|-----------|
-| **Commands** | `ots-industry-agent list \| check \| sync [--industry <slug>] [--all] [--force]` |
+| **Commands** | `ots-industry-agent list \| check \| sync [--industry \| --all] [--force] [--llm-refine]` · `check-seeds` · `sync-seeds [--force]` |
 | **Drift detection** | `check` compares each source PDF's content hash against `data/baselines/.industry_manifest.json`; exits non-zero when any industry is new/changed (so a scheduler can gate a sync) |
 | **Idempotency** | `sync` skips industries whose PDF hash is unchanged and whose outputs exist, unless `--force` |
 | **Human-curated overrides** | never overwrites a `streams_{slug}.yaml` lacking the `AGENT-GENERATED DRAFT` marker, nor an existing profile; emits from the on-disk YAML so curated mappings win |
+| **Seed vocab refresh** | `sync-seeds` refreshes allowlisted `schema.ttl` / `dc.ttl` from Schema.org + DCMI dumps; manifest `data/thesaurus/.seed_manifest.json` |
 | **Periodic operation** | cron / CI (open-PR-on-drift) / a Claude Code routine — all keyed off the `check` exit code (README documents each) |
 | **Output** | 13 industries currently kept in sync; every baseline validates, every BPMN parses clean |
 | **Reviewability** | mappings are drafts for consultant review; `telecom` (uses eTOM) and `NACE` (not an industry PCF) are excluded |

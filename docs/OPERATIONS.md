@@ -143,8 +143,17 @@ uv run ots-ingest validate
 
 ```bash
 uv run ots-industry-agent list
-uv run ots-industry-agent sync          # idempotent; writes manifest
-uv run ots-industry-agent check         # exit non-zero on drift
+uv run ots-industry-agent sync --all          # idempotent; writes manifest
+uv run ots-industry-agent check               # exit non-zero on drift
+# Optional: sharpen AGENT-GENERATED DRAFT mappings (needs OPENROUTER_API_KEY)
+uv run ots-industry-agent sync --industry education --llm-refine --force
+```
+
+**Workshop seed thesauri (Schema.org / Dublin Core):**
+
+```bash
+uv run ots-industry-agent check-seeds         # exit 1 on dump drift / missing TTL
+uv run ots-industry-agent sync-seeds          # refresh schema.ttl + dc.ttl + .seed_manifest.json
 ```
 
 See `services/ingest/industry_agent/README.md`.

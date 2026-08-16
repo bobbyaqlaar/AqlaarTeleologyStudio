@@ -1,8 +1,8 @@
 # Industry-standards agent: LLM mapping refine + seed vocab refresh — Design
 
 **Date:** 2026-08-16  
-**Status:** Approved for planning  
-**Backlog:** PB-014 (both slices)  
+**Status:** Implemented  
+**Backlog:** PB-014 (both slices) — archived  
 **Builds on:** `services/ingest/industry_agent`, `services/api/llm.py`, workshop seed vocab (`schema.ttl` / `dc.ttl`)
 
 ---

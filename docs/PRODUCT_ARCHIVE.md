@@ -137,3 +137,4 @@ Detailed session notes remain in [TODO-implementation-plan.md](./TODO-implementa
 | “Agent triggers button-only” | Superseded — event triggers shipped (scheduling still open → backlog) |
 | PB-031 · Delete legacy flat `data/baselines/*.ttl` | 2026-08-16 — removed; `baseline_path` industry-only |
 | PB-035 · Reconcile `TODO-implementation-plan.md` | 2026-08-14 — file frozen; backlog + archive are the queue |
+| PB-014 · LLM refine + seed vocab refresh on industry agent | 2026-08-16 — `--llm-refine`, `sync-seeds` / `check-seeds`; `refine.py` + `seeds.py` |
