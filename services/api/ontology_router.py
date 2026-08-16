@@ -2,11 +2,17 @@ from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import Response
+from rdflib import Graph
 
 from audit import Actor, ActorDep
 from db import get_session
 from db_models import ProcessStateRow
 from fuseki_client import DEFAULT_INDUSTRY, FusekiClient, FusekiError
+from services.ingest.shacl_validate import (
+    ShaclViolation,
+    build_class_candidate_graph,
+    validate_graph_shacl,
+)
 from stream_ids import validate_stream
 from models import (
     BaselineCatalogResponse,
@@ -16,7 +22,9 @@ from models import (
     LinkRequest,
     OntologyEdgeModel,
     OntologyGraphResponse,
+    OntologyValidateResponse,
     OwlClassModel,
+    ShaclViolationModel,
     ThesaurusConceptModel,
     UnlinkRequest,
     UpdateClassRequest,
@@ -153,6 +161,37 @@ async def _require_class_scope(
     return match
 
 
+def _serialize_violations(
+    violations: list[ShaclViolation],
+) -> list[dict[str, str]]:
+    return [
+        ShaclViolationModel(
+            focus=item.focus,
+            path=item.path,
+            message=item.message,
+            severity=item.severity,
+        ).model_dump(by_alias=True)
+        for item in violations
+    ]
+
+
+def _class_validation_graph(classes: list[dict[str, object]]) -> Graph:
+    graph = Graph()
+    for item in classes:
+        candidate = build_class_candidate_graph(
+            uri=str(item["uri"]),
+            label=item.get("label") if isinstance(item.get("label"), str) else None,
+            function_unit=(
+                item.get("functionUnit")
+                if isinstance(item.get("functionUnit"), str)
+                else None
+            ),
+        )
+        for triple in candidate:
+            graph.add(triple)
+    return graph
+
+
 @router.patch("/{engagement_id}/{stream_type}/classes", response_model=OwlClassModel)
 async def update_class(
     engagement_id: str,
@@ -164,7 +203,25 @@ async def update_class(
     graph_uri = fuseki.graph_uri(engagement_id, stream_type)
 
     try:
-        await _require_class_scope(actor, graph_uri, payload.uri)
+        current = await _require_class_scope(actor, graph_uri, payload.uri)
+        candidate = build_class_candidate_graph(
+            uri=payload.uri,
+            label=payload.label if payload.label is not None else current.get("label"),
+            function_unit=(
+                payload.function_unit
+                if payload.function_unit is not None
+                else current.get("functionUnit")
+            ),
+        )
+        violations = validate_graph_shacl(candidate)
+        if violations:
+            raise HTTPException(
+                status_code=422,
+                detail={
+                    "message": "SHACL validation failed",
+                    "violations": _serialize_violations(violations),
+                },
+            )
         if payload.function_unit is not None:
             require_edit_element(actor, payload.function_unit)
         await fuseki.update_class(
@@ -174,6 +231,39 @@ async def update_class(
             payload.function_unit,
         )
         return await _class_or_404(engagement_id, graph_uri, payload.uri)
+    except FusekiError as error:
+        raise HTTPException(status_code=error.status_code, detail=str(error)) from error
+
+
+@router.post(
+    "/{engagement_id}/{stream_type}/validate",
+    response_model=OntologyValidateResponse,
+)
+async def validate_ontology_stream(
+    engagement_id: str,
+    stream_type: str,
+) -> OntologyValidateResponse:
+    _validate_stream(stream_type)
+    graph_uri = fuseki.graph_uri(engagement_id, stream_type)
+
+    try:
+        await fuseki.ensure_dataset()
+        payload = await _load_ontology_payload(graph_uri, stream_type)
+        violations = validate_graph_shacl(
+            _class_validation_graph(list(payload["classes"]))
+        )
+        return OntologyValidateResponse(
+            valid=not violations,
+            violations=[
+                ShaclViolationModel(
+                    focus=item.focus,
+                    path=item.path,
+                    message=item.message,
+                    severity=item.severity,
+                )
+                for item in violations
+            ],
+        )
     except FusekiError as error:
         raise HTTPException(status_code=error.status_code, detail=str(error)) from error
 

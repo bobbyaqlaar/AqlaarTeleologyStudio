@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from pyshacl import validate as pyshacl_validate
-from rdflib import Graph, Namespace, RDF
+from rdflib import Graph, Literal, Namespace, OWL, RDF, RDFS, URIRef
 
 
 @dataclass(frozen=True)
@@ -15,6 +15,9 @@ class ShaclViolation:
     severity: str = "Violation"
 
 
+OTS = Namespace("http://ots.local/ontology/")
+
+
 def shapes_path() -> Path:
     return Path(__file__).resolve().parent / "shapes.ttl"
 
@@ -22,6 +25,22 @@ def shapes_path() -> Path:
 def load_shapes() -> Graph:
     g = Graph()
     g.parse(shapes_path(), format="turtle")
+    return g
+
+
+def build_class_candidate_graph(
+    *,
+    uri: str,
+    label: str | None,
+    function_unit: str | None,
+) -> Graph:
+    g = Graph()
+    class_uri = URIRef(uri)
+    g.add((class_uri, RDF.type, OWL.Class))
+    if label is not None:
+        g.add((class_uri, RDFS.label, Literal(label, lang="en")))
+    if function_unit not in (None, ""):
+        g.add((class_uri, OTS.functionUnit, Literal(function_unit)))
     return g
 
 

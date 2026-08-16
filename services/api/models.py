@@ -42,6 +42,22 @@ class OntologyGraphResponse(BaseModel):
     seed_classes: list[OwlClassModel] = Field(default_factory=list, alias="seedClasses")
 
 
+class ShaclViolationModel(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, ser_json_by_alias=True)
+
+    focus: str
+    path: str
+    message: str
+    severity: str = "Violation"
+
+
+class OntologyValidateResponse(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, ser_json_by_alias=True)
+
+    valid: bool
+    violations: list[ShaclViolationModel]
+
+
 class UpdateClassRequest(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
