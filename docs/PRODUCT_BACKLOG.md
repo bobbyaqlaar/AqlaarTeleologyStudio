@@ -50,7 +50,7 @@
 
 | ID | Item | Status | Notes |
 |----|------|--------|-------|
-| PB-030 | SHACL shapes + `ots-ingest validate` SHACL pass | Open | Plan §1.6 — `shapes.ttl` never written |
+ 
 | PB-032 | Dedup minor eTOM/SID thesaurus duplicate concepts | Open | Optional cleanup |
 | PB-034 | SSO-required mode E2E (`OTS_AUTH_MODE=required`) | Open | Optional mode covered |
 
@@ -70,9 +70,8 @@
 ## Suggested next slice
 
 1. **PB-001** — connector creds if demo needs live CRM/tickets.  
-2. **PB-030** — SHACL shapes + validate pass.  
-3. **PB-020** — agent scheduling beyond event triggers.  
-4. **PB-023** — engagement edit UI for units/streams.
+2. **PB-020** — agent scheduling beyond event triggers.  
+3. **PB-023** — engagement edit UI for units/streams.
 
 ---
 

@@ -190,6 +190,8 @@ Sidebar **Ontology (OWL)** for the active stream.
 - **React Flow graph** — `subClassOf` and `precedes` edges.
 - **Class tree** — select a class; edit label and function unit in the panel.
 
+- **Validate stream / class save gate** — Toolbar **Validate stream** runs SHACL + Python checks (report only). On class save, API validates candidate class fields (`rdfs:label`, `ots:functionUnit`) via runtime SHACL; violations return `422` and show **Violations** panel with path, message, fix hint. Links / thesaurus maps remain writable (no hard-block).
+
 ### 5.3 Thesaurus mapping
 
 1. In **Thesaurus**, choose framework (APQC / eTOM / SID / **Schema.org** / **Dublin Core**).

@@ -25,6 +25,7 @@ OTS is a consultant platform for enterprise digital transformation. It holds ind
 - Audit trail, PDF export, OIDC SSO (Keycloak dev realm)
 
 **Out of scope (post-v1):** autonomous unsupervised agents, live web crawl of standards bodies (the industry-standards agent syncs from locally-held PCF PDFs), SHACL enforcement in production, hand-authored vertical ontologies beyond the seeded frameworks.
+Note: PB-030 implemented ingest SHACL + class-field runtime gate; Fuseki-native SHACL still planned post-v1.
 
 ---
 

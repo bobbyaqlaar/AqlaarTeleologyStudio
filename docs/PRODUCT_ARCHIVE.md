@@ -31,6 +31,7 @@ Detailed session notes remain in [TODO-implementation-plan.md](./TODO-implementa
 | P1.2 | APQC xlsx + PDF parsers; MODA crawl/parser | 2026-07-08 | eTOM 3198 / SID 5124 |
 | P1.3 | Stream mapping YAML; TTL / SKOS / BPMN emitters | 2026-07-08 | generic + telecom |
 | P1.4 | Basic validate (labels, functionUnit, precedes) | 2026-07-08 | SHACL shapes still open → backlog |
+| PB-030 | SHACL shapes + `ots-ingest validate` + runtime class-field gate | 2026-08-17 | shapes.ttl; services/ingest/shacl_validate.py; ingest validate; class PATCH gate; Validate stream UI |
 | P1.5 | Telecom baselines from eTOM; APQC↔eTOM alignment emit | 2026-07-08 | 13 candidates still need human review → backlog |
 | P1.6 | `hr` function unit across web/ingest | 2026-07-08 | Bobby-approved |
 

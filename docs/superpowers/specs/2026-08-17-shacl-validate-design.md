@@ -1,7 +1,7 @@
 # SHACL Validate (Ingest + Class Runtime Gate) — Design Spec
 
 **Date:** 2026-08-17  
-**Status:** Approved  
+**Status:** Implemented  
 **Backlog:** PB-030 (SHACL shapes + `ots-ingest validate` SHACL pass; extended with class-field runtime gate + violation UI)  
 **Builds on:** Plan §1.6 / `services/ingest/validate.py` (Python structural checks); unused `pyshacl` dependency  
 **Related:** [SPECS.md](../../SPECS.md) (ingest pipeline; production SHACL previously post-v1 — this slice starts **class-field** runtime gate only)
@@ -150,13 +150,13 @@ Ontology workspace:
 
 ## Done when
 
-- [ ] `services/ingest/shapes.ttl` exists; `pyshacl` wired.  
-- [ ] `ots-ingest validate` (generic + at least one industry) runs Python + SHACL green on current baselines.  
-- [ ] Bad class `functionUnit` / missing label → `422` + violations; no Fuseki write.  
-- [ ] Links still save without SHACL hard-block.  
-- [ ] Ontology **Validate stream** + violation UI shipped.  
-- [ ] `OTS` namespace bug fixed in `validate.py`.  
-- [ ] SPECS + UserManual updated; PB-030 archived.
+- [x] `services/ingest/shapes.ttl` exists; `pyshacl` wired.  
+- [x] `ots-ingest validate` (generic + at least one industry) runs Python + SHACL green on current baselines.  
+- [x] Bad class `functionUnit` / missing label → `422` + violations; no Fuseki write.  
+- [x] Links still save without SHACL hard-block.  
+- [x] Ontology **Validate stream** + violation UI shipped.  
+- [x] `OTS` namespace bug fixed in `validate.py`.  
+- [x] SPECS + UserManual updated; PB-030 archived.
 
 ---
 
