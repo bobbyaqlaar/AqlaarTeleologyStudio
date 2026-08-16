@@ -21,6 +21,8 @@ import typer
 
 from .agent import INDUSTRIES_DIR, check as run_check, discover, sync_all, sync_industry
 from .refine import llm_credentials_available
+from .seeds import check_seeds as run_check_seeds
+from .seeds import sync_seeds as run_sync_seeds
 
 app = typer.Typer(help="OTS industry-standards agent", no_args_is_help=True)
 
@@ -94,6 +96,40 @@ def sync(
             failed = True
     if failed:
         raise typer.Exit(1)
+
+
+@app.command("sync-seeds")
+def sync_seeds_cmd(
+    force: bool = typer.Option(
+        False, "--force", help="rewrite even when source hashes match"
+    ),
+) -> None:
+    """Refresh Schema.org / Dublin Core SKOS thesauri from published dumps."""
+    try:
+        result = run_sync_seeds(force=force)
+    except Exception as exc:  # noqa: BLE001
+        typer.echo(f"sync-seeds failed: {exc}", err=True)
+        raise typer.Exit(1) from exc
+    typer.echo(json.dumps(result, indent=2))
+
+
+@app.command("check-seeds")
+def check_seeds_cmd() -> None:
+    """Compare remote Schema.org/DCMI dumps to last sync manifest. Exit 1 on drift."""
+    try:
+        report = run_check_seeds()
+    except Exception as exc:  # noqa: BLE001
+        typer.echo(f"check-seeds failed: {exc}", err=True)
+        raise typer.Exit(1) from exc
+    typer.echo(json.dumps(report, indent=2))
+    drifted = [
+        row
+        for row in report
+        if row.get("status") in ("new", "changed", "missing-output", "error")
+    ]
+    if drifted:
+        raise typer.Exit(1)
+    typer.echo("\nSeed vocabularies current.")
 
 
 if __name__ == "__main__":
