@@ -5,18 +5,43 @@
  * X-OTS-User-* demo identity headers. */
 
 import { authHeaders } from "@/lib/auth/session";
+import type { ShaclViolation } from "@/lib/types";
 
 export const API_BASE =
   process.env.NEXT_PUBLIC_OTS_API_URL ?? "http://localhost:8000";
 
+interface ApiErrorBody {
+  detail?: string | { message?: string; violations?: ShaclViolation[] };
+}
+
 export class BackendApiError extends Error {
   readonly status: number;
+  readonly violations?: ShaclViolation[];
 
-  constructor(message: string, status = 0) {
+  constructor(message: string, status = 0, violations?: ShaclViolation[]) {
     super(message);
     this.name = "BackendApiError";
     this.status = status;
+    this.violations = violations;
   }
+}
+
+function parseApiErrorBody(body: ApiErrorBody, fallback: string): {
+  detail: string;
+  violations?: ShaclViolation[];
+} {
+  if (typeof body.detail === "string") {
+    return { detail: body.detail };
+  }
+
+  if (typeof body.detail === "object" && body.detail) {
+    return {
+      detail: body.detail.message ?? fallback,
+      violations: body.detail.violations,
+    };
+  }
+
+  return { detail: fallback };
 }
 
 export async function apiFetch<T>(
@@ -43,13 +68,14 @@ export async function apiFetch<T>(
 
   if (!response.ok) {
     let detail = response.statusText;
+    let violations: ShaclViolation[] | undefined;
     try {
-      const body = (await response.json()) as { detail?: string };
-      detail = body.detail ?? detail;
+      const body = (await response.json()) as ApiErrorBody;
+      ({ detail, violations } = parseApiErrorBody(body, detail));
     } catch {
       // ignore parse errors
     }
-    throw new BackendApiError(detail, response.status);
+    throw new BackendApiError(detail, response.status, violations);
   }
 
   if (response.status === 204) {
@@ -75,13 +101,14 @@ export async function apiDownload(
 
   if (!response.ok) {
     let detail = response.statusText;
+    let violations: ShaclViolation[] | undefined;
     try {
-      const body = (await response.json()) as { detail?: string };
-      detail = body.detail ?? detail;
+      const body = (await response.json()) as ApiErrorBody;
+      ({ detail, violations } = parseApiErrorBody(body, detail));
     } catch {
       // ignore parse errors
     }
-    throw new BackendApiError(detail, response.status);
+    throw new BackendApiError(detail, response.status, violations);
   }
 
   return response.blob();

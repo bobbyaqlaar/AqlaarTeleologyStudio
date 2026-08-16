@@ -227,6 +227,13 @@ export interface AiGapSuggestion {
   message: string;
 }
 
+export interface ShaclViolation {
+  focus: string;
+  path: string;
+  message: string;
+  severity: string;
+}
+
 export interface OwlClass {
   uri: string;
   label: string;

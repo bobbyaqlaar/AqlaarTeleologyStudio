@@ -5,6 +5,7 @@ import type {
   InitializeGraphResult,
   OntologyGraph,
   OwlClass,
+  ShaclViolation,
   ThesaurusConcept,
   ThesaurusFramework,
   ValueStreamType,
@@ -113,6 +114,15 @@ export const ontologyService = {
         label: updates.label,
         functionUnit: updates.functionUnit,
       }),
+    });
+  },
+
+  async validateStream(
+    engagementId: string,
+    streamType: ValueStreamType,
+  ): Promise<{ valid: boolean; violations: ShaclViolation[] }> {
+    return apiFetch(`/api/v1/ontology/${engagementId}/${streamType}/validate`, {
+      method: "POST",
     });
   },
 

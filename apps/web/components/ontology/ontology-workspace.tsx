@@ -2,7 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { AlertCircle, ArrowRight, RefreshCw } from "lucide-react";
+import {
+  AlertCircle,
+  ArrowRight,
+  CheckCircle2,
+  Loader2,
+  RefreshCw,
+} from "lucide-react";
 import {
   OntologyApiError,
   ontologyService,
@@ -20,6 +26,7 @@ import { StreamTabs } from "@/components/streams/stream-tabs";
 import { OwlGraphViewer } from "@/components/ontology/owl-graph-viewer";
 import { OwlClassTree } from "@/components/ontology/owl-class-tree";
 import { OwlClassPanel } from "@/components/ontology/owl-class-panel";
+import { ShaclViolationsPanel } from "@/components/ontology/shacl-violations-panel";
 import { BpmnLinkPanel } from "@/components/ontology/bpmn-link-panel";
 import { GoalLinkPanel } from "@/components/ontology/goal-link-panel";
 import { ObjectivesContextPanel } from "@/components/teleology/objectives-context-panel";
@@ -34,6 +41,7 @@ import type {
   Industry,
   OntologyGraph,
   OwlClass,
+  ShaclViolation,
   TeleologyRow,
   ValueStreamType,
 } from "@/lib/types";
@@ -63,6 +71,7 @@ export function OntologyWorkspace({
   const [error, setError] = useState<string | null>(null);
   const [apiOnline, setApiOnline] = useState(true);
   const [savingClass, setSavingClass] = useState(false);
+  const [validatingStream, setValidatingStream] = useState(false);
   const [linking, setLinking] = useState(false);
   const [draftingLinks, setDraftingLinks] = useState(false);
   const [bpmnLinkSuggestions, setBpmnLinkSuggestions] = useState<LinkProposal[]>(
@@ -71,9 +80,28 @@ export function OntologyWorkspace({
   const [conceptMappingSuggestions, setConceptMappingSuggestions] = useState<
     ConceptProposal[]
   >([]);
+  const [violations, setViolations] = useState<ShaclViolation[]>([]);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [statusTone, setStatusTone] = useState<"muted" | "success" | "warning">(
+    "muted",
+  );
   const [triggerBanner, setTriggerBanner] = useState<string | null>(null);
   const autoLinksTriggered = useRef(false);
+
+  const showNeutralStatus = (message: string | null): void => {
+    setStatusTone("muted");
+    setStatusMessage(message);
+  };
+
+  const showSuccessStatus = (message: string): void => {
+    setStatusTone("success");
+    setStatusMessage(message);
+  };
+
+  const showWarningStatus = (message: string): void => {
+    setStatusTone("warning");
+    setStatusMessage(message);
+  };
 
   const loadData = useCallback(async (): Promise<void> => {
     setLoading(true);
@@ -162,7 +190,7 @@ export function OntologyWorkspace({
       return;
     }
     setDraftingLinks(true);
-    setStatusMessage(null);
+    showNeutralStatus(null);
     try {
       const result = await agentService.draftOntologyLinks(
         engagementId,
@@ -170,11 +198,11 @@ export function OntologyWorkspace({
       );
       setBpmnLinkSuggestions(result.bpmnLinks);
       setConceptMappingSuggestions(result.conceptMappings);
-      setStatusMessage(
+      showNeutralStatus(
         `AI proposed ${result.bpmnLinks.length} step link(s) and ${result.conceptMappings.length} concept mapping(s) (source: ${result.source}).`,
       );
     } catch (error) {
-      setStatusMessage(
+      showWarningStatus(
         error instanceof Error
           ? `Link drafting failed: ${error.message}`
           : "Link drafting failed.",
@@ -207,7 +235,7 @@ export function OntologyWorkspace({
         ),
       );
       setSelectedTaskId(proposal.taskId);
-      setStatusMessage(
+      showNeutralStatus(
         `Linked ${proposal.taskName} to ${proposal.classLabel}.`,
       );
     } catch (err) {
@@ -244,7 +272,7 @@ export function OntologyWorkspace({
             ),
         ),
       );
-      setStatusMessage(
+      showNeutralStatus(
         `Mapped ${proposal.classLabel} to ${proposal.conceptLabel}.`,
       );
     } catch (err) {
@@ -283,7 +311,7 @@ export function OntologyWorkspace({
         conceptUri,
       );
       applyClassUpdate(updated);
-      setStatusMessage(`Mapped ${updated.label} to thesaurus concept.`);
+      showNeutralStatus(`Mapped ${updated.label} to thesaurus concept.`);
     } catch (err) {
       setError(
         err instanceof OntologyApiError ? err.message : "Concept map failed.",
@@ -306,7 +334,7 @@ export function OntologyWorkspace({
         conceptUri,
       );
       applyClassUpdate(updated);
-      setStatusMessage("Concept mapping removed.");
+      showNeutralStatus("Concept mapping removed.");
     } catch (err) {
       setError(
         err instanceof OntologyApiError ? err.message : "Unmap failed.",
@@ -329,7 +357,7 @@ export function OntologyWorkspace({
         conceptUri,
       );
       applyClassUpdate(updated);
-      setStatusMessage(`Promoted seed for ${updated.label}.`);
+      showNeutralStatus(`Promoted seed for ${updated.label}.`);
     } catch (err) {
       setError(
         err instanceof OntologyApiError ? err.message : "Promote failed.",
@@ -352,7 +380,7 @@ export function OntologyWorkspace({
         conceptUri,
       );
       applyClassUpdate(updated);
-      setStatusMessage(`Demoted seed for ${updated.label}.`);
+      showNeutralStatus(`Demoted seed for ${updated.label}.`);
     } catch (err) {
       setError(
         err instanceof OntologyApiError ? err.message : "Demote failed.",
@@ -371,7 +399,7 @@ export function OntologyWorkspace({
     }
 
     setSavingClass(true);
-    setStatusMessage(null);
+    showNeutralStatus(null);
     try {
       const updated = await ontologyService.updateClass(
         engagementId,
@@ -379,24 +407,39 @@ export function OntologyWorkspace({
         selectedClass.uri,
         updates,
       );
-      setGraph((current) =>
-        current
-          ? {
-              ...current,
-              classes: current.classes.map((item) =>
-                item.uri === updated.uri ? updated : item,
-              ),
-            }
-          : current,
-      );
-      setSelectedClass(updated);
-      setStatusMessage("Class saved to Fuseki.");
+      applyClassUpdate(updated);
+      setViolations([]);
+      showSuccessStatus("Class saved to Fuseki.");
     } catch (err) {
-      setError(
-        err instanceof OntologyApiError ? err.message : "Failed to save class.",
-      );
+      if (err instanceof OntologyApiError && err.violations) {
+        setViolations(err.violations);
+        showWarningStatus("Class save blocked.");
+      } else {
+        setViolations([]);
+        showWarningStatus("Class save failed.");
+      }
     } finally {
       setSavingClass(false);
+    }
+  };
+
+  const handleValidateStream = async (): Promise<void> => {
+    setValidatingStream(true);
+    showNeutralStatus(null);
+    try {
+      const result = await ontologyService.validateStream(engagementId, streamType);
+      setViolations(result.violations);
+      if (result.valid) {
+        showSuccessStatus("Stream valid.");
+      } else {
+        showWarningStatus(
+          `${result.violations.length} issue${result.violations.length === 1 ? "" : "s"} found.`,
+        );
+      }
+    } catch {
+      showWarningStatus("Validate stream failed.");
+    } finally {
+      setValidatingStream(false);
     }
   };
 
@@ -424,7 +467,7 @@ export function OntologyWorkspace({
               teleologyRowId,
             );
       applyClassUpdate(updated);
-      setStatusMessage(
+      showNeutralStatus(
         action === "link"
           ? `${updated.label} now supports the selected goal.`
           : "Goal link removed.",
@@ -463,7 +506,7 @@ export function OntologyWorkspace({
       );
       setSelectedClass(updated);
       setSelectedTaskId(taskId);
-      setStatusMessage(`Linked ${taskId} to ${updated.label}.`);
+      showNeutralStatus(`Linked ${taskId} to ${updated.label}.`);
     } catch (err) {
       setError(err instanceof OntologyApiError ? err.message : "Link failed.");
     } finally {
@@ -500,7 +543,7 @@ export function OntologyWorkspace({
       if (selectedClass?.uri === classUri) {
         setSelectedClass(updated);
       }
-      setStatusMessage(`Unlinked ${taskId}.`);
+      showNeutralStatus(`Unlinked ${taskId}.`);
     } catch (err) {
       setError(err instanceof OntologyApiError ? err.message : "Unlink failed.");
     } finally {
@@ -556,6 +599,20 @@ export function OntologyWorkspace({
             </span>
             <span className="hidden font-mono lg:inline">{graph.graphUri}</span>
           </div>
+          <Button
+            size="sm"
+            variant="outline"
+            className="gap-2"
+            disabled={validatingStream}
+            onClick={() => void handleValidateStream()}
+          >
+            {validatingStream ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <CheckCircle2 className="size-4" />
+            )}
+            Validate stream
+          </Button>
           <Link
             href={`/engagements/${engagementId}/teleology`}
             className={cn(buttonVariants({ size: "sm" }), "gap-2")}
@@ -573,8 +630,20 @@ export function OntologyWorkspace({
         />
       ) : null}
       {statusMessage ? (
-        <p className="text-sm text-muted-foreground">{statusMessage}</p>
+        <p
+          className={cn(
+            "rounded-md border p-3 text-sm",
+            statusTone === "warning"
+              ? "border-amber-500/40 bg-amber-500/5 text-amber-600 dark:text-amber-400"
+              : statusTone === "success"
+                ? "border-emerald-500/40 bg-emerald-500/5 text-emerald-600 dark:text-emerald-400"
+                : "border-border/60 bg-muted/20 text-muted-foreground",
+          )}
+        >
+          {statusMessage}
+        </p>
       ) : null}
+      <ShaclViolationsPanel violations={violations} />
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-4">
