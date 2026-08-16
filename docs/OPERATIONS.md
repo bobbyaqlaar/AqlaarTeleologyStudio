@@ -198,11 +198,13 @@ uv run ots-industry-agent check || uv run ots-industry-agent sync
 
 ### 5.2 Deeper generic baselines
 
-Edit `services/ingest/mapping/streams.yaml` prefixes, then:
+Generic APQC baselines use `services/ingest/mapping/streams.yaml` (extra L2
+prefixes + `max_level: 4` as of PB-013). To deepen further, edit prefixes /
+`max_level`, then:
 
 ```bash
 uv run ots-ingest emit --industry generic --stream all
-uv run ots-ingest validate
+uv run ots-ingest validate --industry generic
 ```
 
 ### 5.3 Database migrations

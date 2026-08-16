@@ -1,5 +1,4 @@
 import { apiFetch } from "@/lib/api/backend";
-import { withApiFallback } from "@/lib/api/with-api-fallback";
 import {
   addEngagement,
   getEngagementById,

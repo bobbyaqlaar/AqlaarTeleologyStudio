@@ -18,6 +18,8 @@ from pathlib import Path
 import pdfplumber
 
 from services.ingest.models import Framework, ProcessElement
+from services.ingest.parsers.hierarchy import level as _level
+from services.ingest.parsers.hierarchy import parent_id as _parent_id
 
 ENTRY_START = re.compile(r"^(\d+(?:\.\d+)+)\s+(.+)$")  # id must contain a dot
 MAX_NAME_LEN = 150  # runaway accumulation (prose swallowed) → junk
@@ -28,20 +30,6 @@ LIGATURE = re.compile(r"\b(\w*f[il])\s(?=[a-z])")
 def _fix_ligatures(text: str) -> str:
     # "Defi ne" -> "Define", "workfl ow" -> "workflow"
     return LIGATURE.sub(r"\1", text)
-
-
-def _level(hierarchy_id: str) -> int:
-    parts = hierarchy_id.split(".")
-    if len(parts) == 2 and parts[1] == "0":
-        return 1
-    return len(parts)
-
-
-def _parent_id(hierarchy_id: str) -> str | None:
-    parts = hierarchy_id.split(".")
-    if len(parts) == 2:
-        return None if parts[1] == "0" else f"{parts[0]}.0"
-    return ".".join(parts[:-1])
 
 
 def _column_lines(pdf_path: Path) -> list[str]:

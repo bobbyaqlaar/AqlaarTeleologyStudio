@@ -13,7 +13,7 @@ from sqlmodel import select
 from audit import Actor, ActorDep, record_audit
 from db import get_session
 from db_models import CommentRow
-from scope import require_consultant
+from scope import require_consultant, require_edit_unit
 
 router = APIRouter(prefix="/api/v1/comments", tags=["comments"])
 
@@ -106,6 +106,7 @@ def list_comments(
 def create_comment(
     payload: CreateCommentRequest, actor: Actor = ActorDep
 ) -> CommentModel:
+    require_edit_unit(actor, payload.function_unit)
     with get_session() as session:
         row = CommentRow(
             id=f"comment-{uuid.uuid4().hex[:8]}",

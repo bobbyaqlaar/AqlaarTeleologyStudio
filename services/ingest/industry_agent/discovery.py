@@ -5,6 +5,8 @@ from __future__ import annotations
 import hashlib
 from pathlib import Path
 
+from services.api.function_units import FUNCTION_UNIT_IDS
+from services.api.stream_ids import STREAM_LABELS, STREAM_TYPES
 from services.ingest.models import ProcessElement
 
 # Distinctive lowercased filename substring → (slug, label). Telecom is excluded
@@ -25,26 +27,10 @@ INDUSTRY_MATCHERS: list[tuple[str, str, str]] = [
 
 EXCLUDE = ["nace", "telecom"]
 
-# Function-unit library (matches services/api/profiles.py + web).
-_BASE_UNITS = [
-    "sales",
-    "marketing",
-    "customer_care",
-    "finance",
-    "procurement_scm",
-    "operations",
-    "hr",
-    "products",
-    "it",
-]
+# Industry PCF profiles omit production/networks (telecom-only / manufacturing-heavy).
+_BASE_UNITS = [u for u in FUNCTION_UNIT_IDS if u not in ("production", "networks")]
 
-_STANDARD_STREAMS = [
-    {"type": "o2c", "label": "Order to Cash"},
-    {"type": "p2p", "label": "Procure to Pay"},
-    {"type": "c2m", "label": "Concept to Market"},
-    {"type": "h2r", "label": "Hire to Retire"},
-    {"type": "t2r", "label": "Trouble to Resolve"},
-]
+_STANDARD_STREAMS = [{"type": t, "label": STREAM_LABELS[t]} for t in STREAM_TYPES]
 
 
 def discover(industries_dir: Path) -> list[tuple[Path, str, str]]:

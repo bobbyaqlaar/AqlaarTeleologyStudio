@@ -16,38 +16,20 @@ import json
 import os
 from pathlib import Path
 
+from function_units import FUNCTION_UNIT_IDS
+from stream_ids import DEFAULT_INDUSTRY, STREAM_LABELS, STREAM_TYPES
+
 PROFILES_DIR = Path(
     os.getenv("OTS_PROFILES_DIR", "../../data/profiles")
 ).resolve()
 
-DEFAULT_INDUSTRY = "generic"
-
-# Fixed function-unit library (must match apps/web function-units.ts + globals.css
-# colour tokens and services/ingest/validate.py FUNCTION_UNITS).
-FUNCTION_UNIT_LIBRARY = [
-    "sales",
-    "marketing",
-    "customer_care",
-    "finance",
-    "procurement_scm",
-    "production",
-    "operations",
-    "hr",
-    "products",
-    "it",
-    "networks",
-]
+# Fixed function-unit library (must match apps/web function-units.ts + globals.css).
+FUNCTION_UNIT_LIBRARY = list(FUNCTION_UNIT_IDS)
 
 _FALLBACK_PROFILE = {
     "label": "Cross-industry",
     "functionUnits": [u for u in FUNCTION_UNIT_LIBRARY if u != "networks"],
-    "valueStreams": [
-        {"type": "o2c", "label": "Order to Cash"},
-        {"type": "p2p", "label": "Procure to Pay"},
-        {"type": "c2m", "label": "Concept to Market"},
-        {"type": "h2r", "label": "Hire to Retire"},
-        {"type": "t2r", "label": "Trouble to Resolve"},
-    ],
+    "valueStreams": [{"type": t, "label": STREAM_LABELS[t]} for t in STREAM_TYPES],
 }
 
 

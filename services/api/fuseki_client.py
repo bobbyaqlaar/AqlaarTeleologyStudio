@@ -6,7 +6,7 @@ from typing import Any
 
 import httpx
 
-from stream_ids import VALID_STREAMS
+from stream_ids import DEFAULT_INDUSTRY, VALID_STREAMS
 
 FUSEKI_URL = os.getenv("FUSEKI_URL", "http://localhost:3030").rstrip("/")
 FUSEKI_DATASET = os.getenv("FUSEKI_DATASET", "ots")
@@ -14,8 +14,6 @@ FUSEKI_USER = os.getenv("FUSEKI_USER", "admin")
 FUSEKI_PASSWORD = os.getenv("FUSEKI_PASSWORD", "admin")
 BASELINE_DIR = Path(os.getenv("OTS_BASELINE_DIR", "../../data/baselines")).resolve()
 THESAURUS_DIR = Path(os.getenv("OTS_THESAURUS_DIR", "../../data/thesaurus")).resolve()
-
-DEFAULT_INDUSTRY = "generic"
 
 
 class FusekiError(Exception):

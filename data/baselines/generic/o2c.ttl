@@ -3,100 +3,31 @@
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 
-ots:ManageLeadsOpportunities_3_5_1 a owl:Class ;
-    rdfs:label "Manage leads/opportunities"@en ;
+ots:EstablishCustomerManagementMeasures_3_4_5 a owl:Class ;
+    rdfs:label "Establish customer management measures"@en ;
     ots:functionUnit "sales" ;
-    ots:precedes ots:ManageCustomersAndAccounts_3_5_2 ;
-    dcterms:source "APQC PCF v8 3.5.1 (PCF ID 10182)" ;
-    rdfs:comment "Generating leads of prospective customers to grow the organization's business. Identify viable customers based on customer and market research. Discover leads through IT applications, cold calling, reference/network development, or other sales and business development techniques. Employ a scoring model qualify the prospective customers into leads, and prioritize them."@en ;
-    rdfs:subClassOf ots:DevelopAndManageSalesPlans_3_5 .
+    dcterms:source "APQC PCF v8 3.4.5 (PCF ID 10133)" ;
+    rdfs:comment "Identifying the appropriate measures that can represent key attributes of the customer management function. Select measures to track customer activity, feedback, satisfaction, organizational responsiveness to customer needs, and general data on how the organization is managing customer accounts, leads, and contacts. Build on customer and market intelligence to identify metrics gauging aspects related to customer management. Select measures based on the nature of the business, the type and size of customer base, strategic goals, and the model used to structure sales and customer relationships."@en ;
+    rdfs:subClassOf ots:DevelopSalesStrategy_3_4 .
 
-ots:precedes a owl:ObjectProperty ;
-    rdfs:label "precedes"@en .
-
-ots:DeliverLastMileDeliveryServices_4_4_5 a owl:Class ;
-    rdfs:label "Deliver last mile delivery services"@en ;
-    ots:functionUnit "operations" ;
-    ots:precedes ots:ProcessCustomerCredit_9_2_1 ;
-    dcterms:source "APQC PCF v8 4.4.5 (PCF ID 21617)" ;
-    rdfs:comment "Validating specific service requirements for individual customers. Determine and schedule resource to fulfill these requirements. Provide service to specific individual customers. Ensure the quality of service delivery."@en ;
-    rdfs:subClassOf ots:ManageLogisticsAndWarehousing_4_4 .
-
-ots:DevelopAndManageSalesProposalsBidsAndQuotes_3_5_3 a owl:Class ;
-    rdfs:label "Develop and manage sales proposals, bids, and quotes"@en ;
+ots:EstablishSalesGoalsAndMeasures_3_4_4 a owl:Class ;
+    rdfs:label "Establish sales goals and measures"@en ;
     ots:functionUnit "sales" ;
-    ots:precedes ots:ManageSalesOrders_3_5_4 ;
-    dcterms:source "APQC PCF v8 3.5.3 (PCF ID 11779)" ;
-    rdfs:comment "Understanding and refining the customer requirements as provided in a RFP (Request for Proposal) or RFI (Request for Information).  When compiling the response, they must take into consideration whether the requirements are a match with the strategic or tactical plans of the organization and whether they are able to submit a bid/proposal that is competitive based on an understanding of the offerings of other competing organizations. The next step will be to define the pricing and scheduling of the proposed solution and determine whether the proposal will be profitable for the company if accepted. The bid is then submitted and a notification of whether or not it was successful is received."@en ;
-    rdfs:subClassOf ots:DevelopAndManageSalesPlans_3_5 .
+    dcterms:source "APQC PCF v8 3.4.4 (PCF ID 10132)" ;
+    rdfs:comment "Establishing specific quantitative and qualitative measures of realizing sales targets. Create sales targets by analyzing historical sales data and comparing the forecasts to results, in light of customer and market intelligence. Examine the performance of sales personnel in light of market opportunities. Based on this review, establish sales targets along with metrics to quantify these goals, corresponding with the overall business strategy."@en ;
+    rdfs:subClassOf ots:DevelopSalesStrategy_3_4 .
 
-ots:InvoiceCustomer_9_2_2 a owl:Class ;
-    rdfs:label "Invoice customer"@en ;
-    ots:functionUnit "finance" ;
-    ots:precedes ots:ProcessAccountsReceivableAr_9_2_3 ;
-    dcterms:source "APQC PCF v8 9.2.2 (PCF ID 10743)" ;
-    rdfs:comment "Preparing detailed reports of customer purchases. Prepare a commercial document between the seller and customer with details about transaction. Detail the quantity purchased, price of products/services, date, parties involved, unique invoice number, and tax information."@en ;
-    rdfs:subClassOf ots:PerformRevenueAccounting_9_2 .
-
-ots:ManageAndProcessAdjustmentsDeductions_9_2_5 a owl:Class ;
-    rdfs:label "Manage and process adjustments/deductions"@en ;
-    ots:functionUnit "finance" ;
-    dcterms:source "APQC PCF v8 9.2.5 (PCF ID 10746)" ;
-    rdfs:comment "Creating and providing funds for necessary adjustments and deductions, including all expenses that were required for the business at certain point in time."@en ;
-    rdfs:subClassOf ots:PerformRevenueAccounting_9_2 .
-
-ots:ManageAndProcessCollections_9_2_4 a owl:Class ;
-    rdfs:label "Manage and process collections"@en ;
-    ots:functionUnit "finance" ;
-    ots:precedes ots:ManageAndProcessAdjustmentsDeductions_9_2_5 ;
-    dcterms:source "APQC PCF v8 9.2.4 (PCF ID 10745)" ;
-    rdfs:comment "Posting entries to respective accounts, and preparing accounts for receivables. Manage the cash collected by the business from its debtors. Record it in the books of accounts to provide clear information about the availability of the cash."@en ;
-    rdfs:subClassOf ots:PerformRevenueAccounting_9_2 .
-
-ots:ManageCustomersAndAccounts_3_5_2 a owl:Class ;
-    rdfs:label "Manage customers and accounts"@en ;
+ots:GatherCurrentAndHistoricOrderInformation_3_4_1_1 a owl:Class ;
+    rdfs:label "Gather current and historic order information"@en ;
     ots:functionUnit "sales" ;
-    ots:precedes ots:DevelopAndManageSalesProposalsBidsAndQuotes_3_5_3 ;
-    dcterms:source "APQC PCF v8 3.5.2 (PCF ID 10183)" ;
-    rdfs:comment "Managing the customer's expectations, with the intent of responsibly increasing the sale of the organization's products/services. Create a systematic method for governing sales, using sales forecasts and customer management measures. Develop a blueprint to manage relationships with customers and the data it holds on them, as well as the sale of its products/services to these customers. Devise a recipe for handling the organization's key customers in order to manage their expectations with tact and responsibility while maximizing revenue."@en ;
-    rdfs:subClassOf ots:DevelopAndManageSalesPlans_3_5 .
-
-ots:ManageSalesOrders_3_5_4 a owl:Class ;
-    rdfs:label "Manage sales orders"@en ;
-    ots:functionUnit "sales" ;
-    ots:precedes ots:ManageSalesPartnersAndAlliances_3_5_5 ;
-    dcterms:source "APQC PCF v8 3.5.4 (PCF ID 10185)" ;
-    rdfs:comment "Taking, receiving, processing, and acknowledging new customer orders or amendments to outstanding customer orders. Monitoring status from order receipt to customer delivery/customer invoicing."@en ;
-    rdfs:subClassOf ots:DevelopAndManageSalesPlans_3_5 .
-
-ots:ManageSalesPartnersAndAlliances_3_5_5 a owl:Class ;
-    rdfs:label "Manage sales partners and alliances"@en ;
-    ots:functionUnit "sales" ;
-    ots:precedes ots:PerformSalesAtPhysicalOutlets_3_5_6 ;
-    dcterms:source "APQC PCF v8 3.5.5 (PCF ID 10187)" ;
-    rdfs:comment "Managing the organization's partners and alliances, with the objective of maximizing revenue. Train partners regarding the organization's portfolio of products/services. Craft sales forecasts. Examine their performance. Manage all data held by the organization on these partners."@en ;
-    rdfs:subClassOf ots:DevelopAndManageSalesPlans_3_5 .
-
-ots:OperateOutboundTransportation_4_4_4 a owl:Class ;
-    rdfs:label "Operate outbound transportation"@en ;
-    ots:functionUnit "operations" ;
-    ots:precedes ots:DeliverLastMileDeliveryServices_4_4_5 ;
-    dcterms:source "APQC PCF v8 4.4.4 (PCF ID 10341)" ;
-    rdfs:comment "Creating a plan that specifies the schedule and system for transportation and delivery of the outbound products, as well as tracking the performance of the carrier delivery system. Conduct vehicle management and processing of all carrier-related documents."@en ;
-    rdfs:subClassOf ots:ManageLogisticsAndWarehousing_4_4 .
-
-ots:OperateWarehousing_4_4_3 a owl:Class ;
-    rdfs:label "Operate warehousing"@en ;
-    ots:functionUnit "operations" ;
-    ots:precedes ots:OperateOutboundTransportation_4_4_4 ;
-    dcterms:source "APQC PCF v8 4.4.3 (PCF ID 10340)" ;
-    rdfs:comment "Tracking the inventory deployment. Accept and store products. Ship the products. Measure the accuracy of the inventory. Assess the performance of the outsourced logistics activities."@en ;
-    rdfs:subClassOf ots:ManageLogisticsAndWarehousing_4_4 .
+    ots:precedes ots:AnalyzeSalesTrendsAndPatterns_3_4_1_2 ;
+    dcterms:source "APQC PCF v8 3.4.1.1 (PCF ID 10134)" ;
+    rdfs:comment "Gathering all information about sales orders into an index. Create a directory of all sales orders, whether open or those which have been fulfilled. Track what product/service was ordered, the quantity ordered, who ordered it, the delivery date, the shipping method, the unit price and line total, payment terms, and any discount applied."@en ;
+    rdfs:subClassOf ots:DevelopSalesForecast_3_4_1 .
 
 ots:PerformDigitalSales_3_5_8 a owl:Class ;
     rdfs:label "Perform digital sales"@en ;
     ots:functionUnit "sales" ;
-    ots:precedes ots:ProvideLogisticsGovernance_4_4_1 ;
     dcterms:source "APQC PCF v8 3.5.8 (PCF ID 21429)" ;
     rdfs:comment "Execution of sales in an online environment."@en ;
     rdfs:subClassOf ots:DevelopAndManageSalesPlans_3_5 .
@@ -104,7 +35,6 @@ ots:PerformDigitalSales_3_5_8 a owl:Class ;
 ots:PerformFieldSales_3_5_7 a owl:Class ;
     rdfs:label "Perform field sales"@en ;
     ots:functionUnit "sales" ;
-    ots:precedes ots:PerformDigitalSales_3_5_8 ;
     dcterms:source "APQC PCF v8 3.5.7 (PCF ID 21428)" ;
     rdfs:comment "Execution of sales within field/remote locations.  This could be any location that is not part of a headquarters location."@en ;
     rdfs:subClassOf ots:DevelopAndManageSalesPlans_3_5 .
@@ -112,45 +42,1186 @@ ots:PerformFieldSales_3_5_7 a owl:Class ;
 ots:PerformSalesAtPhysicalOutlets_3_5_6 a owl:Class ;
     rdfs:label "Perform sales at physical outlets"@en ;
     ots:functionUnit "sales" ;
-    ots:precedes ots:PerformFieldSales_3_5_7 ;
     dcterms:source "APQC PCF v8 3.5.6 (PCF ID 21427)" ;
     rdfs:comment "Execution of sales at physical / brick and mortar locations."@en ;
     rdfs:subClassOf ots:DevelopAndManageSalesPlans_3_5 .
 
-ots:PlanAndManageInboundMaterialFlow_4_4_2 a owl:Class ;
-    rdfs:label "Plan and manage inbound material flow"@en ;
+ots:precedes a owl:ObjectProperty ;
+    rdfs:label "precedes"@en .
+
+ots:AcceptAndValidateSalesOrders_3_5_4_1 a owl:Class ;
+    rdfs:label "Accept and validate sales orders"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:CollectAndMaintainAccountInformation_3_5_4_2 ;
+    dcterms:source "APQC PCF v8 3.5.4.1 (PCF ID 10194)" ;
+    rdfs:comment "Receiving and confirming orders from customers. Verify that no extra expenses have to be disbursed on part of the organization for labor or inventory when processing the order."@en ;
+    rdfs:subClassOf ots:ManageSalesOrders_3_5_4 .
+
+ots:AnalyzeAdjustments_9_2_5_2 a owl:Class ;
+    rdfs:label "Analyze adjustments"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:CorrespondNegotiateWithCustomer_9_2_5_3 ;
+    dcterms:source "APQC PCF v8 9.2.5.2 (PCF ID 10810)" ;
+    rdfs:comment "Checking changes made in accounts during the year. Examine the alterations made in final accounts to rectify errors/omissions."@en ;
+    rdfs:subClassOf ots:ManageAndProcessAdjustmentsDeductions_9_2_5 .
+
+ots:AnalyzeApproveNewAccountApplications_9_2_1_2 a owl:Class ;
+    rdfs:label "Analyze/Approve new account applications"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:AnalyzeCreditScoringHistory_9_2_1_3 ;
+    dcterms:source "APQC PCF v8 9.2.1.2 (PCF ID 10790)" ;
+    rdfs:comment "Checking and accepting new requests based on eligibility criteria. Analyze the status of applicants and requirements to be met for a new account."@en ;
+    rdfs:subClassOf ots:ProcessCustomerCredit_9_2_1 .
+
+ots:AnalyzeCreditScoringHistory_9_2_1_3 a owl:Class ;
+    rdfs:label "Analyze credit scoring history"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:ForecastCreditScoringRequirement_9_2_1_4 ;
+    dcterms:source "APQC PCF v8 9.2.1.3 (PCF ID 14187)" ;
+    rdfs:comment "Reviewing past credit scores to determine the if a line of credit will be extended to potential customers. This could also include extending additional credit to existing accounts."@en ;
+    rdfs:subClassOf ots:ProcessCustomerCredit_9_2_1 .
+
+ots:AnalyzeDelinquentAccountBalances_9_2_4_2 a owl:Class ;
+    rdfs:label "Analyze delinquent account balances"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:CorrespondNegotiateWithDelinquentAccounts_9_2_4_3 ;
+    dcterms:source "APQC PCF v8 9.2.4.2 (PCF ID 10805)" ;
+    rdfs:comment "Examining balance statements of accountholders who failed to make required payments. Study or review the account details of customers' past payments when preparing negotiations policies."@en ;
+    rdfs:subClassOf ots:ManageAndProcessCollections_9_2_4 .
+
+ots:AnalyzeHistoricalAndPlannedPromotionsAndEvents_3_4_1_4 a owl:Class ;
+    rdfs:label "Analyze historical and planned promotions and events"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:IdentifyAllianceOpportunities_3_4_2_1 ;
+    dcterms:source "APQC PCF v8 3.4.1.4 (PCF ID 10137)" ;
+    rdfs:comment "Reviewing promotional activities' effect on the sales orders. Analyze all promotional events and campaigns that the organization has already employed or is planning to deploy."@en ;
+    rdfs:subClassOf ots:DevelopSalesForecast_3_4_1 .
+
+ots:AnalyzeSalesTrendsAndPatterns_3_4_1_2 a owl:Class ;
+    rdfs:label "Analyze sales trends and patterns"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:GenerateSalesForecast_3_4_1_3 ;
+    dcterms:source "APQC PCF v8 3.4.1.2 (PCF ID 10135)" ;
+    rdfs:comment "Analyzing sales order data to identify patterns in order to capitalize on emerging trends in the industry or the economy. Closely examine the directory of sales orders. Discern any patterns from this index, which is representative of the demand for the organization's offerings. Identify trends among the various segments of the organization's customer base to create forecasts. Glean patterns from this analysis, including the triangulation of segments that are showing the most growth in demand or those that represent the highest decline revenue, industry-wide trends such as decline/boost in overall demand, and any unusual trends that lie outside of the organization's expectations."@en ;
+    rdfs:subClassOf ots:DevelopSalesForecast_3_4_1 .
+
+ots:ApplyCashRemittances_9_2_3_3 a owl:Class ;
+    rdfs:label "Apply cash remittances"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:PrepareArReports_9_2_3_4 ;
+    dcterms:source "APQC PCF v8 9.2.3.3 (PCF ID 10801)" ;
+    rdfs:comment "Checking and moving funds between countries for business activities, typically through authorized remittance agents."@en ;
+    rdfs:subClassOf ots:ProcessAccountsReceivableAr_9_2_3 .
+
+ots:AssessProductionPerformance_4_3_2_6 a owl:Class ;
+    rdfs:label "Assess production performance"@en ;
     ots:functionUnit "operations" ;
-    ots:precedes ots:OperateWarehousing_4_4_3 ;
-    dcterms:source "APQC PCF v8 4.4.2 (PCF ID 20936)" ;
-    rdfs:comment "Creating and executing a strategy for all the internal activities related to the flow/transfer of inbound materials. This process includes planning inbound material receipts, managing inbound material flow, monitoring inbound delivery performance, managing the flow of returned products, controlling the quality of returned parts, and salvaging or repairing returned products."@en ;
+    ots:precedes ots:CalibrateTestEquipment_4_3_3_1 ;
+    dcterms:source "APQC PCF v8 4.3.2.6 (PCF ID 10314)" ;
+    rdfs:comment "Analyzing and benchmarking the production process to judge its effectiveness and efficiency. Create production metrics to numerically calculate the performance of the production process."@en ;
+    rdfs:subClassOf ots:ProduceAssembleProduct_4_3_2 .
+
+ots:CalculateNetProfit_3_4_3_5 a owl:Class ;
+    rdfs:label "Calculate net profit"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:CreateBudget_3_4_3_6 ;
+    dcterms:source "APQC PCF v8 3.4.3.5 (PCF ID 10146)" ;
+    rdfs:comment "Calculating the net income. Calculate the organization's profitability by accounting for Determine overhead and fixed costs [10145] and Determine variable costs [10144]."@en ;
+    rdfs:subClassOf ots:EstablishOverallSalesBudgets_3_4_3 .
+
+ots:CalculateProductMarketShare_3_4_3_1 a owl:Class ;
+    rdfs:label "Calculate product market share"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:CalculateProductRevenue_3_4_3_2 ;
+    dcterms:source "APQC PCF v8 3.4.3.1 (PCF ID 17682)" ;
+    rdfs:comment "Determining the percentage of total sales volume in the market for a particular product."@en ;
+    rdfs:subClassOf ots:EstablishOverallSalesBudgets_3_4_3 .
+
+ots:CalculateProductRevenue_3_4_3_2 a owl:Class ;
+    rdfs:label "Calculate product revenue"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:DetermineVariableCosts_3_4_3_3 ;
+    dcterms:source "APQC PCF v8 3.4.3.2 (PCF ID 10143)" ;
+    rdfs:comment "Estimating revenue from the sale of products/services. Approximate the anticipated sale of products/services and multiply it by the selling price of the respective offering. (This represents the total amount of money that the organization receives from the sale of its portfolio of offerings.)"@en ;
+    rdfs:subClassOf ots:EstablishOverallSalesBudgets_3_4_3 .
+
+ots:CalibrateTestEquipment_4_3_3_1 a owl:Class ;
+    rdfs:label "Calibrate test equipment"@en ;
+    ots:functionUnit "operations" ;
+    ots:precedes ots:PerformTestingUsingTheStandardTestingProcedure_4_3_3_2 ;
+    dcterms:source "APQC PCF v8 4.3.3.1 (PCF ID 10318)" ;
+    rdfs:comment "Regulating the equipment used for performing quality tests. Assess correspondence between the quality testing equipment and the desired quality standards. Ensure the calibration standard is more accurate than the instrument being tested."@en ;
+    rdfs:subClassOf ots:PerformQualityTesting_4_3_3 .
+
+ots:CollectAndMaintainAccountInformation_3_5_4_2 a owl:Class ;
+    rdfs:label "Collect and maintain account information"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:DetermineAvailability_3_5_4_3 ;
+    dcterms:source "APQC PCF v8 3.5.4.2 (PCF ID 10195)" ;
+    rdfs:comment "Collecting and maintaining all account information. Collect information about the purchase, servicing, return, and/or commitment of any products/services on part of the organization to its customers. Bring together information from various organizational divisions, and update periodically."@en ;
+    rdfs:subClassOf ots:ManageSalesOrders_3_5_4 .
+
+ots:CommunicateOutsourcingNeeds_4_4_1_3 a owl:Class ;
+    rdfs:label "Communicate outsourcing needs"@en ;
+    ots:functionUnit "operations" ;
+    ots:precedes ots:DevelopAndMaintainDeliveryServicePolicy_4_4_1_4 ;
+    dcterms:source "APQC PCF v8 4.4.1.3 (PCF ID 10345)" ;
+    rdfs:comment "Conveying outsourcing needs within the organization, with the objective of sourcing the assistance required. Define the portion of logistical activities that can be transferred to outside suppliers. Assess third-party agencies to carefully select the most appropriate agencies for outsourcing. Convey these needs to management or the appropriate authority."@en ;
+    rdfs:subClassOf ots:ProvideLogisticsGovernance_4_4_1 .
+
+ots:CommunicatePlanningInformationToCustomerTeams_3_4_2_12 a owl:Class ;
+    rdfs:label "Communicate planning information to customer teams"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:CalculateProductMarketShare_3_4_3_1 ;
+    dcterms:source "APQC PCF v8 3.4.2.12 (PCF ID 11468)" ;
+    rdfs:comment "Sending invitations and distributing information about upcoming events to customer teams and other involved entities."@en ;
+    rdfs:subClassOf ots:DevelopSalesPartnerAllianceRelationships_3_4_2 .
+
+ots:ConductPlanningActivitiesForMajorTradeCustomers_3_4_2_6 a owl:Class ;
+    rdfs:label "Conduct planning activities for major trade customers"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:DevelopPartnerAndAllianceManagementStrategies_3_4_2_7 ;
+    dcterms:source "APQC PCF v8 3.4.2.6 (PCF ID 11466)" ;
+    rdfs:comment "Arranging meetings with trade partners to coordinate logistics, manage critical resources, resolve bottlenecks, and schedule urgent or time-sensitive matters."@en ;
+    rdfs:subClassOf ots:DevelopSalesPartnerAllianceRelationships_3_4_2 .
+
+ots:ConductProfitabilityAnalysis_3_5_3_10 a owl:Class ;
+    rdfs:label "Conduct profitability analysis"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:ManageInternalReviews_3_5_3_11 ;
+    dcterms:source "APQC PCF v8 3.5.3.10 (PCF ID 11789)" ;
+    rdfs:comment "Reviewing profitability data. Analyze systematically all relevant metrics and parameters. Report findings and make recommendations for changes to operational strategies."@en ;
+    rdfs:subClassOf ots:DevelopAndManageSalesProposalsBidsAndQuotes_3_5_3 .
+
+ots:ConfirmSpecificLastMileDeliveryServiceRequirementsForIndividualCustomer_4_4_5_1 a owl:Class ;
+    rdfs:label "Confirm specific last mile delivery service requirements for individual customer"@en ;
+    ots:functionUnit "operations" ;
+    ots:precedes ots:IdentifyAndScheduleResourcesToMeetLastMileDeliveryRequirements_4_4_5_2 ;
+    dcterms:source "APQC PCF v8 4.4.5.1 (PCF ID 21618)" ;
+    rdfs:comment "Acquiring or soliciting information about specific service requirements for individual customers through the customer service function. Obtain information about customer specific requests, process these requests, and create customer profiles to generate a service order."@en ;
+    rdfs:subClassOf ots:DeliverLastMileDeliveryServices_4_4_5 .
+
+ots:CorrespondNegotiateWithCustomer_9_2_5_3 a owl:Class ;
+    rdfs:label "Correspond/Negotiate with customer"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:DiscussResolutionWithInternalParties_9_2_5_4 ;
+    dcterms:source "APQC PCF v8 9.2.5.3 (PCF ID 10811)" ;
+    rdfs:comment "Providing suitable offers to customers. Present different offers (e.g., discounts) available for customers or buyers."@en ;
+    rdfs:subClassOf ots:ManageAndProcessAdjustmentsDeductions_9_2_5 .
+
+ots:CorrespondNegotiateWithDelinquentAccounts_9_2_4_3 a owl:Class ;
+    rdfs:label "Correspond/Negotiate with delinquent accounts"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:DiscussAccountResolutionWithInternalParties_9_2_4_4 ;
+    dcterms:source "APQC PCF v8 9.2.4.3 (PCF ID 10806)" ;
+    rdfs:comment "Determine ways for customers in default to repay debts (e.g., allowing more time or discounts)."@en ;
+    rdfs:subClassOf ots:ManageAndProcessCollections_9_2_4 .
+
+ots:CreateBudget_3_4_3_6 a owl:Class ;
+    rdfs:label "Create budget"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:IdentifyPotentialCustomers_3_5_1_1 ;
+    dcterms:source "APQC PCF v8 3.4.3.6 (PCF ID 10147)" ;
+    rdfs:comment "Creating a plan in measurable terms for the financial outlay that best captures resource allocation for the sales forecast. Consider the outlay of capital, HR, raw materials, and provisions needed to reach sales targets."@en ;
+    rdfs:subClassOf ots:EstablishOverallSalesBudgets_3_4_3 .
+
+ots:CreateStrategicAndTacticalSalesPlansByCustomer_3_4_2_11 a owl:Class ;
+    rdfs:label "Create strategic and tactical sales plans by customer"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:CommunicatePlanningInformationToCustomerTeams_3_4_2_12 ;
+    dcterms:source "APQC PCF v8 3.4.2.11 (PCF ID 11523)" ;
+    rdfs:comment "Establishing long term customer sales plans to assess current sales and to determine future sales objectives, strategies for achieving the goals, and available resources."@en ;
+    rdfs:subClassOf ots:DevelopSalesPartnerAllianceRelationships_3_4_2 .
+
+ots:DefineKeyPerformanceMeasures_4_4_1_6 a owl:Class ;
+    rdfs:label "Define key performance measures"@en ;
+    ots:functionUnit "operations" ;
+    ots:precedes ots:DefineReverseLogisticsStrategy_4_4_1_7 ;
+    dcterms:source "APQC PCF v8 4.4.1.6 (PCF ID 10348)" ;
+    rdfs:comment "Establishing measures for evaluating the performance of the logistics strategy of the organization. Establish key performance indicators, including the logistics performance index, delivery in full, and delivery on time."@en ;
+    rdfs:subClassOf ots:ProvideLogisticsGovernance_4_4_1 .
+
+ots:DefineReverseLogisticsStrategy_4_4_1_7 a owl:Class ;
+    rdfs:label "Define reverse logistics strategy"@en ;
+    ots:functionUnit "operations" ;
+    ots:precedes ots:PlanInboundMaterialReceipts_4_4_2_1 ;
+    dcterms:source "APQC PCF v8 4.4.1.7 (PCF ID 16905)" ;
+    rdfs:comment "Establish a strategy that includes rules and regulations for the physical handling, information processing, and disposition of product and packaging returned by the buyer to the seller or an intermediary. Include return approval, transportation coordination, advance communication, product tracking, receipt, disposition of the return, and processing warranty claims in the strategy."@en ;
+    rdfs:subClassOf ots:ProvideLogisticsGovernance_4_4_1 .
+
+ots:DefineTradeProgramsAndFundingOptions_3_4_2_5 a owl:Class ;
+    rdfs:label "Define trade programs and funding options"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:ConductPlanningActivitiesForMajorTradeCustomers_3_4_2_6 ;
+    dcterms:source "APQC PCF v8 3.4.2.5 (PCF ID 11521)" ;
+    rdfs:comment "Establishing business-to-business marketing campaigns and financial incentives for wholesalers, dealers, distributors and other intermediaries that the company uses to distribute its products or services."@en ;
+    rdfs:subClassOf ots:DevelopSalesPartnerAllianceRelationships_3_4_2 .
+
+ots:DesignAllianceProgramsAndMethodsForSelectingAndManagingRelationships_3_4_2_2 a owl:Class ;
+    rdfs:label "Design alliance programs and methods for selecting and managing relationships"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:SelectAlliances_3_4_2_3 ;
+    dcterms:source "APQC PCF v8 3.4.2.2 (PCF ID 10139)" ;
+    rdfs:comment "Creating the frameworks needed to select alliance partners, and maintaining relationships with them. Create a framework for structured programs that can receive and support multiple alliances. Clearly outline the responsibilities and benefits of the alliance partners. Create frameworks for selecting the right alliance partners, and maintain a relationship with them. Create or repurpose teams of relationship managers and outline a methodology for selecting alliance partners."@en ;
+    rdfs:subClassOf ots:DevelopSalesPartnerAllianceRelationships_3_4_2 .
+
+ots:DesignLogisticsNetwork_4_4_1_2 a owl:Class ;
+    rdfs:label "Design logistics network"@en ;
+    ots:functionUnit "operations" ;
+    ots:precedes ots:CommunicateOutsourcingNeeds_4_4_1_3 ;
+    dcterms:source "APQC PCF v8 4.4.1.2 (PCF ID 10344)" ;
+    rdfs:comment "Developing a network for logistical activities. Create a network of entities through which materials and information flow, encompassing all related activities associated with the flow of transformation of products."@en ;
+    rdfs:subClassOf ots:ProvideLogisticsGovernance_4_4_1 .
+
+ots:DetermineAvailability_3_5_4_3 a owl:Class ;
+    rdfs:label "Determine availability"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:DetermineFulfillmentProcess_3_5_4_4 ;
+    dcterms:source "APQC PCF v8 3.5.4.3 (PCF ID 10196)" ;
+    rdfs:comment "Ascertaining the volume or scale of products/services to provide to customers to fulfill sales orders. Check the finished products stored in warehouses, the production capacity, and (in the case of services) the processing speed, as well as work force availability."@en ;
+    rdfs:subClassOf ots:ManageSalesOrders_3_5_4 .
+
+ots:DetermineFulfillmentProcess_3_5_4_4 a owl:Class ;
+    rdfs:label "Determine fulfillment process"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:ProcessBackOrdersAndUpdates_3_5_4_5 ;
+    dcterms:source "APQC PCF v8 3.5.4.4 (PCF ID 10197)" ;
+    rdfs:comment "Devising a blueprint for order fulfillment. Create a schematic flow encompassing all activities to deliver orders to the customers. Outline a procedure for satisfying these orders by answering questions about what needs to happen in sequence to realize an order."@en ;
+    rdfs:subClassOf ots:ManageSalesOrders_3_5_4 .
+
+ots:DetermineLotNumberingSystem_4_3_4_1 a owl:Class ;
+    rdfs:label "Determine lot numbering system"@en ;
+    ots:functionUnit "operations" ;
+    ots:precedes ots:DetermineLotUse_4_3_4_2 ;
+    dcterms:source "APQC PCF v8 4.3.4.1 (PCF ID 10376)" ;
+    rdfs:comment "Allotting an identification number to a particular quantity or lot of material manufactured. Assign lot numbers on the basis of specific production units, material similarity, etc. Place lot numbers on the outside of packaging."@en ;
+    rdfs:subClassOf ots:MaintainProductionRecordsAndManageLotTraceability_4_3_4 .
+
+ots:DetermineLotUse_4_3_4_2 a owl:Class ;
+    rdfs:label "Determine lot use"@en ;
+    ots:functionUnit "operations" ;
+    ots:precedes ots:TranslateCustomerServiceRequirementsIntoLogisticsRequirements_4_4_1_1 ;
+    dcterms:source "APQC PCF v8 4.3.4.2 (PCF ID 10377)" ;
+    rdfs:comment "Identifying the use of production lots. Define where, how, and when to use a specific production lot."@en ;
+    rdfs:subClassOf ots:MaintainProductionRecordsAndManageLotTraceability_4_3_4 .
+
+ots:DetermineOverheadAndFixedCosts_3_4_3_4 a owl:Class ;
+    rdfs:label "Determine overhead and fixed costs"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:CalculateNetProfit_3_4_3_5 ;
+    dcterms:source "APQC PCF v8 3.4.3.4 (PCF ID 10145)" ;
+    rdfs:comment "Calculating the overhead costs associated with selling the organization's products/services. Determine fixed costs that are not directly related to the volume of products/services processed or the sale of these offerings (e.g., expense over machinery and equipment)."@en ;
+    rdfs:subClassOf ots:EstablishOverallSalesBudgets_3_4_3 .
+
+ots:DetermineSalesResourceAllocation_3_5_1_7 a owl:Class ;
+    rdfs:label "Determine sales resource allocation"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:ManageCustomerSalesCalls_3_5_1_8 ;
+    dcterms:source "APQC PCF v8 3.5.1.7 (PCF ID 10209)" ;
+    rdfs:comment "Planning the distribution of personnel across various sales functions. Match the capabilities of individual employees with the skill sets needed for specific roles. Seek assistance from HR."@en ;
+    rdfs:subClassOf ots:ManageLeadsOpportunities_3_5_1 .
+
+ots:DetermineVariableCosts_3_4_3_3 a owl:Class ;
+    rdfs:label "Determine variable costs"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:DetermineOverheadAndFixedCosts_3_4_3_4 ;
+    dcterms:source "APQC PCF v8 3.4.3.3 (PCF ID 10144)" ;
+    rdfs:comment "Calculating the variable costs of production. Approximate those costs that depend on the volume of products/services produced by the organization."@en ;
+    rdfs:subClassOf ots:EstablishOverallSalesBudgets_3_4_3 .
+
+ots:DevelopAndMaintainDeliveryServicePolicy_4_4_1_4 a owl:Class ;
+    rdfs:label "Develop and maintain delivery service policy"@en ;
+    ots:functionUnit "operations" ;
+    ots:precedes ots:OptimizeTransportationSchedulesAndCosts_4_4_1_5 ;
+    dcterms:source "APQC PCF v8 4.4.1.4 (PCF ID 10346)" ;
+    rdfs:comment "Establishing rules and regulations, as well as the terms and conditions regarding the delivery of service by the company. Develop a delivery plan that specifies what, how, when, and in which way to deliver services to the customer."@en ;
+    rdfs:subClassOf ots:ProvideLogisticsGovernance_4_4_1 .
+
+ots:DevelopCustomerTradeStrategyAndCustomerObjectivesTargets_3_4_2_4 a owl:Class ;
+    rdfs:label "Develop customer trade strategy and customer objectives/targets"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:DefineTradeProgramsAndFundingOptions_3_4_2_5 ;
+    dcterms:source "APQC PCF v8 3.4.2.4 (PCF ID 11465)" ;
+    rdfs:comment "Implementing category management strategies for customers through the use of consumer insights and understanding of customer specifics. Develop consumer and channel insights. Establish long term strategies, objectives and targets across the brand."@en ;
+    rdfs:subClassOf ots:DevelopSalesPartnerAllianceRelationships_3_4_2 .
+
+ots:DevelopOpportunityWinPlans_3_5_1_5 a owl:Class ;
+    rdfs:label "Develop opportunity win plans"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:ManageOpportunityPipeline_3_5_1_6 ;
+    dcterms:source "APQC PCF v8 3.5.1.5 (PCF ID 18116)" ;
+    rdfs:comment "Creating plans about how to close leads and win sales opportunities."@en ;
+    rdfs:subClassOf ots:ManageLeadsOpportunities_3_5_1 .
+
+ots:DevelopPartnerAndAllianceManagementStrategies_3_4_2_7 a owl:Class ;
+    rdfs:label "Develop partner and alliance management strategies"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:EstablishPartnerAndAllianceManagementGoals_3_4_2_8 ;
+    dcterms:source "APQC PCF v8 3.4.2.7 (PCF ID 10141)" ;
+    rdfs:comment "Designing strategies for effectively managing, identifying, and countering any possible issues from the alliance partnerships formed. Create a strategic road map for managing the partnerships forged through Design alliance programs and methods for selecting and managing relationships [10139]. Determine where the alliance partnerships are headed, possible problems or pushback from the partners, how these issues might be countered, how these alliance partnerships would evolve in the future, any other business cases where these partnerships might be deployed, etc."@en ;
+    rdfs:subClassOf ots:DevelopSalesPartnerAllianceRelationships_3_4_2 .
+
+ots:DevelopPricingAndSchedulingEstimates_3_5_3_9 a owl:Class ;
+    rdfs:label "Develop pricing and scheduling estimates"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:ConductProfitabilityAnalysis_3_5_3_10 ;
+    dcterms:source "APQC PCF v8 3.5.3.9 (PCF ID 11788)" ;
+    rdfs:comment "Establishing predicted delivery costs, fees and timelines."@en ;
+    rdfs:subClassOf ots:DevelopAndManageSalesProposalsBidsAndQuotes_3_5_3 .
+
+ots:DevelopPromotionalAndCategoryManagementCalendarsTradeMarketingCalendars_3_4_2_10 a owl:Class ;
+    rdfs:label "Develop promotional and category management calendars (trade marketing calendars)"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:CreateStrategicAndTacticalSalesPlansByCustomer_3_4_2_11 ;
+    dcterms:source "APQC PCF v8 3.4.2.10 (PCF ID 11522)" ;
+    rdfs:comment "Combining scheduled promotional, category management and trade marketing events into unified timetables. Update the calendars. Register new events."@en ;
+    rdfs:subClassOf ots:DevelopSalesPartnerAllianceRelationships_3_4_2 .
+
+ots:DevelopSalesKeyAccountPlan_3_5_2_2 a owl:Class ;
+    rdfs:label "Develop sales/key account plan"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:ManageSalesKeyAccountPlan_3_5_2_3 ;
+    dcterms:source "APQC PCF v8 3.5.2.2 (PCF ID 11173)" ;
+    rdfs:comment "Creating a plan for managing the accounts of key customers in order to better maintain relationships with them. Chart a scheme for managing sales. Create a plan for administering accounts of the significant and most important customers of the organization. Coordinate the accounts of principal clients."@en ;
+    rdfs:subClassOf ots:ManageCustomersAndAccounts_3_5_2 .
+
+ots:DevelopSolutionAndDeliveryApproach_3_5_3_7 a owl:Class ;
+    rdfs:label "Develop solution and delivery approach"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:IdentifyStaffingRequirements_3_5_3_8 ;
+    dcterms:source "APQC PCF v8 3.5.3.7 (PCF ID 20015)" ;
+    rdfs:comment "Creating a plan with detailed steps about how produce and deliver the goods or services."@en ;
+    rdfs:subClassOf ots:DevelopAndManageSalesProposalsBidsAndQuotes_3_5_3 .
+
+ots:DiscussAccountResolutionWithInternalParties_9_2_4_4 a owl:Class ;
+    rdfs:label "Discuss account resolution with internal parties"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:ProcessAdjustmentsWriteOffBalances_9_2_4_5 ;
+    dcterms:source "APQC PCF v8 9.2.4.4 (PCF ID 10807)" ;
+    rdfs:comment "Determining rules for handling accounts. Discuss and plan with internal parties (department heads, managers, and senior management) about rules to follow in coming months."@en ;
+    rdfs:subClassOf ots:ManageAndProcessCollections_9_2_4 .
+
+ots:DiscussResolutionWithInternalParties_9_2_5_4 a owl:Class ;
+    rdfs:label "Discuss resolution with internal parties"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:PrepareChargebackInvoices_9_2_5_5 ;
+    dcterms:source "APQC PCF v8 9.2.5.4 (PCF ID 10812)" ;
+    rdfs:comment "Discussing and planning with internal parties (department heads, managers, and senior management) about rules to follow in coming months."@en ;
+    rdfs:subClassOf ots:ManageAndProcessAdjustmentsDeductions_9_2_5 .
+
+ots:EnsureQualityOfLastMileDelivery_4_4_5_4 a owl:Class ;
+    rdfs:label "Ensure quality of last mile delivery"@en ;
+    ots:functionUnit "operations" ;
+    ots:precedes ots:EstablishCreditPolicies_9_2_1_1 ;
+    dcterms:source "APQC PCF v8 4.4.5.4 (PCF ID 21629)" ;
+    rdfs:comment "Guaranteeing the quality of service provided to customers. Identify the successful and unsuccessful orders along with the service failures. Collect customer feedback. Process the feedback to ensure the quality of service in the future."@en ;
+    rdfs:subClassOf ots:DeliverLastMileDeliveryServices_4_4_5 .
+
+ots:EstablishArPolicies_9_2_3_1 a owl:Class ;
+    rdfs:label "Establish AR policies"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:ReceiveDepositCustomerPayments_9_2_3_2 ;
+    dcterms:source "APQC PCF v8 9.2.3.1 (PCF ID 10799)" ;
+    rdfs:comment "Creating rules and regulations to be followed in case of credit sales to customers. Create rules and procedures to follow at the time of sale (e.g., the allowable number of installments)."@en ;
+    rdfs:subClassOf ots:ProcessAccountsReceivableAr_9_2_3 .
+
+ots:EstablishCreditPolicies_9_2_1_1 a owl:Class ;
+    rdfs:label "Establish credit policies"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:AnalyzeApproveNewAccountApplications_9_2_1_2 ;
+    dcterms:source "APQC PCF v8 9.2.1.1 (PCF ID 10789)" ;
+    rdfs:comment "Creating guidelines for providing advances. Set up credit standards, credit terms, and collection policies."@en ;
+    rdfs:subClassOf ots:ProcessCustomerCredit_9_2_1 .
+
+ots:EstablishPartnerAndAllianceAgreements_3_4_2_9 a owl:Class ;
+    rdfs:label "Establish partner and alliance agreements"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:DevelopPromotionalAndCategoryManagementCalendarsTradeMarketingCalendars_3_4_2_10 ;
+    dcterms:source "APQC PCF v8 3.4.2.9 (PCF ID 18629)" ;
+    rdfs:comment "Setting up strategic alliances with key trade partners and ratifying partnership agreements."@en ;
+    rdfs:subClassOf ots:DevelopSalesPartnerAllianceRelationships_3_4_2 .
+
+ots:EstablishPartnerAndAllianceManagementGoals_3_4_2_8 a owl:Class ;
+    rdfs:label "Establish partner and alliance management goals"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:EstablishPartnerAndAllianceAgreements_3_4_2_9 ;
+    dcterms:source "APQC PCF v8 3.4.2.8 (PCF ID 10142)" ;
+    rdfs:comment "Setting targets for organizational achievement. This includes what the organization aims to achieve from and how it wishes to manage both the individual partners and the alliance as a whole. Set immediate through long-term goals including revenue targets, market penetration, footfall numbers, and geographical coverage."@en ;
+    rdfs:subClassOf ots:DevelopSalesPartnerAllianceRelationships_3_4_2 .
+
+ots:EstablishPoliciesForDelinquentAccounts_9_2_4_1 a owl:Class ;
+    rdfs:label "Establish policies for delinquent accounts"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:AnalyzeDelinquentAccountBalances_9_2_4_2 ;
+    dcterms:source "APQC PCF v8 9.2.4.1 (PCF ID 10804)" ;
+    rdfs:comment "Creating a process to follow in case of a failed payment by account holders. Create rules and regulations for the account holder who has failed to make at least the minimum monthly payment by the due date."@en ;
+    rdfs:subClassOf ots:ManageAndProcessCollections_9_2_4 .
+
+ots:EstablishPoliciesProceduresForAdjustments_9_2_5_1 a owl:Class ;
+    rdfs:label "Establish policies/procedures for adjustments"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:AnalyzeAdjustments_9_2_5_2 ;
+    dcterms:source "APQC PCF v8 9.2.5.1 (PCF ID 10809)" ;
+    rdfs:comment "Creating guidelines to follow in case of adjustments to business processes."@en ;
+    rdfs:subClassOf ots:ManageAndProcessAdjustmentsDeductions_9_2_5 .
+
+ots:EvaluatePartnerAllianceResults_3_5_5_3 a owl:Class ;
+    rdfs:label "Evaluate partner/alliance results"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:ManageSalesPartnerAllianceMasterData_3_5_5_4 ;
+    dcterms:source "APQC PCF v8 3.5.5.3 (PCF ID 10214)" ;
+    rdfs:comment "Examining the performance of its partners/alliances in selling its products/services. Use metrics such as growth in revenue generated, conversion rate, and total outreach to customers for assessing the performance results."@en ;
+    rdfs:subClassOf ots:ManageSalesPartnersAndAlliances_3_5_5 .
+
+ots:ExecuteDetailedLineSchedule_4_3_2_2 a owl:Class ;
+    rdfs:label "Execute detailed line schedule"@en ;
+    ots:functionUnit "operations" ;
+    ots:precedes ots:ReportMaintenanceIssues_4_3_2_3 ;
+    dcterms:source "APQC PCF v8 4.3.2.2 (PCF ID 10311)" ;
+    rdfs:comment "Creating and implementing the detailed line production schedule on the ground level."@en ;
+    rdfs:subClassOf ots:ProduceAssembleProduct_4_3_2 .
+
+ots:ForecastCreditScoringRequirement_9_2_1_4 a owl:Class ;
+    rdfs:label "Forecast credit scoring requirement"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:ReviewExistingAccounts_9_2_1_5 ;
+    dcterms:source "APQC PCF v8 9.2.1.4 (PCF ID 14188)" ;
+    rdfs:comment "Planning credit score requirements based on established credit policies."@en ;
+    rdfs:subClassOf ots:ProcessCustomerCredit_9_2_1 .
+
+ots:GenerateCustomerBillingData_9_2_2_2 a owl:Class ;
+    rdfs:label "Generate customer billing data"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:TransmitBillingDataToCustomers_9_2_2_3 ;
+    dcterms:source "APQC PCF v8 9.2.2.2 (PCF ID 10795)" ;
+    rdfs:comment "Preparing detailed reports about products purchased by customers. Record and generate a detail account of transactions made by customers fat a particular time and location. Include all details about products such as price, quantity, and name."@en ;
+    rdfs:subClassOf ots:InvoiceCustomer_9_2_2 .
+
+ots:GenerateDetailedSchedule_4_3_1_3 a owl:Class ;
+    rdfs:label "Generate detailed schedule"@en ;
+    ots:functionUnit "operations" ;
+    ots:precedes ots:ScheduleProductionOrdersAndCreateLots_4_3_1_4 ;
+    dcterms:source "APQC PCF v8 4.3.1.3 (PCF ID 10307)" ;
+    rdfs:comment "Broadening the line-level plan. Specify all the individual production processes, along with the timing and the duration to come up with a working schedule that tracks the whole process and any deviations that might occur."@en ;
+    rdfs:subClassOf ots:ScheduleProduction_4_3_1 .
+
+ots:GenerateLineLevelPlan_4_3_1_2 a owl:Class ;
+    rdfs:label "Generate line level plan"@en ;
+    ots:functionUnit "operations" ;
+    ots:precedes ots:GenerateDetailedSchedule_4_3_1_3 ;
+    dcterms:source "APQC PCF v8 4.3.1.2 (PCF ID 10306)" ;
+    rdfs:comment "Initiating the line-level plan for production. Break down the production schedule into specific lines, specifying the various objectives the production schedule."@en ;
+    rdfs:subClassOf ots:ScheduleProduction_4_3_1 .
+
+ots:GenerateSalesForecast_3_4_1_3 a owl:Class ;
+    rdfs:label "Generate sales forecast"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:AnalyzeHistoricalAndPlannedPromotionsAndEvents_3_4_1_4 ;
+    dcterms:source "APQC PCF v8 3.4.1.3 (PCF ID 10136)" ;
+    rdfs:comment "Calculating the future demand for the organization's products/services. Use the trends and patterns identified in the sales data to estimate future demand. Use forecast to prepare for future customer demand and to recalibrate the strategic course of functions and business units."@en ;
+    rdfs:subClassOf ots:DevelopSalesForecast_3_4_1 .
+
+ots:HandleSalesOrderInquiriesIncludingPostOrderFulfillmentTransactions_3_5_4_6 a owl:Class ;
+    rdfs:label "Handle sales order inquiries including post-order fulfillment transactions"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:ProvideProductTracking_3_5_4_7 ;
+    dcterms:source "APQC PCF v8 3.5.4.6 (PCF ID 10200)" ;
+    rdfs:comment "Attending to any queries received from the customers, even after a sales order has been serviced. Deploy ad hoc personnel for managing these enquiries."@en ;
+    rdfs:subClassOf ots:ManageSalesOrders_3_5_4 .
+
+ots:IdentifyAllianceOpportunities_3_4_2_1 a owl:Class ;
+    rdfs:label "Identify alliance opportunities"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:DesignAllianceProgramsAndMethodsForSelectingAndManagingRelationships_3_4_2_2 ;
+    dcterms:source "APQC PCF v8 3.4.2.1 (PCF ID 10138)" ;
+    rdfs:comment "Identifying collaboration opportunities for selling, marketing, and distributing the organization's products/services. Determine any scope for partnering with other economic agents, with synergies for the marketing, sales, and/or distribution of the organization's products/services. Identify alliance opportunities that target customer segments who would be interested."@en ;
+    rdfs:subClassOf ots:DevelopSalesPartnerAllianceRelationships_3_4_2 .
+
+ots:IdentifyAndScheduleResourcesToMeetLastMileDeliveryRequirements_4_4_5_2 a owl:Class ;
+    rdfs:label "Identify and schedule resources to meet last mile delivery requirements"@en ;
+    ots:functionUnit "operations" ;
+    ots:precedes ots:ProvideLastMileDeliveryServiceToSpecificCustomers_4_4_5_3 ;
+    dcterms:source "APQC PCF v8 4.4.5.2 (PCF ID 21622)" ;
+    rdfs:comment "Determining and scheduling the resources required to fulfill customer service requirements. Create a detailed schedule about the service orders and development of these service orders."@en ;
+    rdfs:subClassOf ots:DeliverLastMileDeliveryServices_4_4_5 .
+
+ots:IdentifyPotentialCustomers_3_5_1_1 a owl:Class ;
+    rdfs:label "Identify potential customers"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:IdentifyReceiveLeadsOpportunities_3_5_1_2 ;
+    dcterms:source "APQC PCF v8 3.5.1.1 (PCF ID 10188)" ;
+    rdfs:comment "Identifying people who can be converted into customers. Leverage personal and professional networks, business research over databases and directories, and secondary research."@en ;
+    rdfs:subClassOf ots:ManageLeadsOpportunities_3_5_1 .
+
+ots:IdentifyReceiveLeadsOpportunities_3_5_1_2 a owl:Class ;
+    rdfs:label "Identify/receive leads/opportunities"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:ValidateAndQualifyLeadsOpportunities_3_5_1_3 ;
+    dcterms:source "APQC PCF v8 3.5.1.2 (PCF ID 10189)" ;
+    rdfs:comment "Qualifying the prospective customers into credible leads by gauging their behavior against the organization's offering. Triangulate leads to increase the efficiency of sales and marketing efforts. Build a detailed profile of the prospects. Determine what products/services they already use, if they have decision-making authority, their views on the products/services they already use, how prone they are to switch, if the organization's solution better in some attributes than those prospects currently use, etc."@en ;
+    rdfs:subClassOf ots:ManageLeadsOpportunities_3_5_1 .
+
+ots:IdentifyStaffingRequirements_3_5_3_8 a owl:Class ;
+    rdfs:label "Identify staffing requirements"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:DevelopPricingAndSchedulingEstimates_3_5_3_9 ;
+    dcterms:source "APQC PCF v8 3.5.3.8 (PCF ID 11787)" ;
+    rdfs:comment "Determining the needs for internal resources and vacancies."@en ;
+    rdfs:subClassOf ots:DevelopAndManageSalesProposalsBidsAndQuotes_3_5_3 .
+
+ots:MaintainCustomerProductMasterFiles_9_2_2_1 a owl:Class ;
+    rdfs:label "Maintain customer/product master files"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:GenerateCustomerBillingData_9_2_2_2 ;
+    dcterms:source "APQC PCF v8 9.2.2.1 (PCF ID 10794)" ;
+    rdfs:comment "Creating and updating a record of customers and the products being purchased by them in a database. This process element requires the organization to maintain a database of customers and their purchases. Such a master-file can be used to ensure customer touch point, enhance customer satisfaction, explore cross selling opportunities, and identify future trends. This database will include several particulars about the personal details of the organization's customers and a tracking of the products being sold."@en ;
+    rdfs:subClassOf ots:InvoiceCustomer_9_2_2 .
+
+ots:ManageAndTrackInventoryDeployment_4_4_3_1 a owl:Class ;
+    rdfs:label "Manage and track inventory deployment"@en ;
+    ots:functionUnit "operations" ;
+    ots:precedes ots:ReceiveInspectAndStoreInboundDeliveries_4_4_3_2 ;
+    dcterms:source "APQC PCF v8 4.4.3.1 (PCF ID 10353)" ;
+    rdfs:comment "Tracking the logistical act of delivering or releasing an inventory item or entity to targeted end users. Track how much inventory has been deployed at all the distribution centers, individually."@en ;
+    rdfs:subClassOf ots:OperateWarehousing_4_4_3 .
+
+ots:ManageCustomerMasterData_3_5_2_5 a owl:Class ;
+    rdfs:label "Manage customer master data"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:ReceiveRequestForProposalRfpRequestForQuoteRfq_3_5_3_1 ;
+    dcterms:source "APQC PCF v8 3.5.2.5 (PCF ID 14208)" ;
+    rdfs:comment "Managing the corpus of data relating all customers acquired over time. Manage the storage, maintenance, access, revision, and usage of all data on customers. Ensure its security, and determine legitimate use cases that are beneficial to the organization."@en ;
+    rdfs:subClassOf ots:ManageCustomersAndAccounts_3_5_2 .
+
+ots:ManageCustomerRelationships_3_5_2_4 a owl:Class ;
+    rdfs:label "Manage customer relationships"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:ManageCustomerMasterData_3_5_2_5 ;
+    dcterms:source "APQC PCF v8 3.5.2.4 (PCF ID 11174)" ;
+    rdfs:comment "Managing the organization's relationship with its customers, by systematically coordinating interactions over multiple touch points, on a regular basis. Coordinate the organization's efforts to reach out to its customers. Create and manage effective touch points for interactions from the customers, which could include emails, social-media interactions, newsletters, and direct conversations."@en ;
+    rdfs:subClassOf ots:ManageCustomersAndAccounts_3_5_2 .
+
+ots:ManageCustomerSalesCalls_3_5_1_8 a owl:Class ;
+    rdfs:label "Manage customer sales calls"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:SelectKeyCustomersAccounts_3_5_2_1 ;
+    dcterms:source "APQC PCF v8 3.5.1.8 (PCF ID 10184)" ;
+    rdfs:comment "Managing the entire sales process, from using leads to open sales to closing sales and creating records. Govern all sales activities. Make sales calls based on leads and preparatory work (drafting terms of the sale, creating proposals, suggesting prices, etc.). Close the sale, along with any administrative activities related to data entry and the processing of the sale."@en ;
+    rdfs:subClassOf ots:ManageLeadsOpportunities_3_5_1 .
+
+ots:ManageDefaultAccounts_9_2_4_7 a owl:Class ;
+    rdfs:label "Manage default accounts"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:EstablishPoliciesProceduresForAdjustments_9_2_5_1 ;
+    dcterms:source "APQC PCF v8 9.2.4.7 (PCF ID 14008)" ;
+    rdfs:comment "Managing accounts that have not met the requirements agreed upon to pay off outstanding debts."@en ;
+    rdfs:subClassOf ots:ManageAndProcessCollections_9_2_4 .
+
+ots:ManageDispositionOfReturnedProducts_4_4_2_5 a owl:Class ;
+    rdfs:label "Manage disposition of returned products"@en ;
+    ots:functionUnit "operations" ;
+    ots:precedes ots:ManageAndTrackInventoryDeployment_4_4_3_1 ;
+    dcterms:source "APQC PCF v8 4.4.2.5 (PCF ID 20109)" ;
+    rdfs:comment "Determining if a returned product can be salvaged or repaired. Salvage or repair is dependent upon the product, the condition of the product, or the availability of a like item."@en ;
+    rdfs:subClassOf ots:PlanAndManageInboundMaterialFlow_4_4_2 .
+
+ots:ManageFlowOfReturnedProducts_4_4_2_4 a owl:Class ;
+    rdfs:label "Manage flow of returned products"@en ;
+    ots:functionUnit "operations" ;
+    ots:precedes ots:ManageDispositionOfReturnedProducts_4_4_2_5 ;
+    dcterms:source "APQC PCF v8 4.4.2.4 (PCF ID 10352)" ;
+    rdfs:comment "Tracking and taking care of the products that have been internally returned either because of their deficiency or in cases of incorrect delivery."@en ;
+    rdfs:subClassOf ots:PlanAndManageInboundMaterialFlow_4_4_2 .
+
+ots:ManageInboundMaterialFlow_4_4_2_2 a owl:Class ;
+    rdfs:label "Manage inbound material flow"@en ;
+    ots:functionUnit "operations" ;
+    ots:precedes ots:MonitorInboundDeliveryPerformance_4_4_2_3 ;
+    dcterms:source "APQC PCF v8 4.4.2.2 (PCF ID 10350)" ;
+    rdfs:comment "Managing all the internal activities related to the flow/transfer of materials. Manage materials being delivered to distribution center or warehouse. Gauge the time taken for delivery and if the delivery process is on time."@en ;
+    rdfs:subClassOf ots:PlanAndManageInboundMaterialFlow_4_4_2 .
+
+ots:ManageInternalApprovals_3_5_3_12 a owl:Class ;
+    rdfs:label "Manage internal approvals"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:SubmitPresentBidProposalQuoteToCustomer_3_5_3_13 ;
+    dcterms:source "APQC PCF v8 3.5.3.12 (PCF ID 20017)" ;
+    rdfs:comment "Obtaining required company-internal authorizations."@en ;
+    rdfs:subClassOf ots:DevelopAndManageSalesProposalsBidsAndQuotes_3_5_3 .
+
+ots:ManageInternalReviews_3_5_3_11 a owl:Class ;
+    rdfs:label "Manage internal reviews"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:ManageInternalApprovals_3_5_3_12 ;
+    dcterms:source "APQC PCF v8 3.5.3.11 (PCF ID 20016)" ;
+    rdfs:comment "Overseeing the internal review process."@en ;
+    rdfs:subClassOf ots:DevelopAndManageSalesProposalsBidsAndQuotes_3_5_3 .
+
+ots:ManageNotificationOutcome_3_5_3_15 a owl:Class ;
+    rdfs:label "Manage notification outcome"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:AcceptAndValidateSalesOrders_3_5_4_1 ;
+    dcterms:source "APQC PCF v8 3.5.3.15 (PCF ID 11793)" ;
+    rdfs:comment "Handling proposals depending on whether they were accepted or rejected."@en ;
+    rdfs:subClassOf ots:DevelopAndManageSalesProposalsBidsAndQuotes_3_5_3 .
+
+ots:ManageOpportunityPipeline_3_5_1_6 a owl:Class ;
+    rdfs:label "Manage opportunity pipeline"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:DetermineSalesResourceAllocation_3_5_1_7 ;
+    dcterms:source "APQC PCF v8 3.5.1.6 (PCF ID 20011)" ;
+    rdfs:comment "Overseeing and planning the acquisition of new customers."@en ;
+    rdfs:subClassOf ots:ManageLeadsOpportunities_3_5_1 .
+
+ots:ManagePhysicalFinishedGoodsInventory_4_4_3_7 a owl:Class ;
+    rdfs:label "Manage physical finished goods inventory"@en ;
+    ots:functionUnit "operations" ;
+    ots:precedes ots:ManageWarehouseTransfers_4_4_3_8 ;
+    dcterms:source "APQC PCF v8 4.4.3.7 (PCF ID 10359)" ;
+    rdfs:comment "Administering the movement of the finished products that are processed by the organization through its warehouses. Track goods through the use of systems such as barcodes in order to monitor the volumes available, quantity of out-flowing goods, remaining shelf life of the product, etc.--ultimately, to best manage the warehouse capacity."@en ;
+    rdfs:subClassOf ots:OperateWarehousing_4_4_3 .
+
+ots:ManageQualitySamples_4_3_3_3 a owl:Class ;
+    rdfs:label "Manage quality samples"@en ;
+    ots:functionUnit "operations" ;
+    ots:precedes ots:RecordTestResults_4_3_3_4 ;
+    dcterms:source "APQC PCF v8 4.3.3.3 (PCF ID 20956)" ;
+    rdfs:comment "Selecting a set of elements from a product lot to draw conclusions or make inferences about the quality of the product lot from which the sample is drawn. Sampling is frequently used because gathering data on every product produced by a company is often impossible, impractical, or too costly to collect."@en ;
+    rdfs:subClassOf ots:PerformQualityTesting_4_3_3 .
+
+ots:ManageRawMaterialInventory_4_3_2_1 a owl:Class ;
+    rdfs:label "Manage raw material inventory"@en ;
+    ots:functionUnit "operations" ;
+    ots:precedes ots:ExecuteDetailedLineSchedule_4_3_2_2 ;
+    dcterms:source "APQC PCF v8 4.3.2.1 (PCF ID 10310)" ;
+    rdfs:comment "Administering the inventory of raw materials. Manage the total cost of all component parts in stock but not yet used. Manage the cost of the direct materials (i.e., materials incorporated into the final product) and indirect materials (i.e., materials not incorporated into the final product but consumed during the production process)."@en ;
+    rdfs:subClassOf ots:ProduceAssembleProduct_4_3_2 .
+
+ots:ManageSalesKeyAccountPlan_3_5_2_3 a owl:Class ;
+    rdfs:label "Manage sales/key account plan"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:ManageCustomerRelationships_3_5_2_4 ;
+    dcterms:source "APQC PCF v8 3.5.2.3 (PCF ID 20014)" ;
+    rdfs:comment "Handling the accounts of important clients."@en ;
+    rdfs:subClassOf ots:ManageCustomersAndAccounts_3_5_2 .
+
+ots:ManageSalesPartnerAllianceMasterData_3_5_5_4 a owl:Class ;
+    rdfs:label "Manage sales partner/alliance master data"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:ModelAndSimulatePlant_4_3_1_1 ;
+    dcterms:source "APQC PCF v8 3.5.5.4 (PCF ID 14209)" ;
+    rdfs:comment "Managing the repository of data relating to the organization's partners/alliances over time. Store, maintain, access, revise, and use all data on partners/alliances. Manage data. Ensure its security. Determine legitimate use cases that are beneficial to the organization."@en ;
+    rdfs:subClassOf ots:ManageSalesPartnersAndAlliances_3_5_5 .
+
+ots:ManageTransportationFleet_4_4_4_3 a owl:Class ;
+    rdfs:label "Manage transportation fleet"@en ;
+    ots:functionUnit "operations" ;
+    ots:precedes ots:ProcessAndAuditCarrierInvoicesAndDocuments_4_4_4_4 ;
+    dcterms:source "APQC PCF v8 4.4.4.3 (PCF ID 10362)" ;
+    rdfs:comment "Taking care of a range of functions related to the means of transport used for delivering the end products. Manage vehicle financing, vehicle maintenance, vehicle telematics (tracking and diagnostics), driver management, speed management, fuel management, and health and safety management."@en ;
+    rdfs:subClassOf ots:OperateOutboundTransportation_4_4_4 .
+
+ots:ManageWarehouseTransfers_4_4_3_8 a owl:Class ;
+    rdfs:label "Manage warehouse transfers"@en ;
+    ots:functionUnit "operations" ;
+    ots:precedes ots:PlanTransportAndDeliverOutboundProduct_4_4_4_1 ;
+    dcterms:source "APQC PCF v8 4.4.3.8 (PCF ID 20957)" ;
+    rdfs:comment "Shipping items from one warehouse to another in a multi-warehouse environment. A warehouse transfer is typically handled electronically in a system designed to replicate the physical processes involved with transferring items from one warehouse to another."@en ;
+    rdfs:subClassOf ots:OperateWarehousing_4_4_3 .
+
+ots:MatchOpportunitiesToBusinessStrategy_3_5_1_4 a owl:Class ;
+    rdfs:label "Match opportunities to business strategy"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:DevelopOpportunityWinPlans_3_5_1_5 ;
+    dcterms:source "APQC PCF v8 3.5.1.4 (PCF ID 11773)" ;
+    rdfs:comment "Aligning sales leads with business objectives."@en ;
+    rdfs:subClassOf ots:ManageLeadsOpportunities_3_5_1 .
+
+ots:ModelAndSimulatePlant_4_3_1_1 a owl:Class ;
+    rdfs:label "Model and simulate plant"@en ;
+    ots:functionUnit "operations" ;
+    ots:precedes ots:GenerateLineLevelPlan_4_3_1_2 ;
+    dcterms:source "APQC PCF v8 4.3.1.1 (PCF ID 19563)" ;
+    rdfs:comment "Creating a representation of plant facilities to optimize material flow, resource utilization, and logistics for all levels of plant planning from global production facilities, through local plants, to specific lines and enabling the comparison of production�alternatives,."@en ;
+    rdfs:subClassOf ots:ScheduleProduction_4_3_1 .
+
+ots:MonitorAndOptimizeProductionProcess_4_3_2_5 a owl:Class ;
+    rdfs:label "Monitor and optimize production process"@en ;
+    ots:functionUnit "operations" ;
+    ots:precedes ots:AssessProductionPerformance_4_3_2_6 ;
+    dcterms:source "APQC PCF v8 4.3.2.5 (PCF ID 19566)" ;
+    rdfs:comment "Integrating different resources in the production process: material, personnel, equipment, robotics, etc. Includes automating and controlling the plant, performing advanced process control and real-time optimization. This activity also includes managing plant alarms and alerts."@en ;
+    rdfs:subClassOf ots:ProduceAssembleProduct_4_3_2 .
+
+ots:MonitorInboundDeliveryPerformance_4_4_2_3 a owl:Class ;
+    rdfs:label "Monitor inbound delivery performance"@en ;
+    ots:functionUnit "operations" ;
+    ots:precedes ots:ManageFlowOfReturnedProducts_4_4_2_4 ;
+    dcterms:source "APQC PCF v8 4.4.2.3 (PCF ID 10351)" ;
+    rdfs:comment "Overseeing the performance of an inbound delivery system. Check the present delivery system's efficiency, cost effectiveness, and adherence to a delivery schedule."@en ;
+    rdfs:subClassOf ots:PlanAndManageInboundMaterialFlow_4_4_2 .
+
+ots:OptimizeTransportationSchedulesAndCosts_4_4_1_5 a owl:Class ;
+    rdfs:label "Optimize transportation schedules and costs"@en ;
+    ots:functionUnit "operations" ;
+    ots:precedes ots:DefineKeyPerformanceMeasures_4_4_1_6 ;
+    dcterms:source "APQC PCF v8 4.4.1.5 (PCF ID 10347)" ;
+    rdfs:comment "Optimizing the schedule and costs of transportation services. Design a logistics strategy by strategically creating delivery routes and systems, which optimizes the overall transportation schedules and costs. Evaluate different transportation sources in order to select the most appropriate and cost-effective sources."@en ;
+    rdfs:subClassOf ots:ProvideLogisticsGovernance_4_4_1 .
+
+ots:PerformCompetitiveAnalysis_3_5_3_4 a owl:Class ;
+    rdfs:label "Perform competitive analysis"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:ValidateWithStrategyBusinessPlans_3_5_3_5 ;
+    dcterms:source "APQC PCF v8 3.5.3.4 (PCF ID 11783)" ;
+    rdfs:comment "Comparing the proposals submitted by different bidders in terms of cost, efficiency and value."@en ;
+    rdfs:subClassOf ots:DevelopAndManageSalesProposalsBidsAndQuotes_3_5_3 .
+
+ots:PerformRecoveryWorkout_9_2_4_6 a owl:Class ;
+    rdfs:label "Perform recovery workout"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:ManageDefaultAccounts_9_2_4_7 ;
+    dcterms:source "APQC PCF v8 9.2.4.6 (PCF ID 14007)" ;
+    rdfs:comment "Renegotiating the terms of a loan agreement in order to recoup money from a default account."@en ;
+    rdfs:subClassOf ots:ManageAndProcessCollections_9_2_4 .
+
+ots:PerformRootCauseAnalysis_4_3_3_6 a owl:Class ;
+    rdfs:label "Perform root cause analysis"@en ;
+    ots:functionUnit "operations" ;
+    ots:precedes ots:DetermineLotNumberingSystem_4_3_4_1 ;
+    dcterms:source "APQC PCF v8 4.3.3.6 (PCF ID 12046)" ;
+    rdfs:comment "Using a technique that helps people answer the question of why a problem occurred in the first place. It seeks to identify the origin of a problem using a specific set of steps, with associated tools, to find the primary cause of the problem to determine what happened, why, and how to reduce the likelihood that it will happen again."@en ;
+    rdfs:subClassOf ots:PerformQualityTesting_4_3_3 .
+
+ots:PerformTestingUsingTheStandardTestingProcedure_4_3_3_2 a owl:Class ;
+    rdfs:label "Perform testing using the standard testing procedure"@en ;
+    ots:functionUnit "operations" ;
+    ots:precedes ots:ManageQualitySamples_4_3_3_3 ;
+    dcterms:source "APQC PCF v8 4.3.3.2 (PCF ID 10374)" ;
+    rdfs:comment "Performing testing using calibrated equipment and in consent with the standard testing procedure, including testing time."@en ;
+    rdfs:subClassOf ots:PerformQualityTesting_4_3_3 .
+
+ots:PickPackAndShipProductForDelivery_4_4_3_4 a owl:Class ;
+    rdfs:label "Pick, pack, and ship product for delivery"@en ;
+    ots:functionUnit "operations" ;
+    ots:precedes ots:TrackInventoryAccuracy_4_4_3_5 ;
+    dcterms:source "APQC PCF v8 4.4.3.4 (PCF ID 10356)" ;
+    rdfs:comment "Packing and shipping the product to deliver to the customer. Take care of the internal and external packaging of the products in order to ensure safe transportation of the products from the warehouse to delivery locations. Notify the ERP system and/or Accounts Receivable Dept."@en ;
+    rdfs:subClassOf ots:OperateWarehousing_4_4_3 .
+
+ots:PlanForPreventiveMaintenance_4_3_1_5 a owl:Class ;
+    rdfs:label "Plan for preventive maintenance"@en ;
+    ots:functionUnit "operations" ;
+    ots:precedes ots:RequestUnplannedMaintenance_4_3_1_6 ;
+    dcterms:source "APQC PCF v8 4.3.1.5 (PCF ID 10315)" ;
+    rdfs:comment "Scheduling planned maintenance of the production equipment."@en ;
+    rdfs:subClassOf ots:ScheduleProduction_4_3_1 .
+
+ots:PlanInboundMaterialReceipts_4_4_2_1 a owl:Class ;
+    rdfs:label "Plan inbound material receipts"@en ;
+    ots:functionUnit "operations" ;
+    ots:precedes ots:ManageInboundMaterialFlow_4_4_2_2 ;
+    dcterms:source "APQC PCF v8 4.4.2.1 (PCF ID 10349)" ;
+    rdfs:comment "Managing the receipts of inbound materials. Create a plan accounting for the materials procured from the source of supply and the materials delivered to the distribution center or the warehouse."@en ;
+    rdfs:subClassOf ots:PlanAndManageInboundMaterialFlow_4_4_2 .
+
+ots:PlanTransportAndDeliverOutboundProduct_4_4_4_1 a owl:Class ;
+    rdfs:label "Plan, transport, and deliver outbound product"@en ;
+    ots:functionUnit "operations" ;
+    ots:precedes ots:TrackCarrierDeliveryPerformance_4_4_4_2 ;
+    dcterms:source "APQC PCF v8 4.4.4.1 (PCF ID 10360)" ;
+    rdfs:comment "Organizing the transportation and delivery of outbound products. Plan and organize the transportation, shipping, and delivery of the end products. Create a plan that specifies dispatch and delivery of the product to its destination, as well the transportation."@en ;
+    rdfs:subClassOf ots:OperateOutboundTransportation_4_4_4 .
+
+ots:PostArActivityToTheGeneralLedger_9_2_3_5 a owl:Class ;
+    rdfs:label "Post AR activity to the general ledger"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:EstablishPoliciesForDelinquentAccounts_9_2_4_1 ;
+    dcterms:source "APQC PCF v8 9.2.3.5 (PCF ID 10803)" ;
+    rdfs:comment "Preparing the general ledger for account receivables from journals. Place all journal entries related to accounts receivables in the general ledger accounts of a business."@en ;
+    rdfs:subClassOf ots:ProcessAccountsReceivableAr_9_2_3 .
+
+ots:PostReceivableEntries_9_2_2_4 a owl:Class ;
+    rdfs:label "Post receivable entries"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:ResolveCustomerBillingInquiries_9_2_2_5 ;
+    dcterms:source "APQC PCF v8 9.2.2.4 (PCF ID 10797)" ;
+    rdfs:comment "Registering transactions and their scheduled payments."@en ;
+    rdfs:subClassOf ots:InvoiceCustomer_9_2_2 .
+
+ots:PrepareArReports_9_2_3_4 a owl:Class ;
+    rdfs:label "Prepare AR reports"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:PostArActivityToTheGeneralLedger_9_2_3_5 ;
+    dcterms:source "APQC PCF v8 9.2.3.4 (PCF ID 10802)" ;
+    rdfs:comment "Preparing reports that detail balances due or what to collect from customers at a certain point in time."@en ;
+    rdfs:subClassOf ots:ProcessAccountsReceivableAr_9_2_3 .
+
+ots:PrepareChargebackInvoices_9_2_5_5 a owl:Class ;
+    rdfs:label "Prepare chargeback invoices"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:ProcessRelatedEntries_9_2_5_6 ;
+    dcterms:source "APQC PCF v8 9.2.5.5 (PCF ID 10813)" ;
+    rdfs:comment "Creating a mechanism for consumer protection in case of a higher price charged. When a supplier sells a product at a higher price to the distributor than the price they have set with the end user, submit a chargeback to the supplier to recover the money lost in the transaction."@en ;
+    rdfs:subClassOf ots:ManageAndProcessAdjustmentsDeductions_9_2_5 .
+
+ots:ProcessAdjustmentsWriteOffBalances_9_2_4_5 a owl:Class ;
+    rdfs:label "Process adjustments/write off balances"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:PerformRecoveryWorkout_9_2_4_6 ;
+    dcterms:source "APQC PCF v8 9.2.4.5 (PCF ID 10808)" ;
+    rdfs:comment "Maintaining reserves for write-offs and adjustments. Adjust or write off certain expenses and losses."@en ;
+    rdfs:subClassOf ots:ManageAndProcessCollections_9_2_4 .
+
+ots:ProcessAndAuditCarrierInvoicesAndDocuments_4_4_4_4 a owl:Class ;
+    rdfs:label "Process and audit carrier invoices and documents"@en ;
+    ots:functionUnit "operations" ;
+    ots:precedes ots:ConfirmSpecificLastMileDeliveryServiceRequirementsForIndividualCustomer_4_4_5_1 ;
+    dcterms:source "APQC PCF v8 4.4.4.4 (PCF ID 10363)" ;
+    rdfs:comment "Organizing and inspecting all account statements and any other documentation for the carriers used in delivery. Create, manage, and inspect all documents related to the financial, regulatory, and administrative accounts of all the carriers/freights. Generate receipts for all freight transactions."@en ;
+    rdfs:subClassOf ots:OperateOutboundTransportation_4_4_4 .
+
+ots:ProcessBackOrdersAndUpdates_3_5_4_5 a owl:Class ;
+    rdfs:label "Process back orders and updates"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:HandleSalesOrderInquiriesIncludingPostOrderFulfillmentTransactions_3_5_4_6 ;
+    dcterms:source "APQC PCF v8 3.5.4.5 (PCF ID 10199)" ;
+    rdfs:comment "Processing any unfulfilled orders, and updating the status of any orders that have been accepted and are being attended to. Deliver on any purchase orders that remain unserviced due to temporary unavailability of the product/service. Manage any updates to the sales orders. Revise their status in the order system."@en ;
+    rdfs:subClassOf ots:ManageSalesOrders_3_5_4 .
+
+ots:ProcessRelatedEntries_9_2_5_6 a owl:Class ;
+    rdfs:label "Process related entries"@en ;
+    ots:functionUnit "finance" ;
+    dcterms:source "APQC PCF v8 9.2.5.6 (PCF ID 10814)" ;
+    rdfs:comment "Recording business transactions as they occur in order to provide a balanced accounts for financial reporting."@en ;
+    rdfs:subClassOf ots:ManageAndProcessAdjustmentsDeductions_9_2_5 .
+
+ots:ProduceCreditCollectionReports_9_2_1_6 a owl:Class ;
+    rdfs:label "Produce credit/collection reports"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:ReinstateOrSuspendAccountsBasedOnCreditPolicies_9_2_1_7 ;
+    dcterms:source "APQC PCF v8 9.2.1.6 (PCF ID 10792)" ;
+    rdfs:comment "Preparing account payable reports about payments to be made according to accounting rules and principles, and providing the reports to management."@en ;
+    rdfs:subClassOf ots:ProcessCustomerCredit_9_2_1 .
+
+ots:ProvideLastMileDeliveryServiceToSpecificCustomers_4_4_5_3 a owl:Class ;
+    rdfs:label "Provide last mile delivery service to specific customers"@en ;
+    ots:functionUnit "operations" ;
+    ots:precedes ots:EnsureQualityOfLastMileDelivery_4_4_5_4 ;
+    dcterms:source "APQC PCF v8 4.4.5.3 (PCF ID 21625)" ;
+    rdfs:comment "Dispatching resources for managing and fulfilling daily service requirements. Manage the progress of order fulfillment. Complete order blocks."@en ;
+    rdfs:subClassOf ots:DeliverLastMileDeliveryServices_4_4_5 .
+
+ots:ProvideMarketingMaterialsToSalesPartnersAlliances_3_5_5_2 a owl:Class ;
+    rdfs:label "Provide marketing materials to sales partners/alliances"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:EvaluatePartnerAllianceResults_3_5_5_3 ;
+    dcterms:source "APQC PCF v8 3.5.5.2 (PCF ID 18641)" ;
+    rdfs:comment "Distributing marketing materials and sales brochures to entities that the company partners with."@en ;
+    rdfs:subClassOf ots:ManageSalesPartnersAndAlliances_3_5_5 .
+
+ots:ProvideProductTracking_3_5_4_7 a owl:Class ;
+    rdfs:label "Provide product tracking"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:ProvideSalesAndProductServiceTrainingToSalesPartnersAlliances_3_5_5_1 ;
+    dcterms:source "APQC PCF v8 3.5.4.7 (PCF ID 11518)" ;
+    rdfs:comment "Providing visibility into the status and progress of products associated with customer orders to support order fulfillment, customer communication, and issue resolution."@en ;
+    rdfs:subClassOf ots:ManageSalesOrders_3_5_4 .
+
+ots:ProvideSalesAndProductServiceTrainingToSalesPartnersAlliances_3_5_5_1 a owl:Class ;
+    rdfs:label "Provide sales and product/service training to sales partners/alliances"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:ProvideMarketingMaterialsToSalesPartnersAlliances_3_5_5_2 ;
+    dcterms:source "APQC PCF v8 3.5.5.1 (PCF ID 10211)" ;
+    rdfs:comment "Imparting guidance and instruction to sales partners/alliances concerning products/services. Distribute literature about the organization's products/services. Conduct workshops. Disseminate useful media content to engage and enlighten partners. Create communities through group engagements."@en ;
+    rdfs:subClassOf ots:ManageSalesPartnersAndAlliances_3_5_5 .
+
+ots:ReceiveDepositCustomerPayments_9_2_3_2 a owl:Class ;
+    rdfs:label "Receive/Deposit customer payments"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:ApplyCashRemittances_9_2_3_3 ;
+    dcterms:source "APQC PCF v8 9.2.3.2 (PCF ID 10800)" ;
+    rdfs:comment "Collecting cash from customers. Deposit it into bank account. Make entries into the books of accounts."@en ;
+    rdfs:subClassOf ots:ProcessAccountsReceivableAr_9_2_3 .
+
+ots:ReceiveInspectAndStoreInboundDeliveries_4_4_3_2 a owl:Class ;
+    rdfs:label "Receive, inspect, and store inbound deliveries"@en ;
+    ots:functionUnit "operations" ;
+    ots:precedes ots:TrackProductAvailability_4_4_3_3 ;
+    dcterms:source "APQC PCF v8 4.4.3.2 (PCF ID 10354)" ;
+    rdfs:comment "Coordinating the incoming inbound materials/products. Accept the delivery of these materials and the subsequent storage. Track them at the warehouse/distribution center."@en ;
+    rdfs:subClassOf ots:OperateWarehousing_4_4_3 .
+
+ots:ReceiveRequestForProposalRfpRequestForQuoteRfq_3_5_3_1 a owl:Class ;
+    rdfs:label "Receive Request For Proposal (RFP)/Request For Quote (RFQ)"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:RefineCustomerRequirements_3_5_3_2 ;
+    dcterms:source "APQC PCF v8 3.5.3.1 (PCF ID 11781)" ;
+    rdfs:comment "Accepting procurement proposals."@en ;
+    rdfs:subClassOf ots:DevelopAndManageSalesProposalsBidsAndQuotes_3_5_3 .
+
+ots:RecordTestResults_4_3_3_4 a owl:Class ;
+    rdfs:label "Record test results"@en ;
+    ots:functionUnit "operations" ;
+    ots:precedes ots:TrackAndAnalyzeNonConformanceTrends_4_3_3_5 ;
+    dcterms:source "APQC PCF v8 4.3.3.4 (PCF ID 10375)" ;
+    rdfs:comment "Documenting the results and outcomes of the quality tests. Track the performance of the production process. Record/Document it to evaluate the qualitative efficiency of the production process. Use electronic devices and software in order to ensure effectiveness in recording the results and outcomes of the test."@en ;
+    rdfs:subClassOf ots:PerformQualityTesting_4_3_3 .
+
+ots:RefineCustomerRequirements_3_5_3_2 a owl:Class ;
+    rdfs:label "Refine customer requirements"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:ReviewRfpRfqRequest_3_5_3_3 ;
+    dcterms:source "APQC PCF v8 3.5.3.2 (PCF ID 11780)" ;
+    rdfs:comment "Clarifying the details about procurement requests, such as the scope, timeline, data sources, type and characteristics and evaluation criteria for the goods or services to be delivered, and any additional terms, conditions or special requirements."@en ;
+    rdfs:subClassOf ots:DevelopAndManageSalesProposalsBidsAndQuotes_3_5_3 .
+
+ots:ReinstateOrSuspendAccountsBasedOnCreditPolicies_9_2_1_7 a owl:Class ;
+    rdfs:label "Reinstate or suspend accounts based on credit policies"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:MaintainCustomerProductMasterFiles_9_2_2_1 ;
+    dcterms:source "APQC PCF v8 9.2.1.7 (PCF ID 10793)" ;
+    rdfs:comment "Closing or restarting accounts according to changes made in credit policies."@en ;
+    rdfs:subClassOf ots:ProcessCustomerCredit_9_2_1 .
+
+ots:ReleaseProductionOrdersAndCreateLots_4_3_1_7 a owl:Class ;
+    rdfs:label "Release production orders and create lots"@en ;
+    ots:functionUnit "operations" ;
+    ots:precedes ots:ManageRawMaterialInventory_4_3_2_1 ;
+    dcterms:source "APQC PCF v8 4.3.1.7 (PCF ID 10309)" ;
+    rdfs:comment "Initiating the delivery of production orders, and creating lots. Communicate the order that specifies which material to produce, where to produce it, which operations to require, and on which date production takes place. Define how to settle the order costs. Create production lots, which is a particular production unit of an assembly that is planned and manufactured."@en ;
+    rdfs:subClassOf ots:ScheduleProduction_4_3_1 .
+
+ots:ReportMaintenanceIssues_4_3_2_3 a owl:Class ;
+    rdfs:label "Report maintenance issues"@en ;
+    ots:functionUnit "operations" ;
+    ots:precedes ots:RerunDefectiveItems_4_3_2_4 ;
+    dcterms:source "APQC PCF v8 4.3.2.3 (PCF ID 10319)" ;
+    rdfs:comment "Recording and reporting any deviations or issues in the maintenance schedule, in the performance to the production management team, and for unplanned maintenance."@en ;
+    rdfs:subClassOf ots:ProduceAssembleProduct_4_3_2 .
+
+ots:RequestUnplannedMaintenance_4_3_1_6 a owl:Class ;
+    rdfs:label "Request unplanned maintenance"@en ;
+    ots:functionUnit "operations" ;
+    ots:precedes ots:ReleaseProductionOrdersAndCreateLots_4_3_1_7 ;
+    dcterms:source "APQC PCF v8 4.3.1.6 (PCF ID 10316)" ;
+    rdfs:comment "Scheduling requested maintenance in order to address breakdowns where repairs or corrective remedies are needed immediately. Create a scheme for undertaking unplanned maintenance work on equipment/machinery that has come to be in urgent need for it. Express turnaround to redress using specialized personnel."@en ;
+    rdfs:subClassOf ots:ScheduleProduction_4_3_1 .
+
+ots:RerunDefectiveItems_4_3_2_4 a owl:Class ;
+    rdfs:label "Rerun defective items"@en ;
+    ots:functionUnit "operations" ;
+    ots:precedes ots:MonitorAndOptimizeProductionProcess_4_3_2_5 ;
+    dcterms:source "APQC PCF v8 4.3.2.4 (PCF ID 10313)" ;
+    rdfs:comment "Reproducing the items produced defectively. Assess the produced items by conducting quality and standardization tests in order to diagnose any discrepancies. Reproduce defective items."@en ;
+    rdfs:subClassOf ots:ProduceAssembleProduct_4_3_2 .
+
+ots:ResolveCustomerBillingInquiries_9_2_2_5 a owl:Class ;
+    rdfs:label "Resolve customer billing inquiries"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:EstablishArPolicies_9_2_3_1 ;
+    dcterms:source "APQC PCF v8 9.2.2.5 (PCF ID 10798)" ;
+    rdfs:comment "Checking and solving billing queries raised by customers."@en ;
+    rdfs:subClassOf ots:InvoiceCustomer_9_2_2 .
+
+ots:ReviewExistingAccounts_9_2_1_5 a owl:Class ;
+    rdfs:label "Review existing accounts"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:ProduceCreditCollectionReports_9_2_1_6 ;
+    dcterms:source "APQC PCF v8 9.2.1.5 (PCF ID 10791)" ;
+    rdfs:comment "Evaluating existing account holders and their past performance. Regularly review existing accounts to get the required information about the status at present."@en ;
+    rdfs:subClassOf ots:ProcessCustomerCredit_9_2_1 .
+
+ots:ReviewRfpRfqRequest_3_5_3_3 a owl:Class ;
+    rdfs:label "Review RFP/RFQ request"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:PerformCompetitiveAnalysis_3_5_3_4 ;
+    dcterms:source "APQC PCF v8 3.5.3.3 (PCF ID 11782)" ;
+    rdfs:comment "Evaluating individual price and delivery solicitations for their strengths and weaknesses. Analyze how closely the submitted bids respond to the requirements outlined in the RFPs."@en ;
+    rdfs:subClassOf ots:DevelopAndManageSalesProposalsBidsAndQuotes_3_5_3 .
+
+ots:ReviseBidProposalQuote_3_5_3_14 a owl:Class ;
+    rdfs:label "Revise bid/proposal/quote"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:ManageNotificationOutcome_3_5_3_15 ;
+    dcterms:source "APQC PCF v8 3.5.3.14 (PCF ID 20018)" ;
+    rdfs:comment "Amending bids, proposals or quotes with more accurate time, cost or delivery estimates."@en ;
+    rdfs:subClassOf ots:DevelopAndManageSalesProposalsBidsAndQuotes_3_5_3 .
+
+ots:ScheduleProductionOrdersAndCreateLots_4_3_1_4 a owl:Class ;
+    rdfs:label "Schedule production orders and create lots"@en ;
+    ots:functionUnit "operations" ;
+    ots:precedes ots:PlanForPreventiveMaintenance_4_3_1_5 ;
+    dcterms:source "APQC PCF v8 4.3.1.4 (PCF ID 10308)" ;
+    rdfs:comment "Creating a schedule to commence production of orders received, and creating lots to consolidate the processing. Plan when the production orders are to be initiated by commencing the operations for processing products/services. Specify which materials to produce, where to produce them, which operations will facilitate this, and on which date production is to start. Define the size of production lots, demarcating the durations of batch production."@en ;
+    rdfs:subClassOf ots:ScheduleProduction_4_3_1 .
+
+ots:SelectAlliances_3_4_2_3 a owl:Class ;
+    rdfs:label "Select alliances"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:DevelopCustomerTradeStrategyAndCustomerObjectivesTargets_3_4_2_4 ;
+    dcterms:source "APQC PCF v8 3.4.2.3 (PCF ID 10140)" ;
+    rdfs:comment "Choosing alliance partners using the selected programs and methodology. Select the most feasible and profitable alliance partners, based on Design alliance programs and methods for selecting and managing relationships [10139] and through a careful scrutiny of the potential alliance."@en ;
+    rdfs:subClassOf ots:DevelopSalesPartnerAllianceRelationships_3_4_2 .
+
+ots:SelectKeyCustomersAccounts_3_5_2_1 a owl:Class ;
+    rdfs:label "Select key customers/accounts"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:DevelopSalesKeyAccountPlan_3_5_2_2 ;
+    dcterms:source "APQC PCF v8 3.5.2.1 (PCF ID 20013)" ;
+    rdfs:comment "Choosing principal clients that are vital for the company."@en ;
+    rdfs:subClassOf ots:ManageCustomersAndAccounts_3_5_2 .
+
+ots:SubmitPresentBidProposalQuoteToCustomer_3_5_3_13 a owl:Class ;
+    rdfs:label "Submit/present bid/proposal/quote to customer"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:ReviseBidProposalQuote_3_5_3_14 ;
+    dcterms:source "APQC PCF v8 3.5.3.13 (PCF ID 11790)" ;
+    rdfs:comment "Delivering the proposal to the potential client."@en ;
+    rdfs:subClassOf ots:DevelopAndManageSalesProposalsBidsAndQuotes_3_5_3 .
+
+ots:TrackAndAnalyzeNonConformanceTrends_4_3_3_5 a owl:Class ;
+    rdfs:label "Track and analyze non-conformance trends"@en ;
+    ots:functionUnit "operations" ;
+    ots:precedes ots:PerformRootCauseAnalysis_4_3_3_6 ;
+    dcterms:source "APQC PCF v8 4.3.3.5 (PCF ID 12045)" ;
+    rdfs:comment "Managing and monitoring the occurrences of problems with a process or product. It is important that nonconformance occurrences are tracked in a standardized way so the data can easily be reviewed to assess the impact of the problem. Ongoing analysis of trends in nonconformance gives an organization the ability to make process changes to reduce the incidence and cost of nonconformances."@en ;
+    rdfs:subClassOf ots:PerformQualityTesting_4_3_3 .
+
+ots:TrackCarrierDeliveryPerformance_4_4_4_2 a owl:Class ;
+    rdfs:label "Track carrier delivery performance"@en ;
+    ots:functionUnit "operations" ;
+    ots:precedes ots:ManageTransportationFleet_4_4_4_3 ;
+    dcterms:source "APQC PCF v8 4.4.4.2 (PCF ID 10361)" ;
+    rdfs:comment "Monitoring delivery performance when carrying products from the warehouse/distribution centers to the retailers or end consumers. Create a performance metrics based on the key performance indicators."@en ;
+    rdfs:subClassOf ots:OperateOutboundTransportation_4_4_4 .
+
+ots:TrackInventoryAccuracy_4_4_3_5 a owl:Class ;
+    rdfs:label "Track inventory accuracy"@en ;
+    ots:functionUnit "operations" ;
+    ots:precedes ots:TrackThirdPartyLogisticsStorageAndShippingPerformance_4_4_3_6 ;
+    dcterms:source "APQC PCF v8 4.4.3.5 (PCF ID 10357)" ;
+    rdfs:comment "Monitoring any discrepancies between electronic records that represent the inventory and the physical state of the inventory. Look for discrepancies such as phantom inventory, which includes products that an inventory accounting system considers to be available at the storage location but are not actually available."@en ;
+    rdfs:subClassOf ots:OperateWarehousing_4_4_3 .
+
+ots:TrackProductAvailability_4_4_3_3 a owl:Class ;
+    rdfs:label "Track product availability"@en ;
+    ots:functionUnit "operations" ;
+    ots:precedes ots:PickPackAndShipProductForDelivery_4_4_3_4 ;
+    dcterms:source "APQC PCF v8 4.4.3.3 (PCF ID 10355)" ;
+    rdfs:comment "Keeping track of the availability of different materials/products at the warehouse and distribution centers."@en ;
+    rdfs:subClassOf ots:OperateWarehousing_4_4_3 .
+
+ots:TrackThirdPartyLogisticsStorageAndShippingPerformance_4_4_3_6 a owl:Class ;
+    rdfs:label "Track third-party logistics storage and shipping performance"@en ;
+    ots:functionUnit "operations" ;
+    ots:precedes ots:ManagePhysicalFinishedGoodsInventory_4_4_3_7 ;
+    dcterms:source "APQC PCF v8 4.4.3.6 (PCF ID 10358)" ;
+    rdfs:comment "Keeping a track on the storage and shipping performance of third-party agencies. Monitor logistics storage and shipping performance for third-party agencies. Use measures such as a logistics scoreboard, activity-based costing, economic value analysis, and balanced scorecards."@en ;
+    rdfs:subClassOf ots:OperateWarehousing_4_4_3 .
+
+ots:TranslateCustomerServiceRequirementsIntoLogisticsRequirements_4_4_1_1 a owl:Class ;
+    rdfs:label "Translate customer service requirements into logistics requirements"@en ;
+    ots:functionUnit "operations" ;
+    ots:precedes ots:DesignLogisticsNetwork_4_4_1_2 ;
+    dcterms:source "APQC PCF v8 4.4.1.1 (PCF ID 10343)" ;
+    rdfs:comment "Determining the requirements for managing the flow of things between the point of origin and the point of consumption by assessing the service requirements of the customers."@en ;
+    rdfs:subClassOf ots:ProvideLogisticsGovernance_4_4_1 .
+
+ots:TransmitBillingDataToCustomers_9_2_2_3 a owl:Class ;
+    rdfs:label "Transmit billing data to customers"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:PostReceivableEntries_9_2_2_4 ;
+    dcterms:source "APQC PCF v8 9.2.2.3 (PCF ID 10796)" ;
+    rdfs:comment "Providing information to customers about purchases made by them. Communicate the details of purchases. Provide customers with a copy of details for their reference."@en ;
+    rdfs:subClassOf ots:InvoiceCustomer_9_2_2 .
+
+ots:UnderstandCustomerBusinessAndRequirements_3_5_3_6 a owl:Class ;
+    rdfs:label "Understand customer business and requirements"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:DevelopSolutionAndDeliveryApproach_3_5_3_7 ;
+    dcterms:source "APQC PCF v8 3.5.3.6 (PCF ID 11785)" ;
+    rdfs:comment "Deepening knowledge about the customer's field of operation and business needs."@en ;
+    rdfs:subClassOf ots:DevelopAndManageSalesProposalsBidsAndQuotes_3_5_3 .
+
+ots:ValidateAndQualifyLeadsOpportunities_3_5_1_3 a owl:Class ;
+    rdfs:label "Validate and qualify leads/opportunities"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:MatchOpportunitiesToBusinessStrategy_3_5_1_4 ;
+    dcterms:source "APQC PCF v8 3.5.1.3 (PCF ID 18115)" ;
+    rdfs:comment "Reviewing the set of potential customers and sales opportunities. Approve the leads that meet company requirements on new businesses."@en ;
+    rdfs:subClassOf ots:ManageLeadsOpportunities_3_5_1 .
+
+ots:ValidateWithStrategyBusinessPlans_3_5_3_5 a owl:Class ;
+    rdfs:label "Validate with strategy/business plans"@en ;
+    ots:functionUnit "sales" ;
+    ots:precedes ots:UnderstandCustomerBusinessAndRequirements_3_5_3_6 ;
+    dcterms:source "APQC PCF v8 3.5.3.5 (PCF ID 11784)" ;
+    rdfs:comment "Assessing the business strategy, forecasted performance, financing and cash flow of the proposals."@en ;
+    rdfs:subClassOf ots:DevelopAndManageSalesProposalsBidsAndQuotes_3_5_3 .
+
+ots:MaintainProductionRecordsAndManageLotTraceability_4_3_4 a owl:Class ;
+    rdfs:label "Maintain production records and manage lot traceability"@en ;
+    ots:functionUnit "operations" ;
+    dcterms:source "APQC PCF v8 4.3.4 (PCF ID 10370)" ;
+    rdfs:comment "Perpetuating the production records by systematically documenting and using it to ensure the effective management of lots. Determine the lot numbering system and its use. (The lot number enables tracking of the constituent parts, as well as labor and equipment records involved in the manufacturing of a product. It enables manufacturers and to perform quality control checks, calculate expiration dates, and issue corrections of their production output.)"@en ;
+    rdfs:subClassOf ots:ProduceAssembleTestProduct_4_3 .
+
+ots:DeliverLastMileDeliveryServices_4_4_5 a owl:Class ;
+    rdfs:label "Deliver last mile delivery services"@en ;
+    ots:functionUnit "operations" ;
+    dcterms:source "APQC PCF v8 4.4.5 (PCF ID 21617)" ;
+    rdfs:comment "Validating specific service requirements for individual customers. Determine and schedule resource to fulfill these requirements. Provide service to specific individual customers. Ensure the quality of service delivery."@en ;
     rdfs:subClassOf ots:ManageLogisticsAndWarehousing_4_4 .
 
-ots:ProcessAccountsReceivableAr_9_2_3 a owl:Class ;
-    rdfs:label "Process accounts receivable (AR)"@en ;
-    ots:functionUnit "finance" ;
-    ots:precedes ots:ManageAndProcessCollections_9_2_4 ;
-    dcterms:source "APQC PCF v8 9.2.3 (PCF ID 10744)" ;
-    rdfs:comment "Processing payments due from customers. This includes all processing of funds received, whether by check or electronically. This does not include the generation of invoices."@en ;
-    rdfs:subClassOf ots:PerformRevenueAccounting_9_2 .
+ots:DevelopSalesForecast_3_4_1 a owl:Class ;
+    rdfs:label "Develop sales forecast"@en ;
+    ots:functionUnit "sales" ;
+    dcterms:source "APQC PCF v8 3.4.1 (PCF ID 10129)" ;
+    rdfs:comment "Developing a sales forecast for the organization's portfolio of offerings, bearing in mind the effect of promotional events, and fine-tuning these in the context of the new forecast. Estimate the future demand for the organization's products/services by analyzing historical information and any promotional activity."@en ;
+    rdfs:subClassOf ots:DevelopSalesStrategy_3_4 .
 
-ots:ProcessCustomerCredit_9_2_1 a owl:Class ;
-    rdfs:label "Process customer credit"@en ;
-    ots:functionUnit "finance" ;
-    ots:precedes ots:InvoiceCustomer_9_2_2 ;
-    dcterms:source "APQC PCF v8 9.2.1 (PCF ID 10742)" ;
-    rdfs:comment "Evaluating and processing requests for advances. Evaluate credit requests by customers requiring loans to buy products/services."@en ;
-    rdfs:subClassOf ots:PerformRevenueAccounting_9_2 .
+ots:ManageSalesPartnersAndAlliances_3_5_5 a owl:Class ;
+    rdfs:label "Manage sales partners and alliances"@en ;
+    ots:functionUnit "sales" ;
+    dcterms:source "APQC PCF v8 3.5.5 (PCF ID 10187)" ;
+    rdfs:comment "Managing the organization's partners and alliances, with the objective of maximizing revenue. Train partners regarding the organization's portfolio of products/services. Craft sales forecasts. Examine their performance. Manage all data held by the organization on these partners."@en ;
+    rdfs:subClassOf ots:DevelopAndManageSalesPlans_3_5 .
 
-ots:ProvideLogisticsGovernance_4_4_1 a owl:Class ;
-    rdfs:label "Provide logistics governance"@en ;
+ots:OperateOutboundTransportation_4_4_4 a owl:Class ;
+    rdfs:label "Operate outbound transportation"@en ;
     ots:functionUnit "operations" ;
-    ots:precedes ots:PlanAndManageInboundMaterialFlow_4_4_2 ;
-    dcterms:source "APQC PCF v8 4.4.1 (PCF ID 10338)" ;
-    rdfs:comment "Outlining the strategy for managing logistics. Translate customer requirements logistic requirements. Create an efficient logistic network and outsourcing portions of logistics activities. Design a logistics strategy that optimizes transportation costs and schedule. Define key performance indicators."@en ;
+    dcterms:source "APQC PCF v8 4.4.4 (PCF ID 10341)" ;
+    rdfs:comment "Creating a plan that specifies the schedule and system for transportation and delivery of the outbound products, as well as tracking the performance of the carrier delivery system. Conduct vehicle management and processing of all carrier-related documents."@en ;
     rdfs:subClassOf ots:ManageLogisticsAndWarehousing_4_4 .
 
-ots:OrderToCash a owl:Class ;
-    rdfs:label "Order to cash"@en .
+ots:ProduceAssembleTestProduct_4_3 a owl:Class ;
+    rdfs:label "Produce/Assemble/Test product"@en ;
+    ots:functionUnit "operations" ;
+    dcterms:source "APQC PCF v8 4.3 (PCF ID 10217)" ;
+    rdfs:comment "Processing and delivering the finished goods manufactured by the organization. Schedule the production of products. Execute the product production activities. Perform tests to oversee and ensure quality of production. Maintain records of the production process. Track lots."@en ;
+    rdfs:subClassOf ots:OrderToCash .
+
+ots:DevelopSalesStrategy_3_4 a owl:Class ;
+    rdfs:label "Develop sales strategy"@en ;
+    ots:functionUnit "sales" ;
+    dcterms:source "APQC PCF v8 3.4 (PCF ID 10103)" ;
+    rdfs:comment "Developing concrete plans for guiding and providing support to the sales function. Chart a road map for the sales function, including an analysis of historical sales data to create forecasts for anticipated sales, forming sales targets, forging partnerships with other economic agents to boost sales, devising a budget for this function, and determining metrics to measure customer management activities as well as progress in achieving sales targets."@en ;
+    rdfs:subClassOf ots:OrderToCash .
+
+ots:InvoiceCustomer_9_2_2 a owl:Class ;
+    rdfs:label "Invoice customer"@en ;
+    ots:functionUnit "finance" ;
+    dcterms:source "APQC PCF v8 9.2.2 (PCF ID 10743)" ;
+    rdfs:comment "Preparing detailed reports of customer purchases. Prepare a commercial document between the seller and customer with details about transaction. Detail the quantity purchased, price of products/services, date, parties involved, unique invoice number, and tax information."@en ;
+    rdfs:subClassOf ots:PerformRevenueAccounting_9_2 .
+
+ots:ManageCustomersAndAccounts_3_5_2 a owl:Class ;
+    rdfs:label "Manage customers and accounts"@en ;
+    ots:functionUnit "sales" ;
+    dcterms:source "APQC PCF v8 3.5.2 (PCF ID 10183)" ;
+    rdfs:comment "Managing the customer's expectations, with the intent of responsibly increasing the sale of the organization's products/services. Create a systematic method for governing sales, using sales forecasts and customer management measures. Develop a blueprint to manage relationships with customers and the data it holds on them, as well as the sale of its products/services to these customers. Devise a recipe for handling the organization's key customers in order to manage their expectations with tact and responsibility while maximizing revenue."@en ;
+    rdfs:subClassOf ots:DevelopAndManageSalesPlans_3_5 .
 
 ots:ManageLogisticsAndWarehousing_4_4 a owl:Class ;
     rdfs:label "Manage logistics and warehousing"@en ;
@@ -159,6 +1230,9 @@ ots:ManageLogisticsAndWarehousing_4_4 a owl:Class ;
     rdfs:comment "Administering and overseeing all activities related to logistics and warehousing. Outline and establish a strategy for the logistics function. Plan and administer the flow of inbound materials. Administer the operational activities of warehousing and outbound transportation. Manage reverse logistics including returns and exchanges."@en ;
     rdfs:subClassOf ots:OrderToCash .
 
+ots:OrderToCash a owl:Class ;
+    rdfs:label "Order to cash"@en .
+
 ots:PerformRevenueAccounting_9_2 a owl:Class ;
     rdfs:label "Perform revenue accounting"@en ;
     ots:functionUnit "finance" ;
@@ -166,10 +1240,115 @@ ots:PerformRevenueAccounting_9_2 a owl:Class ;
     rdfs:comment "Comparing revenue targets to reality. Review all transactions and entries passed in final accounts in a year in order to examine profits."@en ;
     rdfs:subClassOf ots:OrderToCash .
 
+ots:PlanAndManageInboundMaterialFlow_4_4_2 a owl:Class ;
+    rdfs:label "Plan and manage inbound material flow"@en ;
+    ots:functionUnit "operations" ;
+    dcterms:source "APQC PCF v8 4.4.2 (PCF ID 20936)" ;
+    rdfs:comment "Creating and executing a strategy for all the internal activities related to the flow/transfer of inbound materials. This process includes planning inbound material receipts, managing inbound material flow, monitoring inbound delivery performance, managing the flow of returned products, controlling the quality of returned parts, and salvaging or repairing returned products."@en ;
+    rdfs:subClassOf ots:ManageLogisticsAndWarehousing_4_4 .
+
+ots:ProcessAccountsReceivableAr_9_2_3 a owl:Class ;
+    rdfs:label "Process accounts receivable (AR)"@en ;
+    ots:functionUnit "finance" ;
+    dcterms:source "APQC PCF v8 9.2.3 (PCF ID 10744)" ;
+    rdfs:comment "Processing payments due from customers. This includes all processing of funds received, whether by check or electronically. This does not include the generation of invoices."@en ;
+    rdfs:subClassOf ots:PerformRevenueAccounting_9_2 .
+
+ots:EstablishOverallSalesBudgets_3_4_3 a owl:Class ;
+    rdfs:label "Establish overall sales budgets"@en ;
+    ots:functionUnit "sales" ;
+    dcterms:source "APQC PCF v8 3.4.3 (PCF ID 10131)" ;
+    rdfs:comment "Setting up a financial plan for the sales function. Calculate the estimated sales revenue and costs, which helps in calculating the overall net profit. Create a sound plan for resource outlay by comparing the forecast with historical data."@en ;
+    rdfs:subClassOf ots:DevelopSalesStrategy_3_4 .
+
+ots:ManageAndProcessAdjustmentsDeductions_9_2_5 a owl:Class ;
+    rdfs:label "Manage and process adjustments/deductions"@en ;
+    ots:functionUnit "finance" ;
+    dcterms:source "APQC PCF v8 9.2.5 (PCF ID 10746)" ;
+    rdfs:comment "Creating and providing funds for necessary adjustments and deductions, including all expenses that were required for the business at certain point in time."@en ;
+    rdfs:subClassOf ots:PerformRevenueAccounting_9_2 .
+
+ots:PerformQualityTesting_4_3_3 a owl:Class ;
+    rdfs:label "Perform quality testing"@en ;
+    ots:functionUnit "operations" ;
+    dcterms:source "APQC PCF v8 4.3.3 (PCF ID 10369)" ;
+    rdfs:comment "Executing tests to evaluate the quality of the products manufactured. Calibrate the test equipment. Conduct the actual tests. Record the results and outcomes of the quality test conducted."@en ;
+    rdfs:subClassOf ots:ProduceAssembleTestProduct_4_3 .
+
+ots:ProduceAssembleProduct_4_3_2 a owl:Class ;
+    rdfs:label "Produce/Assemble product"@en ;
+    ots:functionUnit "operations" ;
+    dcterms:source "APQC PCF v8 4.3.2 (PCF ID 10304)" ;
+    rdfs:comment "Manufacturing the product. Convert the raw materials to develop consumer-ready products. Manage the raw materials to implement the detailed production schedule. Reproduce defectives to establish and remediate cause. Ensure production optimization and benchmark performance."@en ;
+    rdfs:subClassOf ots:ProduceAssembleTestProduct_4_3 .
+
+ots:ManageAndProcessCollections_9_2_4 a owl:Class ;
+    rdfs:label "Manage and process collections"@en ;
+    ots:functionUnit "finance" ;
+    dcterms:source "APQC PCF v8 9.2.4 (PCF ID 10745)" ;
+    rdfs:comment "Posting entries to respective accounts, and preparing accounts for receivables. Manage the cash collected by the business from its debtors. Record it in the books of accounts to provide clear information about the availability of the cash."@en ;
+    rdfs:subClassOf ots:PerformRevenueAccounting_9_2 .
+
+ots:ManageSalesOrders_3_5_4 a owl:Class ;
+    rdfs:label "Manage sales orders"@en ;
+    ots:functionUnit "sales" ;
+    dcterms:source "APQC PCF v8 3.5.4 (PCF ID 10185)" ;
+    rdfs:comment "Taking, receiving, processing, and acknowledging new customer orders or amendments to outstanding customer orders. Monitoring status from order receipt to customer delivery/customer invoicing."@en ;
+    rdfs:subClassOf ots:DevelopAndManageSalesPlans_3_5 .
+
+ots:ProcessCustomerCredit_9_2_1 a owl:Class ;
+    rdfs:label "Process customer credit"@en ;
+    ots:functionUnit "finance" ;
+    dcterms:source "APQC PCF v8 9.2.1 (PCF ID 10742)" ;
+    rdfs:comment "Evaluating and processing requests for advances. Evaluate credit requests by customers requiring loans to buy products/services."@en ;
+    rdfs:subClassOf ots:PerformRevenueAccounting_9_2 .
+
+ots:ProvideLogisticsGovernance_4_4_1 a owl:Class ;
+    rdfs:label "Provide logistics governance"@en ;
+    ots:functionUnit "operations" ;
+    dcterms:source "APQC PCF v8 4.4.1 (PCF ID 10338)" ;
+    rdfs:comment "Outlining the strategy for managing logistics. Translate customer requirements logistic requirements. Create an efficient logistic network and outsourcing portions of logistics activities. Design a logistics strategy that optimizes transportation costs and schedule. Define key performance indicators."@en ;
+    rdfs:subClassOf ots:ManageLogisticsAndWarehousing_4_4 .
+
+ots:ScheduleProduction_4_3_1 a owl:Class ;
+    rdfs:label "Schedule production"@en ;
+    ots:functionUnit "operations" ;
+    dcterms:source "APQC PCF v8 4.3.1 (PCF ID 10303)" ;
+    rdfs:comment "Scheduling the production of final products. Generate a detailed schedule plan. Create and release production orders and lots. Schedule the planned and unplanned maintenance orders."@en ;
+    rdfs:subClassOf ots:ProduceAssembleTestProduct_4_3 .
+
 ots:DevelopAndManageSalesPlans_3_5 a owl:Class ;
     rdfs:label "Develop and manage sales plans"@en ;
     ots:functionUnit "sales" ;
     dcterms:source "APQC PCF v8 3.5 (PCF ID 10105)" ;
     rdfs:comment "Selling products/services. Set appropriate customer expectations. Work with customers using the same schedule that product/service development, production, and customer service functions follow. Manage sales personnel and sales partnerships/alliances."@en ;
     rdfs:subClassOf ots:OrderToCash .
+
+ots:ManageLeadsOpportunities_3_5_1 a owl:Class ;
+    rdfs:label "Manage leads/opportunities"@en ;
+    ots:functionUnit "sales" ;
+    dcterms:source "APQC PCF v8 3.5.1 (PCF ID 10182)" ;
+    rdfs:comment "Generating leads of prospective customers to grow the organization's business. Identify viable customers based on customer and market research. Discover leads through IT applications, cold calling, reference/network development, or other sales and business development techniques. Employ a scoring model qualify the prospective customers into leads, and prioritize them."@en ;
+    rdfs:subClassOf ots:DevelopAndManageSalesPlans_3_5 .
+
+ots:OperateWarehousing_4_4_3 a owl:Class ;
+    rdfs:label "Operate warehousing"@en ;
+    ots:functionUnit "operations" ;
+    dcterms:source "APQC PCF v8 4.4.3 (PCF ID 10340)" ;
+    rdfs:comment "Tracking the inventory deployment. Accept and store products. Ship the products. Measure the accuracy of the inventory. Assess the performance of the outsourced logistics activities."@en ;
+    rdfs:subClassOf ots:ManageLogisticsAndWarehousing_4_4 .
+
+ots:DevelopSalesPartnerAllianceRelationships_3_4_2 a owl:Class ;
+    rdfs:label "Develop sales partner/alliance relationships"@en ;
+    ots:functionUnit "sales" ;
+    dcterms:source "APQC PCF v8 3.4.2 (PCF ID 10130)" ;
+    rdfs:comment "Cultivating an alliance of partners by identifying, analyzing, negotiating, and managing partnerships with other economic agents."@en ;
+    rdfs:subClassOf ots:DevelopSalesStrategy_3_4 .
+
+ots:DevelopAndManageSalesProposalsBidsAndQuotes_3_5_3 a owl:Class ;
+    rdfs:label "Develop and manage sales proposals, bids, and quotes"@en ;
+    ots:functionUnit "sales" ;
+    dcterms:source "APQC PCF v8 3.5.3 (PCF ID 11779)" ;
+    rdfs:comment "Understanding and refining the customer requirements as provided in a RFP (Request for Proposal) or RFI (Request for Information).  When compiling the response, they must take into consideration whether the requirements are a match with the strategic or tactical plans of the organization and whether they are able to submit a bid/proposal that is competitive based on an understanding of the offerings of other competing organizations. The next step will be to define the pricing and scheduling of the proposed solution and determine whether the proposal will be profitable for the company if accepted. The bid is then submitted and a notification of whether or not it was successful is received."@en ;
+    rdfs:subClassOf ots:DevelopAndManageSalesPlans_3_5 .
 

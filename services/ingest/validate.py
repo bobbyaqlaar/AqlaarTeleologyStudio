@@ -11,12 +11,7 @@ from pathlib import Path
 
 from rdflib import OWL, RDF, RDFS, Graph, Namespace
 
-OTS = Namespace("http://ots.local/ontology/")
-
-FUNCTION_UNITS = {
-    "sales", "marketing", "customer_care", "finance", "procurement_scm",
-    "production", "operations", "hr", "products", "it", "networks",
-}
+from services.api.function_units import FUNCTION_UNITS
 
 
 def validate_ttl(path: Path) -> list[str]:

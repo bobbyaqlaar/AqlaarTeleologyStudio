@@ -140,3 +140,5 @@ Detailed session notes remain in [TODO-implementation-plan.md](./TODO-implementa
 | PB-014 · LLM refine + seed vocab refresh on industry agent | 2026-08-16 — `--llm-refine`, `sync-seeds` / `check-seeds`; `refine.py` + `seeds.py` |
 | PB-011 · Curate Education c2m / t2r stream subtrees | 2026-08-16 — filled from Education PCF; baselines re-emitted |
 | PB-012 · Review all AGENT-GENERATED DRAFT stream mappings | 2026-08-16 — all industry `streams_*.yaml` curated (retail-quality); draft markers removed |
+| PB-013 · Deepen generic APQC baselines via `streams.yaml` | 2026-08-16 — more L2 prefixes + max_level 4; re-emitted generic TTL/BPMN |
+| PB-010 · Human review of APQC↔eTOM alignment candidates | 2026-08-16 — all 34 rows `status: approved` in `apqc-etom.yaml` |

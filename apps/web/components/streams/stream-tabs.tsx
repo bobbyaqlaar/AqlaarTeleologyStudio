@@ -25,6 +25,7 @@ function resolveMode(pathname: string): StreamTabMode {
   return "stream";
 }
 
+/** Route-mode stream switcher (same chip chrome as StreamChipBar). */
 export function StreamTabs({
   engagementId,
   loadedStreams,

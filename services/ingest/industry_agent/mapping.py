@@ -10,6 +10,7 @@ sharpen it when credentials are available; heuristics are the always-on default.
 
 from __future__ import annotations
 
+from services.api.stream_ids import STREAM_LABELS, STREAM_TYPES
 from services.ingest.models import ProcessElement
 
 # (stream, function_unit, [keyword substrings]) — matched against lowercased
@@ -28,15 +29,7 @@ STREAM_RULES: list[tuple[str, str, list[str]]] = [
     ("t2r", "operations", ["operate utility", "operate major utility", "operate network", "network and pipeline", "resource trouble"]),
 ]
 
-STREAM_LABELS = {
-    "o2c": "Order to Cash",
-    "p2p": "Procure to Pay",
-    "c2m": "Concept to Market",
-    "h2r": "Hire to Retire",
-    "t2r": "Trouble to Resolve",
-}
-
-STREAM_ORDER = ["o2c", "p2p", "c2m", "h2r", "t2r"]
+STREAM_ORDER = list(STREAM_TYPES)
 
 
 def _to_prefix(hierarchy_id: str) -> str:

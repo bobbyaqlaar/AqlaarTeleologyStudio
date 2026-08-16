@@ -35,6 +35,7 @@ import {
 } from "@/lib/workshop/types";
 import { ParkingLotPanel } from "@/components/workshop/parking-lot-panel";
 import { AskPanel } from "@/components/ask/ask-panel";
+import { NoBaselinesEmptyState } from "@/components/streams/no-baselines-empty-state";
 import type { AskAnswer, AskPrompt } from "@/lib/ask/types";
 import { useAskSession } from "@/lib/ask/use-ask-session";
 import {
@@ -499,19 +500,12 @@ export function WorkshopWorkspace({
 
   if (loadedStreamTypes.length === 0) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background">
-        <div className="space-y-3 text-center">
-          <p className="font-medium">Nothing to present yet</p>
-          <p className="text-sm text-muted-foreground">
-            Load at least one value stream baseline before running a workshop.
-          </p>
-          <Link
-            href={`/engagements/${engagement.id}/streams`}
-            className={cn(buttonVariants({ size: "sm" }))}
-          >
-            Go to value streams
-          </Link>
-        </div>
+      <div className="flex min-h-screen items-center justify-center bg-background p-6">
+        <NoBaselinesEmptyState
+          engagementId={engagement.id}
+          title="Nothing to present yet"
+          description="Load at least one value stream baseline before running a workshop."
+        />
       </div>
     );
   }

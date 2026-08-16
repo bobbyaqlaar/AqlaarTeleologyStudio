@@ -1,5 +1,4 @@
 import { apiFetch } from "@/lib/api/backend";
-import { withApiFallback } from "@/lib/api/with-api-fallback";
 import { solutionsService } from "@/lib/api/solutions-service";
 import { FUNCTION_UNIT_MAP } from "@/lib/constants/function-units";
 import { VALUE_STREAM_META } from "@/lib/constants/value-streams";

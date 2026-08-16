@@ -6,6 +6,7 @@ import { ArrowRight, Loader2, Plus, Sparkles } from "lucide-react";
 import { agentService } from "@/lib/api/agent-service";
 import { FUNCTION_UNITS } from "@/lib/constants/function-units";
 import { VALUE_STREAM_META, VALUE_STREAM_ORDER } from "@/lib/constants/value-streams";
+import { NoBaselinesEmptyState } from "@/components/streams/no-baselines-empty-state";
 import { StreamChipBar } from "@/components/streams/stream-chip-bar";
 import { teleologyService } from "@/lib/services/teleology-service";
 import { useRole } from "@/lib/context/role-context";
@@ -250,18 +251,10 @@ export function TeleologyWorkspace({
 
   if (loadedStreams.length === 0) {
     return (
-      <div className="mx-auto max-w-2xl space-y-4 rounded-xl border border-border bg-card p-6">
-        <p className="font-medium">No baselines loaded yet</p>
-        <p className="text-sm text-muted-foreground">
-          Load at least one value stream before capturing teleology.
-        </p>
-        <Link
-          href={`/engagements/${engagementId}/streams`}
-          className={cn(buttonVariants({ size: "sm" }))}
-        >
-          Go to value streams
-        </Link>
-      </div>
+      <NoBaselinesEmptyState
+        engagementId={engagementId}
+        description="Load at least one value stream before capturing teleology."
+      />
     );
   }
 

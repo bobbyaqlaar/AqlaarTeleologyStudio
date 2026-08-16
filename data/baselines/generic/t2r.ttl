@@ -3,24 +3,40 @@
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 
-ots:PlanAndManageCustomerServiceWorkforce_6_2_1 a owl:Class ;
-    rdfs:label "Plan and manage customer service workforce"@en ;
+ots:DefineAndManageCustomerServiceChannelStrategy_6_1_3 a owl:Class ;
+    rdfs:label "Define and manage customer service channel strategy"@en ;
     ots:functionUnit "customer_care" ;
-    ots:precedes ots:ManageCustomerServiceProblemsRequestsAndInquiries_6_2_2 ;
-    dcterms:source "APQC PCF v8 6.2.1 (PCF ID 10387)" ;
-    rdfs:comment "Creating and administering the workforce deployed for the customer service process. Forecast the customer workforce needs to correctly schedule the workforce. Track the utility of the workforce deployed. Examine the interactions between the customer and customer service representatives to achieve high quality."@en ;
-    rdfs:subClassOf ots:PlanAndManageCustomerServiceContacts_6_2 .
+    dcterms:source "APQC PCF v8 6.1.3 (PCF ID 20088)" ;
+    rdfs:comment "Define the channels and communication methods that will be used to deliver customer service, including phone, email, chat, social media, and in-person interactions."@en ;
+    rdfs:subClassOf ots:DevelopCustomerServiceStrategy_6_1 .
 
-ots:precedes a owl:ObjectProperty ;
-    rdfs:label "precedes"@en .
-
-ots:EvaluateAndManageWarrantyPerformance_6_5_4 a owl:Class ;
-    rdfs:label "Evaluate and manage warranty performance"@en ;
+ots:DefineCustomerServiceExperience_6_1_2 a owl:Class ;
+    rdfs:label "Define customer service experience"@en ;
     ots:functionUnit "customer_care" ;
-    ots:precedes ots:EvaluateRecallPerformance_6_5_5 ;
-    dcterms:source "APQC PCF v8 6.5.4 (PCF ID 12672)" ;
-    rdfs:comment "Assessing the cost and effectiveness of warranties."@en ;
-    rdfs:subClassOf ots:EvaluateCustomerServiceOperationsAndCustomerSatisfaction_6_5 .
+    dcterms:source "APQC PCF v8 6.1.2 (PCF ID 20087)" ;
+    rdfs:comment "Communicating how customer service interactions are handled including what is expected when engaging the customer. Relate service level expectations to the workforce. Ensure positive customer experience."@en ;
+    rdfs:subClassOf ots:DevelopCustomerServiceStrategy_6_1 .
+
+ots:DefineCustomerServicePoliciesAndProcedures_6_1_4 a owl:Class ;
+    rdfs:label "Define customer service policies and procedures"@en ;
+    ots:functionUnit "customer_care" ;
+    dcterms:source "APQC PCF v8 6.1.4 (PCF ID 10382)" ;
+    rdfs:comment "Develop policies and procedures for delivering customer service, including handling customer complaints, resolving issues, and maintaining customer records."@en ;
+    rdfs:subClassOf ots:DevelopCustomerServiceStrategy_6_1 .
+
+ots:DefineCustomerServiceRequirementsAcrossTheEnterprise_6_1_1 a owl:Class ;
+    rdfs:label "Define customer service requirements across the enterprise"@en ;
+    ots:functionUnit "customer_care" ;
+    dcterms:source "APQC PCF v8 6.1.1 (PCF ID 20086)" ;
+    rdfs:comment "Identifying the customer service requirements across the organization, including the needs and expectations of different customer segments. Additionally this includes defining a set of behaviors, skills, and policies needed to provide customer service effectively across the enterprise."@en ;
+    rdfs:subClassOf ots:DevelopCustomerServiceStrategy_6_1 .
+
+ots:EstablishTargetServiceLevelForEachCustomerSegment_6_1_5 a owl:Class ;
+    rdfs:label "Establish target service level for each customer segment"@en ;
+    ots:functionUnit "customer_care" ;
+    dcterms:source "APQC PCF v8 6.1.5 (PCF ID 10383)" ;
+    rdfs:comment "Determining and implementing levels for customer services. Benchmark certain customer service practices, and base customer level services on those benchmarks. Create a service level agreement, which is an agreement designed to create a common understanding about services, priorities, and responsibilities."@en ;
+    rdfs:subClassOf ots:DevelopCustomerServiceStrategy_6_1 .
 
 ots:EvaluateRecallPerformance_6_5_5 a owl:Class ;
     rdfs:label "Evaluate recall performance"@en ;
@@ -29,74 +45,24 @@ ots:EvaluateRecallPerformance_6_5_5 a owl:Class ;
     rdfs:comment "Reviewing customer service feedback to identify areas in which improvements can be made. Engage with management to discuss issues."@en ;
     rdfs:subClassOf ots:EvaluateCustomerServiceOperationsAndCustomerSatisfaction_6_5 .
 
-ots:ManageCustomerComplaints_6_2_3 a owl:Class ;
-    rdfs:label "Manage customer complaints"@en ;
+ots:ForecastVolumeOfCustomerServiceContacts_6_2_1_1 a owl:Class ;
+    rdfs:label "Forecast volume of customer service contacts"@en ;
     ots:functionUnit "customer_care" ;
-    ots:precedes ots:ProcessReturns_6_2_4 ;
-    dcterms:source "APQC PCF v8 6.2.3 (PCF ID 10389)" ;
-    rdfs:comment "Obtaining customer complaints online or by phone. Direct these complaints to higher-level representatives as appropriate. Resolve them. Respond to customers."@en ;
-    rdfs:subClassOf ots:PlanAndManageCustomerServiceContacts_6_2 .
+    ots:precedes ots:ScheduleCustomerServiceWorkforce_6_2_1_2 ;
+    dcterms:source "APQC PCF v8 6.2.1.1 (PCF ID 10390)" ;
+    rdfs:comment "Projecting the total workforce required to service customer service inquiries in order to effectively predict the volume of vendor contracts required. Estimate the number of the customer service contracts in an agreed-upon time frame in order to strategically maintain the workforce necessitated for customer inquires. Analyze historical data around customer service contracts, the universe of customer inquiries, frequency of inquiries, servicing capability (per head) of the employees, etc."@en ;
+    rdfs:subClassOf ots:PlanAndManageCustomerServiceWorkforce_6_2_1 .
 
-ots:ManageCustomerServiceProblemsRequestsAndInquiries_6_2_2 a owl:Class ;
-    rdfs:label "Manage customer service problems, requests, and inquiries"@en ;
+ots:IdentifyAndDefineCustomerServiceStrategyIntegrations_6_1_6 a owl:Class ;
+    rdfs:label "Identify and define customer service strategy integrations"@en ;
     ots:functionUnit "customer_care" ;
-    ots:precedes ots:ManageCustomerComplaints_6_2_3 ;
-    dcterms:source "APQC PCF v8 6.2.2 (PCF ID 10388)" ;
-    rdfs:comment "Handling the requests and inquiries from customers that seek information regarding the organization's products/services. Obtain the customer requests online and by phone. Direct these requests to higher-level representatives. Approve requests, and respond to customers."@en ;
-    rdfs:subClassOf ots:PlanAndManageCustomerServiceContacts_6_2 .
-
-ots:ManageSupplierRecovery_6_3_3 a owl:Class ;
-    rdfs:label "Manage supplier recovery"@en ;
-    ots:functionUnit "customer_care" ;
-    ots:precedes ots:ServiceProducts_6_3_4 ;
-    dcterms:source "APQC PCF v8 6.3.3 (PCF ID 20106)" ;
-    rdfs:comment "Managing the recovery of costs from suppliers for individual claims."@en ;
-    rdfs:subClassOf ots:ServiceProductsAfterSales_6_3 .
-
-ots:MeasureCustomerSatisfactionWithCustomerComplaintHandlingAndResolution_6_5_2 a owl:Class ;
-    rdfs:label "Measure customer satisfaction with customer- complaint handling and resolution"@en ;
-    ots:functionUnit "customer_care" ;
-    ots:precedes ots:MeasureCustomerSatisfactionWithProductsAndServices_6_5_3 ;
-    dcterms:source "APQC PCF v8 6.5.2 (PCF ID 10402)" ;
-    rdfs:comment "Measuring the satisfaction level of customers as pertains to how their complaints are handled and resolved. This process element requires the organization to estimate the customers level of fulfillment with the process reconciling their complaints and towards the objective of ensuring customer retention. The feedback received can be used to develop concepts for new opportunities to boost the level of customer satisfaction."@en ;
-    rdfs:subClassOf ots:EvaluateCustomerServiceOperationsAndCustomerSatisfaction_6_5 .
-
-ots:MeasureCustomerSatisfactionWithCustomerProblemsRequestsAndInquiriesHandling_6_5_1 a owl:Class ;
-    rdfs:label "Measure customer satisfaction with customer problems, requests, and inquiries handling"@en ;
-    ots:functionUnit "customer_care" ;
-    ots:precedes ots:MeasureCustomerSatisfactionWithCustomerComplaintHandlingAndResolution_6_5_2 ;
-    dcterms:source "APQC PCF v8 6.5.1 (PCF ID 10401)" ;
-    rdfs:comment "Calculating satisfaction levels of customers by effectively evaluating the process of handling requests/inquiries of customers. Effectively calculate the performance of customer-requests/inquiries handling and resolution. Obtain information regarding requests/inquiries handling and resolution through customer feedback. Use it to explore new ideas and opportunities for enhanced customer requests/inquiries handling and resolution process."@en ;
-    rdfs:subClassOf ots:EvaluateCustomerServiceOperationsAndCustomerSatisfaction_6_5 .
-
-ots:MeasureCustomerSatisfactionWithProductsAndServices_6_5_3 a owl:Class ;
-    rdfs:label "Measure customer satisfaction with products and services"@en ;
-    ots:functionUnit "customer_care" ;
-    ots:precedes ots:EvaluateAndManageWarrantyPerformance_6_5_4 ;
-    dcterms:source "APQC PCF v8 6.5.3 (PCF ID 10403)" ;
-    rdfs:comment "Calculating satisfaction levels of customers with products/services. Obtain customer feedback on products/services, as well as the effectiveness of the advertising campaigns. Examine this information to reach meaningful conclusions, which could then be used to enhance the customer service operations."@en ;
-    rdfs:subClassOf ots:EvaluateCustomerServiceOperationsAndCustomerSatisfaction_6_5 .
-
-ots:ProcessReturns_6_2_4 a owl:Class ;
-    rdfs:label "Process returns"@en ;
-    ots:functionUnit "customer_care" ;
-    ots:precedes ots:ReportIncidentsAndRisksToRegulatoryBodies_6_2_5 ;
-    dcterms:source "APQC PCF v8 6.2.4 (PCF ID 20094)" ;
-    rdfs:comment "Acquiring returns and identify if the returns are scraped or salvaged."@en ;
-    rdfs:subClassOf ots:PlanAndManageCustomerServiceContacts_6_2 .
-
-ots:ProcessWarrantyClaims_6_3_2 a owl:Class ;
-    rdfs:label "Process warranty claims"@en ;
-    ots:functionUnit "customer_care" ;
-    ots:precedes ots:ManageSupplierRecovery_6_3_3 ;
-    dcterms:source "APQC PCF v8 6.3.2 (PCF ID 12669)" ;
-    rdfs:comment "Identifying, investigating, and processes warranty claims. This process includes: receipt and validation of a warranty claim; definition and diagnosis /root cause analysis of an issue and recommendation for corrective action; the determination of responsibility for settlement of the claim; the transaction being approved or denied; and the originator being notified and payment authorized. In the case of a recurring event, further investigation (definition and diagnosis or root cause analysis) is performed, and a recommendation for corrective action is made and implemented in production/design. It ends when the claim is closed."@en ;
-    rdfs:subClassOf ots:ServiceProductsAfterSales_6_3 .
+    dcterms:source "APQC PCF v8 6.1.6 (PCF ID 21707)" ;
+    rdfs:comment "Define how the customer service strategy will integrate with other departments like marketing, sales, and product development to ensure a seamless customer experience."@en ;
+    rdfs:subClassOf ots:DevelopCustomerServiceStrategy_6_1 .
 
 ots:RegisterProducts_6_3_1 a owl:Class ;
     rdfs:label "Register products"@en ;
     ots:functionUnit "customer_care" ;
-    ots:precedes ots:ProcessWarrantyClaims_6_3_2 ;
     dcterms:source "APQC PCF v8 6.3.1 (PCF ID 20605)" ;
     rdfs:comment "Filing product registrations."@en ;
     rdfs:subClassOf ots:ServiceProductsAfterSales_6_3 .
@@ -104,21 +70,430 @@ ots:RegisterProducts_6_3_1 a owl:Class ;
 ots:ReportIncidentsAndRisksToRegulatoryBodies_6_2_5 a owl:Class ;
     rdfs:label "Report incidents and risks to regulatory bodies"@en ;
     ots:functionUnit "customer_care" ;
-    ots:precedes ots:RegisterProducts_6_3_1 ;
     dcterms:source "APQC PCF v8 6.2.5 (PCF ID 12840)" ;
     rdfs:comment "Notifying all stakeholders, legal, and industry regulatory bodies of the incidents and risks related to a return or recall, if needed."@en ;
     rdfs:subClassOf ots:PlanAndManageCustomerServiceContacts_6_2 .
 
-ots:ServiceProducts_6_3_4 a owl:Class ;
-    rdfs:label "Service products"@en ;
+ots:precedes a owl:ObjectProperty ;
+    rdfs:label "precedes"@en .
+
+ots:AnalyzeCustomerComplaintDataAndIdentifyImprovementOpportunities_6_5_2_2 a owl:Class ;
+    rdfs:label "Analyze customer complaint data and identify improvement opportunities"@en ;
     ots:functionUnit "customer_care" ;
-    ots:precedes ots:MeasureCustomerSatisfactionWithCustomerProblemsRequestsAndInquiriesHandling_6_5_1 ;
-    dcterms:source "APQC PCF v8 6.3.4 (PCF ID 10218)" ;
-    rdfs:comment "Validating specific service requirements for individual customers. Determine and schedule resource to fulfill these requirements. Provide service to specific individual customers. Ensure the quality of service delivery."@en ;
+    ots:precedes ots:IdentifyCommonCustomerComplaints_6_5_2_3 ;
+    dcterms:source "APQC PCF v8 6.5.2.2 (PCF ID 11237)" ;
+    rdfs:comment "Examining the information obtained through handling and resolving complaints for development/improvement opportunities. Categorize the customer complaints data on the basis of speed, accuracy, courtesy, price, product choice, availability, hours, location, etc. Determine complaint patterns in order to diagnose areas needing enhancement."@en ;
+    rdfs:subClassOf ots:MeasureCustomerSatisfactionWithCustomerComplaintHandlingAndResolution_6_5_2 .
+
+ots:AnalyzeCustomerComplaintsAndResponseRedressal_6_2_3_5 a owl:Class ;
+    rdfs:label "Analyze customer complaints and response/redressal"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:AuthorizeReturn_6_2_4_1 ;
+    dcterms:source "APQC PCF v8 6.2.3.5 (PCF ID 19072)" ;
+    rdfs:comment "Analyzing complaint logs to provide input for continuous service improvement and customer profiling."@en ;
+    rdfs:subClassOf ots:ManageCustomerComplaints_6_2_3 .
+
+ots:AnalyzeCustomerServiceDataAndIdentifyImprovementOpportunities_6_5_1_2 a owl:Class ;
+    rdfs:label "Analyze customer service data and identify improvement opportunities"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:ProvideCustomerFeedbackToProductManagementOnCustomerServiceExperience_6_5_1_3 ;
+    dcterms:source "APQC PCF v8 6.5.1.2 (PCF ID 11688)" ;
+    rdfs:comment "Reviewing customer service feedback to identify areas in which improvements can be made. Engage with management to discuss issues."@en ;
+    rdfs:subClassOf ots:MeasureCustomerSatisfactionWithCustomerProblemsRequestsAndInquiriesHandling_6_5_1 .
+
+ots:AnalyzeProblemsRequestsAndInquiries_6_2_2_2 a owl:Class ;
+    rdfs:label "Analyze problems, requests, and inquiries"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:ResolveCustomerProblemsRequestsAndInquiries_6_2_2_3 ;
+    dcterms:source "APQC PCF v8 6.2.2.2 (PCF ID 13482)" ;
+    rdfs:comment "Analyzing various requests and inquiries from customers regarding products/services. Provide answers and offerings to satisfy the customer's needs."@en ;
+    rdfs:subClassOf ots:ManageCustomerServiceProblemsRequestsAndInquiries_6_2_2 .
+
+ots:AnalyzeProductAndServiceSatisfactionDataAndIdentifyImprovementOpportunities_6_5_3_4 a owl:Class ;
+    rdfs:label "Analyze product and service satisfaction data and identify improvement opportunities"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:ProvideFeedbackAndInsightsToAppropriateTeamsProductDesignDevelopmentMarketingManufacturing_6_5_3_5 ;
+    dcterms:source "APQC PCF v8 6.5.3.4 (PCF ID 11240)" ;
+    rdfs:comment "Assessing the information collected on customer satisfaction levels with products/services in order to determine areas for improvement. Examine the data and information extracted from the customer feedback and reviews to measure the satisfaction levels of the customers. Identify opportunities that could enhance the customer satisfaction levels and the overall customer service strategy."@en ;
+    rdfs:subClassOf ots:MeasureCustomerSatisfactionWithProductsAndServices_6_5_3 .
+
+ots:ApproveOrRejectWarrantyClaim_6_3_2_6 a owl:Class ;
+    rdfs:label "Approve or reject warranty claim"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:NotifyOriginatorOfApproveRejectDecision_6_3_2_7 ;
+    dcterms:source "APQC PCF v8 6.3.2.6 (PCF ID 12668)" ;
+    rdfs:comment "Following Defining issue [20098], an approval or rejection with be made against the warranty claim. If it is deemed that the claim falls within the warranty parameters, the claim will be approved. If the claim is deemed to fall outside warranty parameters, the claim with be rejected."@en ;
+    rdfs:subClassOf ots:ProcessWarrantyClaims_6_3_2 .
+
+ots:AuthorizePayment_6_3_2_8 a owl:Class ;
+    rdfs:label "Authorize payment"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:CloseClaim_6_3_2_9 ;
+    dcterms:source "APQC PCF v8 6.3.2.8 (PCF ID 20104)" ;
+    rdfs:comment "Allowing for a payment to be made to the claimant."@en ;
+    rdfs:subClassOf ots:ProcessWarrantyClaims_6_3_2 .
+
+ots:AuthorizeReturn_6_2_4_1 a owl:Class ;
+    rdfs:label "Authorize return"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:ProcessReturnAndRecordReason_6_2_4_2 ;
+    dcterms:source "APQC PCF v8 6.2.4.1 (PCF ID 10364)" ;
+    rdfs:comment "Approving and carrying forward the requests by the customers to return the product. This is part of the process of returning a product in order to receive a refund, replacement, or repair during the product's warranty period."@en ;
+    rdfs:subClassOf ots:ProcessReturns_6_2_4 .
+
+ots:CloseClaim_6_3_2_9 a owl:Class ;
+    rdfs:label "Close claim"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:ReconcileWarrantyTransactionDisposition_6_3_2_10 ;
+    dcterms:source "APQC PCF v8 6.3.2.9 (PCF ID 20105)" ;
+    rdfs:comment "Archiving and closing the warranty claim after a final decision has been made to either approve or reject."@en ;
+    rdfs:subClassOf ots:ProcessWarrantyClaims_6_3_2 .
+
+ots:ConfirmSpecificServiceRequirementsForIndividualCustomer_6_3_4_1 a owl:Class ;
+    rdfs:label "Confirm specific service requirements for individual customer"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:IdentifyAndScheduleResourcesToMeetServiceRequirements_6_3_4_2 ;
+    dcterms:source "APQC PCF v8 6.3.4.1 (PCF ID 10320)" ;
+    rdfs:comment "Acquiring or soliciting information about specific service requirements for individual customers through the customer service function. Obtain information about customer specific requests, process these requests, and create customer profiles to generate a service order."@en ;
+    rdfs:subClassOf ots:ServiceProducts_6_3_4 .
+
+ots:CreateSupplierRecoveryClaims_6_3_3_1 a owl:Class ;
+    rdfs:label "Create supplier recovery claims"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:NegotiateRecoveriesWithSuppliers_6_3_3_2 ;
+    dcterms:source "APQC PCF v8 6.3.3.1 (PCF ID 20107)" ;
+    rdfs:comment "Raising a supplier recovery claim. This is based off the decision made in Receive investigation result/recommendation for corrective action [20100]."@en ;
+    rdfs:subClassOf ots:ManageSupplierRecovery_6_3_3 .
+
+ots:DeliverOpportunityToSalesTeam_6_2_2_6 a owl:Class ;
+    rdfs:label "Deliver opportunity to sales team"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:ReceiveCustomerComplaints_6_2_3_1 ;
+    dcterms:source "APQC PCF v8 6.2.2.6 (PCF ID 16937)" ;
+    rdfs:comment "Providing possible sales leads to the sales team in an effort to garner more business opportunities."@en ;
+    rdfs:subClassOf ots:ManageCustomerServiceProblemsRequestsAndInquiries_6_2_2 .
+
+ots:DetermineResponsibleParty_6_3_2_4 a owl:Class ;
+    rdfs:label "Determine responsible party"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:ManagePreAuthorizations_6_3_2_5 ;
+    dcterms:source "APQC PCF v8 6.3.2.4 (PCF ID 20101)" ;
+    rdfs:comment "Identifying responsible party for a claim. There is no negotiation with the supplier at this point. There can be multiple warranties applicable to the same part: a new part warranty, a new product warranty (for the product the part is installed on), and a supplier warranty from the company that last repaired the part. The information required for this decision would be the output of Receive component/part and analyze fault [19728].\""@en ;
+    rdfs:subClassOf ots:ProcessWarrantyClaims_6_3_2 .
+
+ots:EnsureQualityOfService_6_3_4_4 a owl:Class ;
+    rdfs:label "Ensure quality of service"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:SolicitCustomerFeedbackOnCustomerServiceExperience_6_5_1_1 ;
+    dcterms:source "APQC PCF v8 6.3.4.4 (PCF ID 10323)" ;
+    rdfs:comment "Guaranteeing the quality of service provided to customers. Identify the successful and unsuccessful orders along with the service failures. Collect customer feedback. Process the feedback to ensure the quality of service in the future."@en ;
+    rdfs:subClassOf ots:ServiceProducts_6_3_4 .
+
+ots:GatherAndSolicitPostSaleCustomerFeedbackOnProductsAndServices_6_5_3_1 a owl:Class ;
+    rdfs:label "Gather and solicit post-sale customer feedback on products and services"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:SolicitPostSaleCustomerFeedbackOnPromotionEffectiveness_6_5_3_2 ;
+    dcterms:source "APQC PCF v8 6.5.3.1 (PCF ID 11238)" ;
+    rdfs:comment "Obtaining customer feedback/review on the quality and utility derived from the products/services after the sale is complete. Use techniques such as surveys, feedback boxes, and user activity and usability tests."@en ;
+    rdfs:subClassOf ots:MeasureCustomerSatisfactionWithProductsAndServices_6_5_3 .
+
+ots:IdentifyAndCaptureUpsellCrossSellOpportunities_6_2_2_5 a owl:Class ;
+    rdfs:label "Identify and capture upsell/cross-sell opportunities"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:DeliverOpportunityToSalesTeam_6_2_2_6 ;
+    dcterms:source "APQC PCF v8 6.2.2.5 (PCF ID 16928)" ;
+    rdfs:comment "Utilizing customer inquiries as opportunities to either provide a comparable service to the one in question, offer additional complimentary service, or suggest a service that is better than what was initially offered."@en ;
+    rdfs:subClassOf ots:ManageCustomerServiceProblemsRequestsAndInquiries_6_2_2 .
+
+ots:IdentifyAndScheduleResourcesToMeetServiceRequirements_6_3_4_2 a owl:Class ;
+    rdfs:label "Identify and schedule resources to meet service requirements"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:ProvideServiceToSpecificCustomers_6_3_4_3 ;
+    dcterms:source "APQC PCF v8 6.3.4.2 (PCF ID 10321)" ;
+    rdfs:comment "Determining and scheduling the resources required to fulfill customer service requirements. Create a detailed schedule about the service orders and development of these service orders."@en ;
+    rdfs:subClassOf ots:ServiceProducts_6_3_4 .
+
+ots:IdentifyCommonCustomerComplaints_6_5_2_3 a owl:Class ;
+    rdfs:label "Identify common customer complaints"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:GatherAndSolicitPostSaleCustomerFeedbackOnProductsAndServices_6_5_3_1 ;
+    dcterms:source "APQC PCF v8 6.5.2.3 (PCF ID 11689)" ;
+    rdfs:comment "Determining complaint patterns in order to identify common issues. Document common problems for correction."@en ;
+    rdfs:subClassOf ots:MeasureCustomerSatisfactionWithCustomerComplaintHandlingAndResolution_6_5_2 .
+
+ots:IdentifyImprovementOpportunities_6_5_4_3 a owl:Class ;
+    rdfs:label "Identify improvement opportunities"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:IdentifyOpportunitiesToEliminateWarrantyWaste_6_5_4_4 ;
+    dcterms:source "APQC PCF v8 6.5.4.3 (PCF ID 20119)" ;
+    rdfs:comment "Determining how warranties and warranty management can be made better and more efficient."@en ;
+    rdfs:subClassOf ots:EvaluateAndManageWarrantyPerformance_6_5_4 .
+
+ots:IdentifyOpportunitiesToEliminateWarrantyWaste_6_5_4_4 a owl:Class ;
+    rdfs:label "Identify opportunities to eliminate warranty waste"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:InvestigateFraudulentClaims_6_5_4_5 ;
+    dcterms:source "APQC PCF v8 6.5.4.4 (PCF ID 12674)" ;
+    rdfs:comment "Finding ways to phase out unused or seldom used warranties."@en ;
+    rdfs:subClassOf ots:EvaluateAndManageWarrantyPerformance_6_5_4 .
+
+ots:InvestigateFraudulentClaims_6_5_4_5 a owl:Class ;
+    rdfs:label "Investigate fraudulent claims"@en ;
+    ots:functionUnit "customer_care" ;
+    dcterms:source "APQC PCF v8 6.5.4.5 (PCF ID 20120)" ;
+    rdfs:comment "Reviewing and assessing claims that contain deliberately incorrect information or that have been submitted with the goal to deceive the system."@en ;
+    rdfs:subClassOf ots:EvaluateAndManageWarrantyPerformance_6_5_4 .
+
+ots:InvestigateWarrantyIssues_6_3_2_3 a owl:Class ;
+    rdfs:label "Investigate warranty issues"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:DetermineResponsibleParty_6_3_2_4 ;
+    dcterms:source "APQC PCF v8 6.3.2.3 (PCF ID 20097)" ;
+    rdfs:comment "Executing investigational and analysis of warranty claims. This involves notification and definition of a warranty issue, includes the scheduling of a field service agent to perform further investigation; the request and receipt of defective parts; and diagnosis/root cause analysis. This concludes with the receipt of the result and recommendation for corrective action."@en ;
+    rdfs:subClassOf ots:ProcessWarrantyClaims_6_3_2 .
+
+ots:ManagePreAuthorizations_6_3_2_5 a owl:Class ;
+    rdfs:label "Manage pre-authorizations"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:ApproveOrRejectWarrantyClaim_6_3_2_6 ;
+    dcterms:source "APQC PCF v8 6.3.2.5 (PCF ID 20102)" ;
+    rdfs:comment "Authorizing claims prior to submittal."@en ;
+    rdfs:subClassOf ots:ProcessWarrantyClaims_6_3_2 .
+
+ots:MeasureCustomerSatisfactionWithWarrantyHandlingAndResolution_6_5_4_1 a owl:Class ;
+    rdfs:label "Measure customer satisfaction with warranty handling and resolution"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:MonitorAndReportOnWarrantyManagementMetrics_6_5_4_2 ;
+    dcterms:source "APQC PCF v8 6.5.4.1 (PCF ID 20118)" ;
+    rdfs:comment "Evaluating how satisfied customers are with how product warranties are managed and resolved."@en ;
+    rdfs:subClassOf ots:EvaluateAndManageWarrantyPerformance_6_5_4 .
+
+ots:MonitorAndEvaluateQualityOfCustomerInteractionsWithCustomerServiceRepresentatives_6_2_1_4 a owl:Class ;
+    rdfs:label "Monitor and evaluate quality of customer interactions with customer service representatives"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:ReceiveCustomerProblemsRequestsAndInquiries_6_2_2_1 ;
+    dcterms:source "APQC PCF v8 6.2.1.4 (PCF ID 10393)" ;
+    rdfs:comment "Tracking and determining the quality of interactions between the customer and customer representatives. Use technology, including artificial intelligence (AI), to record and effectively assess customer representatives' interactions."@en ;
+    rdfs:subClassOf ots:PlanAndManageCustomerServiceWorkforce_6_2_1 .
+
+ots:MonitorAndReportOnWarrantyManagementMetrics_6_5_4_2 a owl:Class ;
+    rdfs:label "Monitor and report on warranty management metrics"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:IdentifyImprovementOpportunities_6_5_4_3 ;
+    dcterms:source "APQC PCF v8 6.5.4.2 (PCF ID 12676)" ;
+    rdfs:comment "Comparing warranties by using applicable metrics to see how they are handled and resolved. Develop and submit reports that summarize significant conclusions."@en ;
+    rdfs:subClassOf ots:EvaluateAndManageWarrantyPerformance_6_5_4 .
+
+ots:NegotiateRecoveriesWithSuppliers_6_3_3_2 a owl:Class ;
+    rdfs:label "Negotiate recoveries with suppliers"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:ConfirmSpecificServiceRequirementsForIndividualCustomer_6_3_4_1 ;
+    dcterms:source "APQC PCF v8 6.3.3.2 (PCF ID 20108)" ;
+    rdfs:comment "Arranging the returns of recalled products to suppliers."@en ;
+    rdfs:subClassOf ots:ManageSupplierRecovery_6_3_3 .
+
+ots:NotifyOriginatorOfApproveRejectDecision_6_3_2_7 a owl:Class ;
+    rdfs:label "Notify originator of approve/reject decision"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:AuthorizePayment_6_3_2_8 ;
+    dcterms:source "APQC PCF v8 6.3.2.7 (PCF ID 20103)" ;
+    rdfs:comment "Contacting the originator of whether the warranty claim has been approved or rejected."@en ;
+    rdfs:subClassOf ots:ProcessWarrantyClaims_6_3_2 .
+
+ots:ProcessReturnAndRecordReason_6_2_4_2 a owl:Class ;
+    rdfs:label "Process return and record reason"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:ReceiveWarrantyClaim_6_3_2_1 ;
+    dcterms:source "APQC PCF v8 6.2.4.2 (PCF ID 20095)" ;
+    rdfs:comment "Notating the reason for the return of the product."@en ;
+    rdfs:subClassOf ots:ProcessReturns_6_2_4 .
+
+ots:ProvideCustomerFeedbackToProductManagementOnCustomerServiceExperience_6_5_1_3 a owl:Class ;
+    rdfs:label "Provide customer feedback to product management on customer service experience"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:SolicitCustomerFeedbackOnComplaintHandlingAndResolution_6_5_2_1 ;
+    dcterms:source "APQC PCF v8 6.5.1.3 (PCF ID 18126)" ;
+    rdfs:comment "Handing over data to management to analyze common issues in regards to customer service."@en ;
+    rdfs:subClassOf ots:MeasureCustomerSatisfactionWithCustomerProblemsRequestsAndInquiriesHandling_6_5_1 .
+
+ots:ProvideFeedbackAndInsightsToAppropriateTeamsProductDesignDevelopmentMarketingManufacturing_6_5_3_5 a owl:Class ;
+    rdfs:label "Provide feedback and insights to appropriate teams (product design/development, marketing, manufacturing)"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:MeasureCustomerSatisfactionWithWarrantyHandlingAndResolution_6_5_4_1 ;
+    dcterms:source "APQC PCF v8 6.5.3.5 (PCF ID 11241)" ;
+    rdfs:comment "Providing feedback from customers on products/services to the product management team. Analyze information collected through Gather and solicit post-sale customer feedback on products/services [11238]. Share with the product management team for consideration while improving existing offerings or developing new products/services."@en ;
+    rdfs:subClassOf ots:MeasureCustomerSatisfactionWithProductsAndServices_6_5_3 .
+
+ots:ProvideServiceToSpecificCustomers_6_3_4_3 a owl:Class ;
+    rdfs:label "Provide service to specific customers"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:EnsureQualityOfService_6_3_4_4 ;
+    dcterms:source "APQC PCF v8 6.3.4.3 (PCF ID 10322)" ;
+    rdfs:comment "Dispatching resources for managing and fulfilling daily service requirements. Manage the progress of order fulfillment. Complete order blocks."@en ;
+    rdfs:subClassOf ots:ServiceProducts_6_3_4 .
+
+ots:ReceiveCustomerComplaints_6_2_3_1 a owl:Class ;
+    rdfs:label "Receive customer complaints"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:RouteCustomerComplaints_6_2_3_2 ;
+    dcterms:source "APQC PCF v8 6.2.3.1 (PCF ID 10397)" ;
+    rdfs:comment "Receiving any complaints or grievances from customers for the organization's products/services. Receive objections, complaints, and criticism from customers regarding products/services through email, telephone, online forms, text messages, social media, in person, etc. Dedicate equipment, systems, and personnel."@en ;
+    rdfs:subClassOf ots:ManageCustomerComplaints_6_2_3 .
+
+ots:ReceiveCustomerProblemsRequestsAndInquiries_6_2_2_1 a owl:Class ;
+    rdfs:label "Receive customer problems, requests, and inquiries"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:AnalyzeProblemsRequestsAndInquiries_6_2_2_2 ;
+    dcterms:source "APQC PCF v8 6.2.2.1 (PCF ID 10394)" ;
+    rdfs:comment "Receiving requests for information from customers over multiple channels. Receive various requests and inquiries from customers regarding products/services. Accept these inquiries through channels such as email, telephone, online forms, text messages, social media, and in person. Supply dedicated equipment, systems, and personnel."@en ;
+    rdfs:subClassOf ots:ManageCustomerServiceProblemsRequestsAndInquiries_6_2_2 .
+
+ots:ReceiveWarrantyClaim_6_3_2_1 a owl:Class ;
+    rdfs:label "Receive warranty claim"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:ValidateWarrantyClaim_6_3_2_2 ;
+    dcterms:source "APQC PCF v8 6.3.2.1 (PCF ID 20096)" ;
+    rdfs:comment "Receiving incoming warranty claims. Route claim to correct department. Document claim."@en ;
+    rdfs:subClassOf ots:ProcessWarrantyClaims_6_3_2 .
+
+ots:ReconcileWarrantyTransactionDisposition_6_3_2_10 a owl:Class ;
+    rdfs:label "Reconcile warranty transaction disposition"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:CreateSupplierRecoveryClaims_6_3_3_1 ;
+    dcterms:source "APQC PCF v8 6.3.2.10 (PCF ID 12667)" ;
+    rdfs:comment "Assuring that the warranty transaction has been completed."@en ;
+    rdfs:subClassOf ots:ProcessWarrantyClaims_6_3_2 .
+
+ots:ResolveCustomerComplaints_6_2_3_3 a owl:Class ;
+    rdfs:label "Resolve customer complaints"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:RespondToCustomerComplaints_6_2_3_4 ;
+    dcterms:source "APQC PCF v8 6.2.3.3 (PCF ID 10399)" ;
+    rdfs:comment "Resolving any customer complaints that are deemed to be sound and reasonable. Redress any objections, grievances, and complaints received from customers regarding the offerings provided by the organization. Identify the legitimate complaints, where the situation needs to be appropriately corrected. Deploy personnel who can rectify the issue within a stipulated time frame."@en ;
+    rdfs:subClassOf ots:ManageCustomerComplaints_6_2_3 .
+
+ots:ResolveCustomerProblemsRequestsAndInquiries_6_2_2_3 a owl:Class ;
+    rdfs:label "Resolve customer problems, requests, and inquiries"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:RespondToCustomerProblemsRequestsAndInquiries_6_2_2_4 ;
+    dcterms:source "APQC PCF v8 6.2.2.3 (PCF ID 10395)" ;
+    rdfs:comment "Routing customer inquiries in order to service them with the most apposite response. Direct customer inquires to the best suited personnel or system. Have a system or procedure capable of efficiently channeling these requests."@en ;
+    rdfs:subClassOf ots:ManageCustomerServiceProblemsRequestsAndInquiries_6_2_2 .
+
+ots:RespondToCustomerComplaints_6_2_3_4 a owl:Class ;
+    rdfs:label "Respond to customer complaints"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:AnalyzeCustomerComplaintsAndResponseRedressal_6_2_3_5 ;
+    dcterms:source "APQC PCF v8 6.2.3.4 (PCF ID 10400)" ;
+    rdfs:comment "Responding to customer complaints including all activities necessitated to service any objections, complaints, or grievances with the most appropriate reply. Source the right information to formulate a response that eases the discomfort being experienced by the customer. (Closely coordinate with Resolve customer complaints [10399].)"@en ;
+    rdfs:subClassOf ots:ManageCustomerComplaints_6_2_3 .
+
+ots:RespondToCustomerProblemsRequestsAndInquiries_6_2_2_4 a owl:Class ;
+    rdfs:label "Respond to customer problems, requests, and inquiries"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:IdentifyAndCaptureUpsellCrossSellOpportunities_6_2_2_5 ;
+    dcterms:source "APQC PCF v8 6.2.2.4 (PCF ID 10396)" ;
+    rdfs:comment "Responding to customer requests by email, conversation, interactive voice response, mail, etc. with the most appropriate reply. Instill a robust process to locate the right information for a solution to a customer's problem."@en ;
+    rdfs:subClassOf ots:ManageCustomerServiceProblemsRequestsAndInquiries_6_2_2 .
+
+ots:RouteCustomerComplaints_6_2_3_2 a owl:Class ;
+    rdfs:label "Route customer complaints"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:ResolveCustomerComplaints_6_2_3_3 ;
+    dcterms:source "APQC PCF v8 6.2.3.2 (PCF ID 10398)" ;
+    rdfs:comment "Routing any complaints or grievances received from customers in order to address them in the most appropriate manner. Direct complaints to the best suited personnel or system. Implement a system or procedure capable of efficiently channeling the various objections, complaints, and criticism from customers over the offerings provided by the organization."@en ;
+    rdfs:subClassOf ots:ManageCustomerComplaints_6_2_3 .
+
+ots:ScheduleCustomerServiceWorkforce_6_2_1_2 a owl:Class ;
+    rdfs:label "Schedule customer service workforce"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:TrackWorkforceUtilization_6_2_1_3 ;
+    dcterms:source "APQC PCF v8 6.2.1.2 (PCF ID 10391)" ;
+    rdfs:comment "Deploying the workforce to manage customer service contracts. Create a systematic summary of the operations and service required, as well as the specific amount of workforce that is to be deployed to the customer service operations. Ensure workforce is directly proportional to the estimated forecast of customer service contracts."@en ;
+    rdfs:subClassOf ots:PlanAndManageCustomerServiceWorkforce_6_2_1 .
+
+ots:SolicitCustomerFeedbackOnComplaintHandlingAndResolution_6_5_2_1 a owl:Class ;
+    rdfs:label "Solicit customer feedback on complaint handling and resolution"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:AnalyzeCustomerComplaintDataAndIdentifyImprovementOpportunities_6_5_2_2 ;
+    dcterms:source "APQC PCF v8 6.5.2.1 (PCF ID 11236)" ;
+    rdfs:comment "Requesting customer feedback on the process of handling and resolving customer complaints. Obtain information about the effectiveness and performance of the customer complaint handling process from the customers through various means (e.g., online and by phone)."@en ;
+    rdfs:subClassOf ots:MeasureCustomerSatisfactionWithCustomerComplaintHandlingAndResolution_6_5_2 .
+
+ots:SolicitCustomerFeedbackOnCrossChannelExperience_6_5_3_3 a owl:Class ;
+    rdfs:label "Solicit customer feedback on cross-channel experience"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:AnalyzeProductAndServiceSatisfactionDataAndIdentifyImprovementOpportunities_6_5_3_4 ;
+    dcterms:source "APQC PCF v8 6.5.3.3 (PCF ID 20117)" ;
+    rdfs:comment "Engaging with the customer to understand their cross-channel experience. Find out what channels were effective and what areas need improvement."@en ;
+    rdfs:subClassOf ots:MeasureCustomerSatisfactionWithProductsAndServices_6_5_3 .
+
+ots:SolicitCustomerFeedbackOnCustomerServiceExperience_6_5_1_1 a owl:Class ;
+    rdfs:label "Solicit customer feedback on customer service experience"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:AnalyzeCustomerServiceDataAndIdentifyImprovementOpportunities_6_5_1_2 ;
+    dcterms:source "APQC PCF v8 6.5.1.1 (PCF ID 11687)" ;
+    rdfs:comment "Creating an avenue for which the customer can provide feedback on their experience with how their inquiry, problem, or request was handled."@en ;
+    rdfs:subClassOf ots:MeasureCustomerSatisfactionWithCustomerProblemsRequestsAndInquiriesHandling_6_5_1 .
+
+ots:SolicitPostSaleCustomerFeedbackOnPromotionEffectiveness_6_5_3_2 a owl:Class ;
+    rdfs:label "Solicit post-sale customer feedback on promotion effectiveness"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:SolicitCustomerFeedbackOnCrossChannelExperience_6_5_3_3 ;
+    dcterms:source "APQC PCF v8 6.5.3.2 (PCF ID 11239)" ;
+    rdfs:comment "Assessing the influence of promotions on purchasing behavior. Use techniques such as surveys and product recognition tests, questionnaires or feedback flyers, and toll-free numbers in order to encourage customer interaction after the sale."@en ;
+    rdfs:subClassOf ots:MeasureCustomerSatisfactionWithProductsAndServices_6_5_3 .
+
+ots:TrackWorkforceUtilization_6_2_1_3 a owl:Class ;
+    rdfs:label "Track workforce utilization"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:MonitorAndEvaluateQualityOfCustomerInteractionsWithCustomerServiceRepresentatives_6_2_1_4 ;
+    dcterms:source "APQC PCF v8 6.2.1.3 (PCF ID 10392)" ;
+    rdfs:comment "Tracking the utilization of workforce deployed for managing customer service operations. Monitor the utility of the workforce deployed for managing customer service operations in order to evaluate its efficiency and cost effectiveness. Calculate the overall labor effectiveness, which measures the utility, performance, and quality of the workforce."@en ;
+    rdfs:subClassOf ots:PlanAndManageCustomerServiceWorkforce_6_2_1 .
+
+ots:ValidateWarrantyClaim_6_3_2_2 a owl:Class ;
+    rdfs:label "Validate warranty claim"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:InvestigateWarrantyIssues_6_3_2_3 ;
+    dcterms:source "APQC PCF v8 6.3.2.2 (PCF ID 12671)" ;
+    rdfs:comment "Ensuring that the claim falls within the parameters of the warranty in question. After validation is made, the claim must be investigated."@en ;
+    rdfs:subClassOf ots:ProcessWarrantyClaims_6_3_2 .
+
+ots:ManageSupplierRecovery_6_3_3 a owl:Class ;
+    rdfs:label "Manage supplier recovery"@en ;
+    ots:functionUnit "customer_care" ;
+    dcterms:source "APQC PCF v8 6.3.3 (PCF ID 20106)" ;
+    rdfs:comment "Managing the recovery of costs from suppliers for individual claims."@en ;
     rdfs:subClassOf ots:ServiceProductsAfterSales_6_3 .
 
-ots:TroubleToResolve a owl:Class ;
-    rdfs:label "Trouble to resolve"@en .
+ots:ProcessReturns_6_2_4 a owl:Class ;
+    rdfs:label "Process returns"@en ;
+    ots:functionUnit "customer_care" ;
+    dcterms:source "APQC PCF v8 6.2.4 (PCF ID 20094)" ;
+    rdfs:comment "Acquiring returns and identify if the returns are scraped or salvaged."@en ;
+    rdfs:subClassOf ots:PlanAndManageCustomerServiceContacts_6_2 .
+
+ots:MeasureCustomerSatisfactionWithCustomerComplaintHandlingAndResolution_6_5_2 a owl:Class ;
+    rdfs:label "Measure customer satisfaction with customer- complaint handling and resolution"@en ;
+    ots:functionUnit "customer_care" ;
+    dcterms:source "APQC PCF v8 6.5.2 (PCF ID 10402)" ;
+    rdfs:comment "Measuring the satisfaction level of customers as pertains to how their complaints are handled and resolved. This process element requires the organization to estimate the customers level of fulfillment with the process reconciling their complaints and towards the objective of ensuring customer retention. The feedback received can be used to develop concepts for new opportunities to boost the level of customer satisfaction."@en ;
+    rdfs:subClassOf ots:EvaluateCustomerServiceOperationsAndCustomerSatisfaction_6_5 .
+
+ots:MeasureCustomerSatisfactionWithCustomerProblemsRequestsAndInquiriesHandling_6_5_1 a owl:Class ;
+    rdfs:label "Measure customer satisfaction with customer problems, requests, and inquiries handling"@en ;
+    ots:functionUnit "customer_care" ;
+    dcterms:source "APQC PCF v8 6.5.1 (PCF ID 10401)" ;
+    rdfs:comment "Calculating satisfaction levels of customers by effectively evaluating the process of handling requests/inquiries of customers. Effectively calculate the performance of customer-requests/inquiries handling and resolution. Obtain information regarding requests/inquiries handling and resolution through customer feedback. Use it to explore new ideas and opportunities for enhanced customer requests/inquiries handling and resolution process."@en ;
+    rdfs:subClassOf ots:EvaluateCustomerServiceOperationsAndCustomerSatisfaction_6_5 .
+
+ots:PlanAndManageCustomerServiceWorkforce_6_2_1 a owl:Class ;
+    rdfs:label "Plan and manage customer service workforce"@en ;
+    ots:functionUnit "customer_care" ;
+    dcterms:source "APQC PCF v8 6.2.1 (PCF ID 10387)" ;
+    rdfs:comment "Creating and administering the workforce deployed for the customer service process. Forecast the customer workforce needs to correctly schedule the workforce. Track the utility of the workforce deployed. Examine the interactions between the customer and customer service representatives to achieve high quality."@en ;
+    rdfs:subClassOf ots:PlanAndManageCustomerServiceContacts_6_2 .
 
 ots:ServiceProductsAfterSales_6_3 a owl:Class ;
     rdfs:label "Service products after sales"@en ;
@@ -127,6 +502,23 @@ ots:ServiceProductsAfterSales_6_3 a owl:Class ;
     rdfs:comment "Assigning post-sales policies and paying claims on purchased products.  This is a process that is an administrative function focused on creating rules (claim codes). This group ensures that claims are valid and are processed quickly.  As well as to quickly determine responsibility for claim settlement."@en ;
     rdfs:subClassOf ots:TroubleToResolve .
 
+ots:ServiceProducts_6_3_4 a owl:Class ;
+    rdfs:label "Service products"@en ;
+    ots:functionUnit "customer_care" ;
+    dcterms:source "APQC PCF v8 6.3.4 (PCF ID 10218)" ;
+    rdfs:comment "Validating specific service requirements for individual customers. Determine and schedule resource to fulfill these requirements. Provide service to specific individual customers. Ensure the quality of service delivery."@en ;
+    rdfs:subClassOf ots:ServiceProductsAfterSales_6_3 .
+
+ots:TroubleToResolve a owl:Class ;
+    rdfs:label "Trouble to resolve"@en .
+
+ots:EvaluateAndManageWarrantyPerformance_6_5_4 a owl:Class ;
+    rdfs:label "Evaluate and manage warranty performance"@en ;
+    ots:functionUnit "customer_care" ;
+    dcterms:source "APQC PCF v8 6.5.4 (PCF ID 12672)" ;
+    rdfs:comment "Assessing the cost and effectiveness of warranties."@en ;
+    rdfs:subClassOf ots:EvaluateCustomerServiceOperationsAndCustomerSatisfaction_6_5 .
+
 ots:EvaluateCustomerServiceOperationsAndCustomerSatisfaction_6_5 a owl:Class ;
     rdfs:label "Evaluate customer service operations and customer satisfaction"@en ;
     ots:functionUnit "customer_care" ;
@@ -134,10 +526,45 @@ ots:EvaluateCustomerServiceOperationsAndCustomerSatisfaction_6_5 a owl:Class ;
     rdfs:comment "Calculating and assessing the operational activities of the customer service function. Evaluation is achieved through the customer requests/inquiries handling process, the customer complaint handling process, and product and services quality. Examine activities to ensure high levels of customer service."@en ;
     rdfs:subClassOf ots:TroubleToResolve .
 
+ots:ManageCustomerComplaints_6_2_3 a owl:Class ;
+    rdfs:label "Manage customer complaints"@en ;
+    ots:functionUnit "customer_care" ;
+    dcterms:source "APQC PCF v8 6.2.3 (PCF ID 10389)" ;
+    rdfs:comment "Obtaining customer complaints online or by phone. Direct these complaints to higher-level representatives as appropriate. Resolve them. Respond to customers."@en ;
+    rdfs:subClassOf ots:PlanAndManageCustomerServiceContacts_6_2 .
+
+ots:MeasureCustomerSatisfactionWithProductsAndServices_6_5_3 a owl:Class ;
+    rdfs:label "Measure customer satisfaction with products and services"@en ;
+    ots:functionUnit "customer_care" ;
+    dcterms:source "APQC PCF v8 6.5.3 (PCF ID 10403)" ;
+    rdfs:comment "Calculating satisfaction levels of customers with products/services. Obtain customer feedback on products/services, as well as the effectiveness of the advertising campaigns. Examine this information to reach meaningful conclusions, which could then be used to enhance the customer service operations."@en ;
+    rdfs:subClassOf ots:EvaluateCustomerServiceOperationsAndCustomerSatisfaction_6_5 .
+
 ots:PlanAndManageCustomerServiceContacts_6_2 a owl:Class ;
     rdfs:label "Plan and manage customer service contacts"@en ;
     ots:functionUnit "customer_care" ;
     dcterms:source "APQC PCF v8 6.2 (PCF ID 10379)" ;
     rdfs:comment "Planning and administering workforce operations for customer service provision by taking care of customer services requests/inquiries, as well as the complaints."@en ;
     rdfs:subClassOf ots:TroubleToResolve .
+
+ots:DevelopCustomerServiceStrategy_6_1 a owl:Class ;
+    rdfs:label "Develop customer service strategy"@en ;
+    ots:functionUnit "customer_care" ;
+    dcterms:source "APQC PCF v8 6.1 (PCF ID 10378)" ;
+    rdfs:comment "Defining a plan that removes customer obstacles by gathering operational insight and competitive insight, as well as improving soft skills and forward resolution for employees. Develop customer segmentation. Define rules and regulations for customer service. Establish service levels for customers."@en ;
+    rdfs:subClassOf ots:TroubleToResolve .
+
+ots:ManageCustomerServiceProblemsRequestsAndInquiries_6_2_2 a owl:Class ;
+    rdfs:label "Manage customer service problems, requests, and inquiries"@en ;
+    ots:functionUnit "customer_care" ;
+    dcterms:source "APQC PCF v8 6.2.2 (PCF ID 10388)" ;
+    rdfs:comment "Handling the requests and inquiries from customers that seek information regarding the organization's products/services. Obtain the customer requests online and by phone. Direct these requests to higher-level representatives. Approve requests, and respond to customers."@en ;
+    rdfs:subClassOf ots:PlanAndManageCustomerServiceContacts_6_2 .
+
+ots:ProcessWarrantyClaims_6_3_2 a owl:Class ;
+    rdfs:label "Process warranty claims"@en ;
+    ots:functionUnit "customer_care" ;
+    dcterms:source "APQC PCF v8 6.3.2 (PCF ID 12669)" ;
+    rdfs:comment "Identifying, investigating, and processes warranty claims. This process includes: receipt and validation of a warranty claim; definition and diagnosis /root cause analysis of an issue and recommendation for corrective action; the determination of responsibility for settlement of the claim; the transaction being approved or denied; and the originator being notified and payment authorized. In the case of a recurring event, further investigation (definition and diagnosis or root cause analysis) is performed, and a recommendation for corrective action is made and implemented in production/design. It ends when the claim is closed."@en ;
+    rdfs:subClassOf ots:ServiceProductsAfterSales_6_3 .
 

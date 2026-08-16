@@ -77,7 +77,9 @@ Sales · Marketing · Customer care/experience · Finance · Procurement/SCM · 
 
 Order to Cash (O2C) · Procure to Pay (P2P) · Concept to Market (C2M) · Hire to Retire (H2R) · Trouble to Resolve (T2R)
 
-Vertical industry ontologies (TM Forum SID/eTOM, BIAN, Microsoft CDM) and the standards crawl agent are deferred to post-v1.
+Vertical industry ontologies beyond the shipped telecom (TM Forum eTOM/SID) and
+APQC industry PCFs — e.g. BIAN, Microsoft CDM — and **live** crawl of standards
+bodies (vs local PDFs) are deferred to post-v1 (PB-040 / PB-041).
 
 ---
 

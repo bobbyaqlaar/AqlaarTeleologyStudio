@@ -4,15 +4,14 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Loader2, Presentation } from "lucide-react";
 import { AskPanel } from "@/components/ask/ask-panel";
+import { NoBaselinesEmptyState } from "@/components/streams/no-baselines-empty-state";
 import { StreamChipBar } from "@/components/streams/stream-chip-bar";
 import { BackendApiError } from "@/lib/api/backend";
 import { realityService } from "@/lib/api/reality-service";
-import type { AskAnswer, AskPrompt } from "@/lib/ask/types";
+import type { AskPrompt } from "@/lib/ask/types";
+import { useAskProcessMutations } from "@/lib/ask/use-ask-process-mutations";
 import { useAskSession } from "@/lib/ask/use-ask-session";
-import {
-  commentService,
-  processService,
-} from "@/lib/services/process-service";
+import { commentService } from "@/lib/services/process-service";
 import type {
   RealityObjectiveRow,
   RealityReport,
@@ -108,59 +107,35 @@ export function RealityWorkspace({
     [report],
   );
 
-  const handleAskAnswer = useCallback(
-    async (prompt: AskPrompt, answer: AskAnswer): Promise<void> => {
-      if (answer.freeText || prompt.answerKind === "free_text") {
-        await commentService.add({
-          engagementId,
-          streamType: activeStream,
-          authorId: "ask",
-          authorName: "Ask",
-          role: "consultant",
-          targetType: "bpmn_element",
-          targetId: prompt.artefactId,
-          targetLabel: prompt.artefactLabel,
-          functionUnit: undefined,
-          body: answer.freeText || prompt.question,
-          resolved: false,
-        });
-        setFlash("Parked to review queue");
-        return;
-      }
-      if (prompt.artefactType !== "bpmn_step") {
-        throw new Error("Select a process step for this answer");
-      }
-      if (answer.functionUnit !== undefined) {
-        await processService.setFunctionUnit(
-          engagementId,
-          activeStream,
-          prompt.artefactId,
-          answer.functionUnit ?? undefined,
-        );
-      }
-      if (answer.systems) {
-        await processService.setSystems(
-          engagementId,
-          activeStream,
-          prompt.artefactId,
-          answer.systems,
-        );
-      }
-      if (answer.label !== undefined) {
-        await processService.setLabel(
-          engagementId,
-          activeStream,
-          prompt.artefactId,
-          answer.label,
-        );
-      }
+  const handleAskAnswer = useAskProcessMutations({
+    engagementId,
+    streamType: activeStream,
+    author: {
+      authorId: "ask",
+      authorName: "Ask",
+      role: "consultant",
+    },
+    onFreeText: async (prompt, answer) => {
+      await commentService.add({
+        engagementId,
+        streamType: activeStream,
+        authorId: "ask",
+        authorName: "Ask",
+        role: "consultant",
+        targetType: "bpmn_element",
+        targetId: prompt.artefactId,
+        targetLabel: prompt.artefactLabel,
+        functionUnit: undefined,
+        body: answer.freeText || prompt.question,
+        resolved: false,
+      });
+      setFlash("Parked to review queue");
+    },
+    onAfterMutation: async () => {
       setFlash("Saved — reality updated");
-      setHighlightStepIds([prompt.artefactId]);
-      setSelectedStepId(prompt.artefactId);
       await load();
     },
-    [engagementId, activeStream, load],
-  );
+  });
 
   const handleAskPark = useCallback(
     async (prompt: AskPrompt, note: string): Promise<void> => {
@@ -221,19 +196,10 @@ export function RealityWorkspace({
 
   if (loadedStreams.length === 0) {
     return (
-      <div className="mx-auto max-w-2xl space-y-4 rounded-xl border border-border bg-card p-6">
-        <p className="font-medium">No baselines loaded yet</p>
-        <p className="text-sm text-muted-foreground">
-          Load a value stream baseline, then compare industry template to
-          enterprise reality and objectives.
-        </p>
-        <Link
-          href={`/engagements/${engagementId}/streams`}
-          className={cn(buttonVariants({ size: "sm" }))}
-        >
-          Go to value streams
-        </Link>
-      </div>
+      <NoBaselinesEmptyState
+        engagementId={engagementId}
+        description="Load a value stream baseline, then compare industry template to enterprise reality and objectives."
+      />
     );
   }
 

@@ -17,6 +17,7 @@ import type {
 import { AlignmentDetailPanel } from "@/components/alignment/alignment-detail-panel";
 import { AlignmentHeatmap } from "@/components/alignment/alignment-heatmap";
 import { SolutionOptionCard } from "@/components/alignment/solution-option-card";
+import { NoBaselinesEmptyState } from "@/components/streams/no-baselines-empty-state";
 import { StreamChipBar } from "@/components/streams/stream-chip-bar";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -178,19 +179,10 @@ export function AlignmentWorkspace({
 
   if (report.streams.length === 0) {
     return (
-      <div className="mx-auto max-w-2xl space-y-3 rounded-xl border border-border bg-card p-6">
-        <p className="font-medium">No baselines loaded yet</p>
-        <p className="text-sm text-muted-foreground">
-          Load at least one value stream to compare current state against the
-          teleology.
-        </p>
-        <Link
-          href={`/engagements/${engagementId}/streams`}
-          className={cn(buttonVariants({ size: "sm" }))}
-        >
-          Go to value streams
-        </Link>
-      </div>
+      <NoBaselinesEmptyState
+        engagementId={engagementId}
+        description="Load at least one value stream to compare current state against the teleology."
+      />
     );
   }
 

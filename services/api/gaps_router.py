@@ -22,7 +22,9 @@ from db_models import EngagementRow, ProcessStateRow
 from fuseki_client import FusekiClient
 from fuseki_safe import fetch_graph_or_empty
 from llm import LlmUnavailable, generate_json
+from scope import ConsultantDep
 from stream_ids import validate_stream
+from audit import Actor
 
 router = APIRouter(prefix="/api/v1/gaps", tags=["gaps"])
 fuseki = FusekiClient()
@@ -175,7 +177,12 @@ def _parse_suggestions(payload: dict) -> list[GapSuggestionModel]:
 
 
 @router.post("/{engagement_id}/{stream_type}/analyze", response_model=GapAnalysisResponse)
-async def analyze(engagement_id: str, stream_type: str) -> GapAnalysisResponse:
+async def analyze(
+    engagement_id: str,
+    stream_type: str,
+    actor: Actor = ConsultantDep,
+) -> GapAnalysisResponse:
+    del actor  # auth gate only
     validate_stream(stream_type)
 
     with get_session() as session:

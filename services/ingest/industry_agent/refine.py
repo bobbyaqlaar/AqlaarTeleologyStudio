@@ -6,6 +6,7 @@ import asyncio
 import logging
 import os
 
+from services.api.function_units import FUNCTION_UNITS
 from services.api.llm import LlmUnavailable, generate_json
 from services.ingest.industry_agent.mapping import (
     STREAM_LABELS,
@@ -16,7 +17,7 @@ from services.ingest.industry_agent.mapping import (
 
 logger = logging.getLogger(__name__)
 
-VALID_FUNCTION_UNITS: frozenset[str] = frozenset(fu for _, fu, _ in STREAM_RULES)
+VALID_FUNCTION_UNITS: frozenset[str] = FUNCTION_UNITS
 
 
 def _build_refine_schema() -> dict:

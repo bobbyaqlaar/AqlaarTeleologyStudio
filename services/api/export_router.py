@@ -36,17 +36,9 @@ from db_models import (
     TeleologyRowDB,
     ValueStreamRow,
 )
-from stream_ids import STREAM_TYPES
+from stream_ids import STREAM_LABELS, STREAM_TYPES
 
 router = APIRouter(prefix="/api/v1/engagements", tags=["export"])
-
-STREAM_LABELS = {
-    "o2c": "Order to Cash",
-    "p2p": "Procure to Pay",
-    "c2m": "Concept to Market",
-    "h2r": "Hire to Retire",
-    "t2r": "Trouble to Resolve",
-}
 
 _styles = getSampleStyleSheet()
 _body = _styles["BodyText"]

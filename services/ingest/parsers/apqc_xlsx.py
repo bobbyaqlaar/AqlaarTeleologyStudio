@@ -12,23 +12,10 @@ from pathlib import Path
 import openpyxl
 
 from services.ingest.models import Framework, ProcessElement
+from services.ingest.parsers.hierarchy import level as _level
+from services.ingest.parsers.hierarchy import parent_id as _parent_id
 
 HIERARCHY_RE = re.compile(r"^\d+(\.\d+)*$")
-
-
-def _parent_id(hierarchy_id: str) -> str | None:
-    parts = hierarchy_id.split(".")
-    if len(parts) == 2:
-        # "1.0" is a root category; "1.1" hangs off "1.0"
-        return None if parts[1] == "0" else f"{parts[0]}.0"
-    return ".".join(parts[:-1])
-
-
-def _level(hierarchy_id: str) -> int:
-    parts = hierarchy_id.split(".")
-    if len(parts) == 2 and parts[1] == "0":
-        return 1
-    return len(parts)
 
 
 def parse(xlsx_path: Path, industry: str | None = None) -> list[ProcessElement]:

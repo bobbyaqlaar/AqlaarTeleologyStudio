@@ -390,16 +390,18 @@ uv run ots-industry-agent sync --all           # re-emit changed industries (ide
 uv run ots-industry-agent sync --industry retail --force   # force one industry
 ```
 
-What a sync does per industry: parse the PDF → propose a value-stream mapping
-(draft `mapping/streams_{slug}.yaml`) → derive the engagement profile
+What a sync does per industry: parse the PDF → load or propose a value-stream
+mapping (`mapping/streams_{slug}.yaml`) → derive the engagement profile
 (`data/profiles/{slug}.json`) → emit TTL + BPMN + thesaurus → validate.
 
-- **Review the drafts.** Mappings are keyword-heuristic *drafts*. Open the generated
-  `streams_{slug}.yaml`, adjust the subtree prefixes/function units if needed, and **remove
-  the `AGENT-GENERATED DRAFT` marker comment** to protect your reviewed version from future
-  agent runs (the agent never overwrites a marker-less file, and emits from the on-disk YAML).
+- **Curated mappings win.** Existing industry YAMLs are human-curated (no
+  `AGENT-GENERATED DRAFT` marker) and are **never** overwritten. For a *new*
+  industry the agent writes a draft file with that marker — review prefixes,
+  then remove the marker to lock it.
 - **Idempotent.** `sync` skips industries whose source PDF is unchanged (content hash in
   `data/baselines/.industry_manifest.json`) unless `--force`.
+- **Optional LLM.** `sync --llm-refine` sharpens draft mappings only (needs API key).
+- **Seed thesauri.** `check-seeds` / `sync-seeds` refresh Schema.org + Dublin Core SKOS.
 - **Schedule it.** `check` exits non-zero when any industry is new/changed, so a cron job,
   CI workflow (open a PR on drift), or Claude Code routine can trigger a `sync` automatically.
   See `services/ingest/industry_agent/README.md` for cron/CI/routine examples.

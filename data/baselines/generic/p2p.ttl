@@ -3,74 +3,788 @@
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 
-ots:ProvideSourcingGovernance_4_2_1 a owl:Class ;
-    rdfs:label "Provide sourcing governance"@en ;
+ots:DefineManufacturingGoals_4_1_1_1 a owl:Class ;
+    rdfs:label "Define manufacturing goals"@en ;
     ots:functionUnit "procurement_scm" ;
-    ots:precedes ots:DevelopCategoryPlan_4_2_2 ;
-    dcterms:source "APQC PCF v8 4.2.1 (PCF ID 10277)" ;
-    rdfs:comment "Creating strategies for procuring materials and services from various sources, and for managing and evaluating categories. Establish a procurement process that describes the approach for obtaining products and purchasing activities. Evaluate the sources. Create sourcing relationships in order to continuously improve. Re-evaluate purchasing activities."@en ;
-    rdfs:subClassOf ots:ProcureMaterialsAndServices_4_2 .
+    ots:precedes ots:DefineLaborAndMaterialsPolicies_4_1_1_2 ;
+    dcterms:source "APQC PCF v8 4.1.1.1 (PCF ID 10229)" ;
+    rdfs:comment "Creating quantifiable strategic objectives for each manufacturing segment in conjunction with sales projections."@en ;
+    rdfs:subClassOf ots:DevelopProductionAndMaterialsStrategies_4_1_1 .
 
 ots:precedes a owl:ObjectProperty ;
     rdfs:label "precedes"@en .
 
+ots:AdjustAccountingRecords_9_6_1_11 a owl:Class ;
+    rdfs:label "Adjust accounting records"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:EstablishAndCommunicateExpenseReimbursementPoliciesAndApprovalLimits_9_6_2_1 ;
+    dcterms:source "APQC PCF v8 9.6.1.11 (PCF ID 10879)" ;
+    rdfs:comment "Rectifying for alterations occurred in accounts while recording."@en ;
+    rdfs:subClassOf ots:ProcessAccountsPayableAp_9_6_1 .
+
+ots:AnalyzeCategoryProductPositioningAndPerformance_4_2_2_1 a owl:Class ;
+    rdfs:label "Analyze category/product positioning and performance"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:ForecastDemandForEachCategoryByMarket_4_2_2_2 ;
+    dcterms:source "APQC PCF v8 4.2.2.1 (PCF ID 11470)" ;
+    rdfs:comment "Analyzing the position and performance of sourcing categories or products based on spend, supplier dynamics, market conditions, and value contribution to inform category planning decisions."@en ;
+    rdfs:subClassOf ots:DevelopCategoryPlan_4_2_2 .
+
+ots:AnalyzeOrganizationSSpendProfile_4_2_1_5 a owl:Class ;
+    rdfs:label "Analyze organization’s spend profile"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:SeekOpportunitiesToImproveEfficiencyAndValue_4_2_1_6 ;
+    dcterms:source "APQC PCF v8 4.2.1.5 (PCF ID 10285)" ;
+    rdfs:comment "Evaluating the spend profile of the organization. Collect, cleanse, classify, and analyze the procurement data with the purpose of reducing procurement costs, improving efficiency, and monitoring compliance."@en ;
+    rdfs:subClassOf ots:ProvideSourcingGovernance_4_2_1 .
+
+ots:ApproveChangeCreditLimits_9_6_3_5 a owl:Class ;
+    rdfs:label "Approve/Change credit limits"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:CancelDeactivateCreditCard_9_6_3_6 ;
+    dcterms:source "APQC PCF v8 9.6.3.5 (PCF ID 20934)" ;
+    rdfs:comment "Authorizing changes to the available credit advances."@en ;
+    rdfs:subClassOf ots:ManageCorporateCreditCards_9_6_3 .
+
+ots:ApprovePayments_9_6_1_4 a owl:Class ;
+    rdfs:label "Approve payments"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:ProcessFinancialAccrualsAndReversals_9_6_1_5 ;
+    dcterms:source "APQC PCF v8 9.6.1.4 (PCF ID 10872)" ;
+    rdfs:comment "Processing payments for products/services."@en ;
+    rdfs:subClassOf ots:ProcessAccountsPayableAp_9_6_1 .
+
+ots:ApproveReimbursementsAndAdvances_9_6_2_3 a owl:Class ;
+    rdfs:label "Approve reimbursements and advances"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:ProcessReimbursementsAndAdvances_9_6_2_4 ;
+    dcterms:source "APQC PCF v8 9.6.2.3 (PCF ID 10882)" ;
+    rdfs:comment "Permitting expense reimbursement requests from employees."@en ;
+    rdfs:subClassOf ots:ProcessExpenseReimbursements_9_6_2 .
+
+ots:ApproveRequisitions_4_2_4_2 a owl:Class ;
+    rdfs:label "Approve requisitions"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:SolicitSupplierQuotes_4_2_4_3 ;
+    dcterms:source "APQC PCF v8 4.2.4.2 (PCF ID 10293)" ;
+    rdfs:comment "Approving requisitions for materials and services. Examine distributor-specific requests, and validate them individually."@en ;
+    rdfs:subClassOf ots:OrderMaterialsAndServices_4_2_4 .
+
+ots:AssignRevenueAndMarginTargetsToEachCategory_4_2_2_3 a owl:Class ;
+    rdfs:label "Assign revenue and margin targets to each category"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:SelectSuppliers_4_2_3_1 ;
+    dcterms:source "APQC PCF v8 4.2.2.3 (PCF ID 16638)" ;
+    rdfs:comment "Establishing revenue, cost, and margin targets for sourcing categories to guide category strategy, sourcing decisions, and performance evaluation."@en ;
+    rdfs:subClassOf ots:DevelopCategoryPlan_4_2_2 .
+
+ots:AuditInvoicesAndKeyDataInApSystem_9_6_1_3 a owl:Class ;
+    rdfs:label "Audit invoices and key data in AP system"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:ApprovePayments_9_6_1_4 ;
+    dcterms:source "APQC PCF v8 9.6.1.3 (PCF ID 10871)" ;
+    rdfs:comment "Monitoring and evaluating bills registered in accounts books. Check all invoices. Maintain records."@en ;
+    rdfs:subClassOf ots:ProcessAccountsPayableAp_9_6_1 .
+
+ots:CalculateAndOptimizeDestinationDispatchPlan_4_1_5_7 a owl:Class ;
+    rdfs:label "Calculate and optimize destination dispatch plan"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:ManageDispatchPlanAttainment_4_1_5_8 ;
+    dcterms:source "APQC PCF v8 4.1.5.7 (PCF ID 10258)" ;
+    rdfs:comment "Estimating the timing and duration of the delivery of the inventory from the source to the destination. Plan the logistic details of all the distribution routes and activities."@en ;
+    rdfs:subClassOf ots:PlanDistributionRequirements_4_1_5 .
+
+ots:CalculateAndOptimizeDestinationLoadPlans_4_1_5_9 a owl:Class ;
+    rdfs:label "Calculate and optimize destination load plans"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:ManagePartnerLoadPlan_4_1_5_10 ;
+    dcterms:source "APQC PCF v8 4.1.5.9 (PCF ID 10260)" ;
+    rdfs:comment "Evaluating the plans for delivering loads to destinations. Create a systematic plan that specifies the load plans for every single destination."@en ;
+    rdfs:subClassOf ots:PlanDistributionRequirements_4_1_5 .
+
+ots:CalculateConsolidationAtSource_4_1_5_5 a owl:Class ;
+    rdfs:label "Calculate consolidation at source"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:ManageCollaborativeReplenishmentPlanning_4_1_5_6 ;
+    dcterms:source "APQC PCF v8 4.1.5.5 (PCF ID 10255)" ;
+    rdfs:comment "Determining the aggregate volume of products/services consolidated at the source. Calculate the number of finished products that are ready to be delivered to the customers, particularly at one date."@en ;
+    rdfs:subClassOf ots:PlanDistributionRequirements_4_1_5 .
+
+ots:CalculateRequirementsAtDestination_4_1_5_4 a owl:Class ;
+    rdfs:label "Calculate requirements at destination"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:CalculateConsolidationAtSource_4_1_5_5 ;
+    dcterms:source "APQC PCF v8 4.1.5.4 (PCF ID 10254)" ;
+    rdfs:comment "Interact with the concerned authority at the destination to reach a specific figure that correctly represents requirements."@en ;
+    rdfs:subClassOf ots:PlanDistributionRequirements_4_1_5 .
+
+ots:CancelDeactivateCreditCard_9_6_3_6 a owl:Class ;
+    rdfs:label "Cancel/Deactivate credit card"@en ;
+    ots:functionUnit "finance" ;
+    dcterms:source "APQC PCF v8 9.6.3.6 (PCF ID 20935)" ;
+    rdfs:comment "Blocking an existing credit card to disable all future transactions."@en ;
+    rdfs:subClassOf ots:ManageCorporateCreditCards_9_6_3 .
+
+ots:CaptureAndReportRelevantTaxData_9_6_2_2 a owl:Class ;
+    rdfs:label "Capture and report relevant tax data"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:ApproveReimbursementsAndAdvances_9_6_2_3 ;
+    dcterms:source "APQC PCF v8 9.6.2.2 (PCF ID 10881)" ;
+    rdfs:comment "Collecting and reporting all pertinent information regarding the taxes paid by the organization's employees."@en ;
+    rdfs:subClassOf ots:ProcessExpenseReimbursements_9_6_2 .
+
+ots:CertifyAndValidateSuppliers_4_2_3_2 a owl:Class ;
+    rdfs:label "Certify and validate suppliers"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:NegotiateAndEstablishContracts_4_2_3_3 ;
+    dcterms:source "APQC PCF v8 4.2.3.2 (PCF ID 10289)" ;
+    rdfs:comment "Validating the supply sources, and provide certification as an official supplier."@en ;
+    rdfs:subClassOf ots:SelectSuppliersAndDevelopMaintainContracts_4_2_3 .
+
+ots:ClarifyPurchasingRequirements_4_2_1_2 a owl:Class ;
+    rdfs:label "Clarify purchasing requirements"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:EstablishMaterialsManagementContingencyPlans_4_2_1_3 ;
+    dcterms:source "APQC PCF v8 4.2.1.2 (PCF ID 10282)" ;
+    rdfs:comment "Defining the purchasing requirements for materials and services. Specify the exact inventory required for the production process. Create a specific quotation for all the sources in order to avoid any duplication or overlap."@en ;
+    rdfs:subClassOf ots:ProvideSourcingGovernance_4_2_1 .
+
+ots:CollaborateDemandWithCustomers_4_1_2_2 a owl:Class ;
+    rdfs:label "Collaborate demand with customers"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:DevelopDemandConsensusForecast_4_1_2_3 ;
+    dcterms:source "APQC PCF v8 4.1.2.2 (PCF ID 10236)" ;
+    rdfs:comment "Working closely with the organization's customers to understand their drives and behavior, with the objective of estimating future demand. Reach out to customers through various means to understand their behavior patterns, usage elasticity, and degree of variability--and ultimately determine demand for each offering."@en ;
+    rdfs:subClassOf ots:ManageDemandForProducts_4_1_2 .
+
+ots:CollaborateWithSupplierAndContractManufacturers_4_1_3_2 a owl:Class ;
+    rdfs:label "Collaborate with supplier and contract manufacturers"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:IdentifyCriticalMaterialsAndSupplierCapacity_4_1_3_3 ;
+    dcterms:source "APQC PCF v8 4.1.3.2 (PCF ID 10243)" ;
+    rdfs:comment "Collaborating with vendors and contractual manufacturers with the objective of ensuring a continual supply of raw materials and spares. Leverage long-term connections/relationships with various suppliers, and cultivate new ones. Track the activities of all vendors. Receive regular updates to prepare for any fluctuations in supply."@en ;
+    rdfs:subClassOf ots:CreateMaterialsPlan_4_1_3 .
+
+ots:CollaborateWithSuppliersToAlignWithLongTermBusinessGoals_4_2_1_7 a owl:Class ;
+    rdfs:label "Collaborate with suppliers to align with long term business goals"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:CollaborateWithSuppliersToIdentifySourcingOpportunities_4_2_1_8 ;
+    dcterms:source "APQC PCF v8 4.2.1.7 (PCF ID 21616)" ;
+    rdfs:comment "Collaborating with the suppliers of materials and services in order to determine new opportunities for sourcing, share market insights, manage risk, identify and align supplier capabilities with long-term business goals."@en ;
+    rdfs:subClassOf ots:ProvideSourcingGovernance_4_2_1 .
+
+ots:CollaborateWithSuppliersToIdentifySourcingOpportunities_4_2_1_8 a owl:Class ;
+    rdfs:label "Collaborate with suppliers to identify sourcing opportunities"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:AnalyzeCategoryProductPositioningAndPerformance_4_2_2_1 ;
+    dcterms:source "APQC PCF v8 4.2.1.8 (PCF ID 10287)" ;
+    rdfs:comment "Collaborating with the suppliers of materials and services in order to determine new opportunities for sourcing."@en ;
+    rdfs:subClassOf ots:ProvideSourcingGovernance_4_2_1 .
+
+ots:CommunicateQualitySpecifications_4_1_8_3 a owl:Class ;
+    rdfs:label "Communicate quality specifications"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:DevelopProcurementPlan_4_2_1_1 ;
+    dcterms:source "APQC PCF v8 4.1.8.3 (PCF ID 10373)" ;
+    rdfs:comment "Communicating the desired quality specifications to the manufacturing units, as well as the distribution centers, to avoid any misunderstanding or misinterpretation."@en ;
+    rdfs:subClassOf ots:DevelopQualityStandardsAndProcedures_4_1_8 .
+
+ots:CreateDistributePurchaseOrders_4_2_4_4 a owl:Class ;
+    rdfs:label "Create/Distribute purchase orders"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:ExpediteOrdersAndSatisfyInquiries_4_2_4_5 ;
+    dcterms:source "APQC PCF v8 4.2.4.4 (PCF ID 10295)" ;
+    rdfs:comment "Creating and placing the orders for purchasing materials and services from suppliers. Analyze vendor quotes. Choose the most cost-effective vendors. Create vendor-specific orders. Distribute them in order to initiate the purchasing process."@en ;
+    rdfs:subClassOf ots:OrderMaterialsAndServices_4_2_4 .
+
+ots:CreateMasterProductionSchedule_4_1_4_2 a owl:Class ;
+    rdfs:label "Create master production schedule"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:MaintainMasterProductionSchedule_4_1_4_3 ;
+    dcterms:source "APQC PCF v8 4.1.4.2 (PCF ID 20024)" ;
+    rdfs:comment "Creating  the plan for internal activities such as production, inventory, and staffing. Include forecasted quantity of items to produce based on inputs from sales planning, demand planning/forecasting, and supply chain partners."@en ;
+    rdfs:subClassOf ots:CreateAndManageMasterProductionSchedule_4_1_4 .
+
+ots:CreateUnconstrainedPlan_4_1_3_1 a owl:Class ;
+    rdfs:label "Create unconstrained plan"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:CollaborateWithSupplierAndContractManufacturers_4_1_3_2 ;
+    dcterms:source "APQC PCF v8 4.1.3.1 (PCF ID 10242)" ;
+    rdfs:comment "Developing a plan for raw materials and other inventory items in order to meet market demand. Ensure the availability of all inventory items such as raw materials and spares. Create a blueprint in line with Define labor and materials policies [10230]."@en ;
+    rdfs:subClassOf ots:CreateMaterialsPlan_4_1_3 .
+
+ots:DefineCapacities_4_1_1_5 a owl:Class ;
+    rdfs:label "Define capacities"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:DefineProductionNetworkAndSupplyConstraints_4_1_1_6 ;
+    dcterms:source "APQC PCF v8 4.1.1.5 (PCF ID 10233)" ;
+    rdfs:comment "Outlining the manufacturing and processing capacities of the organization. Delineate the capabilities required for optimizing output with available resources. Analyze capabilities possessed by the organization concerning the raw materials required and the process necessitated for producing finished products."@en ;
+    rdfs:subClassOf ots:DevelopProductionAndMaterialsStrategies_4_1_1 .
+
+ots:DefineCapitalExpensePolicies_4_1_1_4 a owl:Class ;
+    rdfs:label "Define capital expense policies"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:DefineCapacities_4_1_1_5 ;
+    dcterms:source "APQC PCF v8 4.1.1.4 (PCF ID 10232)" ;
+    rdfs:comment "Designing rules and regulations pertaining to the expenditure incurred in acquiring or upgrading the existing stock of manufacturing capital."@en ;
+    rdfs:subClassOf ots:DevelopProductionAndMaterialsStrategies_4_1_1 .
+
+ots:DefineLaborAndMaterialsPolicies_4_1_1_2 a owl:Class ;
+    rdfs:label "Define labor and materials policies"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:DefineOutsourcingPolicies_4_1_1_3 ;
+    dcterms:source "APQC PCF v8 4.1.1.2 (PCF ID 10230)" ;
+    rdfs:comment "Setting up internal rules and regulations regarding the employees and the materials."@en ;
+    rdfs:subClassOf ots:DevelopProductionAndMaterialsStrategies_4_1_1 .
+
+ots:DefineOutsourcingPolicies_4_1_1_3 a owl:Class ;
+    rdfs:label "Define outsourcing policies"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:DefineCapitalExpensePolicies_4_1_1_4 ;
+    dcterms:source "APQC PCF v8 4.1.1.3 (PCF ID 10231)" ;
+    rdfs:comment "Creating rules and regulations regarding contracting out of a business process to another party in order to reduce costs."@en ;
+    rdfs:subClassOf ots:DevelopProductionAndMaterialsStrategies_4_1_1 .
+
+ots:DefineProductionBalanceAndControl_4_1_3_6 a owl:Class ;
+    rdfs:label "Define production balance and control"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:ModelProductionNetworkToEnableSimulationAndOptimization_4_1_4_1 ;
+    dcterms:source "APQC PCF v8 4.1.3.6 (PCF ID 14196)" ;
+    rdfs:comment "Defining an equitable volume for the production of products/services that adheres to an equilibrium value, and creating a scheme of control for processing items. Create schematics for systematically planning, coordinating, and directing the manufacturing activities in line with the production balance determined."@en ;
+    rdfs:subClassOf ots:CreateMaterialsPlan_4_1_3 .
+
+ots:DefineProductionNetworkAndSupplyConstraints_4_1_1_6 a owl:Class ;
+    rdfs:label "Define production network and supply constraints"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:DefineProductionProcess_4_1_1_7 ;
+    dcterms:source "APQC PCF v8 4.1.1.6 (PCF ID 10234)" ;
+    rdfs:comment "Defining limitations in the ability of the organization's supply chain to deliver a new stock, and creating a network of production stakeholders. Frame and manage relationships within the flow of manufacturing and processing operations. Identify probable supply issues."@en ;
+    rdfs:subClassOf ots:DevelopProductionAndMaterialsStrategies_4_1_1 .
+
+ots:DefineProductionProcess_4_1_1_7 a owl:Class ;
+    rdfs:label "Define production process"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:DefineStandardOperatingProcedures_4_1_1_8 ;
+    dcterms:source "APQC PCF v8 4.1.1.7 (PCF ID 14193)" ;
+    rdfs:comment "Outlining the scheme of processing inventory into finished products/services. This includes the use of raw materials, machinery, skill sets, and knowledge to create new offerings."@en ;
+    rdfs:subClassOf ots:DevelopProductionAndMaterialsStrategies_4_1_1 .
+
+ots:DefineProductionWorkplaceLayoutAndInfrastructure_4_1_1_9 a owl:Class ;
+    rdfs:label "Define production workplace layout and infrastructure"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:DevelopBaselineDemandForecasts_4_1_2_1 ;
+    dcterms:source "APQC PCF v8 4.1.1.9 (PCF ID 14194)" ;
+    rdfs:comment "Determining the floor plans for the processing facility that is meant for delivering finished products/services. Identify the totality of infrastructure needed for using this space in the manufacturing process, including machinery, factory floors, offices, and furniture."@en ;
+    rdfs:subClassOf ots:DevelopProductionAndMaterialsStrategies_4_1_1 .
+
+ots:DefineStandardOperatingProcedures_4_1_1_8 a owl:Class ;
+    rdfs:label "Define standard operating procedures"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:DefineProductionWorkplaceLayoutAndInfrastructure_4_1_1_9 ;
+    dcterms:source "APQC PCF v8 4.1.1.8 (PCF ID 19551)" ;
+    rdfs:comment "Establishing or prescribing methods to be followed routinely for the performance of designated operations or in designated situations. This may include step-by-step instructions to help workers carry out complex routine operations. The goal is to improve efficiency, quality, and uniformity of performance, while reducing miscommunication, failure, or rework."@en ;
+    rdfs:subClassOf ots:DevelopProductionAndMaterialsStrategies_4_1_1 .
+
+ots:DetermineAvailableToPromise_4_1_2_4 a owl:Class ;
+    rdfs:label "Determine available to promise"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:MonitorActivityAgainstDemandForecastAndReviseForecast_4_1_2_5 ;
+    dcterms:source "APQC PCF v8 4.1.2.4 (PCF ID 10238)" ;
+    rdfs:comment "Identify the volume of products/services that may be committed for delivery to fulfill sales. Figure out the amount of stock available. Forecast its volumes."@en ;
+    rdfs:subClassOf ots:ManageDemandForProducts_4_1_2 .
+
+ots:DetermineFinishedGoodsInventoryRequirementsAtDestination_4_1_5_2 a owl:Class ;
+    rdfs:label "Determine finished goods inventory requirements at destination"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:DetermineProductStorageFacilityRequirements_4_1_5_3 ;
+    dcterms:source "APQC PCF v8 4.1.5.2 (PCF ID 10253)" ;
+    rdfs:comment "Interact with the concerned person at the destination to validate the requirements and to avoid any miscommunication of information."@en ;
+    rdfs:subClassOf ots:PlanDistributionRequirements_4_1_5 .
+
+ots:DetermineProductStorageFacilityRequirements_4_1_5_3 a owl:Class ;
+    rdfs:label "Determine product storage facility requirements"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:CalculateRequirementsAtDestination_4_1_5_4 ;
+    dcterms:source "APQC PCF v8 4.1.5.3 (PCF ID 19555)" ;
+    rdfs:comment "Evaluate constraints, needs, parameters, and conditions for physical storage and retrieval of components or products for future use or shipment in a storage facility within a certain timeframe."@en ;
+    rdfs:subClassOf ots:PlanDistributionRequirements_4_1_5 .
+
+ots:DevelopBaselineDemandForecasts_4_1_2_1 a owl:Class ;
+    rdfs:label "Develop baseline demand forecasts"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:CollaborateDemandWithCustomers_4_1_2_2 ;
+    dcterms:source "APQC PCF v8 4.1.2.1 (PCF ID 10235)" ;
+    rdfs:comment "Identify the bedrock levels of market demand anticipated for the organization's products/services. Estimate future demand for product and services using historical data, analysis of the market environment and any externalities, etc. to create ex ante approximations. This includes operation planning."@en ;
+    rdfs:subClassOf ots:ManageDemandForProducts_4_1_2 .
+
+ots:DevelopDemandConsensusForecast_4_1_2_3 a owl:Class ;
+    rdfs:label "Develop demand consensus forecast"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:DetermineAvailableToPromise_4_1_2_4 ;
+    dcterms:source "APQC PCF v8 4.1.2.3 (PCF ID 10237)" ;
+    rdfs:comment "Arriving at a consensus over the forecasted levels of demand for products/services. Consensus is achieved by juxtaposing decisions developed in the baseline forecast with those reached at by collaborating with customers. Enlist senior-level decision makers of the sales and marketing functions."@en ;
+    rdfs:subClassOf ots:ManageDemandForProducts_4_1_2 .
+
+ots:DevelopProcurementPlan_4_2_1_1 a owl:Class ;
+    rdfs:label "Develop procurement plan"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:ClarifyPurchasingRequirements_4_2_1_2 ;
+    dcterms:source "APQC PCF v8 4.2.1.1 (PCF ID 10281)" ;
+    rdfs:comment "Creating a plan for procuring materials and services. Plan what to buy, when, and from what sources. Include project requirements, the procurement team, the justification for the procurement, a timeline of events, and an explanation of the supplier selection process. Outline specific actions to start and complete purchases in order to adhere to best practices."@en ;
+    rdfs:subClassOf ots:ProvideSourcingGovernance_4_2_1 .
+
+ots:DevelopStandardTestingProcedures_4_1_8_2 a owl:Class ;
+    rdfs:label "Develop standard testing procedures"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:CommunicateQualitySpecifications_4_1_8_3 ;
+    dcterms:source "APQC PCF v8 4.1.8.2 (PCF ID 10372)" ;
+    rdfs:comment "Creating standard procedures for testing the quality of products/services. Describe the steps of key processes to help ensure consistent and quality output. Define the routine instructions for performing the quality testing activity."@en ;
+    rdfs:subClassOf ots:DevelopQualityStandardsAndProcedures_4_1_8 .
+
+ots:EstablishAndCommunicateExpenseReimbursementPoliciesAndApprovalLimits_9_6_2_1 a owl:Class ;
+    rdfs:label "Establish and communicate expense reimbursement policies and approval limits"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:CaptureAndReportRelevantTaxData_9_6_2_2 ;
+    dcterms:source "APQC PCF v8 9.6.2.1 (PCF ID 10880)" ;
+    rdfs:comment "Explaining policies and procedures related to reimbursements requests by employees. Set policies regarding reimbursement process and amount limits etc. Inform employees."@en ;
+    rdfs:subClassOf ots:ProcessExpenseReimbursements_9_6_2 .
+
+ots:EstablishCorporateCreditCardPoliciesAndApprovalLimits_9_6_3_1 a owl:Class ;
+    rdfs:label "Establish corporate credit card policies and approval limits"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:ProcessCorporateCreditCardRequests_9_6_3_2 ;
+    dcterms:source "APQC PCF v8 9.6.3.1 (PCF ID 20930)" ;
+    rdfs:comment "Developing procedures for using company credit cards. Set or approve credit limits."@en ;
+    rdfs:subClassOf ots:ManageCorporateCreditCards_9_6_3 .
+
+ots:EstablishDistributionCenterLayoutConstraints_4_1_6_1 a owl:Class ;
+    rdfs:label "Establish distribution center layout constraints"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:EstablishInventoryManagementConstraints_4_1_6_2 ;
+    dcterms:source "APQC PCF v8 4.1.6.1 (PCF ID 10267)" ;
+    rdfs:comment "Instituting the constraints for creating a layout for distribution center. Consider factors such as the number of customers, demand forecasting, product groups, condition of product conservation, warehousing, and transportation management."@en ;
+    rdfs:subClassOf ots:EstablishDistributionPlanningConstraints_4_1_6 .
+
+ots:EstablishDynamicDeploymentPolicies_4_1_7_3 a owl:Class ;
+    rdfs:label "Establish dynamic deployment policies"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:EstablishQualityTargets_4_1_8_1 ;
+    dcterms:source "APQC PCF v8 4.1.7.3 (PCF ID 10266)" ;
+    rdfs:comment "Creating strategic guidelines on the availability of the products at all the distribution centers. Create a dynamic network to ensure availability at all times, even in cases of defaults."@en ;
+    rdfs:subClassOf ots:ReviewDistributionPlanningPolicies_4_1_7 .
+
+ots:EstablishInventoryManagementConstraints_4_1_6_2 a owl:Class ;
+    rdfs:label "Establish inventory management constraints"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:EstablishTransportationManagementConstraints_4_1_6_3 ;
+    dcterms:source "APQC PCF v8 4.1.6.2 (PCF ID 10268)" ;
+    rdfs:comment "Determining any problems that might be faced while managing inventory. Identify problems and possible issues in managing the warehousing of the raw materials, spares, and other items of inventory. Take stock of inventory needs, and determine the exact quantity of the inventory needed in the near future."@en ;
+    rdfs:subClassOf ots:EstablishDistributionPlanningConstraints_4_1_6 .
+
+ots:EstablishMaterialsManagementContingencyPlans_4_2_1_3 a owl:Class ;
+    rdfs:label "Establish materials management contingency plans"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:MatchNeedsToSupplyCapabilities_4_2_1_4 ;
+    dcterms:source "APQC PCF v8 4.2.1.3 (PCF ID 10283)" ;
+    rdfs:comment "Developing a strategy to deal with issues projected to arise during implementation of the inventory plan. Identify how to react to issues that arise and require changes to the inventory plan, such as a vendor failing to deliver materials on time. Collaborate with production and suppliers to prepare solutions to projected problems."@en ;
+    rdfs:subClassOf ots:ProvideSourcingGovernance_4_2_1 .
+
+ots:EstablishQualityTargets_4_1_8_1 a owl:Class ;
+    rdfs:label "Establish quality targets"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:DevelopStandardTestingProcedures_4_1_8_2 ;
+    dcterms:source "APQC PCF v8 4.1.8.1 (PCF ID 10371)" ;
+    rdfs:comment "Defining specific qualitative and quantitative target figures."@en ;
+    rdfs:subClassOf ots:DevelopQualityStandardsAndProcedures_4_1_8 .
+
+ots:EstablishSourcingRelationships_4_1_7_2 a owl:Class ;
+    rdfs:label "Establish sourcing relationships"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:EstablishDynamicDeploymentPolicies_4_1_7_3 ;
+    dcterms:source "APQC PCF v8 4.1.7.2 (PCF ID 10265)" ;
+    rdfs:comment "Establishing relationships with transportation/distribution sources in order to ensure an effective distribution network and strategy. Screen and evaluate various sources available to pick out the best among them."@en ;
+    rdfs:subClassOf ots:ReviewDistributionPlanningPolicies_4_1_7 .
+
+ots:EstablishStorageManagementConstraints_4_1_6_4 a owl:Class ;
+    rdfs:label "Establish storage management constraints"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:ReviewDistributionNetwork_4_1_7_1 ;
+    dcterms:source "APQC PCF v8 4.1.6.4 (PCF ID 19558)" ;
+    rdfs:comment "Determining potential constraints for physical storage and retrieval of components or products in a storage facility within a certain timeframe. Consider factors such as the building shape, height, capacity, door locations, lift equipment, automation, etc."@en ;
+    rdfs:subClassOf ots:EstablishDistributionPlanningConstraints_4_1_6 .
+
+ots:EstablishTransportationManagementConstraints_4_1_6_3 a owl:Class ;
+    rdfs:label "Establish transportation management constraints"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:EstablishStorageManagementConstraints_4_1_6_4 ;
+    dcterms:source "APQC PCF v8 4.1.6.3 (PCF ID 10269)" ;
+    rdfs:comment "Identifying any potential constraints while deciding on the dispatch and delivery plan from the source to the various distribution centers. Decide how the inventory will be transported , which and how many transportation means to use, what route to take, etc."@en ;
+    rdfs:subClassOf ots:EstablishDistributionPlanningConstraints_4_1_6 .
+
+ots:EvaluateAndReviseDemandForecastingApproach_4_1_2_6 a owl:Class ;
+    rdfs:label "Evaluate and revise demand forecasting approach"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:MeasureDemandForecastAccuracy_4_1_2_7 ;
+    dcterms:source "APQC PCF v8 4.1.2.6 (PCF ID 10240)" ;
+    rdfs:comment "Examining the methodology used to estimate future demand. Refine it in light of current market realities and demand."@en ;
+    rdfs:subClassOf ots:ManageDemandForProducts_4_1_2 .
+
+ots:ExpediteOrdersAndSatisfyInquiries_4_2_4_5 a owl:Class ;
+    rdfs:label "Expedite orders and satisfy inquiries"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:ReconcilePurchaseOrders_4_2_4_6 ;
+    dcterms:source "APQC PCF v8 4.2.4.5 (PCF ID 10296)" ;
+    rdfs:comment "Accelerating the purchase orders in order to fulfill the internal needs (for raw materials) depicted through inquiries."@en ;
+    rdfs:subClassOf ots:OrderMaterialsAndServices_4_2_4 .
+
+ots:ForecastDemandForEachCategoryByMarket_4_2_2_2 a owl:Class ;
+    rdfs:label "Forecast demand for each category by market"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:AssignRevenueAndMarginTargetsToEachCategory_4_2_2_3 ;
+    dcterms:source "APQC PCF v8 4.2.2.2 (PCF ID 16637)" ;
+    rdfs:comment "Forecasting demand for sourcing categories across relevant markets or consumption channels to support planning, supplier strategy, and capacity alignment."@en ;
+    rdfs:subClassOf ots:DevelopCategoryPlan_4_2_2 .
+
+ots:GenerateConstrainedPlan_4_1_3_5 a owl:Class ;
+    rdfs:label "Generate constrained plan"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:DefineProductionBalanceAndControl_4_1_3_6 ;
+    dcterms:source "APQC PCF v8 4.1.3.5 (PCF ID 10246)" ;
+    rdfs:comment "Generating a bounded plan that takes stock of the actual supply chain scenario. Take stock of all information collected while creating an inventory supply plan."@en ;
+    rdfs:subClassOf ots:CreateMaterialsPlan_4_1_3 .
+
+ots:IdentifyCriticalMaterialsAndSupplierCapacity_4_1_3_3 a owl:Class ;
+    rdfs:label "Identify critical materials and supplier capacity"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:MonitorMaterialSpecifications_4_1_3_4 ;
+    dcterms:source "APQC PCF v8 4.1.3.3 (PCF ID 10244)" ;
+    rdfs:comment "Identifying principal materials needed for the manufacturing process and the levels of supply that may be ensured for them. Determine the essential and crucial inventory items required for the smooth functioning of all manufacturing processes. Estimate the average, peak, and baseline capacities of various vendors and suppliers. Establish the capability of individual suppliers from the market and the vendors."@en ;
+    rdfs:subClassOf ots:CreateMaterialsPlan_4_1_3 .
+
+ots:MaintainManageElectronicCommerce_9_6_1_2 a owl:Class ;
+    rdfs:label "Maintain/Manage electronic commerce"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:AuditInvoicesAndKeyDataInApSystem_9_6_1_3 ;
+    dcterms:source "APQC PCF v8 9.6.1.2 (PCF ID 10870)" ;
+    rdfs:comment "Tracking all online transactions."@en ;
+    rdfs:subClassOf ots:ProcessAccountsPayableAp_9_6_1 .
+
+ots:MaintainMasterData_4_1_5_1 a owl:Class ;
+    rdfs:label "Maintain master data"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:DetermineFinishedGoodsInventoryRequirementsAtDestination_4_1_5_2 ;
+    dcterms:source "APQC PCF v8 4.1.5.1 (PCF ID 10252)" ;
+    rdfs:comment "Maintaining and preserving the master data plan for distribution requirements. Create a systematic collection of facts and figures regarding the distribution of the inventories. Maintain policies, processes, and tools covering the distribution function."@en ;
+    rdfs:subClassOf ots:PlanDistributionRequirements_4_1_5 .
+
+ots:MaintainMasterProductionSchedule_4_1_4_3 a owl:Class ;
+    rdfs:label "Maintain master production schedule"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:MaintainMasterData_4_1_5_1 ;
+    dcterms:source "APQC PCF v8 4.1.4.3 (PCF ID 17041)" ;
+    rdfs:comment "Supervising and overseeing the plan for internal activities such as production, inventory, and staffing. Set the quantity of items to produce each week of a short-range planning horizon."@en ;
+    rdfs:subClassOf ots:CreateAndManageMasterProductionSchedule_4_1_4 .
+
+ots:ManageCapacityUtilization_4_1_5_12 a owl:Class ;
+    rdfs:label "Manage capacity utilization"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:EstablishDistributionCenterLayoutConstraints_4_1_6_1 ;
+    dcterms:source "APQC PCF v8 4.1.5.12 (PCF ID 10263)" ;
+    rdfs:comment "Determining the capacity utilization of the organization's production process. Realize the extent to which an enterprise uses its installed productive capacity (i.e., the relationship between output and the potential output if capacity was fully used)."@en ;
+    rdfs:subClassOf ots:PlanDistributionRequirements_4_1_5 .
+
+ots:ManageCollaborativeReplenishmentPlanning_4_1_5_6 a owl:Class ;
+    rdfs:label "Manage collaborative replenishment planning"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:CalculateAndOptimizeDestinationDispatchPlan_4_1_5_7 ;
+    dcterms:source "APQC PCF v8 4.1.5.6 (PCF ID 10256)" ;
+    rdfs:comment "Administering the plan for collaborative replenishment of goods. Replenish inventory by creating a plan in case of faulty production."@en ;
+    rdfs:subClassOf ots:PlanDistributionRequirements_4_1_5 .
+
+ots:ManageContracts_4_2_3_4 a owl:Class ;
+    rdfs:label "Manage contracts"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:ProcessReviewRequisitions_4_2_4_1 ;
+    dcterms:source "APQC PCF v8 4.2.3.4 (PCF ID 10291)" ;
+    rdfs:comment "Keeping contracts up-to-date with routine evaluation. Maintain order and discipline with the contracts in order to avoid any loss of information and mishaps."@en ;
+    rdfs:subClassOf ots:SelectSuppliersAndDevelopMaintainContracts_4_2_3 .
+
+ots:ManageCorporateCreditCardAccounts_9_6_3_4 a owl:Class ;
+    rdfs:label "Manage corporate credit card accounts"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:ApproveChangeCreditLimits_9_6_3_5 ;
+    dcterms:source "APQC PCF v8 9.6.3.4 (PCF ID 20933)" ;
+    rdfs:comment "Handling credit card accounts of business customers."@en ;
+    rdfs:subClassOf ots:ManageCorporateCreditCards_9_6_3 .
+
+ots:ManageCostOfSupply_4_1_5_11 a owl:Class ;
+    rdfs:label "Manage cost of supply"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:ManageCapacityUtilization_4_1_5_12 ;
+    dcterms:source "APQC PCF v8 4.1.5.11 (PCF ID 10262)" ;
+    rdfs:comment "Managing all expenses to provide products/services in the market. Estimate the overall cost of supplying of products/inventory, including the cost distributing it through various partners and channels. Consider the cost of all the logistical processes that occur from the moment a product is ready to be dispatched to the time it reaches the destination."@en ;
+    rdfs:subClassOf ots:PlanDistributionRequirements_4_1_5 .
+
+ots:ManageDispatchPlanAttainment_4_1_5_8 a owl:Class ;
+    rdfs:label "Manage dispatch plan attainment"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:CalculateAndOptimizeDestinationLoadPlans_4_1_5_9 ;
+    dcterms:source "APQC PCF v8 4.1.5.8 (PCF ID 10259)" ;
+    rdfs:comment "Accomplishing the dispatch plan. Strictly follow the schedule, and adjust for deviations. Coordinate with the concerned authorities at various destinations."@en ;
+    rdfs:subClassOf ots:PlanDistributionRequirements_4_1_5 .
+
+ots:ManagePartnerLoadPlan_4_1_5_10 a owl:Class ;
+    rdfs:label "Manage partner load plan"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:ManageCostOfSupply_4_1_5_11 ;
+    dcterms:source "APQC PCF v8 4.1.5.10 (PCF ID 10261)" ;
+    rdfs:comment "Administering the load plan for partners. Manage the delivery, and dispatch from the source to the partners."@en ;
+    rdfs:subClassOf ots:PlanDistributionRequirements_4_1_5 .
+
+ots:ManagePersonnelAccounts_9_6_2_5 a owl:Class ;
+    rdfs:label "Manage personnel accounts"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:EstablishCorporateCreditCardPoliciesAndApprovalLimits_9_6_3_1 ;
+    dcterms:source "APQC PCF v8 9.6.2.5 (PCF ID 10884)" ;
+    rdfs:comment "Maintaining accounts of individuals who are connected with business."@en ;
+    rdfs:subClassOf ots:ProcessExpenseReimbursements_9_6_2 .
+
+ots:MatchNeedsToSupplyCapabilities_4_2_1_4 a owl:Class ;
+    rdfs:label "Match needs to supply capabilities"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:AnalyzeOrganizationSSpendProfile_4_2_1_5 ;
+    dcterms:source "APQC PCF v8 4.2.1.4 (PCF ID 10284)" ;
+    rdfs:comment "Synchronizing the requirements of materials and services and the capacity of suppliers for providing these materials and services. Revamp the procurement needs of the company in consideration of the capabilities of the suppliers."@en ;
+    rdfs:subClassOf ots:ProvideSourcingGovernance_4_2_1 .
+
+ots:MeasureDemandForecastAccuracy_4_1_2_7 a owl:Class ;
+    rdfs:label "Measure demand forecast accuracy"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:CreateUnconstrainedPlan_4_1_3_1 ;
+    dcterms:source "APQC PCF v8 4.1.2.7 (PCF ID 10241)" ;
+    rdfs:comment "Calculating and inspecting the accuracy of demand forecasts. Use metrics to check the reliability of the forecasts created."@en ;
+    rdfs:subClassOf ots:ManageDemandForProducts_4_1_2 .
+
+ots:ModelProductionNetworkToEnableSimulationAndOptimization_4_1_4_1 a owl:Class ;
+    rdfs:label "Model production network to enable simulation and optimization"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:CreateMasterProductionSchedule_4_1_4_2 ;
+    dcterms:source "APQC PCF v8 4.1.4.1 (PCF ID 20023)" ;
+    rdfs:comment "Create representative logical system that provides the framework to attain strategic objectives based on resources, product volumes, and processes. Provides the general sequential flow and capacity requirement relationships among raw materials, parts, resources, finished products, and product families."@en ;
+    rdfs:subClassOf ots:CreateAndManageMasterProductionSchedule_4_1_4 .
+
+ots:MonitorActivityAgainstDemandForecastAndReviseForecast_4_1_2_5 a owl:Class ;
+    rdfs:label "Monitor activity against demand forecast and revise forecast"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:EvaluateAndReviseDemandForecastingApproach_4_1_2_6 ;
+    dcterms:source "APQC PCF v8 4.1.2.5 (PCF ID 10239)" ;
+    rdfs:comment "Picking out any activity that deviates from the forecast, and adjusting it. Closely track and study the levels of demand as they emerge. Refine the consensus forecast as needed."@en ;
+    rdfs:subClassOf ots:ManageDemandForProducts_4_1_2 .
+
+ots:MonitorManageSupplierInformation_4_2_5_1 a owl:Class ;
+    rdfs:label "Monitor/Manage supplier information"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:PrepareAnalyzeProcurementAndSupplierPerformance_4_2_5_2 ;
+    dcterms:source "APQC PCF v8 4.2.5.1 (PCF ID 10299)" ;
+    rdfs:comment "Create and maintain vendor master files. Examining procurement and vendor performance. Report delivery timing and the quality of the materials procured through different vendors.  This data must align with vendor master file, see PCFID 10869."@en ;
+    rdfs:subClassOf ots:ManageSuppliers_4_2_5 .
+
+ots:MonitorMaterialSpecifications_4_1_3_4 a owl:Class ;
+    rdfs:label "Monitor material specifications"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:GenerateConstrainedPlan_4_1_3_5 ;
+    dcterms:source "APQC PCF v8 4.1.3.4 (PCF ID 10245)" ;
+    rdfs:comment "Observing and surveying all inventory items in order to check for the veracity of their specifications. Monitor various attributes and characteristics for respective inventory items such as density, volume, and size, as well as contextualized specifications particular to the respective materials."@en ;
+    rdfs:subClassOf ots:CreateMaterialsPlan_4_1_3 .
+
+ots:MonitorQualityOfProductDelivered_4_2_5_4 a owl:Class ;
+    rdfs:label "Monitor quality of product delivered"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:VerifyApPayFileWithPurchaseOrderVendorMasterFile_9_6_1_1 ;
+    dcterms:source "APQC PCF v8 4.2.5.4 (PCF ID 10302)" ;
+    rdfs:comment "Track the performance of the suppliers on product quality. Use this information to further improve sourcing and supplier performance."@en ;
+    rdfs:subClassOf ots:ManageSuppliers_4_2_5 .
+
+ots:NegotiateAndEstablishContracts_4_2_3_3 a owl:Class ;
+    rdfs:label "Negotiate and establish contracts"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:ManageContracts_4_2_3_4 ;
+    dcterms:source "APQC PCF v8 4.2.3.3 (PCF ID 10290)" ;
+    rdfs:comment "Legally binding suppliers with the company. Negotiate contracts individually with all the suppliers that include the promised material delivery, the delivery dates and duration, etc."@en ;
+    rdfs:subClassOf ots:SelectSuppliersAndDevelopMaintainContracts_4_2_3 .
+
+ots:OrderCorporateCreditCards_9_6_3_3 a owl:Class ;
+    rdfs:label "Order corporate credit cards"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:ManageCorporateCreditCardAccounts_9_6_3_4 ;
+    dcterms:source "APQC PCF v8 9.6.3.3 (PCF ID 20932)" ;
+    rdfs:comment "Obtaining credit cards for business-related expenses."@en ;
+    rdfs:subClassOf ots:ManageCorporateCreditCards_9_6_3 .
+
+ots:PrepareAnalyzeProcurementAndSupplierPerformance_4_2_5_2 a owl:Class ;
+    rdfs:label "Prepare/Analyze procurement and supplier performance"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:SupportInventoryAndProductionProcesses_4_2_5_3 ;
+    dcterms:source "APQC PCF v8 4.2.5.2 (PCF ID 10300)" ;
+    rdfs:comment "Assisting the production and inventory processes through the information and reports created. Use the information and metrics of the procurement and vendor performance to enhance or improve the production process."@en ;
+    rdfs:subClassOf ots:ManageSuppliers_4_2_5 .
+
+ots:ProcessCorporateCreditCardRequests_9_6_3_2 a owl:Class ;
+    rdfs:label "Process corporate credit card requests"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:OrderCorporateCreditCards_9_6_3_3 ;
+    dcterms:source "APQC PCF v8 9.6.3.2 (PCF ID 20931)" ;
+    rdfs:comment "Handling applications credit card applications for business expenses."@en ;
+    rdfs:subClassOf ots:ManageCorporateCreditCards_9_6_3 .
+
+ots:ProcessFinancialAccrualsAndReversals_9_6_1_5 a owl:Class ;
+    rdfs:label "Process financial accruals and reversals"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:ProcessPayablesTaxes_9_6_1_6 ;
+    dcterms:source "APQC PCF v8 9.6.1.5 (PCF ID 10873)" ;
+    rdfs:comment "Handling transactions for accruals and reversals. Record transactions in the books of accounts on an accrual basis (irrespective of the actual cash flow) and reversals basis (cancel out the adjusting entries) for balancing accounts."@en ;
+    rdfs:subClassOf ots:ProcessAccountsPayableAp_9_6_1 .
+
+ots:ProcessPayablesTaxes_9_6_1_6 a owl:Class ;
+    rdfs:label "Process payables taxes"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:ResearchResolvePayableExceptions_9_6_1_7 ;
+    dcterms:source "APQC PCF v8 9.6.1.6 (PCF ID 10874)" ;
+    rdfs:comment "Filing the amount of taxes that a company owes as of the balance sheet date. Prepare tax returns, including the income tax filing for an individual or business entity from earnings."@en ;
+    rdfs:subClassOf ots:ProcessAccountsPayableAp_9_6_1 .
+
+ots:ProcessPayments_9_6_1_8 a owl:Class ;
+    rdfs:label "Process payments"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:RespondToApInquiries_9_6_1_9 ;
+    dcterms:source "APQC PCF v8 9.6.1.8 (PCF ID 10876)" ;
+    rdfs:comment "Making payments for products/services on due dates (payment cycle) decided by parties involved."@en ;
+    rdfs:subClassOf ots:ProcessAccountsPayableAp_9_6_1 .
+
+ots:ProcessReimbursementsAndAdvances_9_6_2_4 a owl:Class ;
+    rdfs:label "Process reimbursements and advances"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:ManagePersonnelAccounts_9_6_2_5 ;
+    dcterms:source "APQC PCF v8 9.6.2.4 (PCF ID 10883)" ;
+    rdfs:comment "Paying for expense reimbursement requests from employees. (Follow Approve reimbursements and advances [10882] according to policies and conditions.)"@en ;
+    rdfs:subClassOf ots:ProcessExpenseReimbursements_9_6_2 .
+
+ots:ProcessReviewRequisitions_4_2_4_1 a owl:Class ;
+    rdfs:label "Process/Review requisitions"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:ApproveRequisitions_4_2_4_2 ;
+    dcterms:source "APQC PCF v8 4.2.4.1 (PCF ID 10292)" ;
+    rdfs:comment "Handling operations related to processing/reviewing the requisitions. Establish and maintain procedures for the initiation, authorization, and processing of purchase requirements to procure products/services."@en ;
+    rdfs:subClassOf ots:OrderMaterialsAndServices_4_2_4 .
+
+ots:ReconcilePurchaseOrders_4_2_4_6 a owl:Class ;
+    rdfs:label "Reconcile purchase orders"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:ResearchResolveOrderExceptions_4_2_4_7 ;
+    dcterms:source "APQC PCF v8 4.2.4.6 (PCF ID 10297)" ;
+    rdfs:comment "Verify that purchase orders are filled as expected: verify that items and quantities are delivered as expected, based on purchase order details and goods receipts."@en ;
+    rdfs:subClassOf ots:OrderMaterialsAndServices_4_2_4 .
+
+ots:ResearchResolveOrderExceptions_4_2_4_7 a owl:Class ;
+    rdfs:label "Research/Resolve order exceptions"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:MonitorManageSupplierInformation_4_2_5_1 ;
+    dcterms:source "APQC PCF v8 4.2.4.7 (PCF ID 10298)" ;
+    rdfs:comment "Identifying and resolving any exceptions. Address the internal needs/inquiries for materials that cannot be procured immediately. Research inquiries that require the need of exceptional materials."@en ;
+    rdfs:subClassOf ots:OrderMaterialsAndServices_4_2_4 .
+
+ots:ResearchResolvePayableExceptions_9_6_1_7 a owl:Class ;
+    rdfs:label "Research/Resolve payable exceptions"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:ProcessPayments_9_6_1_8 ;
+    dcterms:source "APQC PCF v8 9.6.1.7 (PCF ID 10875)" ;
+    rdfs:comment "Resolving any atypical or inconsistent situation concerning payments to be made by the organization. Address any exceptional case of accounts payable on an ad hoc basis, by seeking counsel or carrying out any necessary research."@en ;
+    rdfs:subClassOf ots:ProcessAccountsPayableAp_9_6_1 .
+
+ots:RespondToApInquiries_9_6_1_9 a owl:Class ;
+    rdfs:label "Respond to AP inquiries"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:RetainRecords_9_6_1_10 ;
+    dcterms:source "APQC PCF v8 9.6.1.9 (PCF ID 10877)" ;
+    rdfs:comment "Clarifying or address queries relating to the particulars of AP such as date, discounts, amount, and installments. Coordinate with concerned parties about the fulfillment of bills payable."@en ;
+    rdfs:subClassOf ots:ProcessAccountsPayableAp_9_6_1 .
+
+ots:RetainRecords_9_6_1_10 a owl:Class ;
+    rdfs:label "Retain records"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:AdjustAccountingRecords_9_6_1_11 ;
+    dcterms:source "APQC PCF v8 9.6.1.10 (PCF ID 10878)" ;
+    rdfs:comment "Keeping bills of every transaction for future reference."@en ;
+    rdfs:subClassOf ots:ProcessAccountsPayableAp_9_6_1 .
+
+ots:ReviewDistributionNetwork_4_1_7_1 a owl:Class ;
+    rdfs:label "Review distribution network"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:EstablishSourcingRelationships_4_1_7_2 ;
+    dcterms:source "APQC PCF v8 4.1.7.1 (PCF ID 10264)" ;
+    rdfs:comment "Evaluating the system that defines how the products/inventory would reach from the source (i.e., manufacturer) to the destination (i.e., retailer/distributer)."@en ;
+    rdfs:subClassOf ots:ReviewDistributionPlanningPolicies_4_1_7 .
+
+ots:SeekOpportunitiesToImproveEfficiencyAndValue_4_2_1_6 a owl:Class ;
+    rdfs:label "Seek opportunities to improve efficiency and value"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:CollaborateWithSuppliersToAlignWithLongTermBusinessGoals_4_2_1_7 ;
+    dcterms:source "APQC PCF v8 4.2.1.6 (PCF ID 10286)" ;
+    rdfs:comment "Seeking the most efficient sourcing and procurement opportunities."@en ;
+    rdfs:subClassOf ots:ProvideSourcingGovernance_4_2_1 .
+
+ots:SelectSuppliers_4_2_3_1 a owl:Class ;
+    rdfs:label "Select suppliers"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:CertifyAndValidateSuppliers_4_2_3_2 ;
+    dcterms:source "APQC PCF v8 4.2.3.1 (PCF ID 10288)" ;
+    rdfs:comment "Evaluating the pros and cons of various suppliers. Choose the most appropriate and cost-effective suppliers on the basis of their material quality, delivery schedules, and costs."@en ;
+    rdfs:subClassOf ots:SelectSuppliersAndDevelopMaintainContracts_4_2_3 .
+
+ots:SolicitSupplierQuotes_4_2_4_3 a owl:Class ;
+    rdfs:label "Solicit supplier quotes"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:CreateDistributePurchaseOrders_4_2_4_4 ;
+    dcterms:source "APQC PCF v8 4.2.4.3 (PCF ID 10294)" ;
+    rdfs:comment "Requesting quotes from suppliers. Use a request for quotation (RFQ) to invite suppliers into a bidding process for specific products/services."@en ;
+    rdfs:subClassOf ots:OrderMaterialsAndServices_4_2_4 .
+
+ots:SupportInventoryAndProductionProcesses_4_2_5_3 a owl:Class ;
+    rdfs:label "Support inventory and production processes"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:MonitorQualityOfProductDelivered_4_2_5_4 ;
+    dcterms:source "APQC PCF v8 4.2.5.3 (PCF ID 10301)" ;
+    rdfs:comment "Support inventory and production processes by analyzing impact of procurement decisions and collaborating to constantly improve. (For example, perhaps minimum order requirements could be negotiated to be lower, to reduce excessive inventory and make production more flexible.)"@en ;
+    rdfs:subClassOf ots:ManageSuppliers_4_2_5 .
+
+ots:VerifyApPayFileWithPurchaseOrderVendorMasterFile_9_6_1_1 a owl:Class ;
+    rdfs:label "Verify AP pay file with purchase order vendor master file"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:MaintainManageElectronicCommerce_9_6_1_2 ;
+    dcterms:source "APQC PCF v8 9.6.1.1 (PCF ID 10869)" ;
+    rdfs:comment "Matching records of bills to be paid with accounts. Check accounts payable entries with vendor's account for every payment made."@en ;
+    rdfs:subClassOf ots:ProcessAccountsPayableAp_9_6_1 .
+
+ots:CreateAndManageMasterProductionSchedule_4_1_4 a owl:Class ;
+    rdfs:label "Create and manage master production schedule"@en ;
+    ots:functionUnit "procurement_scm" ;
+    dcterms:source "APQC PCF v8 4.1.4 (PCF ID 10224)" ;
+    rdfs:comment "Taking care of the master production plan. The master production includes creation and implementation of the site-level production plan, as well as management of the inventory that is currently in the production process."@en ;
+    rdfs:subClassOf ots:PlanForAndAlignSupplyChainResources_4_1 .
+
 ots:DevelopCategoryPlan_4_2_2 a owl:Class ;
     rdfs:label "Develop category plan"@en ;
     ots:functionUnit "procurement_scm" ;
-    ots:precedes ots:SelectSuppliersAndDevelopMaintainContracts_4_2_3 ;
     dcterms:source "APQC PCF v8 4.2.2 (PCF ID 16636)" ;
     rdfs:comment "Defining sourcing strategies and plans for categories of materials or services to optimize cost, supply continuity, value, and alignment with organizational requirements and market conditions."@en ;
     rdfs:subClassOf ots:ProcureMaterialsAndServices_4_2 .
 
-ots:ManageCorporateCreditCards_9_6_3 a owl:Class ;
-    rdfs:label "Manage corporate credit cards"@en ;
-    ots:functionUnit "finance" ;
-    dcterms:source "APQC PCF v8 9.6.3 (PCF ID 20929)" ;
-    rdfs:comment "Handling and authoring credit cards to business entities or for corporate purchases."@en ;
-    rdfs:subClassOf ots:ProcessAccountsPayableAndExpenseReimbursements_9_6 .
-
-ots:ManageSuppliers_4_2_5 a owl:Class ;
-    rdfs:label "Manage suppliers"@en ;
+ots:DevelopQualityStandardsAndProcedures_4_1_8 a owl:Class ;
+    rdfs:label "Develop quality standards and procedures"@en ;
     ots:functionUnit "procurement_scm" ;
-    ots:precedes ots:ProcessAccountsPayableAp_9_6_1 ;
-    dcterms:source "APQC PCF v8 4.2.5 (PCF ID 10280)" ;
-    rdfs:comment "Collecting and analyzing new information in order to track and rate suppliers and build relationships."@en ;
-    rdfs:subClassOf ots:ProcureMaterialsAndServices_4_2 .
-
-ots:OrderMaterialsAndServices_4_2_4 a owl:Class ;
-    rdfs:label "Order materials and services"@en ;
-    ots:functionUnit "procurement_scm" ;
-    ots:precedes ots:ManageSuppliers_4_2_5 ;
-    dcterms:source "APQC PCF v8 4.2.4 (PCF ID 10279)" ;
-    rdfs:comment "Creating and approving requisitions and distributing purchase orders accordingly. Hasten the procurement process to satisfy internal needs."@en ;
-    rdfs:subClassOf ots:ProcureMaterialsAndServices_4_2 .
-
-ots:ProcessAccountsPayableAp_9_6_1 a owl:Class ;
-    rdfs:label "Process accounts payable (AP)"@en ;
-    ots:functionUnit "finance" ;
-    ots:precedes ots:ProcessExpenseReimbursements_9_6_2 ;
-    dcterms:source "APQC PCF v8 9.6.1 (PCF ID 10756)" ;
-    rdfs:comment "Processing payments of operating expenses and other supplier charges. This includes the development of policies and procedures around processing of accounts payable and all operations. This process is often supported by key technology enablers."@en ;
-    rdfs:subClassOf ots:ProcessAccountsPayableAndExpenseReimbursements_9_6 .
-
-ots:ProcessExpenseReimbursements_9_6_2 a owl:Class ;
-    rdfs:label "Process expense reimbursements"@en ;
-    ots:functionUnit "finance" ;
-    ots:precedes ots:ManageCorporateCreditCards_9_6_3 ;
-    dcterms:source "APQC PCF v8 9.6.2 (PCF ID 10757)" ;
-    rdfs:comment "Processing reimbursements to employees for the expenses incurred during the course of business. Approve and process advancements and reimbursements for employee expenses on the organization's behalf. Capture and report relevant tax data and manage personal accounts."@en ;
-    rdfs:subClassOf ots:ProcessAccountsPayableAndExpenseReimbursements_9_6 .
-
-ots:SelectSuppliersAndDevelopMaintainContracts_4_2_3 a owl:Class ;
-    rdfs:label "Select suppliers and develop/maintain contracts"@en ;
-    ots:functionUnit "procurement_scm" ;
-    ots:precedes ots:OrderMaterialsAndServices_4_2_4 ;
-    dcterms:source "APQC PCF v8 4.2.3 (PCF ID 10278)" ;
-    rdfs:comment "Evaluating supplier options to select the most effective and efficient suppliers. Validate selected suppliers. Establish and manage supplier contracts."@en ;
-    rdfs:subClassOf ots:ProcureMaterialsAndServices_4_2 .
-
-ots:ProcureToPay a owl:Class ;
-    rdfs:label "Procure to pay"@en .
+    dcterms:source "APQC PCF v8 4.1.8 (PCF ID 10368)" ;
+    rdfs:comment "Developing standards and procedures for maintaining the quality of products/services. Establish desired quality targets. Create standardized procedures for the quality. Ensure quality specifications are effectively communicated."@en ;
+    rdfs:subClassOf ots:PlanForAndAlignSupplyChainResources_4_1 .
 
 ots:ProcessAccountsPayableAndExpenseReimbursements_9_6 a owl:Class ;
     rdfs:label "Process accounts payable and expense reimbursements"@en ;
@@ -79,10 +793,111 @@ ots:ProcessAccountsPayableAndExpenseReimbursements_9_6 a owl:Class ;
     rdfs:comment "Handling bills and reimbursements to be made. Make payments for goods or services taken or used on behalf of the organization."@en ;
     rdfs:subClassOf ots:ProcureToPay .
 
+ots:ProcureToPay a owl:Class ;
+    rdfs:label "Procure to pay"@en .
+
+ots:ReviewDistributionPlanningPolicies_4_1_7 a owl:Class ;
+    rdfs:label "Review distribution planning policies"@en ;
+    ots:functionUnit "procurement_scm" ;
+    dcterms:source "APQC PCF v8 4.1.7 (PCF ID 10227)" ;
+    rdfs:comment "Revisiting and refurbishing the policies for planning the distribution process. Asses the distribution strategies, including how the products are to be made available and sent to different distributors. Set guidelines regarding relationships between the sources and the distribution centers."@en ;
+    rdfs:subClassOf ots:PlanForAndAlignSupplyChainResources_4_1 .
+
+ots:EstablishDistributionPlanningConstraints_4_1_6 a owl:Class ;
+    rdfs:label "Establish distribution planning constraints"@en ;
+    ots:functionUnit "procurement_scm" ;
+    dcterms:source "APQC PCF v8 4.1.6 (PCF ID 10226)" ;
+    rdfs:comment "Instituting the constraints for planning of distribution process. Create a plan that specifies every element in the distribution process from the blueprint of the distribution centers to how and when the inventory would reach the distribution centers."@en ;
+    rdfs:subClassOf ots:PlanForAndAlignSupplyChainResources_4_1 .
+
+ots:ManageSuppliers_4_2_5 a owl:Class ;
+    rdfs:label "Manage suppliers"@en ;
+    ots:functionUnit "procurement_scm" ;
+    dcterms:source "APQC PCF v8 4.2.5 (PCF ID 10280)" ;
+    rdfs:comment "Collecting and analyzing new information in order to track and rate suppliers and build relationships."@en ;
+    rdfs:subClassOf ots:ProcureMaterialsAndServices_4_2 .
+
+ots:SelectSuppliersAndDevelopMaintainContracts_4_2_3 a owl:Class ;
+    rdfs:label "Select suppliers and develop/maintain contracts"@en ;
+    ots:functionUnit "procurement_scm" ;
+    dcterms:source "APQC PCF v8 4.2.3 (PCF ID 10278)" ;
+    rdfs:comment "Evaluating supplier options to select the most effective and efficient suppliers. Validate selected suppliers. Establish and manage supplier contracts."@en ;
+    rdfs:subClassOf ots:ProcureMaterialsAndServices_4_2 .
+
+ots:ProcessExpenseReimbursements_9_6_2 a owl:Class ;
+    rdfs:label "Process expense reimbursements"@en ;
+    ots:functionUnit "finance" ;
+    dcterms:source "APQC PCF v8 9.6.2 (PCF ID 10757)" ;
+    rdfs:comment "Processing reimbursements to employees for the expenses incurred during the course of business. Approve and process advancements and reimbursements for employee expenses on the organization's behalf. Capture and report relevant tax data and manage personal accounts."@en ;
+    rdfs:subClassOf ots:ProcessAccountsPayableAndExpenseReimbursements_9_6 .
+
 ots:ProcureMaterialsAndServices_4_2 a owl:Class ;
     rdfs:label "Procure materials and services"@en ;
     ots:functionUnit "procurement_scm" ;
     dcterms:source "APQC PCF v8 4.2 (PCF ID 10216)" ;
     rdfs:comment "Creating a plan for procuring materials and services. Develop strategies for sourcing materials and services. Choose the most appropriate suppliers, and develop contracts with them. Order the materials and services as per the requirements. Manage relationships with suppliers."@en ;
     rdfs:subClassOf ots:ProcureToPay .
+
+ots:CreateMaterialsPlan_4_1_3 a owl:Class ;
+    rdfs:label "Create materials plan"@en ;
+    ots:functionUnit "procurement_scm" ;
+    dcterms:source "APQC PCF v8 4.1.3 (PCF ID 10223)" ;
+    rdfs:comment "Developing a scheme that allows for advance planning for the availability of raw materials and spares. Start with an unconstrained plan, and refine based on supply chain realities by identifying critical materials required for production, checking material specifications, and collaborating with all vendors over the supply."@en ;
+    rdfs:subClassOf ots:PlanForAndAlignSupplyChainResources_4_1 .
+
+ots:ManageCorporateCreditCards_9_6_3 a owl:Class ;
+    rdfs:label "Manage corporate credit cards"@en ;
+    ots:functionUnit "finance" ;
+    dcterms:source "APQC PCF v8 9.6.3 (PCF ID 20929)" ;
+    rdfs:comment "Handling and authoring credit cards to business entities or for corporate purchases."@en ;
+    rdfs:subClassOf ots:ProcessAccountsPayableAndExpenseReimbursements_9_6 .
+
+ots:ManageDemandForProducts_4_1_2 a owl:Class ;
+    rdfs:label "Manage demand for products"@en ;
+    ots:functionUnit "procurement_scm" ;
+    dcterms:source "APQC PCF v8 4.1.2 (PCF ID 10222)" ;
+    rdfs:comment "Forecasting demand for products using secondary research and customer feedback. Refine these forecasts. Inspect the approach used in creating forecasts, and determine its accuracy."@en ;
+    rdfs:subClassOf ots:PlanForAndAlignSupplyChainResources_4_1 .
+
+ots:OrderMaterialsAndServices_4_2_4 a owl:Class ;
+    rdfs:label "Order materials and services"@en ;
+    ots:functionUnit "procurement_scm" ;
+    dcterms:source "APQC PCF v8 4.2.4 (PCF ID 10279)" ;
+    rdfs:comment "Creating and approving requisitions and distributing purchase orders accordingly. Hasten the procurement process to satisfy internal needs."@en ;
+    rdfs:subClassOf ots:ProcureMaterialsAndServices_4_2 .
+
+ots:PlanForAndAlignSupplyChainResources_4_1 a owl:Class ;
+    rdfs:label "Plan for and align supply chain resources"@en ;
+    ots:functionUnit "procurement_scm" ;
+    dcterms:source "APQC PCF v8 4.1 (PCF ID 10215)" ;
+    rdfs:comment "Creating strategies for production and materials. Handle the demand for the products of the organization. Develop plans for handling materials. Develop and administer the schedule for master production. Plan for distribution requirements and its constraints by reviewing and assessing distribution policies and performance and by establishing quality standards and procedures."@en ;
+    rdfs:subClassOf ots:ProcureToPay .
+
+ots:ProvideSourcingGovernance_4_2_1 a owl:Class ;
+    rdfs:label "Provide sourcing governance"@en ;
+    ots:functionUnit "procurement_scm" ;
+    dcterms:source "APQC PCF v8 4.2.1 (PCF ID 10277)" ;
+    rdfs:comment "Creating strategies for procuring materials and services from various sources, and for managing and evaluating categories. Establish a procurement process that describes the approach for obtaining products and purchasing activities. Evaluate the sources. Create sourcing relationships in order to continuously improve. Re-evaluate purchasing activities."@en ;
+    rdfs:subClassOf ots:ProcureMaterialsAndServices_4_2 .
+
+ots:DevelopProductionAndMaterialsStrategies_4_1_1 a owl:Class ;
+    rdfs:label "Develop production and materials strategies"@en ;
+    ots:functionUnit "procurement_scm" ;
+    dcterms:source "APQC PCF v8 4.1.1 (PCF ID 10221)" ;
+    rdfs:comment "Creating strategies for production processes, as well as the process of managing materials. Define production and supply constraints. Design a blueprint of the workplace. Establish rules and regulations regarding the employees, outsourcing of services, and the expenditure to be incurred on the manufacturing capital."@en ;
+    rdfs:subClassOf ots:PlanForAndAlignSupplyChainResources_4_1 .
+
+ots:ProcessAccountsPayableAp_9_6_1 a owl:Class ;
+    rdfs:label "Process accounts payable (AP)"@en ;
+    ots:functionUnit "finance" ;
+    dcterms:source "APQC PCF v8 9.6.1 (PCF ID 10756)" ;
+    rdfs:comment "Processing payments of operating expenses and other supplier charges. This includes the development of policies and procedures around processing of accounts payable and all operations. This process is often supported by key technology enablers."@en ;
+    rdfs:subClassOf ots:ProcessAccountsPayableAndExpenseReimbursements_9_6 .
+
+ots:PlanDistributionRequirements_4_1_5 a owl:Class ;
+    rdfs:label "Plan distribution requirements"@en ;
+    ots:functionUnit "procurement_scm" ;
+    dcterms:source "APQC PCF v8 4.1.5 (PCF ID 17042)" ;
+    rdfs:comment "Maintaining master data of finished products and inventory. Identify the requirements of finished products at the destination, as well as partner requirements. Calculate the consolidation at source. Manage replenishment planning. Create and administer a dispatch plan. Calculate load plans for destinations and partners. Manage the cost of supplying these products. Ensure effective utilization of capacity."@en ;
+    rdfs:subClassOf ots:PlanForAndAlignSupplyChainResources_4_1 .
 

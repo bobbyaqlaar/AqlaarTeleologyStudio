@@ -3,166 +3,695 @@
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 
-ots:ManageEmployeeRequisitions_7_2_1 a owl:Class ;
-    rdfs:label "Manage employee requisitions"@en ;
-    ots:functionUnit "hr" ;
-    ots:precedes ots:RecruitSourceCandidates_7_2_2 ;
-    dcterms:source "APQC PCF v8 7.2.1 (PCF ID 21698)" ;
-    rdfs:comment "Handling the requirements for new employees. Create and open job requisitions by clearly defining the job descriptions. Post these requirements internally and externally, and modify them as appropriate. Manage the dates of the whole requisition process."@en ;
-    rdfs:subClassOf ots:RecruitSourceAndSelectEmployees_7_2 .
-
-ots:precedes a owl:ObjectProperty ;
-    rdfs:label "precedes"@en .
-
 ots:AdministerPayroll_7_5_4 a owl:Class ;
     rdfs:label "Administer Payroll"@en ;
     ots:functionUnit "hr" ;
-    ots:precedes ots:ManageCollectEmployeeSuggestionsAndPerformEmployeeResearch_7_5_5 ;
     dcterms:source "APQC PCF v8 7.5.4 (PCF ID 10497)" ;
     rdfs:comment "Managing the sum of all financial records of salaries for an employee, including wages, bonuses, and deductions. Use a payroll management system to deal with the financial aspects of employees' salaries, allowances, deductions, gross pay, net pay, etc. Generate pay slips for a specific period."@en ;
     rdfs:subClassOf ots:RewardAndRetainEmployees_7_5 .
 
-ots:DevelopAndManageRewardRecognitionAndMotivationPrograms_7_5_1 a owl:Class ;
-    rdfs:label "Develop and manage reward, recognition, and motivation programs"@en ;
+ots:AlignStaffingPlanToWorkForcePlanAndBusinessUnitStrategiesResourceNeeds_7_2_1_1 a owl:Class ;
+    rdfs:label "Align staffing plan to work force plan and business unit strategies/resource needs"@en ;
     ots:functionUnit "hr" ;
-    ots:precedes ots:ManageAndAdministerBenefits_7_5_2 ;
-    dcterms:source "APQC PCF v8 7.5.1 (PCF ID 21438)" ;
-    rdfs:comment "Developing a salary/compensation structure and plan; developing a benefits and reward plan; develop commission plan; performing competitive analyses of benefits and rewards; identifying compensation requirements based on compensation, benefits, and HR policies; administering compensation, commission, and rewards to employees; and rewarding and motivating employees."@en ;
-    rdfs:subClassOf ots:RewardAndRetainEmployees_7_5 .
-
-ots:DevelopAndTrainEmployees_7_3_4 a owl:Class ;
-    rdfs:label "Develop and train employees"@en ;
-    ots:functionUnit "hr" ;
-    ots:precedes ots:DevelopAndManageRewardRecognitionAndMotivationPrograms_7_5_1 ;
-    dcterms:source "APQC PCF v8 7.3.4 (PCF ID 10473)" ;
-    rdfs:comment "Establish organizational development needs for employees. Creating a link between employee and organizational development needs."@en ;
-    rdfs:subClassOf ots:ManageEmployeeOnboardingTrainingAndDevelopment_7_3 .
-
-ots:ManageAndAdministerBenefits_7_5_2 a owl:Class ;
-    rdfs:label "Manage and administer benefits"@en ;
-    ots:functionUnit "hr" ;
-    ots:precedes ots:ManageEmployeeAssistanceAndRetention_7_5_3 ;
-    dcterms:source "APQC PCF v8 7.5.2 (PCF ID 10495)" ;
-    rdfs:comment "Managing and ensuring benefits enrollment by the employees. Process any benefit claims made by the employees. Balance the estimated amount and entitled amount of benefits."@en ;
-    rdfs:subClassOf ots:RewardAndRetainEmployees_7_5 .
-
-ots:ManageAndProcessPayrollTaxes_9_5_3 a owl:Class ;
-    rdfs:label "Manage and process payroll taxes"@en ;
-    ots:functionUnit "finance" ;
-    dcterms:source "APQC PCF v8 9.5.3 (PCF ID 10755)" ;
-    rdfs:comment "Deducting and paying taxes from employees' salaries."@en ;
-    rdfs:subClassOf ots:ProcessPayroll_9_5 .
-
-ots:ManageApplicantInformation_7_2_5 a owl:Class ;
-    rdfs:label "Manage applicant information"@en ;
-    ots:functionUnit "hr" ;
-    ots:precedes ots:ManageEmployeeOnboarding_7_3_1 ;
-    dcterms:source "APQC PCF v8 7.2.5 (PCF ID 10444)" ;
-    rdfs:comment "Creating and maintaining a system for managing the information of applicants. Create records for all candidates who apply. Maintain and track information through the use applicant-tracking systems."@en ;
-    rdfs:subClassOf ots:RecruitSourceAndSelectEmployees_7_2 .
+    ots:precedes ots:OpenJobRequisitions_7_2_1_2 ;
+    dcterms:source "APQC PCF v8 7.2.1.1 (PCF ID 10445)" ;
+    rdfs:comment "Creating a correspondence between the plan for hiring new employees and the desired employee requirements. Staff an adequate amount of people with the appropriate skills to effectively accomplish its legislative, regulatory, service, and production requirements."@en ;
+    rdfs:subClassOf ots:ManageEmployeeRequisitions_7_2_1 .
 
 ots:ManageCollectEmployeeSuggestionsAndPerformEmployeeResearch_7_5_5 a owl:Class ;
     rdfs:label "Manage/Collect employee suggestions and perform employee research"@en ;
     ots:functionUnit "hr" ;
-    ots:precedes ots:ManagePromotionAndDemotionProcess_7_6_1 ;
     dcterms:source "APQC PCF v8 7.5.5 (PCF ID 10530)" ;
     rdfs:comment "Procuring and handling suggestions from employees, and performing research on employees. Manage and analyze the programs that help the organization to tap into employee ideas for improving the organization's processes and/or products. Use surveys, focus groups, and other data-gathering methods to find out the attitudes, opinions, and feelings of members of an organization."@en ;
     rdfs:subClassOf ots:RewardAndRetainEmployees_7_5 .
 
+ots:ManagePromotionAndDemotionProcess_7_6_1 a owl:Class ;
+    rdfs:label "Manage promotion and demotion process"@en ;
+    ots:functionUnit "hr" ;
+    dcterms:source "APQC PCF v8 7.6.1 (PCF ID 10512)" ;
+    rdfs:comment "Administering the process of promoting and demoting employees. Design a system for advancing or demoting an employee's rank or position. Leverage techniques such as horizontal promotion, vertical promotion, dry promotion, and involuntary/voluntary demotion."@en ;
+    rdfs:subClassOf ots:RedeployAndRetireEmployees_7_6 .
+
+ots:precedes a owl:ObjectProperty ;
+    rdfs:label "precedes"@en .
+
+ots:AdministerBenefitEnrollment_7_5_2_2 a owl:Class ;
+    rdfs:label "Administer benefit enrollment"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:ProcessBenefitsClaims_7_5_2_3 ;
+    dcterms:source "APQC PCF v8 7.5.2.2 (PCF ID 10505)" ;
+    rdfs:comment "Handling the employee enrollment for obtaining benefits. Manage employee enrollment and eligibility, including work and life status/event changes. Encourage employees to enroll for benefits."@en ;
+    rdfs:subClassOf ots:ManageAndAdministerBenefits_7_5_2 .
+
+ots:AdministerCompensationAndRewardsToEmployees_7_5_1_5 a owl:Class ;
+    rdfs:label "Administer compensation and rewards to employees"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:RewardAndMotivateEmployees_7_5_1_6 ;
+    dcterms:source "APQC PCF v8 7.5.1.5 (PCF ID 10502)" ;
+    rdfs:comment "Managing the provision of compensations and rewards to the employees while maintaining consistency with the compensation and benefits plan. Follow the compensation and benefits plan rigorously in order to avoid any discrepancies."@en ;
+    rdfs:subClassOf ots:DevelopAndManageRewardRecognitionAndMotivationPrograms_7_5_1 .
+
+ots:AlignLearningProgramsWithCompetenciesAndSkills_7_3_4_3 a owl:Class ;
+    rdfs:label "Align learning programs with competencies and skills"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:EstablishTrainingNeedsByAnalysisOfRequiredAndAvailableSkills_7_3_4_4 ;
+    dcterms:source "APQC PCF v8 7.3.4.3 (PCF ID 10491)" ;
+    rdfs:comment "Aligning the learning programs with the core capabilities and competencies of the organization. Contextualize the training programs so that employees can expand their knowledge base and add new skills in line with the core competencies of the organization."@en ;
+    rdfs:subClassOf ots:DevelopAndTrainEmployees_7_3_4 .
+
+ots:AlignOrganizationalDevelopmentNeedsToEmployees_7_3_4_1 a owl:Class ;
+    rdfs:label "Align organizational development needs to employees"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:DefineEmployeesCompetenciesAndSkills_7_3_4_2 ;
+    dcterms:source "APQC PCF v8 7.3.4.1 (PCF ID 21706)" ;
+    rdfs:comment "Identifying the skills, competencies, and knowledge required by the organization to achieve its strategic goals and ensuring employees' growth directly contributes to achieving those goals."@en ;
+    rdfs:subClassOf ots:DevelopAndTrainEmployees_7_3_4 .
+
+ots:AnalyzeAndReportEmployeeUtilization_9_5_1_5 a owl:Class ;
+    rdfs:label "Analyze and report employee utilization"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:EnterEmployeeTimeWorkedIntoPayrollSystem_9_5_2_1 ;
+    dcterms:source "APQC PCF v8 9.5.1.5 (PCF ID 10857)" ;
+    rdfs:comment "Monitoring the number of productive hours for employees."@en ;
+    rdfs:subClassOf ots:ReportTime_9_5_1 .
+
+ots:AnalyzeAndReportPaidAndUnpaidLeave_9_5_1_3 a owl:Class ;
+    rdfs:label "Analyze and report paid and unpaid leave"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:MonitorRegularOvertimeAndOtherHours_9_5_1_4 ;
+    dcterms:source "APQC PCF v8 9.5.1.3 (PCF ID 10855)" ;
+    rdfs:comment "Tracking leaves allowed and taken by employees."@en ;
+    rdfs:subClassOf ots:ReportTime_9_5_1 .
+
+ots:ApproveJobRequisition_7_2_1_3 a owl:Class ;
+    rdfs:label "Approve job requisition"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:PostJobRequisitions_7_2_1_4 ;
+    dcterms:source "APQC PCF v8 7.2.1.3 (PCF ID 21697)" ;
+    rdfs:comment "Reviewing and authorizing requests to fill positions to ensure alignment with workforce plans, budget constraints, and organizational approval requirements"@en ;
+    rdfs:subClassOf ots:ManageEmployeeRequisitions_7_2_1 .
+
+ots:ArchiveAndRetainRecordsOfNonHires_7_2_5_4 a owl:Class ;
+    rdfs:label "Archive and retain records of non-hires"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:DevelopEmployeeOnboardingProgram_7_3_1_1 ;
+    dcterms:source "APQC PCF v8 7.2.5.4 (PCF ID 10468)" ;
+    rdfs:comment "Retaining and storing the records of the candidates who were rejected and not hired to ensure future availability in case the need arises. Create a centralized repository of profiles. Label these records in order to readily identify them. Add remarks for any future consideration."@en ;
+    rdfs:subClassOf ots:ManageApplicantInformation_7_2_5 .
+
+ots:CalculateAndPayApplicablePayrollTaxes_9_5_3_3 a owl:Class ;
+    rdfs:label "Calculate and pay applicable payroll taxes"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:ProduceAndDistributeEmployeeAnnualTaxStatements_9_5_3_4 ;
+    dcterms:source "APQC PCF v8 9.5.3.3 (PCF ID 10866)" ;
+    rdfs:comment "Paying tax according to appropriate deductions made from salaries. Calculate and pay the tax liabilities according to the salaries and tax regulations of employees with the help of certified chartered accountants."@en ;
+    rdfs:subClassOf ots:ManageAndProcessPayrollTaxes_9_5_3 .
+
+ots:CollectAndRecordEmployeeTimeWorked_9_5_1_2 a owl:Class ;
+    rdfs:label "Collect and record employee time worked"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:AnalyzeAndReportPaidAndUnpaidLeave_9_5_1_3 ;
+    dcterms:source "APQC PCF v8 9.5.1.2 (PCF ID 10854)" ;
+    rdfs:comment "Tracking billing hours of each employee on daily basis."@en ;
+    rdfs:subClassOf ots:ReportTime_9_5_1 .
+
+ots:CreateApplicantRecord_7_2_5_2 a owl:Class ;
+    rdfs:label "Create applicant record"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:ManageTrackApplicantData_7_2_5_3 ;
+    dcterms:source "APQC PCF v8 7.2.5.2 (PCF ID 10466)" ;
+    rdfs:comment "Creating and documenting the records of all applicants. Manage all individual applicants, including hires and non-hires. Maintain records to avoid any duplication and promote efficiency."@en ;
+    rdfs:subClassOf ots:ManageApplicantInformation_7_2_5 .
+
+ots:DefineEmployeeDevelopmentGuidelines_7_3_3_1 a owl:Class ;
+    rdfs:label "Define employee development guidelines"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:DevelopEmployeeCareerPlansAndCareerPaths_7_3_3_2 ;
+    dcterms:source "APQC PCF v8 7.3.3.1 (PCF ID 10487)" ;
+    rdfs:comment "Outlining the guidelines for development of employees. Design development policies and procedures to identify areas of growth for employees, either in their current position or in preparation for future roles. Include topics related to knowledge and skill development."@en ;
+    rdfs:subClassOf ots:ManageEmployeeCareerDevelopment_7_3_3 .
+
+ots:DefineEmployeePerformanceObjectives_7_3_2_1 a owl:Class ;
+    rdfs:label "Define employee performance objectives"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:ReviewEmployeePerformance_7_3_2_2 ;
+    dcterms:source "APQC PCF v8 7.3.2.1 (PCF ID 10479)" ;
+    rdfs:comment "Outlining the objectives for employee performance. Establish key performance objectives and measures such as customer-focus objectives, financially focused objectives, and employee growth objectives."@en ;
+    rdfs:subClassOf ots:ManageEmployeePerformance_7_3_2 .
+
+ots:DefineEmployeesCompetenciesAndSkills_7_3_4_2 a owl:Class ;
+    rdfs:label "Define employees competencies and skills"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:AlignLearningProgramsWithCompetenciesAndSkills_7_3_4_3 ;
+    dcterms:source "APQC PCF v8 7.3.4.2 (PCF ID 16940)" ;
+    rdfs:comment "Defining the skills, knowledge, abilities, and attributes needed to achieve the desired core capabilities and competencies of the organization."@en ;
+    rdfs:subClassOf ots:DevelopAndTrainEmployees_7_3_4 .
+
+ots:DeliverEmployeeBenefitsProgram_7_5_2_1 a owl:Class ;
+    rdfs:label "Deliver employee benefits program"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:AdministerBenefitEnrollment_7_5_2_2 ;
+    dcterms:source "APQC PCF v8 7.5.2.1 (PCF ID 10504)" ;
+    rdfs:comment "Implementing the programs that specify employee benefits, other than salary provided, such as those concerning medical care, death, and disability."@en ;
+    rdfs:subClassOf ots:ManageAndAdministerBenefits_7_5_2 .
+
+ots:DeliverProgramsToSupportWorkLifeBalanceForEmployees_7_5_3_1 a owl:Class ;
+    rdfs:label "Deliver programs to support work/life balance for employees"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:DevelopEmployeeAndFamilySupportSystems_7_5_3_2 ;
+    dcterms:source "APQC PCF v8 7.5.3.1 (PCF ID 10508)" ;
+    rdfs:comment "Designing programs that prompt proper balance between work (i.e., career and ambition) and lifestyle (i.e., health, pleasure, leisure, family, and spiritual development/meditation). Account for dependent care, flexible working arrangements, leaves of absence, on-the-job training, etc."@en ;
+    rdfs:subClassOf ots:ManageEmployeeAssistanceAndRetention_7_5_3 .
+
+ots:DetermineRecruitmentMethodsAndChannels_7_2_2_1 a owl:Class ;
+    rdfs:label "Determine recruitment methods and channels"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:PerformRecruitingActivitiesEvents_7_2_2_2 ;
+    dcterms:source "APQC PCF v8 7.2.2.1 (PCF ID 10453)" ;
+    rdfs:comment "Defining the methods and channels for recruitments in order to maximize the amount of candidate availability. Use channels such as headhunting, job postings, job portals, networking websites, and media advertising. Choose from the various methods of recruitment such as internal/external third-party sourcing."@en ;
+    rdfs:subClassOf ots:RecruitSourceCandidates_7_2_2 .
+
+ots:DevelopAndImplementEmployeeOutplacement_7_6_2_4 a owl:Class ;
+    rdfs:label "Develop and implement employee outplacement"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:ManageExpatriates_7_6_3_1 ;
+    dcterms:source "APQC PCF v8 7.6.2.4 (PCF ID 10516)" ;
+    rdfs:comment "Helping former employees transition to new jobs or to re-orient themselves in the job market. Deliver help through one-on-one sessions or in a group format. Provide guidance in career evaluation, resume writing, interview preparation, developing networks, and job searching."@en ;
+    rdfs:subClassOf ots:ManageSeparation_7_6_2 .
+
+ots:DevelopAndMaintainCandidatePool_7_2_2_3 a owl:Class ;
+    rdfs:label "Develop and maintain candidate pool"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:ManageRecruitmentVendors_7_2_2_4 ;
+    dcterms:source "APQC PCF v8 7.2.2.3 (PCF ID 21699)" ;
+    rdfs:comment "Cultivating relationships with potential job candidates even when there are no immediate openings. Building the talent pipeline for potential future hiring needs."@en ;
+    rdfs:subClassOf ots:RecruitSourceCandidates_7_2_2 .
+
+ots:DevelopBenefitsAndRewardsPlan_7_5_1_2 a owl:Class ;
+    rdfs:label "Develop benefits and rewards plan"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:PerformCompetitiveAnalysisOfBenefitsAndRewards_7_5_1_3 ;
+    dcterms:source "APQC PCF v8 7.5.1.2 (PCF ID 10499)" ;
+    rdfs:comment "Developing a plan for provision of rewards, commission, and benefits to employees. Plan health benefits, retirement benefits, wellness plans, and non-monetary benefits, etc."@en ;
+    rdfs:subClassOf ots:DevelopAndManageRewardRecognitionAndMotivationPrograms_7_5_1 .
+
+ots:DevelopConductAndManageEmployeeTrainingPrograms_7_3_4_5 a owl:Class ;
+    rdfs:label "Develop, conduct, and manage employee training programs"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:ManageExaminationsAndCertifications_7_3_4_6 ;
+    dcterms:source "APQC PCF v8 7.3.4.5 (PCF ID 10493)" ;
+    rdfs:comment "Creating, implementing, and managing the programs for training employees. Create and design sessions on the basis of the needs and the availability of the skills. Conduct the sessions in person or virtually. Manage all aspects related to the training programs. Consider including literacy training, interpersonal skills training, technical training, problem-solving training, diversity or sensitivity training, etc."@en ;
+    rdfs:subClassOf ots:DevelopAndTrainEmployees_7_3_4 .
+
+ots:DevelopEmployeeAndFamilySupportSystems_7_5_3_2 a owl:Class ;
+    rdfs:label "Develop employee and family support systems"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:ManageRetirement_7_6_2_1 ;
+    dcterms:source "APQC PCF v8 7.5.3.2 (PCF ID 10509)" ;
+    rdfs:comment "Creating a support structure that aligns with local and federal laws that allow for support for families. This could include things like maternity leave, care for a family member, or in some cases, extended sick leave."@en ;
+    rdfs:subClassOf ots:ManageEmployeeAssistanceAndRetention_7_5_3 .
+
+ots:DevelopEmployeeCareerPlansAndCareerPaths_7_3_3_2 a owl:Class ;
+    rdfs:label "Develop employee career plans and career paths"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:ManageEmployeeSkillAndCompetencyDevelopment_7_3_3_3 ;
+    dcterms:source "APQC PCF v8 7.3.3.2 (PCF ID 10488)" ;
+    rdfs:comment "Designing a future career path for the employees that encourages them to explore and gather information."@en ;
+    rdfs:subClassOf ots:ManageEmployeeCareerDevelopment_7_3_3 .
+
+ots:DevelopEmployeeOnboardingProgram_7_3_1_1 a owl:Class ;
+    rdfs:label "Develop employee onboarding program"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:ImplementEmployeeOnboardingProgram_7_3_1_2 ;
+    dcterms:source "APQC PCF v8 7.3.1.1 (PCF ID 10474)" ;
+    rdfs:comment "Creating and maintaining a mechanism through which new employees acquire the necessary knowledge, skills, and behaviors to become effective organizational members and insiders. Conduct formal meetings, lectures, videos, printed materials, and/or computer-based orientations to introduce newcomers to their new jobs and the organization."@en ;
+    rdfs:subClassOf ots:ManageEmployeeOnboarding_7_3_1 .
+
+ots:DevelopSalaryCompensationStructureAndPlan_7_5_1_1 a owl:Class ;
+    rdfs:label "Develop salary/compensation structure and plan"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:DevelopBenefitsAndRewardsPlan_7_5_1_2 ;
+    dcterms:source "APQC PCF v8 7.5.1.1 (PCF ID 10498)" ;
+    rdfs:comment "Creating the framework for the provision of salary/compensation to employees. Break down the salary structure into different components such as fixed pay, variable pay, bonus, and allowances such medical allowance, and rent allowance, etc. Develop, adjust, and maintain a pay structure."@en ;
+    rdfs:subClassOf ots:DevelopAndManageRewardRecognitionAndMotivationPrograms_7_5_1 .
+
+ots:DevelopTaxPlan_9_5_3_1 a owl:Class ;
+    rdfs:label "Develop tax plan"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:ManageTaxPlan_9_5_3_2 ;
+    dcterms:source "APQC PCF v8 9.5.3.1 (PCF ID 14075)" ;
+    rdfs:comment "Devising a method to minimize payroll tax liability by means of allowances, deductions, exclusions or exemptions."@en ;
+    rdfs:subClassOf ots:ManageAndProcessPayrollTaxes_9_5_3 .
+
+ots:DocumentEmployeePerformance_7_3_2_3 a owl:Class ;
+    rdfs:label "Document employee performance"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:MonitorAndUpdatePerformanceProgram_7_3_2_4 ;
+    dcterms:source "APQC PCF v8 7.3.2.3 (PCF ID 21435)" ;
+    rdfs:comment "Document the results of both formal reviews to include both positive and negative feedback and commentary. May include acknowledgement by involved parties."@en ;
+    rdfs:subClassOf ots:ManageEmployeePerformance_7_3_2 .
+
+ots:DrawUpAndMakeOffer_7_2_4_1 a owl:Class ;
+    rdfs:label "Draw up and make offer"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:NegotiateOffer_7_2_4_2 ;
+    dcterms:source "APQC PCF v8 7.2.4.1 (PCF ID 10463)" ;
+    rdfs:comment "Compiling job-related information for the selected candidates in order to make up a job. Include information about the job description, reporting relationship, salary, bonus potential, benefits, and vacation allotment."@en ;
+    rdfs:subClassOf ots:ManageNewHireReHire_7_2_4 .
+
+ots:EnterEmployeeTimeWorkedIntoPayrollSystem_9_5_2_1 a owl:Class ;
+    rdfs:label "Enter employee time worked into payroll system"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:MaintainAndAdministerEmployeeEarningsInformation_9_5_2_2 ;
+    dcterms:source "APQC PCF v8 9.5.2.1 (PCF ID 10858)" ;
+    rdfs:comment "Tracking the number of hours worked for the payroll system. Register the number of hours worked by an employee into the payroll system for the purpose of calculating salaries or wages."@en ;
+    rdfs:subClassOf ots:ManagePay_9_5_2 .
+
+ots:EstablishPoliciesAndProcedures_9_5_1_1 a owl:Class ;
+    rdfs:label "Establish policies and procedures"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:CollectAndRecordEmployeeTimeWorked_9_5_1_2 ;
+    dcterms:source "APQC PCF v8 9.5.1.1 (PCF ID 10853)" ;
+    rdfs:comment "Developing policies and procedures for the HR function to calculate compensation."@en ;
+    rdfs:subClassOf ots:ReportTime_9_5_1 .
+
+ots:EstablishSuccessionPlans_7_3_3_4 a owl:Class ;
+    rdfs:label "Establish succession plans"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:AlignOrganizationalDevelopmentNeedsToEmployees_7_3_4_1 ;
+    dcterms:source "APQC PCF v8 7.3.3.4 (PCF ID 21701)" ;
+    rdfs:comment "Establishing plans to ensure continuity in critical roles by identifying potential successors and preparing them for future leadership or specialist positions."@en ;
+    rdfs:subClassOf ots:ManageEmployeeCareerDevelopment_7_3_3 .
+
+ots:EstablishTrainingNeedsByAnalysisOfRequiredAndAvailableSkills_7_3_4_4 a owl:Class ;
+    rdfs:label "Establish training needs by analysis of required and available skills"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:DevelopConductAndManageEmployeeTrainingPrograms_7_3_4_5 ;
+    dcterms:source "APQC PCF v8 7.3.4.4 (PCF ID 10492)" ;
+    rdfs:comment "Determining the training necessitated by business processes, using an examination of skill sets that are needed by the organization and those already possessed. Examine the various skills required by individual employees. Design training in light of the availability of resources to provide specific segments of training."@en ;
+    rdfs:subClassOf ots:DevelopAndTrainEmployees_7_3_4 .
+
+ots:FileRegulatoryPayrollTaxForms_9_5_3_5 a owl:Class ;
+    rdfs:label "File regulatory payroll tax forms"@en ;
+    ots:functionUnit "finance" ;
+    dcterms:source "APQC PCF v8 9.5.3.5 (PCF ID 10868)" ;
+    rdfs:comment "Filling taxes, and highlighting different sources of income and expenditures made."@en ;
+    rdfs:subClassOf ots:ManageAndProcessPayrollTaxes_9_5_3 .
+
+ots:HireCandidate_7_2_4_3 a owl:Class ;
+    rdfs:label "Hire candidate"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:ObtainCandidateBackgroundInformation_7_2_5_1 ;
+    dcterms:source "APQC PCF v8 7.2.4.3 (PCF ID 10465)" ;
+    rdfs:comment "Wrapping up the process for hiring candidates. Agree to all hiring terms and conditions. Have the candidate accept and sign the job offer."@en ;
+    rdfs:subClassOf ots:ManageNewHireReHire_7_2_4 .
+
+ots:IdentifyAndDeployCandidateSelectionTools_7_2_3_1 a owl:Class ;
+    rdfs:label "Identify and deploy candidate selection tools"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:InterviewCandidates_7_2_3_2 ;
+    dcterms:source "APQC PCF v8 7.2.3.1 (PCF ID 10456)" ;
+    rdfs:comment "Identifying and implementing tools for the selection of candidates. Recognize candidate selection tools such as screening, telephone interviews, hiring manager interviews, drug testing, and skills assessment. Effectively deploy these tools to check if the candidates fit in the workplace or not, as well as to ensure workplace safety."@en ;
+    rdfs:subClassOf ots:ScreenAndSelectCandidates_7_2_3 .
+
+ots:IdentifyCompensationRequirementsBasedOnFinancialBenefitsAndHrPolicies_7_5_1_4 a owl:Class ;
+    rdfs:label "Identify compensation requirements based on financial, benefits, and HR policies"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:AdministerCompensationAndRewardsToEmployees_7_5_1_5 ;
+    dcterms:source "APQC PCF v8 7.5.1.4 (PCF ID 10501)" ;
+    rdfs:comment "Recognizing the employee requirements for compensation on the basis of the financial, benefits, and HR policies of the organization. Recognize individual compensation requirements regarding the financial policies of the organization. Consider the benefits plan and overall HR policies while selecting compensation requirements."@en ;
+    rdfs:subClassOf ots:DevelopAndManageRewardRecognitionAndMotivationPrograms_7_5_1 .
+
+ots:ImplementEmployeeOnboardingProgram_7_3_1_2 a owl:Class ;
+    rdfs:label "Implement employee onboarding program"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:MonitorAndUpdateEmployeeOnboardingProgram_7_3_1_3 ;
+    dcterms:source "APQC PCF v8 7.3.1.2 (PCF ID 17050)" ;
+    rdfs:comment "Bringing the employee on-boarding program into effect. Implement Develop employee onboarding program [10474]. Conduct training sessions and employee engagement programs."@en ;
+    rdfs:subClassOf ots:ManageEmployeeOnboarding_7_3_1 .
+
+ots:InterviewCandidates_7_2_3_2 a owl:Class ;
+    rdfs:label "Interview candidates"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:TestCandidates_7_2_3_3 ;
+    dcterms:source "APQC PCF v8 7.2.3.2 (PCF ID 10457)" ;
+    rdfs:comment "Assessing the candidates by their performance in the interviews. Conduct HR interview, technical interview, hiring manager interview, etc. Understand the mindset of the candidate, and comprehend his/her personal and professional lives."@en ;
+    rdfs:subClassOf ots:ScreenAndSelectCandidates_7_2_3 .
+
+ots:MaintainAndAdministerApplicableDeductions_9_5_2_3 a owl:Class ;
+    rdfs:label "Maintain and administer applicable deductions"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:MonitorChangesInTaxStatusOfEmployees_9_5_2_4 ;
+    dcterms:source "APQC PCF v8 9.5.2.3 (PCF ID 10860)" ;
+    rdfs:comment "Processing salary deductions for tax purposes. Keep and manage the details of every employee's salary deductions based on their expenses and investments during the year."@en ;
+    rdfs:subClassOf ots:ManagePay_9_5_2 .
+
+ots:MaintainAndAdministerEmployeeEarningsInformation_9_5_2_2 a owl:Class ;
+    rdfs:label "Maintain and administer employee earnings information"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:MaintainAndAdministerApplicableDeductions_9_5_2_3 ;
+    dcterms:source "APQC PCF v8 9.5.2.2 (PCF ID 10859)" ;
+    rdfs:comment "Tracking and oversee salary breakups of employees. This process requires the organization to manage and update information pertaining to the structure of every employee's salary. This would involve the updating any changes to the salary structures of the employees, in a central repository which can be accessed by pertinent departments."@en ;
+    rdfs:subClassOf ots:ManagePay_9_5_2 .
+
+ots:ManageEmployeeReferralPrograms_7_2_2_5 a owl:Class ;
+    rdfs:label "Manage employee referral programs"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:ManageRecruitmentChannels_7_2_2_6 ;
+    dcterms:source "APQC PCF v8 7.2.2.5 (PCF ID 17047)" ;
+    rdfs:comment "Creating and managing a recruiting strategy where current employees are rewarded for referring qualified candidates for employment."@en ;
+    rdfs:subClassOf ots:RecruitSourceCandidates_7_2_2 .
+
+ots:ManageEmployeeSkillAndCompetencyDevelopment_7_3_3_3 a owl:Class ;
+    rdfs:label "Manage employee skill and competency development"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:EstablishSuccessionPlans_7_3_3_4 ;
+    dcterms:source "APQC PCF v8 7.3.3.3 (PCF ID 17051)" ;
+    rdfs:comment "Administering the development of employee skills. Conduct training, coaching and mentoring, job-rotation and cross training, lateral moves, etc. Maintain records of employee skills and competencies."@en ;
+    rdfs:subClassOf ots:ManageEmployeeCareerDevelopment_7_3_3 .
+
+ots:ManageExaminationsAndCertifications_7_3_4_6 a owl:Class ;
+    rdfs:label "Manage examinations and certifications"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:MonitorAndEvaluateLearningPrograms_7_3_4_7 ;
+    dcterms:source "APQC PCF v8 7.3.4.6 (PCF ID 20125)" ;
+    rdfs:comment "Managing identified training programs for employees. Engage with industries to provide certifications, administer certification test, and maintain active certification."@en ;
+    rdfs:subClassOf ots:DevelopAndTrainEmployees_7_3_4 .
+
+ots:ManageExpatriates_7_6_3_1 a owl:Class ;
+    rdfs:label "Manage expatriates"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:EstablishPoliciesAndProcedures_9_5_1_1 ;
+    dcterms:source "APQC PCF v8 7.6.3.1 (PCF ID 10520)" ;
+    rdfs:comment "Manage employees who are sent to live abroad or hired from abroad for a defined time period."@en ;
+    rdfs:subClassOf ots:RelocateEmployeesAndManageAssignments_7_6_3 .
+
+ots:ManageLeaveOfAbsence_7_6_2_2 a owl:Class ;
+    rdfs:label "Manage leave of absence"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:ManageOffboarding_7_6_2_3 ;
+    dcterms:source "APQC PCF v8 7.6.2.2 (PCF ID 10515)" ;
+    rdfs:comment "Managing the period of time that an employee must be away from their primary job, while maintaining the status of employee (i.e., paid and unpaid leave of absence but not vacations, holidays, hiatuses, sabbaticals, and work-from-home programs)."@en ;
+    rdfs:subClassOf ots:ManageSeparation_7_6_2 .
+
+ots:ManageOffboarding_7_6_2_3 a owl:Class ;
+    rdfs:label "Manage offboarding"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:DevelopAndImplementEmployeeOutplacement_7_6_2_4 ;
+    dcterms:source "APQC PCF v8 7.6.2.3 (PCF ID 21710)" ;
+    rdfs:comment "Coordinating activities related to employee departures, including transitions, knowledge transfer, and administrative actions, to support orderly and compliant workforce exits."@en ;
+    rdfs:subClassOf ots:ManageSeparation_7_6_2 .
+
+ots:ManageRecruitmentChannels_7_2_2_6 a owl:Class ;
+    rdfs:label "Manage recruitment channels"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:IdentifyAndDeployCandidateSelectionTools_7_2_3_1 ;
+    dcterms:source "APQC PCF v8 7.2.2.6 (PCF ID 17048)" ;
+    rdfs:comment "Establishing and maintaining internal and external channels for recruiting. Extract the best out of every recruitment channel. Manage all the processes related to all the sourcing channels including maintaining career pages on the organization website."@en ;
+    rdfs:subClassOf ots:RecruitSourceCandidates_7_2_2 .
+
+ots:ManageRecruitmentVendors_7_2_2_4 a owl:Class ;
+    rdfs:label "Manage recruitment vendors"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:ManageEmployeeReferralPrograms_7_2_2_5 ;
+    dcterms:source "APQC PCF v8 7.2.2.4 (PCF ID 10455)" ;
+    rdfs:comment "Establishing and maintaining relationships with recruitment vendors (suppliers). Create and maintain relationships with third-party agencies such as staffing and firms to expand. Use these relationships to implement the sourcing process effectively."@en ;
+    rdfs:subClassOf ots:RecruitSourceCandidates_7_2_2 .
+
+ots:ManageRequisitionDates_7_2_1_7 a owl:Class ;
+    rdfs:label "Manage requisition dates"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:DetermineRecruitmentMethodsAndChannels_7_2_2_1 ;
+    dcterms:source "APQC PCF v8 7.2.1.7 (PCF ID 10452)" ;
+    rdfs:comment "Determining and managing the dates for the employee requisition process."@en ;
+    rdfs:subClassOf ots:ManageEmployeeRequisitions_7_2_1 .
+
+ots:ManageRetirement_7_6_2_1 a owl:Class ;
+    rdfs:label "Manage retirement"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:ManageLeaveOfAbsence_7_6_2_2 ;
+    dcterms:source "APQC PCF v8 7.6.2.1 (PCF ID 10514)" ;
+    rdfs:comment "Managing and administering instances where a person stops employment completely."@en ;
+    rdfs:subClassOf ots:ManageSeparation_7_6_2 .
+
+ots:ManageTaxPlan_9_5_3_2 a owl:Class ;
+    rdfs:label "Manage tax plan"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:CalculateAndPayApplicablePayrollTaxes_9_5_3_3 ;
+    dcterms:source "APQC PCF v8 9.5.3.2 (PCF ID 14076)" ;
+    rdfs:comment "Overseeing maintaining the reduction of payroll taxes [14075]."@en ;
+    rdfs:subClassOf ots:ManageAndProcessPayrollTaxes_9_5_3 .
+
+ots:ManageTrackApplicantData_7_2_5_3 a owl:Class ;
+    rdfs:label "Manage/Track applicant data"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:ArchiveAndRetainRecordsOfNonHires_7_2_5_4 ;
+    dcterms:source "APQC PCF v8 7.2.5.3 (PCF ID 10467)" ;
+    rdfs:comment "Keeping track of all the information about the candidates who apply for jobs. Use applicant-tracking systems that can be accessed online as a central location and database for recruitment efforts."@en ;
+    rdfs:subClassOf ots:ManageApplicantInformation_7_2_5 .
+
+ots:ModifyJobRequisitions_7_2_1_5 a owl:Class ;
+    rdfs:label "Modify job requisitions"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:NotifyHiringManager_7_2_1_6 ;
+    dcterms:source "APQC PCF v8 7.2.1.5 (PCF ID 10450)" ;
+    rdfs:comment "Making the necessary alterations to job requisitions. Revamp or revise the job requisitions in case a position is filled or is not vacant anymore, as well as in case of any new openings. (It involves Manage the internal/external job posting websites [10449] to make the necessary changes.)"@en ;
+    rdfs:subClassOf ots:ManageEmployeeRequisitions_7_2_1 .
+
+ots:MonitorAndEvaluateLearningPrograms_7_3_4_7 a owl:Class ;
+    rdfs:label "Monitor and evaluate learning programs"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:DevelopSalaryCompensationStructureAndPlan_7_5_1_1 ;
+    dcterms:source "APQC PCF v8 7.3.4.7 (PCF ID 21436)" ;
+    rdfs:comment "Oversight of the organization's learning programs.  This process also includes the effectiveness of these programs."@en ;
+    rdfs:subClassOf ots:DevelopAndTrainEmployees_7_3_4 .
+
+ots:MonitorAndUpdateEmployeeOnboardingProgram_7_3_1_3 a owl:Class ;
+    rdfs:label "Monitor and update employee onboarding program"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:DefineEmployeePerformanceObjectives_7_3_2_1 ;
+    dcterms:source "APQC PCF v8 7.3.1.3 (PCF ID 11243)" ;
+    rdfs:comment "Assessing the performance and effectiveness of employee on-boarding program. Examine the performance of on-boarding program through feedback and reviews from the new employees. Create web and written forms. Obtain information through face-to-face discussions."@en ;
+    rdfs:subClassOf ots:ManageEmployeeOnboarding_7_3_1 .
+
+ots:MonitorAndUpdatePerformanceProgram_7_3_2_4 a owl:Class ;
+    rdfs:label "Monitor and update performance program"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:DefineEmployeeDevelopmentGuidelines_7_3_3_1 ;
+    dcterms:source "APQC PCF v8 7.3.2.4 (PCF ID 10481)" ;
+    rdfs:comment "Assessing and revamping performance programs, including the instruments used to measure employee performance standards. Review and upgrade these performance programs to avoid any deprivations and ensure effectiveness."@en ;
+    rdfs:subClassOf ots:ManageEmployeePerformance_7_3_2 .
+
+ots:MonitorChangesInTaxStatusOfEmployees_9_5_2_4 a owl:Class ;
+    rdfs:label "Monitor changes in tax status of employees"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:ProcessAndDistributePayments_9_5_2_5 ;
+    dcterms:source "APQC PCF v8 9.5.2.4 (PCF ID 10861)" ;
+    rdfs:comment "Tracking changes in the salary structure of employees for tax deductions."@en ;
+    rdfs:subClassOf ots:ManagePay_9_5_2 .
+
+ots:MonitorRegularOvertimeAndOtherHours_9_5_1_4 a owl:Class ;
+    rdfs:label "Monitor regular, overtime, and other hours"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:AnalyzeAndReportEmployeeUtilization_9_5_1_5 ;
+    dcterms:source "APQC PCF v8 9.5.1.4 (PCF ID 10856)" ;
+    rdfs:comment "Observing the number of hours worked by an employees on daily basis. Track the number of hours worked by an employee, as well as the number of hours worked beyond normal working hour's according to company standards."@en ;
+    rdfs:subClassOf ots:ReportTime_9_5_1 .
+
+ots:NegotiateOffer_7_2_4_2 a owl:Class ;
+    rdfs:label "Negotiate offer"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:HireCandidate_7_2_4_3 ;
+    dcterms:source "APQC PCF v8 7.2.4.2 (PCF ID 10464)" ;
+    rdfs:comment "Negotiating an offer with selected candidates. Discuss the job offer with the candidate to ensure a mutual understanding."@en ;
+    rdfs:subClassOf ots:ManageNewHireReHire_7_2_4 .
+
+ots:NotifyHiringManager_7_2_1_6 a owl:Class ;
+    rdfs:label "Notify hiring manager"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:ManageRequisitionDates_7_2_1_7 ;
+    dcterms:source "APQC PCF v8 7.2.1.6 (PCF ID 10451)" ;
+    rdfs:comment "Informing and communicating with the hiring manager. Notify the manager responsible for the hiring process in cases of any new position openings or changes."@en ;
+    rdfs:subClassOf ots:ManageEmployeeRequisitions_7_2_1 .
+
+ots:ObtainCandidateBackgroundInformation_7_2_5_1 a owl:Class ;
+    rdfs:label "Obtain candidate background information"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:CreateApplicantRecord_7_2_5_2 ;
+    dcterms:source "APQC PCF v8 7.2.5.1 (PCF ID 10460)" ;
+    rdfs:comment "Conducting a background investigation on the candidates with the objective of gathering and compiling criminal, commercial, medical, and financial information."@en ;
+    rdfs:subClassOf ots:ManageApplicantInformation_7_2_5 .
+
+ots:OpenJobRequisitions_7_2_1_2 a owl:Class ;
+    rdfs:label "Open job requisitions"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:ApproveJobRequisition_7_2_1_3 ;
+    dcterms:source "APQC PCF v8 7.2.1.2 (PCF ID 10446)" ;
+    rdfs:comment "Developing specific job requisitions, and ensuring their accessibility. Create and open a job requisition to fill the vacant positions within the organization. Clearly describe the job title, department, fill date, and the requisite skills and qualifications for the job."@en ;
+    rdfs:subClassOf ots:ManageEmployeeRequisitions_7_2_1 .
+
+ots:PerformBenefitReconciliation_7_5_2_4 a owl:Class ;
+    rdfs:label "Perform benefit reconciliation"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:DeliverProgramsToSupportWorkLifeBalanceForEmployees_7_5_3_1 ;
+    dcterms:source "APQC PCF v8 7.5.2.4 (PCF ID 10507)" ;
+    rdfs:comment "Carrying out reconciliation of benefits delivered to employees. Compare the estimated benefit requirement made by the employee and the actual amount of benefits the employee is entitled to receive."@en ;
+    rdfs:subClassOf ots:ManageAndAdministerBenefits_7_5_2 .
+
+ots:PerformCompetitiveAnalysisOfBenefitsAndRewards_7_5_1_3 a owl:Class ;
+    rdfs:label "Perform competitive analysis of benefits and rewards"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:IdentifyCompensationRequirementsBasedOnFinancialBenefitsAndHrPolicies_7_5_1_4 ;
+    dcterms:source "APQC PCF v8 7.5.1.3 (PCF ID 10500)" ;
+    rdfs:comment "Analyzing and evaluating the organization's benefits and rewards plan. Compare/Benchmark the benefits and employees plan with other organizations to adhere to industry standard practices."@en ;
+    rdfs:subClassOf ots:DevelopAndManageRewardRecognitionAndMotivationPrograms_7_5_1 .
+
+ots:PerformRecruitingActivitiesEvents_7_2_2_2 a owl:Class ;
+    rdfs:label "Perform recruiting activities/events"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:DevelopAndMaintainCandidatePool_7_2_2_3 ;
+    dcterms:source "APQC PCF v8 7.2.2.2 (PCF ID 10454)" ;
+    rdfs:comment "Organizing and executing recruiting activities and events. Activities and events include on-campus hiring, refresher courses, information sessions, career fairs, etc. to increase the coverage of the sourcing in order to ensure that the most deserving and appropriate candidates are hired."@en ;
+    rdfs:subClassOf ots:RecruitSourceCandidates_7_2_2 .
+
+ots:PostJobRequisitions_7_2_1_4 a owl:Class ;
+    rdfs:label "Post job requisitions"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:ModifyJobRequisitions_7_2_1_5 ;
+    dcterms:source "APQC PCF v8 7.2.1.4 (PCF ID 10448)" ;
+    rdfs:comment "Posting and advertising job descriptions. Display open job descriptions internally and externally. Use public portals, online portals, and websites to upload these requisitions in order for applications to be received."@en ;
+    rdfs:subClassOf ots:ManageEmployeeRequisitions_7_2_1 .
+
+ots:ProcessAndDistributeManualChecks_9_5_2_6 a owl:Class ;
+    rdfs:label "Process and distribute manual checks"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:ProcessPeriodEndAdjustments_9_5_2_7 ;
+    dcterms:source "APQC PCF v8 9.5.2.6 (PCF ID 10863)" ;
+    rdfs:comment "Handling incorrect/omitted salary payments."@en ;
+    rdfs:subClassOf ots:ManagePay_9_5_2 .
+
+ots:ProcessAndDistributePayments_9_5_2_5 a owl:Class ;
+    rdfs:label "Process and distribute payments"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:ProcessAndDistributeManualChecks_9_5_2_6 ;
+    dcterms:source "APQC PCF v8 9.5.2.5 (PCF ID 10862)" ;
+    rdfs:comment "Processing and distributing salaries to all employees. Execute the payroll management function through the dispensation of employee salaries. Leverage a centralized database of all payroll expenses."@en ;
+    rdfs:subClassOf ots:ManagePay_9_5_2 .
+
+ots:ProcessBenefitsClaims_7_5_2_3 a owl:Class ;
+    rdfs:label "Process benefits claims"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:PerformBenefitReconciliation_7_5_2_4 ;
+    dcterms:source "APQC PCF v8 7.5.2.3 (PCF ID 10506)" ;
+    rdfs:comment "Processing any formal requests or demands made by the employees claiming that they have earned some benefits. Includes escalation to management."@en ;
+    rdfs:subClassOf ots:ManageAndAdministerBenefits_7_5_2 .
+
+ots:ProcessPeriodEndAdjustments_9_5_2_7 a owl:Class ;
+    rdfs:label "Process period-end adjustments"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:RespondToEmployeePayrollInquiries_9_5_2_8 ;
+    dcterms:source "APQC PCF v8 9.5.2.7 (PCF ID 10864)" ;
+    rdfs:comment "Adjusting salary deductions for tax purposes at the end of the year."@en ;
+    rdfs:subClassOf ots:ManagePay_9_5_2 .
+
+ots:ProduceAndDistributeEmployeeAnnualTaxStatements_9_5_3_4 a owl:Class ;
+    rdfs:label "Produce and distribute employee annual tax statements"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:FileRegulatoryPayrollTaxForms_9_5_3_5 ;
+    dcterms:source "APQC PCF v8 9.5.3.4 (PCF ID 10867)" ;
+    rdfs:comment "Providing tax deductions statements created by certified chartered accountants to every employee for their reference or refunds."@en ;
+    rdfs:subClassOf ots:ManageAndProcessPayrollTaxes_9_5_3 .
+
+ots:RelocateEmployeesAndManageAssignments_7_6_3 a owl:Class ;
+    rdfs:label "Relocate employees and manage assignments"@en ;
+    ots:functionUnit "hr" ;
+    dcterms:source "APQC PCF v8 7.6.3 (PCF ID 17055)" ;
+    rdfs:comment "Managing the relocation of employees in order to carry out assignments. Manage internal business processes to transfer employees, their families, and/or entire departments of a business to a new location."@en ;
+    rdfs:subClassOf ots:RedeployAndRetireEmployees_7_6 .
+
+ots:RespondToEmployeePayrollInquiries_9_5_2_8 a owl:Class ;
+    rdfs:label "Respond to employee payroll inquiries"@en ;
+    ots:functionUnit "finance" ;
+    ots:precedes ots:DevelopTaxPlan_9_5_3_1 ;
+    dcterms:source "APQC PCF v8 9.5.2.8 (PCF ID 10865)" ;
+    rdfs:comment "Addressing salary-related queries raised by employees."@en ;
+    rdfs:subClassOf ots:ManagePay_9_5_2 .
+
+ots:ReviewBenefitsAndRewardsPlan_7_5_1_9 a owl:Class ;
+    rdfs:label "Review benefits and rewards plan"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:DeliverEmployeeBenefitsProgram_7_5_2_1 ;
+    dcterms:source "APQC PCF v8 7.5.1.9 (PCF ID 21708)" ;
+    rdfs:comment "Evaluating benefits and rewards plans to assess effectiveness, alignment with workforce needs, and consistency with organizational reward and recognition objectives."@en ;
+    rdfs:subClassOf ots:DevelopAndManageRewardRecognitionAndMotivationPrograms_7_5_1 .
+
+ots:ReviewCompensationPlan_7_5_1_8 a owl:Class ;
+    rdfs:label "Review compensation plan"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:ReviewBenefitsAndRewardsPlan_7_5_1_9 ;
+    dcterms:source "APQC PCF v8 7.5.1.8 (PCF ID 10511)" ;
+    rdfs:comment "Analyzing existing compensation plans and making changes necessary to continue to retain employees."@en ;
+    rdfs:subClassOf ots:DevelopAndManageRewardRecognitionAndMotivationPrograms_7_5_1 .
+
+ots:ReviewEmployeePerformance_7_3_2_2 a owl:Class ;
+    rdfs:label "Review employee performance"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:DocumentEmployeePerformance_7_3_2_3 ;
+    dcterms:source "APQC PCF v8 7.3.2.2 (PCF ID 21434)" ;
+    rdfs:comment "Execution of employee reviews/performance on a frequent basis. May include ongoing feedback and coaching activities."@en ;
+    rdfs:subClassOf ots:ManageEmployeePerformance_7_3_2 .
+
+ots:ReviewEngagementAndRetentionIndicators_7_5_1_7 a owl:Class ;
+    rdfs:label "Review engagement and retention indicators"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:ReviewCompensationPlan_7_5_1_8 ;
+    dcterms:source "APQC PCF v8 7.5.1.7 (PCF ID 10510)" ;
+    rdfs:comment "Reassessing the indicators for retention and motivation of employees. Monitor the indicators that signal the levels of motivation and retention. Regularly update and upgrade indicators to avoid depreciation and ensure high efficiency."@en ;
+    rdfs:subClassOf ots:DevelopAndManageRewardRecognitionAndMotivationPrograms_7_5_1 .
+
+ots:RewardAndMotivateEmployees_7_5_1_6 a owl:Class ;
+    rdfs:label "Reward and motivate employees"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:ReviewEngagementAndRetentionIndicators_7_5_1_7 ;
+    dcterms:source "APQC PCF v8 7.5.1.6 (PCF ID 10503)" ;
+    rdfs:comment "Rewarding and stimulating the performance efforts of employees. Create methods for motivating employees. Spur extrinsic and intrinsic motivation."@en ;
+    rdfs:subClassOf ots:DevelopAndManageRewardRecognitionAndMotivationPrograms_7_5_1 .
+
+ots:SelectAndRejectCandidates_7_2_3_4 a owl:Class ;
+    rdfs:label "Select and reject candidates"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:DrawUpAndMakeOffer_7_2_4_1 ;
+    dcterms:source "APQC PCF v8 7.2.3.4 (PCF ID 10459)" ;
+    rdfs:comment "Approving the deserving candidates, and rejecting the others. Examining the performance of candidates. Ensure candidates would fit well with the organization. (Assess performance from Interview candidates [10457] and Test candidates [10458].)"@en ;
+    rdfs:subClassOf ots:ScreenAndSelectCandidates_7_2_3 .
+
+ots:TestCandidates_7_2_3_3 a owl:Class ;
+    rdfs:label "Test candidates"@en ;
+    ots:functionUnit "hr" ;
+    ots:precedes ots:SelectAndRejectCandidates_7_2_3_4 ;
+    dcterms:source "APQC PCF v8 7.2.3.3 (PCF ID 10458)" ;
+    rdfs:comment "Examining the candidates through tests. Prepare tools such as aptitude, technical, and grammar tests. Test the skills of the candidate through a written, oral, or computerized test."@en ;
+    rdfs:subClassOf ots:ScreenAndSelectCandidates_7_2_3 .
+
 ots:ManageEmployeeAssistanceAndRetention_7_5_3 a owl:Class ;
     rdfs:label "Manage employee assistance and retention"@en ;
     ots:functionUnit "hr" ;
-    ots:precedes ots:AdministerPayroll_7_5_4 ;
     dcterms:source "APQC PCF v8 7.5.3 (PCF ID 21439)" ;
     rdfs:comment "Managing activities centered around delivering programs to support work/life balance for employees; developing family support systems; reviewing retention and motivation indicators; and reviewing compensation plans."@en ;
     rdfs:subClassOf ots:RewardAndRetainEmployees_7_5 .
 
-ots:ManageEmployeeCareerDevelopment_7_3_3 a owl:Class ;
-    rdfs:label "Manage employee career development"@en ;
-    ots:functionUnit "hr" ;
-    ots:precedes ots:DevelopAndTrainEmployees_7_3_4 ;
-    dcterms:source "APQC PCF v8 7.3.3 (PCF ID 21700)" ;
-    rdfs:comment "Establishing employee development guidelines. Lay out career paths and plans for individual employees. Manage the development of their skills to enhance their skills, ability, and knowledge."@en ;
-    rdfs:subClassOf ots:ManageEmployeeOnboardingTrainingAndDevelopment_7_3 .
-
 ots:ManageEmployeeOnboarding_7_3_1 a owl:Class ;
     rdfs:label "Manage employee onboarding"@en ;
     ots:functionUnit "hr" ;
-    ots:precedes ots:ManageEmployeePerformance_7_3_2 ;
     dcterms:source "APQC PCF v8 7.3.1 (PCF ID 10469)" ;
     rdfs:comment "Creating and maintaining various employee on-boarding programs typically known as induction programs in order to ensure that the new employees are effectively introduced to the organization and its existing employees. Examine and evaluate the performance of these induction programs. Execute these programs on the ground level."@en ;
-    rdfs:subClassOf ots:ManageEmployeeOnboardingTrainingAndDevelopment_7_3 .
-
-ots:ManageEmployeePerformance_7_3_2 a owl:Class ;
-    rdfs:label "Manage employee performance"@en ;
-    ots:functionUnit "hr" ;
-    ots:precedes ots:ManageEmployeeCareerDevelopment_7_3_3 ;
-    dcterms:source "APQC PCF v8 7.3.2 (PCF ID 10470)" ;
-    rdfs:comment "Defining individual performance objectives. Review performance in order to provide appraisals. Evaluate the efficiency and effectiveness of the current performance program. Update it regularly."@en ;
     rdfs:subClassOf ots:ManageEmployeeOnboardingTrainingAndDevelopment_7_3 .
 
 ots:ManageNewHireReHire_7_2_4 a owl:Class ;
     rdfs:label "Manage new hire/re-hire"@en ;
     ots:functionUnit "hr" ;
-    ots:precedes ots:ManageApplicantInformation_7_2_5 ;
     dcterms:source "APQC PCF v8 7.2.4 (PCF ID 10443)" ;
     rdfs:comment "Creating and making job offers to the selected candidates. Fairly negotiate the job offers. Agree on terms with the candidate to complete the hiring process."@en ;
-    rdfs:subClassOf ots:RecruitSourceAndSelectEmployees_7_2 .
-
-ots:ManagePay_9_5_2 a owl:Class ;
-    rdfs:label "Manage pay"@en ;
-    ots:functionUnit "finance" ;
-    ots:precedes ots:ManageAndProcessPayrollTaxes_9_5_3 ;
-    dcterms:source "APQC PCF v8 9.5.2 (PCF ID 10754)" ;
-    rdfs:comment "Managing the total payments made in employees payroll, including bonuses and compensation."@en ;
-    rdfs:subClassOf ots:ProcessPayroll_9_5 .
-
-ots:ManagePromotionAndDemotionProcess_7_6_1 a owl:Class ;
-    rdfs:label "Manage promotion and demotion process"@en ;
-    ots:functionUnit "hr" ;
-    ots:precedes ots:ManageSeparation_7_6_2 ;
-    dcterms:source "APQC PCF v8 7.6.1 (PCF ID 10512)" ;
-    rdfs:comment "Administering the process of promoting and demoting employees. Design a system for advancing or demoting an employee's rank or position. Leverage techniques such as horizontal promotion, vertical promotion, dry promotion, and involuntary/voluntary demotion."@en ;
-    rdfs:subClassOf ots:RedeployAndRetireEmployees_7_6 .
-
-ots:ManageSeparation_7_6_2 a owl:Class ;
-    rdfs:label "Manage separation"@en ;
-    ots:functionUnit "hr" ;
-    ots:precedes ots:RelocateEmployeesAndManageAssignments_7_6_3 ;
-    dcterms:source "APQC PCF v8 7.6.2 (PCF ID 10513)" ;
-    rdfs:comment "Managing the process of employee separation, including leaves of absence, resignations, discharges, and layoffs. Inform the employee of the termination. Complete paperwork for continuation of benefits. Enter employment status change into system."@en ;
-    rdfs:subClassOf ots:RedeployAndRetireEmployees_7_6 .
-
-ots:RecruitSourceCandidates_7_2_2 a owl:Class ;
-    rdfs:label "Recruit/Source candidates"@en ;
-    ots:functionUnit "hr" ;
-    ots:precedes ots:ScreenAndSelectCandidates_7_2_3 ;
-    dcterms:source "APQC PCF v8 7.2.2 (PCF ID 10440)" ;
-    rdfs:comment "Recruiting new candidates for deployment across various functional areas inside the organization. Select methods for sourcing new employees. Manage relationships with third-party agencies. Stage recruitment fairs and drives. Manage employee referral programs."@en ;
-    rdfs:subClassOf ots:RecruitSourceAndSelectEmployees_7_2 .
-
-ots:RelocateEmployeesAndManageAssignments_7_6_3 a owl:Class ;
-    rdfs:label "Relocate employees and manage assignments"@en ;
-    ots:functionUnit "hr" ;
-    ots:precedes ots:ReportTime_9_5_1 ;
-    dcterms:source "APQC PCF v8 7.6.3 (PCF ID 17055)" ;
-    rdfs:comment "Managing the relocation of employees in order to carry out assignments. Manage internal business processes to transfer employees, their families, and/or entire departments of a business to a new location."@en ;
-    rdfs:subClassOf ots:RedeployAndRetireEmployees_7_6 .
-
-ots:ReportTime_9_5_1 a owl:Class ;
-    rdfs:label "Report time"@en ;
-    ots:functionUnit "finance" ;
-    ots:precedes ots:ManagePay_9_5_2 ;
-    dcterms:source "APQC PCF v8 9.5.1 (PCF ID 10753)" ;
-    rdfs:comment "Recording the reporting time of employees on-site. Track working days, salary calculations, holidays taken, number of hours spend in the office, billing hours, etc."@en ;
-    rdfs:subClassOf ots:ProcessPayroll_9_5 .
-
-ots:ScreenAndSelectCandidates_7_2_3 a owl:Class ;
-    rdfs:label "Screen and select candidates"@en ;
-    ots:functionUnit "hr" ;
-    ots:precedes ots:ManageNewHireReHire_7_2_4 ;
-    dcterms:source "APQC PCF v8 7.2.3 (PCF ID 20123)" ;
-    rdfs:comment "Evaluating and selecting potential employees through interviews, tests, etc."@en ;
     rdfs:subClassOf ots:RecruitSourceAndSelectEmployees_7_2 .
 
 ots:ProcessPayroll_9_5 a owl:Class ;
@@ -179,6 +708,27 @@ ots:RedeployAndRetireEmployees_7_6 a owl:Class ;
     rdfs:comment "Managing employee mobility and retirement. Manage the process of employee promotion and demotion. Administer separation, retirement, and leaves of absence. Outplace employees. Deploy personnel. Relocate employees in order to manage assignments."@en ;
     rdfs:subClassOf ots:HireToRetire .
 
+ots:ManageAndAdministerBenefits_7_5_2 a owl:Class ;
+    rdfs:label "Manage and administer benefits"@en ;
+    ots:functionUnit "hr" ;
+    dcterms:source "APQC PCF v8 7.5.2 (PCF ID 10495)" ;
+    rdfs:comment "Managing and ensuring benefits enrollment by the employees. Process any benefit claims made by the employees. Balance the estimated amount and entitled amount of benefits."@en ;
+    rdfs:subClassOf ots:RewardAndRetainEmployees_7_5 .
+
+ots:ManageApplicantInformation_7_2_5 a owl:Class ;
+    rdfs:label "Manage applicant information"@en ;
+    ots:functionUnit "hr" ;
+    dcterms:source "APQC PCF v8 7.2.5 (PCF ID 10444)" ;
+    rdfs:comment "Creating and maintaining a system for managing the information of applicants. Create records for all candidates who apply. Maintain and track information through the use applicant-tracking systems."@en ;
+    rdfs:subClassOf ots:RecruitSourceAndSelectEmployees_7_2 .
+
+ots:ManageEmployeeCareerDevelopment_7_3_3 a owl:Class ;
+    rdfs:label "Manage employee career development"@en ;
+    ots:functionUnit "hr" ;
+    dcterms:source "APQC PCF v8 7.3.3 (PCF ID 21700)" ;
+    rdfs:comment "Establishing employee development guidelines. Lay out career paths and plans for individual employees. Manage the development of their skills to enhance their skills, ability, and knowledge."@en ;
+    rdfs:subClassOf ots:ManageEmployeeOnboardingTrainingAndDevelopment_7_3 .
+
 ots:ManageEmployeeOnboardingTrainingAndDevelopment_7_3 a owl:Class ;
     rdfs:label "Manage employee onboarding, training, and development"@en ;
     ots:functionUnit "hr" ;
@@ -186,8 +736,36 @@ ots:ManageEmployeeOnboardingTrainingAndDevelopment_7_3 a owl:Class ;
     rdfs:comment "Assisting employees in developing their capabilities, and providing them counseling services. Handle the orientation and deployment of the employees. Administer the performance of employees. Administer the development and enhancement of the employees. Provide training and development programs for employees."@en ;
     rdfs:subClassOf ots:HireToRetire .
 
+ots:ManageEmployeePerformance_7_3_2 a owl:Class ;
+    rdfs:label "Manage employee performance"@en ;
+    ots:functionUnit "hr" ;
+    dcterms:source "APQC PCF v8 7.3.2 (PCF ID 10470)" ;
+    rdfs:comment "Defining individual performance objectives. Review performance in order to provide appraisals. Evaluate the efficiency and effectiveness of the current performance program. Update it regularly."@en ;
+    rdfs:subClassOf ots:ManageEmployeeOnboardingTrainingAndDevelopment_7_3 .
+
+ots:ManageSeparation_7_6_2 a owl:Class ;
+    rdfs:label "Manage separation"@en ;
+    ots:functionUnit "hr" ;
+    dcterms:source "APQC PCF v8 7.6.2 (PCF ID 10513)" ;
+    rdfs:comment "Managing the process of employee separation, including leaves of absence, resignations, discharges, and layoffs. Inform the employee of the termination. Complete paperwork for continuation of benefits. Enter employment status change into system."@en ;
+    rdfs:subClassOf ots:RedeployAndRetireEmployees_7_6 .
+
+ots:ScreenAndSelectCandidates_7_2_3 a owl:Class ;
+    rdfs:label "Screen and select candidates"@en ;
+    ots:functionUnit "hr" ;
+    dcterms:source "APQC PCF v8 7.2.3 (PCF ID 20123)" ;
+    rdfs:comment "Evaluating and selecting potential employees through interviews, tests, etc."@en ;
+    rdfs:subClassOf ots:RecruitSourceAndSelectEmployees_7_2 .
+
 ots:HireToRetire a owl:Class ;
     rdfs:label "Hire to retire"@en .
+
+ots:ManageAndProcessPayrollTaxes_9_5_3 a owl:Class ;
+    rdfs:label "Manage and process payroll taxes"@en ;
+    ots:functionUnit "finance" ;
+    dcterms:source "APQC PCF v8 9.5.3 (PCF ID 10755)" ;
+    rdfs:comment "Deducting and paying taxes from employees' salaries."@en ;
+    rdfs:subClassOf ots:ProcessPayroll_9_5 .
 
 ots:RecruitSourceAndSelectEmployees_7_2 a owl:Class ;
     rdfs:label "Recruit, source, and select employees"@en ;
@@ -196,10 +774,52 @@ ots:RecruitSourceAndSelectEmployees_7_2 a owl:Class ;
     rdfs:comment "Determining and handling employee requirements. Recruit or source the candidates as per the requirements. Screen and select the most appropriate candidates. Take care of the newly hired and re-hired employees. Maintain records of information for all applicants."@en ;
     rdfs:subClassOf ots:HireToRetire .
 
+ots:ReportTime_9_5_1 a owl:Class ;
+    rdfs:label "Report time"@en ;
+    ots:functionUnit "finance" ;
+    dcterms:source "APQC PCF v8 9.5.1 (PCF ID 10753)" ;
+    rdfs:comment "Recording the reporting time of employees on-site. Track working days, salary calculations, holidays taken, number of hours spend in the office, billing hours, etc."@en ;
+    rdfs:subClassOf ots:ProcessPayroll_9_5 .
+
 ots:RewardAndRetainEmployees_7_5 a owl:Class ;
     rdfs:label "Reward and retain employees"@en ;
     ots:functionUnit "hr" ;
     dcterms:source "APQC PCF v8 7.5 (PCF ID 10412)" ;
     rdfs:comment "Creating frameworks for rewarding and recognizing employees with the objective of retaining them. Create and manage programs for provision of rewards, recognition, and motivation. Manage and administer the benefits for employees. Help assist and retain employees. Administer payroll to employees."@en ;
     rdfs:subClassOf ots:HireToRetire .
+
+ots:RecruitSourceCandidates_7_2_2 a owl:Class ;
+    rdfs:label "Recruit/Source candidates"@en ;
+    ots:functionUnit "hr" ;
+    dcterms:source "APQC PCF v8 7.2.2 (PCF ID 10440)" ;
+    rdfs:comment "Recruiting new candidates for deployment across various functional areas inside the organization. Select methods for sourcing new employees. Manage relationships with third-party agencies. Stage recruitment fairs and drives. Manage employee referral programs."@en ;
+    rdfs:subClassOf ots:RecruitSourceAndSelectEmployees_7_2 .
+
+ots:DevelopAndTrainEmployees_7_3_4 a owl:Class ;
+    rdfs:label "Develop and train employees"@en ;
+    ots:functionUnit "hr" ;
+    dcterms:source "APQC PCF v8 7.3.4 (PCF ID 10473)" ;
+    rdfs:comment "Establish organizational development needs for employees. Creating a link between employee and organizational development needs."@en ;
+    rdfs:subClassOf ots:ManageEmployeeOnboardingTrainingAndDevelopment_7_3 .
+
+ots:ManageEmployeeRequisitions_7_2_1 a owl:Class ;
+    rdfs:label "Manage employee requisitions"@en ;
+    ots:functionUnit "hr" ;
+    dcterms:source "APQC PCF v8 7.2.1 (PCF ID 21698)" ;
+    rdfs:comment "Handling the requirements for new employees. Create and open job requisitions by clearly defining the job descriptions. Post these requirements internally and externally, and modify them as appropriate. Manage the dates of the whole requisition process."@en ;
+    rdfs:subClassOf ots:RecruitSourceAndSelectEmployees_7_2 .
+
+ots:ManagePay_9_5_2 a owl:Class ;
+    rdfs:label "Manage pay"@en ;
+    ots:functionUnit "finance" ;
+    dcterms:source "APQC PCF v8 9.5.2 (PCF ID 10754)" ;
+    rdfs:comment "Managing the total payments made in employees payroll, including bonuses and compensation."@en ;
+    rdfs:subClassOf ots:ProcessPayroll_9_5 .
+
+ots:DevelopAndManageRewardRecognitionAndMotivationPrograms_7_5_1 a owl:Class ;
+    rdfs:label "Develop and manage reward, recognition, and motivation programs"@en ;
+    ots:functionUnit "hr" ;
+    dcterms:source "APQC PCF v8 7.5.1 (PCF ID 21438)" ;
+    rdfs:comment "Developing a salary/compensation structure and plan; developing a benefits and reward plan; develop commission plan; performing competitive analyses of benefits and rewards; identifying compensation requirements based on compensation, benefits, and HR policies; administering compensation, commission, and rewards to employees; and rewarding and motivating employees."@en ;
+    rdfs:subClassOf ots:RewardAndRetainEmployees_7_5 .
 

@@ -183,10 +183,6 @@ export const processService = {
     }
   },
 
-  saveMeta(state: ProcessState): Promise<ProcessState> {
-    return Promise.resolve(saveProcessState(state));
-  },
-
   listTasks(engagementId: string, streamType: ValueStreamType) {
     return Promise.resolve(getTaskSummaries(engagementId, streamType));
   },

@@ -250,7 +250,7 @@ function-unit subset + value streams) → emit OWL TTL + BPMN + SKOS thesaurus �
 | **Seed vocab refresh** | `sync-seeds` refreshes allowlisted `schema.ttl` / `dc.ttl` from Schema.org + DCMI dumps; manifest `data/thesaurus/.seed_manifest.json` |
 | **Periodic operation** | cron / CI (open-PR-on-drift) / a Claude Code routine — all keyed off the `check` exit code (README documents each) |
 | **Output** | 13 industries currently kept in sync; every baseline validates, every BPMN parses clean |
-| **Reviewability** | mappings are drafts for consultant review; `telecom` (uses eTOM) and `NACE` (not an industry PCF) are excluded |
+| **Reviewability** | industry `streams_*.yaml` are **curated** (no `AGENT-GENERATED DRAFT` marker); agent only writes that marker on *new* industries. `telecom` (eTOM) and `NACE` are excluded |
 
 The generic (APQC cross-industry) and telecom (TM Forum eTOM) baselines are refreshed
 through the same `services/ingest` pipeline (`ots-ingest emit`) whose parsers the agent

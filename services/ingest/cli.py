@@ -22,6 +22,8 @@ from services.ingest.emitters import skos as skos_emitter
 from services.ingest.emitters import ttl as ttl_emitter
 from services.ingest.validate import validate_ttl
 
+from services.api.stream_ids import STREAM_TYPES
+
 app = typer.Typer(help="OTS ingestion agent")
 
 REPO = Path(__file__).resolve().parents[2]
@@ -35,7 +37,7 @@ STREAMS_YAML = REPO / "services" / "ingest" / "mapping" / "streams.yaml"
 BASELINES = REPO / "data" / "baselines"
 THESAURUS = REPO / "data" / "thesaurus"
 
-ALL_STREAMS = ["o2c", "p2p", "c2m", "h2r", "t2r"]
+ALL_STREAMS = list(STREAM_TYPES)
 
 
 def _load_stream_mappings(industry: str = "generic") -> dict[str, StreamMapping]:

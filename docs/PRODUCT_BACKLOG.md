@@ -36,15 +36,6 @@
 
 ---
 
-## P1 — Data quality & standards depth
-
-| ID | Item | Status | Notes |
-|----|------|--------|-------|
-| PB-010 | Human review of APQC↔eTOM alignment candidates | Open | `mapping/alignments/apqc-etom.yaml` — 13 candidates; set approved/rejected |
-| PB-013 | Deepen generic APQC baselines via `streams.yaml` | Open | Full parse in `cache/apqc.jsonl`; mapping tweak, not new parser |
-
----
-
 ## P1 — Product features
 
 | ID | Item | Status | Notes |
@@ -81,9 +72,9 @@
 ## Suggested next slice
 
 1. **PB-001** — connector creds if demo needs live CRM/tickets.  
-2. **PB-010** — finish APQC↔eTOM candidate review.  
-3. **PB-013** — deepen generic APQC baselines via `streams.yaml`.  
-4. **PB-022 / PB-033** — promote Actor–Method UX + E2E (follow-on after Reality ↔ Objectives).
+2. **PB-022 / PB-033** — promote Actor–Method UX + E2E.  
+3. **PB-030** — SHACL shapes + validate pass.  
+4. **PB-020** — agent scheduling beyond event triggers.
 
 ---
 

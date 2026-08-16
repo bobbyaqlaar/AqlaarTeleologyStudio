@@ -4,6 +4,8 @@ from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import Response
 
 from audit import Actor, ActorDep
+from db import get_session
+from db_models import ProcessStateRow
 from fuseki_client import DEFAULT_INDUSTRY, FusekiClient, FusekiError
 from stream_ids import validate_stream
 from models import (
@@ -176,6 +178,17 @@ async def update_class(
         raise HTTPException(status_code=error.status_code, detail=str(error)) from error
 
 
+def _step_function_unit(engagement_id: str, stream_type: str, bpmn_element_id: str) -> str | None:
+    """Return the process element's function unit from Postgres meta, if any."""
+    with get_session() as session:
+        state = session.get(ProcessStateRow, (engagement_id, stream_type))
+        if not state:
+            return None
+        entry = (state.element_meta or {}).get(bpmn_element_id) or {}
+        unit = entry.get("functionUnit")
+        return unit if isinstance(unit, str) and unit else None
+
+
 @router.post("/{engagement_id}/{stream_type}/links", response_model=OwlClassModel)
 async def create_link(
     engagement_id: str,
@@ -188,6 +201,7 @@ async def create_link(
 
     try:
         await _require_class_scope(actor, graph_uri, payload.class_uri)
+        require_edit_element(actor, _step_function_unit(engagement_id, stream_type, payload.bpmn_element_id))
         await fuseki.set_link(graph_uri, payload.class_uri, payload.bpmn_element_id)
         return await _class_or_404(engagement_id, graph_uri, payload.class_uri)
     except FusekiError as error:
@@ -206,6 +220,7 @@ async def unlink(
 
     try:
         await _require_class_scope(actor, graph_uri, payload.class_uri)
+        require_edit_element(actor, _step_function_unit(engagement_id, stream_type, payload.bpmn_element_id))
         await fuseki.remove_class_link(
             graph_uri,
             payload.class_uri,
