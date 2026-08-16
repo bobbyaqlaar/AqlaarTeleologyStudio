@@ -19,7 +19,7 @@ from fastapi import APIRouter, HTTPException, Header
 from pydantic import BaseModel, ConfigDict, Field
 from sqlmodel import select
 
-from agent_schedule import (
+from services.api.agent_schedule import (
     JOB_TYPES,
     is_within_floor,
     mark_run_failure,
