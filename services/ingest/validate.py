@@ -2,7 +2,10 @@
 
 Checks: every class has a label, functionUnit values in the OTS enum,
 ots:precedes is acyclic, exactly one root class (no ots:functionUnit and no
-subClassOf pointing outside the graph). SHACL shapes can extend this later.
+subClassOf pointing outside the graph).
+
+Python checks: label presence, functionUnit enum, ots:precedes acyclicity, single root.
+SHACL shapes (label cardinality, functionUnit enum via shapes.ttl) run after Python checks.
 """
 
 from __future__ import annotations

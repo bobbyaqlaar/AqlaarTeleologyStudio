@@ -411,7 +411,11 @@ export function OntologyWorkspace({
       setViolations([]);
       showSuccessStatus("Class saved to Fuseki.");
     } catch (err) {
-      if (err instanceof OntologyApiError && err.violations) {
+      if (
+        err instanceof OntologyApiError &&
+        err.status === 422 &&
+        err.violations
+      ) {
         setViolations(err.violations);
         showWarningStatus("Class save blocked.");
       } else {
