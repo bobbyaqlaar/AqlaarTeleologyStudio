@@ -235,9 +235,16 @@ export interface OwlClass {
   mappedConcepts: string[];
   /** Teleology row ids this class supports (ots:supportsGoal). */
   supportsGoals: string[];
+  /** Schema.org / DC IRIs linked via equivalentClass or seeds-graph join. */
+  equivalentSeeds?: string[];
 }
 
-export type ThesaurusFramework = "apqc" | "etom" | "sid";
+export type ThesaurusFramework =
+  | "apqc"
+  | "etom"
+  | "sid"
+  | "schema"
+  | "dc";
 
 export interface ThesaurusConcept {
   uri: string;
@@ -259,6 +266,7 @@ export interface OntologyGraph {
   graphUri: string;
   classes: OwlClass[];
   edges: OntologyEdge[];
+  seedClasses?: OwlClass[];
 }
 
 export interface InitializeGraphResult {

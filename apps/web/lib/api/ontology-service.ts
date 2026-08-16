@@ -69,6 +69,30 @@ export const ontologyService = {
     );
   },
 
+  async promoteSeed(
+    engagementId: string,
+    streamType: ValueStreamType,
+    classUri: string,
+    conceptUri: string,
+  ): Promise<OwlClass> {
+    return apiFetch(
+      `/api/v1/ontology/${engagementId}/${streamType}/seeds/promote`,
+      { method: "POST", body: JSON.stringify({ classUri, conceptUri }) },
+    );
+  },
+
+  async demoteSeed(
+    engagementId: string,
+    streamType: ValueStreamType,
+    classUri: string,
+    conceptUri: string,
+  ): Promise<OwlClass> {
+    return apiFetch(
+      `/api/v1/ontology/${engagementId}/${streamType}/seeds/demote`,
+      { method: "POST", body: JSON.stringify({ classUri, conceptUri }) },
+    );
+  },
+
   async getGraph(
     engagementId: string,
     streamType: ValueStreamType,

@@ -10,6 +10,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ontologyService } from "@/lib/api/ontology-service";
+import { THESAURUS_FRAMEWORKS } from "@/lib/constants/thesauri";
 import type { ThesaurusConcept, ThesaurusFramework } from "@/lib/types";
 
 interface ConceptPickerProps {
@@ -17,8 +18,6 @@ interface ConceptPickerProps {
   placeholder?: string;
   value?: string;
 }
-
-const FRAMEWORKS: ThesaurusFramework[] = ["apqc", "etom", "sid"];
 
 /** Search an ontology thesaurus and pick a concept (its URI = a parameter/global type). */
 export function ConceptPicker({
@@ -58,9 +57,9 @@ export function ConceptPicker({
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          {FRAMEWORKS.map((f) => (
-            <SelectItem key={f} value={f}>
-              {f.toUpperCase()}
+          {THESAURUS_FRAMEWORKS.map((item) => (
+            <SelectItem key={item.id} value={item.id}>
+              {item.label}
             </SelectItem>
           ))}
         </SelectContent>

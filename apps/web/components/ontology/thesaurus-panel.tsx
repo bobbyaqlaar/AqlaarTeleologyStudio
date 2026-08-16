@@ -13,31 +13,39 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { OntologyApiError, ontologyService } from "@/lib/api/ontology-service";
+import { THESAURUS_FRAMEWORKS } from "@/lib/constants/thesauri";
 import type {
   OwlClass,
   ThesaurusConcept,
   ThesaurusFramework,
 } from "@/lib/types";
 
-const FRAMEWORKS: Array<{ id: ThesaurusFramework; label: string }> = [
-  { id: "apqc", label: "APQC PCF" },
-  { id: "etom", label: "TM Forum eTOM" },
-  { id: "sid", label: "TM Forum SID" },
-];
+function isPromotableConcept(conceptUri: string): boolean {
+  return (
+    conceptUri.includes("/thesaurus/schema/") ||
+    conceptUri.includes("/thesaurus/dc/")
+  );
+}
 
 interface ThesaurusPanelProps {
   selectedClass: OwlClass | null;
   canEdit: boolean;
+  canPromote: boolean;
   onMap: (conceptUri: string) => void;
   onUnmap: (conceptUri: string) => void;
+  onPromote: (conceptUri: string) => void;
+  onDemote: (conceptUri: string) => void;
   mapping: boolean;
 }
 
 export function ThesaurusPanel({
   selectedClass,
   canEdit,
+  canPromote,
   onMap,
   onUnmap,
+  onPromote,
+  onDemote,
   mapping,
 }: ThesaurusPanelProps): React.ReactNode {
   const [framework, setFramework] = useState<ThesaurusFramework>("apqc");
@@ -70,6 +78,8 @@ export function ThesaurusPanel({
     return () => clearTimeout(timer);
   }, [framework, query]);
 
+  const equivalentSeeds = selectedClass?.equivalentSeeds ?? [];
+
   return (
     <div className="space-y-3 rounded-lg border border-border bg-card p-4">
       <div className="flex items-center gap-2">
@@ -90,28 +100,66 @@ export function ThesaurusPanel({
 
       {selectedClass && selectedClass.mappedConcepts.length > 0 ? (
         <div className="space-y-1">
-          {selectedClass.mappedConcepts.map((conceptUri) => (
-            <div
-              key={conceptUri}
-              className="flex items-center justify-between gap-2 rounded-md bg-muted/40 px-2 py-1"
-            >
-              <span className="truncate font-mono text-xs" title={conceptUri}>
-                {conceptUri.split("/thesaurus/")[1] ?? conceptUri}
-              </span>
-              {canEdit ? (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="size-6 p-0"
-                  disabled={mapping}
-                  onClick={() => onUnmap(conceptUri)}
-                  aria-label="Remove concept mapping"
-                >
-                  <X className="size-3.5" />
-                </Button>
-              ) : null}
-            </div>
-          ))}
+          {selectedClass.mappedConcepts.map((conceptUri) => {
+            const promotable = isPromotableConcept(conceptUri);
+            const showDemote = promotable && equivalentSeeds.length > 0;
+            const showPromote = promotable && canPromote && !showDemote;
+
+            return (
+              <div
+                key={conceptUri}
+                className="flex flex-col gap-1 rounded-md bg-muted/40 px-2 py-1"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    className="truncate font-mono text-xs"
+                    title={conceptUri}
+                  >
+                    {conceptUri.split("/thesaurus/")[1] ?? conceptUri}
+                  </span>
+                  {canEdit ? (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="size-6 p-0"
+                      disabled={mapping}
+                      onClick={() => onUnmap(conceptUri)}
+                      aria-label="Remove concept mapping"
+                    >
+                      <X className="size-3.5" />
+                    </Button>
+                  ) : null}
+                </div>
+                {showPromote ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-7 w-full text-xs"
+                    disabled={mapping}
+                    onClick={() => onPromote(conceptUri)}
+                  >
+                    Promote to engagement seeds
+                  </Button>
+                ) : null}
+                {showDemote && canPromote ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-7 w-full text-xs"
+                    disabled={mapping}
+                    onClick={() => onDemote(conceptUri)}
+                  >
+                    Demote
+                  </Button>
+                ) : null}
+                {showDemote && !canPromote ? (
+                  <Badge variant="secondary" className="w-fit text-[10px]">
+                    Engagement seed
+                  </Badge>
+                ) : null}
+              </div>
+            );
+          })}
         </div>
       ) : null}
 
@@ -120,11 +168,11 @@ export function ThesaurusPanel({
           value={framework}
           onValueChange={(value) => setFramework(value as ThesaurusFramework)}
         >
-          <SelectTrigger className="w-[130px] shrink-0">
+          <SelectTrigger className="w-[140px] shrink-0">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {FRAMEWORKS.map((item) => (
+            {THESAURUS_FRAMEWORKS.map((item) => (
               <SelectItem key={item.id} value={item.id}>
                 {item.label}
               </SelectItem>
@@ -159,7 +207,10 @@ export function ThesaurusPanel({
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium">{concept.label}</p>
                 {concept.notation ? (
-                  <Badge variant="secondary" className="mt-0.5 font-mono text-[10px]">
+                  <Badge
+                    variant="secondary"
+                    className="mt-0.5 font-mono text-[10px]"
+                  >
                     {concept.notation}
                   </Badge>
                 ) : null}
@@ -187,7 +238,10 @@ export function ThesaurusPanel({
             ) : null}
           </div>
         ))}
-        {!searching && query.trim().length >= 2 && results.length === 0 && !error ? (
+        {!searching &&
+        query.trim().length >= 2 &&
+        results.length === 0 &&
+        !error ? (
           <p className="text-xs text-muted-foreground">No concepts found.</p>
         ) : null}
       </div>

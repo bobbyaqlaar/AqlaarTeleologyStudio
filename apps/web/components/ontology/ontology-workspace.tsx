@@ -316,6 +316,52 @@ export function OntologyWorkspace({
     }
   };
 
+  const handlePromoteSeed = async (conceptUri: string): Promise<void> => {
+    if (!selectedClass || !canEditAll) {
+      return;
+    }
+    setLinking(true);
+    try {
+      const updated = await ontologyService.promoteSeed(
+        engagementId,
+        streamType,
+        selectedClass.uri,
+        conceptUri,
+      );
+      applyClassUpdate(updated);
+      setStatusMessage(`Promoted seed for ${updated.label}.`);
+    } catch (err) {
+      setError(
+        err instanceof OntologyApiError ? err.message : "Promote failed.",
+      );
+    } finally {
+      setLinking(false);
+    }
+  };
+
+  const handleDemoteSeed = async (conceptUri: string): Promise<void> => {
+    if (!selectedClass || !canEditAll) {
+      return;
+    }
+    setLinking(true);
+    try {
+      const updated = await ontologyService.demoteSeed(
+        engagementId,
+        streamType,
+        selectedClass.uri,
+        conceptUri,
+      );
+      applyClassUpdate(updated);
+      setStatusMessage(`Demoted seed for ${updated.label}.`);
+    } catch (err) {
+      setError(
+        err instanceof OntologyApiError ? err.message : "Demote failed.",
+      );
+    } finally {
+      setLinking(false);
+    }
+  };
+
   const handleSaveClass = async (updates: {
     label: string;
     functionUnit?: FunctionalUnit;
@@ -602,9 +648,12 @@ export function OntologyWorkspace({
           <ThesaurusPanel
             selectedClass={selectedClass}
             canEdit={selectedClassEditable}
+            canPromote={canEditAll}
             mapping={linking}
             onMap={(conceptUri) => void handleMapConcept(conceptUri)}
             onUnmap={(conceptUri) => void handleUnmapConcept(conceptUri)}
+            onPromote={(conceptUri) => void handlePromoteSeed(conceptUri)}
+            onDemote={(conceptUri) => void handleDemoteSeed(conceptUri)}
           />
           <BpmnLinkPanel
             tasks={tasks}
