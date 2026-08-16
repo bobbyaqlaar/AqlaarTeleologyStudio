@@ -59,3 +59,16 @@ def test_refine_streams_sync_falls_back_on_llm_error(monkeypatch) -> None:
     }
     out = refine_streams_sync(draft, [("1", "Sales")])
     assert out == draft
+
+
+def test_cli_llm_refine_requires_creds(monkeypatch) -> None:
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    from typer.testing import CliRunner
+
+    from services.ingest.industry_agent.cli import app
+
+    result = CliRunner().invoke(app, ["sync", "--industry", "retail", "--llm-refine"])
+    assert result.exit_code == 1
+    combined = (result.stdout or "") + (result.stderr or "")
+    assert "OPENROUTER" in combined or "ANTHROPIC" in combined

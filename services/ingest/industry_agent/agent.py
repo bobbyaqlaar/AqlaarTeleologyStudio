@@ -123,7 +123,13 @@ def _emit_and_validate(
 
 
 def sync_industry(
-    pdf: Path, slug: str, label: str, *, force: bool = False, manifest: dict | None = None
+    pdf: Path,
+    slug: str,
+    label: str,
+    *,
+    force: bool = False,
+    manifest: dict | None = None,
+    llm_refine: bool = False,
 ) -> IndustryResult:
     """Parse + emit one industry. Skips (status=unchanged) when the PDF hash
     matches the manifest and outputs already exist, unless `force`."""
@@ -149,7 +155,17 @@ def sync_industry(
             problems=["no elements parsed — unsupported PDF layout for apqc_pdf"],
         )
     _write_cache(slug, elements)
-    _write_streams_yaml(slug, label, propose_streams(elements))
+    proposal = propose_streams(elements)
+    if llm_refine:
+        from services.ingest.industry_agent.refine import refine_streams_sync
+
+        categories = [
+            (element.id, element.name or "")
+            for element in elements
+            if element.level in (1, 2)
+        ]
+        proposal = refine_streams_sync(proposal, categories)
+    _write_streams_yaml(slug, label, proposal)
     _write_profile(slug, derive_profile(label, elements))
     result = _emit_and_validate(slug, elements)
     result.label = label
@@ -166,13 +182,20 @@ def sync_industry(
     return result
 
 
-def sync_all(*, force: bool = False) -> list[IndustryResult]:
+def sync_all(*, force: bool = False, llm_refine: bool = False) -> list[IndustryResult]:
     manifest = _load_manifest()
     results: list[IndustryResult] = []
     for pdf, slug, label in discover(INDUSTRIES_DIR):
         try:
             results.append(
-                sync_industry(pdf, slug, label, force=force, manifest=manifest)
+                sync_industry(
+                    pdf,
+                    slug,
+                    label,
+                    force=force,
+                    manifest=manifest,
+                    llm_refine=llm_refine,
+                )
             )
         except Exception as exc:  # noqa: BLE001 — report, keep going
             results.append(
