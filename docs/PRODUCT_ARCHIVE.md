@@ -138,3 +138,5 @@ Detailed session notes remain in [TODO-implementation-plan.md](./TODO-implementa
 | PB-031 · Delete legacy flat `data/baselines/*.ttl` | 2026-08-16 — removed; `baseline_path` industry-only |
 | PB-035 · Reconcile `TODO-implementation-plan.md` | 2026-08-14 — file frozen; backlog + archive are the queue |
 | PB-014 · LLM refine + seed vocab refresh on industry agent | 2026-08-16 — `--llm-refine`, `sync-seeds` / `check-seeds`; `refine.py` + `seeds.py` |
+| PB-011 · Curate Education c2m / t2r stream subtrees | 2026-08-16 — filled from Education PCF; baselines re-emitted |
+| PB-012 · Review all AGENT-GENERATED DRAFT stream mappings | 2026-08-16 — all industry `streams_*.yaml` curated (retail-quality); draft markers removed |

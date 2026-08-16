@@ -1,61 +1,44 @@
-# Education value stream mapping — AGENT-GENERATED DRAFT.
-# Produced by services/ingest/industry_agent from the APQC Education PCF.
-# Prefixes are pinned to this industry's own PCF numbering via keyword
-# heuristics — REVIEW before relying on the baselines in a live engagement.
-# (Remove this marker once reviewed to protect it from agent re-writes.)
+# Education value stream mapping — APQC Education PCF (district / K-12 numbering).
+# Top-level ids differ from cross-industry PCF (e.g. 2.0 = Curriculum, 3.0 =
+# Student Support, 4.0 = Operations, 5.0 = Stakeholder Engagement, 6.0 = HR).
+# function_unit = default tag; consultants retag in workshops.
+# max_level 3 = Process level (BPMN tasks).
 
 o2c:
   label: Order to Cash
   subtrees:
-  - framework: apqc
-    prefix: '4.3'
-    function_unit: operations
-    max_level: 3
-  - framework: apqc
-    prefix: '4.4'
-    function_unit: operations
-    max_level: 3
-  - framework: apqc
-    prefix: '8.2'
-    function_unit: finance
-    max_level: 3
+    - { framework: apqc, prefix: "4.1", function_unit: operations, max_level: 3 }  # Plan for and manage student enrollment
+    - { framework: apqc, prefix: "4.3", function_unit: operations, max_level: 3 }  # Manage logistics and warehousing
+    - { framework: apqc, prefix: "8.2", function_unit: finance, max_level: 3 }     # Perform revenue accounting
+
 p2p:
   label: Procure to Pay
   subtrees:
-  - framework: apqc
-    prefix: '4.2'
-    function_unit: procurement_scm
-    max_level: 3
-  - framework: apqc
-    prefix: '8.6'
-    function_unit: finance
-    max_level: 3
+    - { framework: apqc, prefix: "4.2", function_unit: procurement_scm, max_level: 3 }  # Procure materials and services
+    - { framework: apqc, prefix: "8.6", function_unit: finance, max_level: 3 }          # Process accounts payable and expense reimbursements
+
 c2m:
   label: Concept to Market
-  subtrees: []
+  subtrees:
+    - { framework: apqc, prefix: "2.1", function_unit: products, max_level: 3 }    # Develop curriculum
+    - { framework: apqc, prefix: "2.2", function_unit: products, max_level: 3 }    # Design effective instructional programs
+    - { framework: apqc, prefix: "5.4", function_unit: marketing, max_level: 3 }   # Manage district communications
+    - { framework: apqc, prefix: "11.5", function_unit: marketing, max_level: 3 }  # Manage public relations program
+
 h2r:
   label: Hire to Retire
   subtrees:
-  - framework: apqc
-    prefix: '6.2'
-    function_unit: hr
-    max_level: 3
-  - framework: apqc
-    prefix: '6.3'
-    function_unit: hr
-    max_level: 3
-  - framework: apqc
-    prefix: '6.5'
-    function_unit: hr
-    max_level: 3
-  - framework: apqc
-    prefix: '6.6'
-    function_unit: hr
-    max_level: 3
-  - framework: apqc
-    prefix: '8.5'
-    function_unit: finance
-    max_level: 3
+    - { framework: apqc, prefix: "6.2", function_unit: hr, max_level: 3 }       # Recruit/Source and Screen/Select employees
+    - { framework: apqc, prefix: "6.3", function_unit: hr, max_level: 3 }       # Manage employee on boarding, development, and training
+    - { framework: apqc, prefix: "6.5", function_unit: hr, max_level: 3 }       # Reward and retain employees
+    - { framework: apqc, prefix: "6.6", function_unit: hr, max_level: 3 }       # Redeploy and retire employees
+    - { framework: apqc, prefix: "8.5", function_unit: finance, max_level: 3 }  # Process payroll
+
 t2r:
   label: Trouble to Resolve
-  subtrees: []
+  subtrees:
+    - { framework: apqc, prefix: "3.1", function_unit: customer_care, max_level: 3 }  # Identify requirements for support services
+    - { framework: apqc, prefix: "3.2", function_unit: customer_care, max_level: 3 }  # Establish entrance and exit criteria for student support services
+    - { framework: apqc, prefix: "3.3", function_unit: customer_care, max_level: 3 }  # Evaluate support programs and services
+    - { framework: apqc, prefix: "5.2", function_unit: customer_care, max_level: 3 }  # Plan and manage student and stakeholder relationship and engagement strategies
+    - { framework: apqc, prefix: "5.3", function_unit: customer_care, max_level: 3 }  # Measure and evaluate student and stakeholder service strategies

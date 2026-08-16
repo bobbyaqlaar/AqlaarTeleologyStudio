@@ -51,7 +51,7 @@ ots:DefinePricingStrategy_3_2_2 a owl:Class ;
 ots:DefineServiceDevelopmentRequirements_2_2_4 a owl:Class ;
     rdfs:label "Define service development requirements"@en ;
     ots:functionUnit "products" ;
-    ots:precedes ots:DefineOfferingPatientAndReferralValueProposition_3_2_1 ;
+    ots:precedes ots:DesignBuildBusinessCaseAndEvaluateServices_2_3_1 ;
     dcterms:source "APQC industry PCF 2.2.4 (PCF ID 19990)" ;
     rdfs:subClassOf ots:GenerateAndDefineNewServiceIdeas_2_2 .
 
@@ -61,6 +61,13 @@ ots:DesignAndManageCustomerLoyaltyProgram_3_2_6 a owl:Class ;
     ots:precedes ots:EstablishGoalsObjectivesAndMetricsForServicesByChannelsSegments_3_3_1 ;
     dcterms:source "APQC industry PCF 3.2.6 (PCF ID 18924)" ;
     rdfs:subClassOf ots:DevelopMarketingStrategy_3_2 .
+
+ots:DesignBuildBusinessCaseAndEvaluateServices_2_3_1 a owl:Class ;
+    rdfs:label "Design, build business case, and evaluate services"@en ;
+    ots:functionUnit "products" ;
+    ots:precedes ots:TestMarketForNewOrRevisedServices_2_3_2 ;
+    dcterms:source "APQC industry PCF 2.3.1 (PCF ID 19993)" ;
+    rdfs:subClassOf ots:DevelopServices_2_3 .
 
 ots:DevelopAndManagePackagingStrategy_3_3_7 a owl:Class ;
     rdfs:label "Develop and manage packaging strategy"@en ;
@@ -124,12 +131,32 @@ ots:PerformMedicalResearch_2_2_2 a owl:Class ;
     dcterms:source "APQC industry PCF 2.2.2 (PCF ID 18779)" ;
     rdfs:subClassOf ots:GenerateAndDefineNewServiceIdeas_2_2 .
 
+ots:PrepareForProductionServiceDelivery_2_3_3 a owl:Class ;
+    rdfs:label "Prepare for production/service delivery"@en ;
+    ots:functionUnit "products" ;
+    ots:precedes ots:DefineOfferingPatientAndReferralValueProposition_3_2_1 ;
+    dcterms:source "APQC industry PCF 2.3.3 (PCF ID 19997)" ;
+    rdfs:subClassOf ots:DevelopServices_2_3 .
+
+ots:TestMarketForNewOrRevisedServices_2_3_2 a owl:Class ;
+    rdfs:label "Test market for new or revised services"@en ;
+    ots:functionUnit "products" ;
+    ots:precedes ots:PrepareForProductionServiceDelivery_2_3_3 ;
+    dcterms:source "APQC industry PCF 2.3.2 (PCF ID 19996)" ;
+    rdfs:subClassOf ots:DevelopServices_2_3 .
+
 ots:TrackPatientManagementMeasures_3_3_5 a owl:Class ;
     rdfs:label "Track patient management measures"@en ;
     ots:functionUnit "marketing" ;
     ots:precedes ots:AnalyzeAndRespondToCustomerInsight_3_3_6 ;
     dcterms:source "APQC industry PCF 3.3.5 (PCF ID 10153)" ;
     rdfs:subClassOf ots:DevelopAndManageMarketingPlans_3_3 .
+
+ots:DevelopServices_2_3 a owl:Class ;
+    rdfs:label "Develop services"@en ;
+    ots:functionUnit "products" ;
+    dcterms:source "APQC industry PCF 2.3 (PCF ID 10062)" ;
+    rdfs:subClassOf ots:ConceptToMarket .
 
 ots:ConceptToMarket a owl:Class ;
     rdfs:label "Concept to market"@en .

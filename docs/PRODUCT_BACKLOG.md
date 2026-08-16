@@ -41,8 +41,6 @@
 | ID | Item | Status | Notes |
 |----|------|--------|-------|
 | PB-010 | Human review of APQC↔eTOM alignment candidates | Open | `mapping/alignments/apqc-etom.yaml` — 13 candidates; set approved/rejected |
-| PB-011 | Curate Education `c2m` / `t2r` stream subtrees | Open | Agent draft matched nothing; edit `streams_education.yaml` |
-| PB-012 | Review all `AGENT-GENERATED DRAFT` stream mappings | Open | Promote curated files (remove draft marker) after consultant OK |
 | PB-013 | Deepen generic APQC baselines via `streams.yaml` | Open | Full parse in `cache/apqc.jsonl`; mapping tweak, not new parser |
 
 ---
@@ -83,8 +81,8 @@
 ## Suggested next slice
 
 1. **PB-001** — connector creds if demo needs live CRM/tickets.  
-2. **PB-011 / PB-012** — harden education + draft mappings.  
-3. **PB-010** — finish APQC↔eTOM candidate review.  
+2. **PB-010** — finish APQC↔eTOM candidate review.  
+3. **PB-013** — deepen generic APQC baselines via `streams.yaml`.  
 4. **PB-022 / PB-033** — promote Actor–Method UX + E2E (follow-on after Reality ↔ Objectives).
 
 ---

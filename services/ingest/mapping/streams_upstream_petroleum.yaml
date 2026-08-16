@@ -1,81 +1,45 @@
-# Upstream Petroleum value stream mapping — AGENT-GENERATED DRAFT.
-# Produced by services/ingest/industry_agent from the APQC Upstream Petroleum PCF.
-# Prefixes are pinned to this industry's own PCF numbering via keyword
-# heuristics — REVIEW before relying on the baselines in a live engagement.
-# (Remove this marker once reviewed to protect it from agent re-writes.)
+# Upstream Petroleum value stream mapping — APQC Upstream Petroleum PCF.
+# Asset acquire/explore/appraise (3.x) and develop/produce (4.4–4.5) replace
+# generic market/sell numbering. function_unit = default tag; consultants retag
+# in workshops. max_level 3 = Process level (BPMN tasks).
 
 o2c:
   label: Order to Cash
   subtrees:
-  - framework: apqc
-    prefix: '4.6'
-    function_unit: operations
-    max_level: 3
-  - framework: apqc
-    prefix: '9.2'
-    function_unit: finance
-    max_level: 3
+    - { framework: apqc, prefix: "4.4", function_unit: operations, max_level: 3 }  # Develop asset
+    - { framework: apqc, prefix: "4.5", function_unit: operations, max_level: 3 }  # Produce asset
+    - { framework: apqc, prefix: "4.6", function_unit: operations, max_level: 3 }  # Manage logistics and warehousing
+    - { framework: apqc, prefix: "9.2", function_unit: finance, max_level: 3 }     # Perform revenue accounting
+
 p2p:
   label: Procure to Pay
   subtrees:
-  - framework: apqc
-    prefix: '4.1'
-    function_unit: procurement_scm
-    max_level: 3
-  - framework: apqc
-    prefix: '4.2'
-    function_unit: procurement_scm
-    max_level: 3
-  - framework: apqc
-    prefix: '9.6'
-    function_unit: finance
-    max_level: 3
+    - { framework: apqc, prefix: "4.1", function_unit: procurement_scm, max_level: 3 }  # Plan for and align supply chain resources
+    - { framework: apqc, prefix: "4.2", function_unit: procurement_scm, max_level: 3 }  # Procure materials and services
+    - { framework: apqc, prefix: "9.6", function_unit: finance, max_level: 3 }          # Process accounts payable and expense reimbursements
+
 c2m:
   label: Concept to Market
   subtrees:
-  - framework: apqc
-    prefix: '2.2'
-    function_unit: products
-    max_level: 3
+    - { framework: apqc, prefix: "2.2", function_unit: products, max_level: 3 }    # Generate and define new product/service ideas
+    - { framework: apqc, prefix: "2.3", function_unit: products, max_level: 3 }    # Develop new upstream petroleum-related technologies
+    - { framework: apqc, prefix: "3.1", function_unit: products, max_level: 3 }    # Acquire asset (access)
+    - { framework: apqc, prefix: "3.2", function_unit: products, max_level: 3 }    # Explore asset
+    - { framework: apqc, prefix: "3.3", function_unit: products, max_level: 3 }    # Appraise asset
+
 h2r:
   label: Hire to Retire
   subtrees:
-  - framework: apqc
-    prefix: '7.2'
-    function_unit: hr
-    max_level: 3
-  - framework: apqc
-    prefix: '7.3'
-    function_unit: hr
-    max_level: 3
-  - framework: apqc
-    prefix: '7.5'
-    function_unit: hr
-    max_level: 3
-  - framework: apqc
-    prefix: '7.6'
-    function_unit: hr
-    max_level: 3
-  - framework: apqc
-    prefix: '9.5'
-    function_unit: finance
-    max_level: 3
+    - { framework: apqc, prefix: "7.2", function_unit: hr, max_level: 3 }       # Recruit, source, and select employees
+    - { framework: apqc, prefix: "7.3", function_unit: hr, max_level: 3 }       # Manage employee on-boarding, development, and training
+    - { framework: apqc, prefix: "7.5", function_unit: hr, max_level: 3 }       # Reward and retain employees
+    - { framework: apqc, prefix: "7.6", function_unit: hr, max_level: 3 }       # Redeploy and retire employees
+    - { framework: apqc, prefix: "9.5", function_unit: finance, max_level: 3 }  # Process payroll
+
 t2r:
   label: Trouble to Resolve
   subtrees:
-  - framework: apqc
-    prefix: '5.3'
-    function_unit: customer_care
-    max_level: 3
-  - framework: apqc
-    prefix: '6.2'
-    function_unit: customer_care
-    max_level: 3
-  - framework: apqc
-    prefix: '6.3'
-    function_unit: customer_care
-    max_level: 3
-  - framework: apqc
-    prefix: '6.5'
-    function_unit: customer_care
-    max_level: 3
+    - { framework: apqc, prefix: "5.3", function_unit: customer_care, max_level: 3 }  # Deliver service to customer
+    - { framework: apqc, prefix: "6.2", function_unit: customer_care, max_level: 3 }  # Plan and manage customer service contacts
+    - { framework: apqc, prefix: "6.3", function_unit: customer_care, max_level: 3 }  # Service products after sales
+    - { framework: apqc, prefix: "6.5", function_unit: customer_care, max_level: 3 }  # Evaluate customer service operations and customer satisfacion

@@ -13,6 +13,13 @@ ots:InitiateServiceDelivery_5_3_1 a owl:Class ;
 ots:precedes a owl:ObjectProperty ;
     rdfs:label "precedes"@en .
 
+ots:AssessTheLiklihoodAndConsequencesOfOccurrenceOfAnyHazards_6_4_2 a owl:Class ;
+    rdfs:label "Assess the liklihood and consequences of occurrence of any hazards"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:ManageRecallRelatedCommunications_6_4_3 ;
+    dcterms:source "APQC industry PCF 6.4.2 (PCF ID 20112)" ;
+    rdfs:subClassOf ots:ManageProductRecallsAndRegulatoryAudits_6_4 .
+
 ots:AuthorizeAndManageProductReturns_6_2_6 a owl:Class ;
     rdfs:label "Authorize and manage product returns"@en ;
     ots:functionUnit "customer_care" ;
@@ -47,6 +54,13 @@ ots:ExecuteServiceDelivery_5_3_2 a owl:Class ;
     dcterms:source "APQC industry PCF 5.3.2 (PCF ID 20069)" ;
     rdfs:subClassOf ots:DeliverServiceToCustomer_5_3 .
 
+ots:InitiateRecall_6_4_1 a owl:Class ;
+    rdfs:label "Initiate recall"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:AssessTheLiklihoodAndConsequencesOfOccurrenceOfAnyHazards_6_4_2 ;
+    dcterms:source "APQC industry PCF 6.4.1 (PCF ID 20111)" ;
+    rdfs:subClassOf ots:ManageProductRecallsAndRegulatoryAudits_6_4 .
+
 ots:ManageCustomerComplaints_6_2_3 a owl:Class ;
     rdfs:label "Manage customer complaints"@en ;
     ots:functionUnit "customer_care" ;
@@ -67,6 +81,20 @@ ots:ManageMedicalInquiries_6_2_5 a owl:Class ;
     ots:precedes ots:AuthorizeAndManageProductReturns_6_2_6 ;
     dcterms:source "APQC industry PCF 6.2.5 (PCF ID 12846)" ;
     rdfs:subClassOf ots:PlanAndManageCustomerServiceContacts_6_2 .
+
+ots:ManageRecallRelatedCommunications_6_4_3 a owl:Class ;
+    rdfs:label "Manage recall related communications"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:SubmitRegulatoryReports_6_4_4 ;
+    dcterms:source "APQC industry PCF 6.4.3 (PCF ID 20113)" ;
+    rdfs:subClassOf ots:ManageProductRecallsAndRegulatoryAudits_6_4 .
+
+ots:ManageRecallTermination_6_4_6 a owl:Class ;
+    rdfs:label "Manage recall termination"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:MeasureCustomerSatisfactionWithCustomerProblems16RequestsAndInquiriesHandling_6_5_1 ;
+    dcterms:source "APQC industry PCF 6.4.6 (PCF ID 20116)" ;
+    rdfs:subClassOf ots:ManageProductRecallsAndRegulatoryAudits_6_4 .
 
 ots:ManageSupplierRecovery_6_3_3 a owl:Class ;
     rdfs:label "Manage supplier recovery"@en ;
@@ -95,6 +123,13 @@ ots:MeasureCustomerSatisfactionWithProductsAndServices_6_5_3 a owl:Class ;
     ots:precedes ots:EvaluateAndManageWarrantyPerformance_6_5_4 ;
     dcterms:source "APQC industry PCF 6.5.3 (PCF ID 10403)" ;
     rdfs:subClassOf ots:EvaluateCustomerServiceOperationsAndCustomerSatisfacion_6_5 .
+
+ots:MonitorAndAuditRecallEffectiveness_6_4_5 a owl:Class ;
+    rdfs:label "Monitor and audit recall effectiveness"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:ManageRecallTermination_6_4_6 ;
+    dcterms:source "APQC industry PCF 6.4.5 (PCF ID 20115)" ;
+    rdfs:subClassOf ots:ManageProductRecallsAndRegulatoryAudits_6_4 .
 
 ots:PlanAndManageCustomerServiceWorkForce_6_2_1 a owl:Class ;
     rdfs:label "Plan and manage customer service work force"@en ;
@@ -127,9 +162,16 @@ ots:ReportIncidentsAdverseEventsAndCorrectiveActionPreventiveActionCapa_6_2_4 a 
 ots:ServiceProducts_6_3_4 a owl:Class ;
     rdfs:label "Service products"@en ;
     ots:functionUnit "customer_care" ;
-    ots:precedes ots:MeasureCustomerSatisfactionWithCustomerProblems16RequestsAndInquiriesHandling_6_5_1 ;
+    ots:precedes ots:InitiateRecall_6_4_1 ;
     dcterms:source "APQC industry PCF 6.3.4 (PCF ID 10218)" ;
     rdfs:subClassOf ots:ServiceProductsAfterSales_6_3 .
+
+ots:SubmitRegulatoryReports_6_4_4 a owl:Class ;
+    rdfs:label "Submit regulatory reports"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:MonitorAndAuditRecallEffectiveness_6_4_5 ;
+    dcterms:source "APQC industry PCF 6.4.4 (PCF ID 20114)" ;
+    rdfs:subClassOf ots:ManageProductRecallsAndRegulatoryAudits_6_4 .
 
 ots:DeliverServiceToCustomer_5_3 a owl:Class ;
     rdfs:label "Deliver service to customer"@en ;
@@ -143,13 +185,19 @@ ots:ServiceProductsAfterSales_6_3 a owl:Class ;
     dcterms:source "APQC industry PCF 6.3 (PCF ID 12658)" ;
     rdfs:subClassOf ots:TroubleToResolve .
 
-ots:TroubleToResolve a owl:Class ;
-    rdfs:label "Trouble to resolve"@en .
-
 ots:EvaluateCustomerServiceOperationsAndCustomerSatisfacion_6_5 a owl:Class ;
     rdfs:label "Evaluate customer service operations and customer satisfacion"@en ;
     ots:functionUnit "customer_care" ;
     dcterms:source "APQC industry PCF 6.5 (PCF ID 20595)" ;
+    rdfs:subClassOf ots:TroubleToResolve .
+
+ots:TroubleToResolve a owl:Class ;
+    rdfs:label "Trouble to resolve"@en .
+
+ots:ManageProductRecallsAndRegulatoryAudits_6_4 a owl:Class ;
+    rdfs:label "Manage product recalls and regulatory audits"@en ;
+    ots:functionUnit "customer_care" ;
+    dcterms:source "APQC industry PCF 6.4 (PCF ID 20110)" ;
     rdfs:subClassOf ots:TroubleToResolve .
 
 ots:PlanAndManageCustomerServiceContacts_6_2 a owl:Class ;

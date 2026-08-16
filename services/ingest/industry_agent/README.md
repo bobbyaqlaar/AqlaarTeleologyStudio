@@ -75,10 +75,9 @@ drift, `sync --all` + PR — same contract as CI.
 
 ## Known limitations
 
-- Mappings are keyword heuristics — good for PCFs that mirror the cross-industry
-  structure, thinner for industries with bespoke terminology (e.g. Education's
-  `c2m`/`t2r` came up empty and need manual subtree selection). Streams with no
-  matched subtree still emit a valid minimal `Start → End` BPMN. Use
-  `--llm-refine` when credentials are available to sharpen draft mappings.
+- New industries still start from keyword heuristics (optional `--llm-refine`).
+  Curated `streams_*.yaml` files (no `AGENT-GENERATED DRAFT` marker) are never
+  overwritten — edit those by hand and `sync --industry <slug> --force`.
+  Streams with no matched subtree still emit a valid minimal `Start → End` BPMN.
 - `telecom` (uses TM Forum eTOM baselines) and `NACE corrosion` (not an industry
   PCF) are excluded from discovery.

@@ -3,6 +3,16 @@
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 
+ots:DevelopCapacityAndAvailabilityManagementStrategies_4_1_1 a owl:Class ;
+    rdfs:label "Develop capacity and availability management strategies"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:ManageDemandForProductsAndServices_4_1_2 ;
+    dcterms:source "APQC industry PCF 4.1.1 (PCF ID 10221)" ;
+    rdfs:subClassOf ots:PlanForAndAcquireNecessaryResources_4_1 .
+
+ots:precedes a owl:ObjectProperty ;
+    rdfs:label "precedes"@en .
+
 ots:DevelopSourcingStrategies_4_2_1 a owl:Class ;
     rdfs:label "Develop sourcing strategies"@en ;
     ots:functionUnit "procurement_scm" ;
@@ -10,14 +20,18 @@ ots:DevelopSourcingStrategies_4_2_1 a owl:Class ;
     dcterms:source "APQC industry PCF 4.2.1 (PCF ID 10277)" ;
     rdfs:subClassOf ots:ProcureMaterialsAndServices_4_2 .
 
-ots:precedes a owl:ObjectProperty ;
-    rdfs:label "precedes"@en .
-
 ots:ManageCorporateCreditCards_9_6_3 a owl:Class ;
     rdfs:label "Manage corporate credit cards"@en ;
     ots:functionUnit "finance" ;
     dcterms:source "APQC industry PCF 9.6.3 (PCF ID 20929)" ;
     rdfs:subClassOf ots:ProcessAccountsPayableAndExpenseReimbursements_9_6 .
+
+ots:ManageDemandForProductsAndServices_4_1_2 a owl:Class ;
+    rdfs:label "Manage demand for products and services"@en ;
+    ots:functionUnit "procurement_scm" ;
+    ots:precedes ots:DevelopSourcingStrategies_4_2_1 ;
+    dcterms:source "APQC industry PCF 4.1.2 (PCF ID 10222)" ;
+    rdfs:subClassOf ots:PlanForAndAcquireNecessaryResources_4_1 .
 
 ots:ManageSuppliers_4_2_4 a owl:Class ;
     rdfs:label "Manage suppliers"@en ;
@@ -54,14 +68,20 @@ ots:SelectSuppliersAndDevelopMaintainContracts_4_2_2 a owl:Class ;
     dcterms:source "APQC industry PCF 4.2.2 (PCF ID 10278)" ;
     rdfs:subClassOf ots:ProcureMaterialsAndServices_4_2 .
 
-ots:ProcureToPay a owl:Class ;
-    rdfs:label "Procure to pay"@en .
+ots:PlanForAndAcquireNecessaryResources_4_1 a owl:Class ;
+    rdfs:label "Plan for and acquire necessary resources"@en ;
+    ots:functionUnit "procurement_scm" ;
+    dcterms:source "APQC industry PCF 4.1 (PCF ID 10215)" ;
+    rdfs:subClassOf ots:ProcureToPay .
 
 ots:ProcessAccountsPayableAndExpenseReimbursements_9_6 a owl:Class ;
     rdfs:label "Process accounts payable and expense reimbursements"@en ;
     ots:functionUnit "finance" ;
     dcterms:source "APQC industry PCF 9.6 (PCF ID 10733)" ;
     rdfs:subClassOf ots:ProcureToPay .
+
+ots:ProcureToPay a owl:Class ;
+    rdfs:label "Procure to pay"@en .
 
 ots:ProcureMaterialsAndServices_4_2 a owl:Class ;
     rdfs:label "Procure materials and services"@en ;

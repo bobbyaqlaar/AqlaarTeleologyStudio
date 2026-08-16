@@ -3,18 +3,12 @@
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 
-ots:DevelopAndManageProductsAndServices_2_1 a owl:Class ;
-    rdfs:label "Develop and Manage Products and Services"@en ;
+ots:PerformDiscoveryResearch_2_3_1 a owl:Class ;
+    rdfs:label "Perform discovery research"@en ;
     ots:functionUnit "products" ;
-    dcterms:source "APQC industry PCF 2.1 (PCF ID 10003)" ;
-    rdfs:subClassOf ots:DesignAndDevelopProductsAndServices_2_0 .
-
-ots:ManageProductAndServicePortfolio_2_2_1 a owl:Class ;
-    rdfs:label "Manage product and service portfolio"@en ;
-    ots:functionUnit "products" ;
-    ots:precedes ots:ManageProductAndServiceLifeCycle_2_2_2 ;
-    dcterms:source "APQC industry PCF 2.2.1 (PCF ID 10061)" ;
-    rdfs:subClassOf ots:GovernAndManageProductServiceDevelopmentProgram_2_2 .
+    ots:precedes ots:GenerateNewProductServiceConcepts_2_3_2 ;
+    dcterms:source "APQC industry PCF 2.3.1 (PCF ID 10065)" ;
+    rdfs:subClassOf ots:GenerateAndDefineNewProductServiceIdeas_2_3 .
 
 ots:precedes a owl:ObjectProperty ;
     rdfs:label "precedes"@en .
@@ -138,27 +132,6 @@ ots:GenerateNewProductServiceConcepts_2_3_2 a owl:Class ;
     dcterms:source "APQC industry PCF 2.3.2 (PCF ID 19669)" ;
     rdfs:subClassOf ots:GenerateAndDefineNewProductServiceIdeas_2_3 .
 
-ots:ManagePatentsCopyrightsAndRegulatoryRequirements_2_2_3 a owl:Class ;
-    rdfs:label "Manage patents, copyrights, and regulatory requirements"@en ;
-    ots:functionUnit "products" ;
-    ots:precedes ots:ManageProductAndServiceMasterData_2_2_4 ;
-    dcterms:source "APQC industry PCF 2.2.3 (PCF ID 19985)" ;
-    rdfs:subClassOf ots:GovernAndManageProductServiceDevelopmentProgram_2_2 .
-
-ots:ManageProductAndServiceLifeCycle_2_2_2 a owl:Class ;
-    rdfs:label "Manage product and service life cycle"@en ;
-    ots:functionUnit "products" ;
-    ots:precedes ots:ManagePatentsCopyrightsAndRegulatoryRequirements_2_2_3 ;
-    dcterms:source "APQC industry PCF 2.2.2 (PCF ID 10067)" ;
-    rdfs:subClassOf ots:GovernAndManageProductServiceDevelopmentProgram_2_2 .
-
-ots:ManageProductAndServiceMasterData_2_2_4 a owl:Class ;
-    rdfs:label "Manage product and service master data"@en ;
-    ots:functionUnit "products" ;
-    ots:precedes ots:PerformDiscoveryResearch_2_3_1 ;
-    dcterms:source "APQC industry PCF 2.2.4 (PCF ID 11740)" ;
-    rdfs:subClassOf ots:GovernAndManageProductServiceDevelopmentProgram_2_2 .
-
 ots:ManageProductMarketingContent_3_3_10 a owl:Class ;
     rdfs:label "Manage product marketing content"@en ;
     ots:functionUnit "marketing" ;
@@ -171,13 +144,6 @@ ots:ManageTradePricingPromotionsAndAllowances_3_3_6 a owl:Class ;
     ots:precedes ots:TrackCustomerManagementMeasures_3_3_7 ;
     dcterms:source "APQC industry PCF 3.3.6 (PCF ID 11500)" ;
     rdfs:subClassOf ots:DevelopAndManageMarketingPlans_3_3 .
-
-ots:PerformDiscoveryResearch_2_3_1 a owl:Class ;
-    rdfs:label "Perform discovery research"@en ;
-    ots:functionUnit "products" ;
-    ots:precedes ots:GenerateNewProductServiceConcepts_2_3_2 ;
-    dcterms:source "APQC industry PCF 2.3.1 (PCF ID 10065)" ;
-    rdfs:subClassOf ots:GenerateAndDefineNewProductServiceIdeas_2_3 .
 
 ots:PrepareForProductionAndMarketplaceIntroduction_2_4_3 a owl:Class ;
     rdfs:label "Prepare for production and marketplace introduction"@en ;
@@ -214,32 +180,20 @@ ots:ValidateLaunchProcedures_2_4_5 a owl:Class ;
     dcterms:source "APQC industry PCF 2.4.5 (PCF ID 19998)" ;
     rdfs:subClassOf ots:DevelopProductsAndServices_2_4 .
 
-ots:ConceptToMarket a owl:Class ;
-    rdfs:label "Concept to market"@en .
-
 ots:GenerateAndDefineNewProductServiceIdeas_2_3 a owl:Class ;
     rdfs:label "Generate and define new product/service ideas"@en ;
     ots:functionUnit "products" ;
     dcterms:source "APQC industry PCF 2.3 (PCF ID 19698)" ;
-    rdfs:subClassOf ots:DesignAndDevelopProductsAndServices_2_0 .
-
-ots:DesignAndDevelopProductsAndServices_2_0 a owl:Class ;
-    rdfs:label "Design and Develop Products and Services"@en ;
-    ots:functionUnit "products" ;
-    dcterms:source "APQC industry PCF 2.0" ;
     rdfs:subClassOf ots:ConceptToMarket .
 
-ots:GovernAndManageProductServiceDevelopmentProgram_2_2 a owl:Class ;
-    rdfs:label "Govern and manage product/service development program"@en ;
-    ots:functionUnit "products" ;
-    dcterms:source "APQC industry PCF 2.2 (PCF ID 19696)" ;
-    rdfs:subClassOf ots:DesignAndDevelopProductsAndServices_2_0 .
+ots:ConceptToMarket a owl:Class ;
+    rdfs:label "Concept to market"@en .
 
 ots:DevelopProductsAndServices_2_4 a owl:Class ;
     rdfs:label "Develop products and services"@en ;
     ots:functionUnit "products" ;
     dcterms:source "APQC industry PCF 2.4 (PCF ID 20601)" ;
-    rdfs:subClassOf ots:DesignAndDevelopProductsAndServices_2_0 .
+    rdfs:subClassOf ots:ConceptToMarket .
 
 ots:DevelopMarketingStrategy_3_2 a owl:Class ;
     rdfs:label "Develop marketing strategy"@en ;

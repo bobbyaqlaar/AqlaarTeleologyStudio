@@ -3,12 +3,12 @@
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 
-ots:PerformDiscoveryResearch_2_3_1 a owl:Class ;
-    rdfs:label "Perform discovery research"@en ;
+ots:ManageResearch_2_2_1 a owl:Class ;
+    rdfs:label "Manage research"@en ;
     ots:functionUnit "products" ;
-    ots:precedes ots:GenerateNewProductServiceConcepts_2_3_2 ;
-    dcterms:source "APQC industry PCF 2.3.1 (PCF ID 10065)" ;
-    rdfs:subClassOf ots:GenerateAndDefineNewProductServiceIdeas_2_3 .
+    ots:precedes ots:PerformResearchLicensing_2_2_2 ;
+    dcterms:source "APQC industry PCF 2.2.1 (PCF ID 12753)" ;
+    rdfs:subClassOf ots:DiscoverProducts_2_2 .
 
 ots:precedes a owl:ObjectProperty ;
     rdfs:label "precedes"@en .
@@ -124,6 +124,20 @@ ots:ManageProductMarketingContent_3_3_8 a owl:Class ;
     dcterms:source "APQC industry PCF 3.3.8 (PCF ID 16629)" ;
     rdfs:subClassOf ots:DevelopAndManageMarketingPlans_3_3 .
 
+ots:PerformDiscoveryResearch_2_3_1 a owl:Class ;
+    rdfs:label "Perform discovery research"@en ;
+    ots:functionUnit "products" ;
+    ots:precedes ots:GenerateNewProductServiceConcepts_2_3_2 ;
+    dcterms:source "APQC industry PCF 2.3.1 (PCF ID 10065)" ;
+    rdfs:subClassOf ots:GenerateAndDefineNewProductServiceIdeas_2_3 .
+
+ots:PerformResearchLicensing_2_2_2 a owl:Class ;
+    rdfs:label "Perform research/ licensing"@en ;
+    ots:functionUnit "products" ;
+    ots:precedes ots:PerformDiscoveryResearch_2_3_1 ;
+    dcterms:source "APQC industry PCF 2.2.2 (PCF ID 12757)" ;
+    rdfs:subClassOf ots:DiscoverProducts_2_2 .
+
 ots:PrepareForProductionServiceDelivery_2_4_3 a owl:Class ;
     rdfs:label "Prepare for production/service delivery"@en ;
     ots:functionUnit "products" ;
@@ -145,20 +159,26 @@ ots:TrackCustomerManagementMeasures_3_3_5 a owl:Class ;
     dcterms:source "APQC industry PCF 3.3.5 (PCF ID 10153)" ;
     rdfs:subClassOf ots:DevelopAndManageMarketingPlans_3_3 .
 
+ots:DiscoverProducts_2_2 a owl:Class ;
+    rdfs:label "Discover Products"@en ;
+    ots:functionUnit "products" ;
+    dcterms:source "APQC industry PCF 2.2 (PCF ID 12752)" ;
+    rdfs:subClassOf ots:ConceptToMarket .
+
 ots:GenerateAndDefineNewProductServiceIdeas_2_3 a owl:Class ;
     rdfs:label "Generate and define new product/service ideas"@en ;
     ots:functionUnit "products" ;
     dcterms:source "APQC industry PCF 2.3 (PCF ID 19698)" ;
     rdfs:subClassOf ots:ConceptToMarket .
 
-ots:ConceptToMarket a owl:Class ;
-    rdfs:label "Concept to market"@en .
-
 ots:DevelopProductsAndServices_2_4 a owl:Class ;
     rdfs:label "Develop products and services"@en ;
     ots:functionUnit "products" ;
     dcterms:source "APQC industry PCF 2.4 (PCF ID 10062)" ;
     rdfs:subClassOf ots:ConceptToMarket .
+
+ots:ConceptToMarket a owl:Class ;
+    rdfs:label "Concept to market"@en .
 
 ots:DevelopMarketingStrategy_3_2 a owl:Class ;
     rdfs:label "Develop marketing strategy"@en ;

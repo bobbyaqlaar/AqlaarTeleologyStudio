@@ -3,22 +3,22 @@
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 
-ots:InitiateServiceDelivery_5_3_1 a owl:Class ;
-    rdfs:label "Initiate service delivery"@en ;
+ots:DevelopAndImplementPatientCareOutreachPrograms_6_2_1 a owl:Class ;
+    rdfs:label "Develop and implement patient care outreach programs"@en ;
     ots:functionUnit "customer_care" ;
-    ots:precedes ots:ExecuteServiceDelivery_5_3_2 ;
-    dcterms:source "APQC industry PCF 5.3.1 (PCF ID 20059)" ;
-    rdfs:subClassOf ots:DeliverServiceToCustomer_5_3 .
+    ots:precedes ots:MonitorAndEvaluateOutcomesOfPatientCareOutreachPrograms_6_2_2 ;
+    dcterms:source "APQC industry PCF 6.2.1 (PCF ID 18869)" ;
+    rdfs:subClassOf ots:ManagePatientCareOutreachPrograms_6_2 .
 
 ots:precedes a owl:ObjectProperty ;
     rdfs:label "precedes"@en .
 
-ots:CompleteServiceDelivery_5_3_3 a owl:Class ;
-    rdfs:label "Complete service delivery"@en ;
+ots:CycleOutcomeResultsIntoDesignOfPatientCareOutreachPrograms_6_2_3 a owl:Class ;
+    rdfs:label "Cycle outcome results into design of patient care outreach programs"@en ;
     ots:functionUnit "customer_care" ;
-    ots:precedes ots:PlanAndManageCustomerServiceWorkForce_6_3_1 ;
-    dcterms:source "APQC industry PCF 5.3.3 (PCF ID 20077)" ;
-    rdfs:subClassOf ots:DeliverServiceToCustomer_5_3 .
+    ots:precedes ots:MonitorParticipationAndComplianceWithPatientCareOutreachPrograms_6_2_4 ;
+    dcterms:source "APQC industry PCF 6.2.3 (PCF ID 18871)" ;
+    rdfs:subClassOf ots:ManagePatientCareOutreachPrograms_6_2 .
 
 ots:EvaluateAndManageWarrantyPerformance_6_6_4 a owl:Class ;
     rdfs:label "Evaluate and manage warranty performance"@en ;
@@ -32,13 +32,6 @@ ots:EvaluateRecallPerformance_6_6_5 a owl:Class ;
     ots:functionUnit "customer_care" ;
     dcterms:source "APQC industry PCF 6.6.5 (PCF ID 20121)" ;
     rdfs:subClassOf ots:EvaluateCustomerServiceOperationsAndCustomerSatisfaction_6_6 .
-
-ots:ExecuteServiceDelivery_5_3_2 a owl:Class ;
-    rdfs:label "Execute service delivery"@en ;
-    ots:functionUnit "customer_care" ;
-    ots:precedes ots:CompleteServiceDelivery_5_3_3 ;
-    dcterms:source "APQC industry PCF 5.3.2 (PCF ID 20069)" ;
-    rdfs:subClassOf ots:DeliverServiceToCustomer_5_3 .
 
 ots:ManageCustomerComplaints_6_3_3 a owl:Class ;
     rdfs:label "Manage customer complaints"@en ;
@@ -82,6 +75,20 @@ ots:MeasureCustomerSatisfactionWithProductsAndServices_6_6_3 a owl:Class ;
     dcterms:source "APQC industry PCF 6.6.3 (PCF ID 10403)" ;
     rdfs:subClassOf ots:EvaluateCustomerServiceOperationsAndCustomerSatisfaction_6_6 .
 
+ots:MonitorAndEvaluateOutcomesOfPatientCareOutreachPrograms_6_2_2 a owl:Class ;
+    rdfs:label "Monitor and evaluate outcomes of patient care outreach programs"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:CycleOutcomeResultsIntoDesignOfPatientCareOutreachPrograms_6_2_3 ;
+    dcterms:source "APQC industry PCF 6.2.2 (PCF ID 18870)" ;
+    rdfs:subClassOf ots:ManagePatientCareOutreachPrograms_6_2 .
+
+ots:MonitorParticipationAndComplianceWithPatientCareOutreachPrograms_6_2_4 a owl:Class ;
+    rdfs:label "Monitor participation and compliance with patient care outreach programs"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:PlanAndManageCustomerServiceWorkForce_6_3_1 ;
+    dcterms:source "APQC industry PCF 6.2.4 (PCF ID 18872)" ;
+    rdfs:subClassOf ots:ManagePatientCareOutreachPrograms_6_2 .
+
 ots:PlanAndManageCustomerServiceWorkForce_6_3_1 a owl:Class ;
     rdfs:label "Plan and manage customer service work force"@en ;
     ots:functionUnit "customer_care" ;
@@ -124,10 +131,10 @@ ots:ServiceProducts_6_4_4 a owl:Class ;
     dcterms:source "APQC industry PCF 6.4.4 (PCF ID 10218)" ;
     rdfs:subClassOf ots:ServiceProductsAfterSales_6_4 .
 
-ots:DeliverServiceToCustomer_5_3 a owl:Class ;
-    rdfs:label "Deliver service to customer"@en ;
+ots:ManagePatientCareOutreachPrograms_6_2 a owl:Class ;
+    rdfs:label "Manage patient care outreach programs"@en ;
     ots:functionUnit "customer_care" ;
-    dcterms:source "APQC industry PCF 5.3 (PCF ID 20058)" ;
+    dcterms:source "APQC industry PCF 6.2 (PCF ID 18868)" ;
     rdfs:subClassOf ots:TroubleToResolve .
 
 ots:ServiceProductsAfterSales_6_4 a owl:Class ;

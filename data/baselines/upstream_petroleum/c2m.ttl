@@ -13,14 +13,103 @@ ots:PerformDiscoveryResearch_2_2_1 a owl:Class ;
 ots:precedes a owl:ObjectProperty ;
     rdfs:label "precedes"@en .
 
-ots:ConceptToMarket a owl:Class ;
-    rdfs:label "Concept to market"@en .
+ots:AcquireSeismicData_3_2_2 a owl:Class ;
+    rdfs:label "Acquire seismic data"@en ;
+    ots:functionUnit "products" ;
+    ots:precedes ots:ProcessSeismicData_3_2_3 ;
+    dcterms:source "APQC industry PCF 3.2.2 (PCF ID 13007)" ;
+    rdfs:subClassOf ots:ExploreAsset_3_2 .
+
+ots:AssessDesignBuildAndEvaluateUpstreamPetroleumRelatedTechnologies_2_3_1 a owl:Class ;
+    rdfs:label "Assess, design, build, and evaluate upstream petroleum- related technologies"@en ;
+    ots:functionUnit "products" ;
+    ots:precedes ots:TestMarketForNewOrRevisedProductsAndServices_2_3_2 ;
+    dcterms:source "APQC industry PCF 2.3.1 (PCF ID 10080)" ;
+    rdfs:subClassOf ots:DevelopNewUpstreamPetroleumRelatedTechnologies_2_3 .
+
+ots:BuildFieldDevelopmentScenarios_3_3_3 a owl:Class ;
+    rdfs:label "Build field development scenarios"@en ;
+    ots:functionUnit "products" ;
+    ots:precedes ots:EvaluateEconomicViability_3_3_4 ;
+    dcterms:source "APQC industry PCF 3.3.3 (PCF ID 13035)" ;
+    rdfs:subClassOf ots:AppraiseAsset_3_3 .
 
 ots:DefineProductServiceDevelopmentRequirements_2_2_3 a owl:Class ;
     rdfs:label "Define product/service development requirements"@en ;
     ots:functionUnit "products" ;
+    ots:precedes ots:AssessDesignBuildAndEvaluateUpstreamPetroleumRelatedTechnologies_2_3_1 ;
     dcterms:source "APQC industry PCF 2.2.3 (PCF ID 19990)" ;
     rdfs:subClassOf ots:GenerateAndDefineNewProductServiceIdeas_2_2 .
+
+ots:DevelopAssetModel_3_3_2 a owl:Class ;
+    rdfs:label "Develop asset model"@en ;
+    ots:functionUnit "products" ;
+    ots:precedes ots:BuildFieldDevelopmentScenarios_3_3_3 ;
+    dcterms:source "APQC industry PCF 3.3.2 (PCF ID 13027)" ;
+    rdfs:subClassOf ots:AppraiseAsset_3_3 .
+
+ots:DevelopExplorationStrategy_3_2_1 a owl:Class ;
+    rdfs:label "Develop exploration strategy"@en ;
+    ots:functionUnit "products" ;
+    ots:precedes ots:AcquireSeismicData_3_2_2 ;
+    dcterms:source "APQC industry PCF 3.2.1 (PCF ID 13006)" ;
+    rdfs:subClassOf ots:ExploreAsset_3_2 .
+
+ots:DevelopGeologicModelOfProspect_3_2_6 a owl:Class ;
+    rdfs:label "Develop geologic model of prospect"@en ;
+    ots:functionUnit "products" ;
+    ots:precedes ots:DevelopProspectDrillingPortfolio_3_2_7 ;
+    dcterms:source "APQC industry PCF 3.2.6 (PCF ID 19417)" ;
+    rdfs:subClassOf ots:ExploreAsset_3_2 .
+
+ots:DevelopProspectDrillingPortfolio_3_2_7 a owl:Class ;
+    rdfs:label "Develop prospect drilling portfolio"@en ;
+    ots:functionUnit "products" ;
+    ots:precedes ots:DrillExplorationWells_3_2_8 ;
+    dcterms:source "APQC industry PCF 3.2.7 (PCF ID 13011)" ;
+    rdfs:subClassOf ots:ExploreAsset_3_2 .
+
+ots:DevelopSeismicModels_3_2_4 a owl:Class ;
+    rdfs:label "Develop seismic models"@en ;
+    ots:functionUnit "products" ;
+    ots:precedes ots:PerformBasinAnalysis_3_2_5 ;
+    dcterms:source "APQC industry PCF 3.2.4 (PCF ID 13009)" ;
+    rdfs:subClassOf ots:ExploreAsset_3_2 .
+
+ots:DrillExplorationWells_3_2_8 a owl:Class ;
+    rdfs:label "Drill exploration wells"@en ;
+    ots:functionUnit "products" ;
+    ots:precedes ots:EvaluateExplorationWellsAndDelineateGeologicalProspects_3_2_9 ;
+    dcterms:source "APQC industry PCF 3.2.8 (PCF ID 19427)" ;
+    rdfs:subClassOf ots:ExploreAsset_3_2 .
+
+ots:EvaluateEconomicViability_3_3_4 a owl:Class ;
+    rdfs:label "Evaluate economic viability"@en ;
+    ots:functionUnit "products" ;
+    ots:precedes ots:ProposeDevelopmentPlan_3_3_5 ;
+    dcterms:source "APQC industry PCF 3.3.4 (PCF ID 13040)" ;
+    rdfs:subClassOf ots:AppraiseAsset_3_3 .
+
+ots:EvaluateExplorationWellsAndDelineateGeologicalProspects_3_2_9 a owl:Class ;
+    rdfs:label "Evaluate exploration wells and delineate geological prospects"@en ;
+    ots:functionUnit "products" ;
+    ots:precedes ots:SubmitRegulatoryReportsAsRequired_3_2_10 ;
+    dcterms:source "APQC industry PCF 3.2.9 (PCF ID 13016)" ;
+    rdfs:subClassOf ots:ExploreAsset_3_2 .
+
+ots:EvaluateOpportunities_3_1_3 a owl:Class ;
+    rdfs:label "Evaluate opportunities"@en ;
+    ots:functionUnit "products" ;
+    ots:precedes ots:PursueOpportunities_3_1_4 ;
+    dcterms:source "APQC industry PCF 3.1.3 (PCF ID 12993)" ;
+    rdfs:subClassOf ots:AcquireAssetAccess_3_1 .
+
+ots:GatherAndAnalyzeDataFromExplorationProgram_3_3_1 a owl:Class ;
+    rdfs:label "Gather and analyze data from exploration program"@en ;
+    ots:functionUnit "products" ;
+    ots:precedes ots:DevelopAssetModel_3_3_2 ;
+    dcterms:source "APQC industry PCF 3.3.1 (PCF ID 19434)" ;
+    rdfs:subClassOf ots:AppraiseAsset_3_3 .
 
 ots:GenerateNewProductServiceConcepts_2_2_2 a owl:Class ;
     rdfs:label "Generate new product/service concepts"@en ;
@@ -29,9 +118,119 @@ ots:GenerateNewProductServiceConcepts_2_2_2 a owl:Class ;
     dcterms:source "APQC industry PCF 2.2.2 (PCF ID 19669)" ;
     rdfs:subClassOf ots:GenerateAndDefineNewProductServiceIdeas_2_2 .
 
+ots:HandoverAppraisalResultsToFieldDevelopmentTeam_3_3_6 a owl:Class ;
+    rdfs:label "Handover appraisal results to field development team"@en ;
+    ots:functionUnit "products" ;
+    dcterms:source "APQC industry PCF 3.3.6 (PCF ID 13049)" ;
+    rdfs:subClassOf ots:AppraiseAsset_3_3 .
+
+ots:HandoverSuccessfulExplorationWellsForAppraisal_3_2_11 a owl:Class ;
+    rdfs:label "Handover successful exploration wells for appraisal"@en ;
+    ots:functionUnit "products" ;
+    ots:precedes ots:GatherAndAnalyzeDataFromExplorationProgram_3_3_1 ;
+    dcterms:source "APQC industry PCF 3.2.11 (PCF ID 13018)" ;
+    rdfs:subClassOf ots:ExploreAsset_3_2 .
+
+ots:HandoverSuccessfulOpportunitiesToExplorationDevelopmentOrProduction_3_1_5 a owl:Class ;
+    rdfs:label "Handover successful opportunities to exploration, development or production"@en ;
+    ots:functionUnit "products" ;
+    ots:precedes ots:DevelopExplorationStrategy_3_2_1 ;
+    dcterms:source "APQC industry PCF 3.1.5 (PCF ID 13004)" ;
+    rdfs:subClassOf ots:AcquireAssetAccess_3_1 .
+
+ots:IdentifyOpportunitiesGeologicalProspects_3_1_2 a owl:Class ;
+    rdfs:label "Identify opportunities/geological prospects"@en ;
+    ots:functionUnit "products" ;
+    ots:precedes ots:EvaluateOpportunities_3_1_3 ;
+    dcterms:source "APQC industry PCF 3.1.2 (PCF ID 12987)" ;
+    rdfs:subClassOf ots:AcquireAssetAccess_3_1 .
+
+ots:PerformBasinAnalysis_3_2_5 a owl:Class ;
+    rdfs:label "Perform basin analysis"@en ;
+    ots:functionUnit "products" ;
+    ots:precedes ots:DevelopGeologicModelOfProspect_3_2_6 ;
+    dcterms:source "APQC industry PCF 3.2.5 (PCF ID 13010)" ;
+    rdfs:subClassOf ots:ExploreAsset_3_2 .
+
+ots:PrepareForProductionServiceDelivery_2_3_3 a owl:Class ;
+    rdfs:label "Prepare for production/service delivery"@en ;
+    ots:functionUnit "products" ;
+    ots:precedes ots:StrategizeAcquisition_3_1_1 ;
+    dcterms:source "APQC industry PCF 2.3.3 (PCF ID 19997)" ;
+    rdfs:subClassOf ots:DevelopNewUpstreamPetroleumRelatedTechnologies_2_3 .
+
+ots:ProcessSeismicData_3_2_3 a owl:Class ;
+    rdfs:label "Process seismic data"@en ;
+    ots:functionUnit "products" ;
+    ots:precedes ots:DevelopSeismicModels_3_2_4 ;
+    dcterms:source "APQC industry PCF 3.2.3 (PCF ID 13008)" ;
+    rdfs:subClassOf ots:ExploreAsset_3_2 .
+
+ots:ProposeDevelopmentPlan_3_3_5 a owl:Class ;
+    rdfs:label "Propose development plan"@en ;
+    ots:functionUnit "products" ;
+    ots:precedes ots:HandoverAppraisalResultsToFieldDevelopmentTeam_3_3_6 ;
+    dcterms:source "APQC industry PCF 3.3.5 (PCF ID 13045)" ;
+    rdfs:subClassOf ots:AppraiseAsset_3_3 .
+
+ots:PursueOpportunities_3_1_4 a owl:Class ;
+    rdfs:label "Pursue opportunities"@en ;
+    ots:functionUnit "products" ;
+    ots:precedes ots:HandoverSuccessfulOpportunitiesToExplorationDevelopmentOrProduction_3_1_5 ;
+    dcterms:source "APQC industry PCF 3.1.4 (PCF ID 12998)" ;
+    rdfs:subClassOf ots:AcquireAssetAccess_3_1 .
+
+ots:StrategizeAcquisition_3_1_1 a owl:Class ;
+    rdfs:label "Strategize acquisition"@en ;
+    ots:functionUnit "products" ;
+    ots:precedes ots:IdentifyOpportunitiesGeologicalProspects_3_1_2 ;
+    dcterms:source "APQC industry PCF 3.1.1 (PCF ID 12985)" ;
+    rdfs:subClassOf ots:AcquireAssetAccess_3_1 .
+
+ots:SubmitRegulatoryReportsAsRequired_3_2_10 a owl:Class ;
+    rdfs:label "Submit regulatory reports as required"@en ;
+    ots:functionUnit "products" ;
+    ots:precedes ots:HandoverSuccessfulExplorationWellsForAppraisal_3_2_11 ;
+    dcterms:source "APQC industry PCF 3.2.10 (PCF ID 13017)" ;
+    rdfs:subClassOf ots:ExploreAsset_3_2 .
+
+ots:TestMarketForNewOrRevisedProductsAndServices_2_3_2 a owl:Class ;
+    rdfs:label "Test market for new or revised products and services"@en ;
+    ots:functionUnit "products" ;
+    ots:precedes ots:PrepareForProductionServiceDelivery_2_3_3 ;
+    dcterms:source "APQC industry PCF 2.3.2 (PCF ID 19996)" ;
+    rdfs:subClassOf ots:DevelopNewUpstreamPetroleumRelatedTechnologies_2_3 .
+
+ots:DevelopNewUpstreamPetroleumRelatedTechnologies_2_3 a owl:Class ;
+    rdfs:label "Develop new upstream petroleum-related technologies"@en ;
+    ots:functionUnit "products" ;
+    dcterms:source "APQC industry PCF 2.3 (PCF ID 10062)" ;
+    rdfs:subClassOf ots:ConceptToMarket .
+
 ots:GenerateAndDefineNewProductServiceIdeas_2_2 a owl:Class ;
     rdfs:label "Generate and define new product/service ideas"@en ;
     ots:functionUnit "products" ;
     dcterms:source "APQC industry PCF 2.2 (PCF ID 19698)" ;
+    rdfs:subClassOf ots:ConceptToMarket .
+
+ots:AcquireAssetAccess_3_1 a owl:Class ;
+    rdfs:label "Acquire asset (access)"@en ;
+    ots:functionUnit "products" ;
+    dcterms:source "APQC industry PCF 3.1 (PCF ID 12984)" ;
+    rdfs:subClassOf ots:ConceptToMarket .
+
+ots:ConceptToMarket a owl:Class ;
+    rdfs:label "Concept to market"@en .
+
+ots:AppraiseAsset_3_3 a owl:Class ;
+    rdfs:label "Appraise asset"@en ;
+    ots:functionUnit "products" ;
+    dcterms:source "APQC industry PCF 3.3 (PCF ID 13019)" ;
+    rdfs:subClassOf ots:ConceptToMarket .
+
+ots:ExploreAsset_3_2 a owl:Class ;
+    rdfs:label "Explore asset"@en ;
+    ots:functionUnit "products" ;
+    dcterms:source "APQC industry PCF 3.2 (PCF ID 13005)" ;
     rdfs:subClassOf ots:ConceptToMarket .
 

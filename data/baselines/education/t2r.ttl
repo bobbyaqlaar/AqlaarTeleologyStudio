@@ -1,10 +1,166 @@
+@prefix dcterms: <http://purl.org/dc/terms/> .
 @prefix ots: <http://ots.local/ontology/> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 
-ots:TroubleToResolve a owl:Class ;
-    rdfs:label "Trouble to resolve"@en .
+ots:InterpretRulesAndRegulations_3_1_1 a owl:Class ;
+    rdfs:label "Interpret rules and regulations"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:ConductADistrictNeedsAssessmentForSupportServices_3_1_2 ;
+    dcterms:source "APQC industry PCF 3.1.1 (PCF ID 20317)" ;
+    rdfs:subClassOf ots:IdentifyRequirementsForSupportServices_3_1 .
 
 ots:precedes a owl:ObjectProperty ;
     rdfs:label "precedes"@en .
+
+ots:CollaborateBetweenServices_3_1_5 a owl:Class ;
+    rdfs:label "Collaborate between services"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:EstablishReferralCriteria_3_2_1 ;
+    dcterms:source "APQC industry PCF 3.1.5 (PCF ID 20322)" ;
+    rdfs:subClassOf ots:IdentifyRequirementsForSupportServices_3_1 .
+
+ots:ConductADistrictNeedsAssessmentForSupportServices_3_1_2 a owl:Class ;
+    rdfs:label "Conduct a district needs assessment for support services"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:ProvideClearProcessForIdentifyingStudentNeedsForSupportService_3_1_3 ;
+    dcterms:source "APQC industry PCF 3.1.2 (PCF ID 20318)" ;
+    rdfs:subClassOf ots:IdentifyRequirementsForSupportServices_3_1 .
+
+ots:DevelopInterventionPrograms_3_2_4 a owl:Class ;
+    rdfs:label "Develop intervention programs"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:IdentifyTheLeastRestrictiveEnvironmentLreForSpecialEducationStudents_3_2_5 ;
+    dcterms:source "APQC industry PCF 3.2.4 (PCF ID 20327)" ;
+    rdfs:subClassOf ots:EstablishEntranceAndExitCriteriaForStudentSupportServices_3_2 .
+
+ots:EstablishAcceptanceCriteria_3_2_2 a owl:Class ;
+    rdfs:label "Establish acceptance criteria"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:EstablishExitCriteria_3_2_3 ;
+    dcterms:source "APQC industry PCF 3.2.2 (PCF ID 20325)" ;
+    rdfs:subClassOf ots:EstablishEntranceAndExitCriteriaForStudentSupportServices_3_2 .
+
+ots:EstablishExitCriteria_3_2_3 a owl:Class ;
+    rdfs:label "Establish exit criteria"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:DevelopInterventionPrograms_3_2_4 ;
+    dcterms:source "APQC industry PCF 3.2.3 (PCF ID 20326)" ;
+    rdfs:subClassOf ots:EstablishEntranceAndExitCriteriaForStudentSupportServices_3_2 .
+
+ots:EstablishReferralCriteria_3_2_1 a owl:Class ;
+    rdfs:label "Establish referral criteria"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:EstablishAcceptanceCriteria_3_2_2 ;
+    dcterms:source "APQC industry PCF 3.2.1 (PCF ID 20324)" ;
+    rdfs:subClassOf ots:EstablishEntranceAndExitCriteriaForStudentSupportServices_3_2 .
+
+ots:EvaluateEffectivenessOfServicesToMeetStudentsNeeds_3_3_3 a owl:Class ;
+    rdfs:label "Evaluate effectiveness of services to meet students’ needs"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:PlanAndManageStudentAndStakeholderRelationshipAndEngagement_5_2_1 ;
+    dcterms:source "APQC industry PCF 3.3.3 (PCF ID 20332)" ;
+    rdfs:subClassOf ots:EvaluateSupportProgramsAndServices_3_3 .
+
+ots:IdentifyGapsInServices_3_1_4 a owl:Class ;
+    rdfs:label "Identify gaps in services"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:CollaborateBetweenServices_3_1_5 ;
+    dcterms:source "APQC industry PCF 3.1.4 (PCF ID 20321)" ;
+    rdfs:subClassOf ots:IdentifyRequirementsForSupportServices_3_1 .
+
+ots:IdentifyTheLeastRestrictiveEnvironmentLreForSpecialEducationStudents_3_2_5 a owl:Class ;
+    rdfs:label "Identify the Least Restrictive Environment (LRE) for special education students"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:TrainEducatorsToObserveStudentResponseToInterventionSupportProgramsAndServices_3_3_1 ;
+    dcterms:source "APQC industry PCF 3.2.5 (PCF ID 20328)" ;
+    rdfs:subClassOf ots:EstablishEntranceAndExitCriteriaForStudentSupportServices_3_2 .
+
+ots:ManageStakeholderRequestsInquiries_5_2_2 a owl:Class ;
+    rdfs:label "Manage stakeholder requests/inquiries"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:ManageStudentAndStakeholderComplaints_5_2_3 ;
+    dcterms:source "APQC industry PCF 5.2.2 (PCF ID 10388)" ;
+    rdfs:subClassOf ots:PlanAndManageStudentAndStakeholderRelationshipAndEngagementStrategies_5_2 .
+
+ots:ManageStudentAndStakeholderComplaints_5_2_3 a owl:Class ;
+    rdfs:label "Manage student and stakeholder complaints"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:MeasureCustomerSatisfaction_5_3_1 ;
+    dcterms:source "APQC industry PCF 5.2.3 (PCF ID 10389)" ;
+    rdfs:subClassOf ots:PlanAndManageStudentAndStakeholderRelationshipAndEngagementStrategies_5_2 .
+
+ots:MeasureCustomerSatisfaction_5_3_1 a owl:Class ;
+    rdfs:label "Measure customer satisfaction"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:MeasureStakeholderSatisfactionWithComplaintHandlingAndResolution_5_3_2 ;
+    dcterms:source "APQC industry PCF 5.3.1 (PCF ID 10401)" ;
+    rdfs:subClassOf ots:MeasureAndEvaluateStudentAndStakeholderServiceStrategies_5_3 .
+
+ots:MeasureStakeholderSatisfactionWithComplaintHandlingAndResolution_5_3_2 a owl:Class ;
+    rdfs:label "Measure stakeholder satisfaction with complaint handling and resolution"@en ;
+    ots:functionUnit "customer_care" ;
+    dcterms:source "APQC industry PCF 5.3.2 (PCF ID 10402)" ;
+    rdfs:subClassOf ots:MeasureAndEvaluateStudentAndStakeholderServiceStrategies_5_3 .
+
+ots:MonitorStudentProgressResultingFromIntervention_3_3_2 a owl:Class ;
+    rdfs:label "Monitor student progress resulting from intervention"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:EvaluateEffectivenessOfServicesToMeetStudentsNeeds_3_3_3 ;
+    dcterms:source "APQC industry PCF 3.3.2 (PCF ID 20331)" ;
+    rdfs:subClassOf ots:EvaluateSupportProgramsAndServices_3_3 .
+
+ots:PlanAndManageStudentAndStakeholderRelationshipAndEngagement_5_2_1 a owl:Class ;
+    rdfs:label "Plan and manage student and stakeholder relationship and engagement"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:ManageStakeholderRequestsInquiries_5_2_2 ;
+    dcterms:source "APQC industry PCF 5.2.1 (PCF ID 20459)" ;
+    rdfs:subClassOf ots:PlanAndManageStudentAndStakeholderRelationshipAndEngagementStrategies_5_2 .
+
+ots:ProvideClearProcessForIdentifyingStudentNeedsForSupportService_3_1_3 a owl:Class ;
+    rdfs:label "Provide clear process for identifying student needs for support service"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:IdentifyGapsInServices_3_1_4 ;
+    dcterms:source "APQC industry PCF 3.1.3 (PCF ID 20319)" ;
+    rdfs:subClassOf ots:IdentifyRequirementsForSupportServices_3_1 .
+
+ots:TrainEducatorsToObserveStudentResponseToInterventionSupportProgramsAndServices_3_3_1 a owl:Class ;
+    rdfs:label "Train educators to observe student response to intervention, support programs, and services"@en ;
+    ots:functionUnit "customer_care" ;
+    ots:precedes ots:MonitorStudentProgressResultingFromIntervention_3_3_2 ;
+    dcterms:source "APQC industry PCF 3.3.1 (PCF ID 20330)" ;
+    rdfs:subClassOf ots:EvaluateSupportProgramsAndServices_3_3 .
+
+ots:MeasureAndEvaluateStudentAndStakeholderServiceStrategies_5_3 a owl:Class ;
+    rdfs:label "Measure and evaluate student and stakeholder service strategies"@en ;
+    ots:functionUnit "customer_care" ;
+    dcterms:source "APQC industry PCF 5.3 (PCF ID 20595)" ;
+    rdfs:subClassOf ots:TroubleToResolve .
+
+ots:EvaluateSupportProgramsAndServices_3_3 a owl:Class ;
+    rdfs:label "Evaluate support programs and services"@en ;
+    ots:functionUnit "customer_care" ;
+    dcterms:source "APQC industry PCF 3.3 (PCF ID 20329)" ;
+    rdfs:subClassOf ots:TroubleToResolve .
+
+ots:PlanAndManageStudentAndStakeholderRelationshipAndEngagementStrategies_5_2 a owl:Class ;
+    rdfs:label "Plan and manage student and stakeholder relationship and engagement strategies"@en ;
+    ots:functionUnit "customer_care" ;
+    dcterms:source "APQC industry PCF 5.2 (PCF ID 20458)" ;
+    rdfs:subClassOf ots:TroubleToResolve .
+
+ots:EstablishEntranceAndExitCriteriaForStudentSupportServices_3_2 a owl:Class ;
+    rdfs:label "Establish entrance and exit criteria for student support services"@en ;
+    ots:functionUnit "customer_care" ;
+    dcterms:source "APQC industry PCF 3.2 (PCF ID 20323)" ;
+    rdfs:subClassOf ots:TroubleToResolve .
+
+ots:IdentifyRequirementsForSupportServices_3_1 a owl:Class ;
+    rdfs:label "Identify requirements for support services"@en ;
+    ots:functionUnit "customer_care" ;
+    dcterms:source "APQC industry PCF 3.1 (PCF ID 20316)" ;
+    rdfs:subClassOf ots:TroubleToResolve .
+
+ots:TroubleToResolve a owl:Class ;
+    rdfs:label "Trouble to resolve"@en .
 

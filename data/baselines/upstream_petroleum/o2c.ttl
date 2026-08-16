@@ -3,6 +3,16 @@
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 
+ots:DevelopSurfaceFacilities_4_4_1 a owl:Class ;
+    rdfs:label "Develop surface facilities"@en ;
+    ots:functionUnit "operations" ;
+    ots:precedes ots:DevelopSubsurface_4_4_2 ;
+    dcterms:source "APQC industry PCF 4.4.1 (PCF ID 13051)" ;
+    rdfs:subClassOf ots:DevelopAsset_4_4 .
+
+ots:precedes a owl:ObjectProperty ;
+    rdfs:label "precedes"@en .
+
 ots:DefineLogisticsStrategy_4_6_1 a owl:Class ;
     rdfs:label "Define logistics strategy"@en ;
     ots:functionUnit "operations" ;
@@ -10,8 +20,26 @@ ots:DefineLogisticsStrategy_4_6_1 a owl:Class ;
     dcterms:source "APQC industry PCF 4.6.1 (PCF ID 10338)" ;
     rdfs:subClassOf ots:ManageLogisticsAndWarehousing_4_6 .
 
-ots:precedes a owl:ObjectProperty ;
-    rdfs:label "precedes"@en .
+ots:DevelopSubsurface_4_4_2 a owl:Class ;
+    rdfs:label "Develop subsurface"@en ;
+    ots:functionUnit "operations" ;
+    ots:precedes ots:SubmitRegulatoryReportsForAssetDevelopment_4_4_3 ;
+    dcterms:source "APQC industry PCF 4.4.2 (PCF ID 13083)" ;
+    rdfs:subClassOf ots:DevelopAsset_4_4 .
+
+ots:EstablishAssetDepletionStrategy_4_5_1 a owl:Class ;
+    rdfs:label "Establish asset depletion strategy"@en ;
+    ots:functionUnit "operations" ;
+    ots:precedes ots:OperateAsset_4_5_2 ;
+    dcterms:source "APQC industry PCF 4.5.1 (PCF ID 13098)" ;
+    rdfs:subClassOf ots:ProduceAsset_4_5 .
+
+ots:HandoverToProduction_4_4_4 a owl:Class ;
+    rdfs:label "Handover to Production"@en ;
+    ots:functionUnit "operations" ;
+    ots:precedes ots:EstablishAssetDepletionStrategy_4_5_1 ;
+    dcterms:source "APQC industry PCF 4.4.4 (PCF ID 13096)" ;
+    rdfs:subClassOf ots:DevelopAsset_4_4 .
 
 ots:InvoiceCustomer_9_2_3 a owl:Class ;
     rdfs:label "Invoice customer"@en ;
@@ -33,12 +61,26 @@ ots:ManageAndProcessCollections_9_2_5 a owl:Class ;
     dcterms:source "APQC industry PCF 9.2.5 (PCF ID 10745)" ;
     rdfs:subClassOf ots:PerformRevenueAccounting_9_2 .
 
+ots:MeasureProductionOfOilGasAndWater_4_5_3 a owl:Class ;
+    rdfs:label "Measure production of oil, gas and water"@en ;
+    ots:functionUnit "operations" ;
+    ots:precedes ots:SubmitRegulatoryReportsForAssetProduction_4_5_4 ;
+    dcterms:source "APQC industry PCF 4.5.3 (PCF ID 19447)" ;
+    rdfs:subClassOf ots:ProduceAsset_4_5 .
+
 ots:OperateAndOptimizeOutboundTransportation_4_6_4 a owl:Class ;
     rdfs:label "Operate and optimize outbound transportation"@en ;
     ots:functionUnit "operations" ;
     ots:precedes ots:SubmitRegulatoryReportsForMaterialsUsedAndLogistics_4_6_5 ;
     dcterms:source "APQC industry PCF 4.6.4 (PCF ID 10341)" ;
     rdfs:subClassOf ots:ManageLogisticsAndWarehousing_4_6 .
+
+ots:OperateAsset_4_5_2 a owl:Class ;
+    rdfs:label "Operate asset"@en ;
+    ots:functionUnit "operations" ;
+    ots:precedes ots:MeasureProductionOfOilGasAndWater_4_5_3 ;
+    dcterms:source "APQC industry PCF 4.5.2 (PCF ID 13107)" ;
+    rdfs:subClassOf ots:ProduceAsset_4_5 .
 
 ots:OperateWarehousing_4_6_3 a owl:Class ;
     rdfs:label "Operate warehousing"@en ;
@@ -75,12 +117,39 @@ ots:ProcessCustomerCredit_9_2_2 a owl:Class ;
     dcterms:source "APQC industry PCF 9.2.2 (PCF ID 10742)" ;
     rdfs:subClassOf ots:PerformRevenueAccounting_9_2 .
 
+ots:SubmitRegulatoryReportsForAssetDevelopment_4_4_3 a owl:Class ;
+    rdfs:label "Submit regulatory reports for asset development"@en ;
+    ots:functionUnit "operations" ;
+    ots:precedes ots:HandoverToProduction_4_4_4 ;
+    dcterms:source "APQC industry PCF 4.4.3 (PCF ID 13095)" ;
+    rdfs:subClassOf ots:DevelopAsset_4_4 .
+
+ots:SubmitRegulatoryReportsForAssetProduction_4_5_4 a owl:Class ;
+    rdfs:label "Submit regulatory reports for asset production"@en ;
+    ots:functionUnit "operations" ;
+    ots:precedes ots:TransferHydrocarbonsProducedForSale_4_5_5 ;
+    dcterms:source "APQC industry PCF 4.5.4 (PCF ID 13126)" ;
+    rdfs:subClassOf ots:ProduceAsset_4_5 .
+
 ots:SubmitRegulatoryReportsForMaterialsUsedAndLogistics_4_6_5 a owl:Class ;
     rdfs:label "Submit regulatory reports for materials used and logistics"@en ;
     ots:functionUnit "operations" ;
     ots:precedes ots:PerformHydrocarbonAccounting_9_2_1 ;
     dcterms:source "APQC industry PCF 4.6.5 (PCF ID 19460)" ;
     rdfs:subClassOf ots:ManageLogisticsAndWarehousing_4_6 .
+
+ots:TransferHydrocarbonsProducedForSale_4_5_5 a owl:Class ;
+    rdfs:label "Transfer hydrocarbons produced for sale"@en ;
+    ots:functionUnit "operations" ;
+    ots:precedes ots:DefineLogisticsStrategy_4_6_1 ;
+    dcterms:source "APQC industry PCF 4.5.5 (PCF ID 19453)" ;
+    rdfs:subClassOf ots:ProduceAsset_4_5 .
+
+ots:DevelopAsset_4_4 a owl:Class ;
+    rdfs:label "Develop asset"@en ;
+    ots:functionUnit "operations" ;
+    dcterms:source "APQC industry PCF 4.4 (PCF ID 13050)" ;
+    rdfs:subClassOf ots:OrderToCash .
 
 ots:OrderToCash a owl:Class ;
     rdfs:label "Order to cash"@en .
@@ -89,6 +158,12 @@ ots:ManageLogisticsAndWarehousing_4_6 a owl:Class ;
     rdfs:label "Manage logistics and warehousing"@en ;
     ots:functionUnit "operations" ;
     dcterms:source "APQC industry PCF 4.6 (PCF ID 10219)" ;
+    rdfs:subClassOf ots:OrderToCash .
+
+ots:ProduceAsset_4_5 a owl:Class ;
+    rdfs:label "Produce asset"@en ;
+    ots:functionUnit "operations" ;
+    dcterms:source "APQC industry PCF 4.5 (PCF ID 13097)" ;
     rdfs:subClassOf ots:OrderToCash .
 
 ots:PerformRevenueAccounting_9_2 a owl:Class ;

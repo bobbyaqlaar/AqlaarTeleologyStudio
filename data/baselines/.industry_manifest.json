@@ -8,7 +8,7 @@
     "streamTasks": {
       "c2m": 4,
       "h2r": 5,
-      "o2c": 3,
+      "o2c": 5,
       "p2p": 3,
       "t2r": 4
     }
@@ -20,9 +20,9 @@
     "problems": 0,
     "source": "Consumer Products_v722_March_2025.pdf",
     "streamTasks": {
-      "c2m": 3,
+      "c2m": 4,
       "h2r": 5,
-      "o2c": 3,
+      "o2c": 5,
       "p2p": 3,
       "t2r": 4
     }
@@ -36,7 +36,7 @@
     "streamTasks": {
       "c2m": 4,
       "h2r": 5,
-      "o2c": 3,
+      "o2c": 6,
       "p2p": 3,
       "t2r": 4
     }
@@ -48,11 +48,11 @@
     "problems": 0,
     "source": "K07131_Education_v721_021019_April 2023.pdf",
     "streamTasks": {
-      "c2m": 0,
+      "c2m": 4,
       "h2r": 5,
       "o2c": 3,
       "p2p": 2,
-      "t2r": 0
+      "t2r": 5
     }
   },
   "health_insurance_payor": {
@@ -63,8 +63,8 @@
     "source": "K07155_Health Insurance Payor_721_021319_April 2023.pdf",
     "streamTasks": {
       "c2m": 4,
-      "h2r": 6,
-      "o2c": 3,
+      "h2r": 5,
+      "o2c": 6,
       "p2p": 3,
       "t2r": 5
     }
@@ -76,9 +76,9 @@
     "problems": 0,
     "source": "K07154_Healthcare Provider_v721_021319_April 2023.pdf",
     "streamTasks": {
-      "c2m": 3,
+      "c2m": 4,
       "h2r": 5,
-      "o2c": 3,
+      "o2c": 5,
       "p2p": 3,
       "t2r": 4
     }
@@ -90,11 +90,11 @@
     "problems": 0,
     "source": "Life Sciences_v722_March_2025.pdf",
     "streamTasks": {
-      "c2m": 4,
+      "c2m": 5,
       "h2r": 5,
-      "o2c": 3,
+      "o2c": 6,
       "p2p": 3,
-      "t2r": 4
+      "t2r": 5
     }
   },
   "property_casualty_insurance": {
@@ -106,8 +106,8 @@
     "streamTasks": {
       "c2m": 4,
       "h2r": 5,
-      "o2c": 3,
-      "p2p": 2,
+      "o2c": 4,
+      "p2p": 3,
       "t2r": 5
     }
   },
@@ -132,9 +132,9 @@
     "problems": 0,
     "source": "Upstream Petroleum_v722_March_2025.pdf",
     "streamTasks": {
-      "c2m": 1,
+      "c2m": 5,
       "h2r": 5,
-      "o2c": 2,
+      "o2c": 4,
       "p2p": 3,
       "t2r": 4
     }

@@ -292,7 +292,7 @@ docker compose down
 | Initiatives 409 | &lt;2 streams loaded | Load second baseline |
 | E2E "Another next dev" | Two Next processes | Kill PID shown; re-run |
 | API silent fail | `cd services/api && uv run` | Run uvicorn with `--app-dir services/api` from **root** |
-| Education c2m/t2r empty | Draft mapping miss | Curate `streams_education.yaml` |
+| Education / industry stream drift | Curated YAML out of date vs PCF | Edit `streams_{slug}.yaml` (no `AGENT-GENERATED DRAFT`); `ots-industry-agent sync --industry {slug} --force` |
 
 ---
 
