@@ -31,7 +31,7 @@
 
 | ID | Item | Status | Notes |
 |----|------|--------|-------|
-| PB-001 | Set live Salesforce / Jira credentials in `.env` | Open | `OTS_SF_*`, `OTS_JIRA_*` — connect returns 503 hint until set |
+| PB-001 | Set live Salesforce / Jira credentials in `.env` | Open | Operator action when accounts exist — see `.env.example` + OPERATIONS §2.2; connect returns 503 until set |
 | PB-002 | Document ops runbook for shared Postgres with other local apps | Open | Host port 5434 already; avoid volume collisions |
 
 ---

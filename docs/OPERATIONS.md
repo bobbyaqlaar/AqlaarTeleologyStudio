@@ -41,7 +41,13 @@
 
 ### 2.2 Environment file
 
-Create / update **repo-root** `.env` (gitignored). Minimum for AI drafting:
+Copy the template, then fill secrets locally (never commit `.env`):
+
+```bash
+cp .env.example .env
+```
+
+**Minimum for AI drafting:**
 
 ```bash
 OPENROUTER_API_KEY=sk-or-...
@@ -51,16 +57,23 @@ OPENROUTER_API_KEY=sk-or-...
 # OTS_LLM_FALLBACK_MODEL=claude-opus-4-8
 ```
 
-Optional connectors / SSO:
+**SSO (optional):**
 
 ```bash
-OTS_JIRA_EMAIL=...
-OTS_JIRA_API_TOKEN=...
-OTS_SF_CLIENT_ID=...
-OTS_SF_CLIENT_SECRET=...
 OTS_OIDC_ISSUER=http://localhost:8081/realms/ots
 # OTS_AUTH_MODE=optional   # or required
 ```
+
+**Live connectors (PB-001 — operator action when accounts exist):**
+
+Until set, **Connect** on `/engagements/{id}/connectors` returns **503** with a server hint. Instance URL is entered in the UI; credentials stay in `.env`.
+
+| Connector | Env vars | How to obtain |
+|-----------|----------|---------------|
+| Jira Cloud | `OTS_JIRA_EMAIL`, `OTS_JIRA_API_TOKEN` | Atlassian account email + [API token](https://id.atlassian.com/manage-profile/security/api-tokens) |
+| Salesforce | `OTS_SF_CLIENT_ID`, `OTS_SF_CLIENT_SECRET` | Setup → App Manager → Connected App with OAuth **client credentials** enabled; use the consumer key/secret |
+
+Restart the API process after editing `.env` so `python-dotenv` reloads.
 
 ### 2.3 Start infrastructure
 
