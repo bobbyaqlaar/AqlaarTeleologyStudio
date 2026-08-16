@@ -1,0 +1,16 @@
+# Root-context Docker builds (if used)
+.git
+.venv
+node_modules/
+.next/
+out/
+.env
+.env.*
+!.env.example
+docs/DemoScript.md
+data/reference/
+ReferenceDocs/crawler-env/
+services/ingest/cache/
+test-results/
+apps/web/node_modules/
+apps/web/.next/

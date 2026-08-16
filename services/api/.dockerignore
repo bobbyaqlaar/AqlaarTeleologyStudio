@@ -1,0 +1,13 @@
+# Build context is services/api — keep images lean.
+__pycache__/
+*.py[oc]
+.venv
+.env
+.env.*
+!.env.example
+.pytest_cache/
+tests/
+
+# Never ship local reference diagrams (repo-root path if context widens)
+data/reference/
+**/data/reference/

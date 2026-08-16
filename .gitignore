@@ -25,6 +25,9 @@ out/
 # Demo narrative (local / recording only — not published in repo)
 docs/DemoScript.md
 
+# Architecture reference diagrams (local only)
+data/reference/
+
 # Crawler venv (not a project env)
 ReferenceDocs/crawler-env/
 
