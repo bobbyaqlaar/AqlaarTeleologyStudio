@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, Gauge, GitBranch, Presentation, Rocket } from "lucide-react";
+import { AgentSchedulePanel } from "@/components/engagements/agent-schedule-panel";
 import { AppShell } from "@/components/shell/app-shell";
 import { EngagementExportsCard } from "@/components/engagements/engagement-exports-card";
 import { FunctionUnitLegend } from "@/components/functions/function-unit-legend";
@@ -133,6 +134,11 @@ export default async function EngagementDashboardPage({
             </div>
           </CardContent>
         </Card>
+
+        <AgentSchedulePanel
+          engagementId={engagement.id}
+          valueStreams={engagement.valueStreams}
+        />
 
         {loadedCount > 0 ? (
           <Card>

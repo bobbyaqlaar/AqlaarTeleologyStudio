@@ -164,6 +164,27 @@ export interface EngagementProgress {
   firstLoadedStream: ValueStreamType | null;
 }
 
+export type AgentScheduleJobType = "process-tags" | "ontology-links";
+
+export interface AgentSchedule {
+  id: string;
+  engagementId: string;
+  streamType: ValueStreamType;
+  jobType: AgentScheduleJobType;
+  enabled: boolean;
+  intervalHours: number;
+  lastRunAt: string | null;
+  nextDueAt: string | null;
+  updatedAt: string;
+}
+
+export interface UpdateAgentScheduleInput {
+  streamType: ValueStreamType;
+  jobType: AgentScheduleJobType;
+  enabled: boolean;
+  intervalHours: number;
+}
+
 export interface BaselineTemplate {
   id: string;
   streamType: ValueStreamType;
