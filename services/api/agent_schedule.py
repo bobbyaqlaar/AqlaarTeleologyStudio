@@ -1,0 +1,74 @@
+from __future__ import annotations
+
+import os
+from datetime import datetime, timedelta
+from typing import Protocol
+
+from fastapi import HTTPException
+from sqlmodel import Session, select
+
+try:
+    from db_models import AgentScheduleRow
+except ModuleNotFoundError:
+    from services.api.db_models import AgentScheduleRow
+
+JOB_TYPES = frozenset({"process-tags", "ontology-links"})
+
+
+class AgentScheduleMutable(Protocol):
+    interval_hours: int
+    last_run_at: datetime | None
+    next_due_at: datetime | None
+
+
+def cron_secret_ok(header: str | None) -> bool:
+    expected = os.getenv("OTS_CRON_SECRET")
+    if not expected:
+        return False
+    return header == expected
+
+
+def require_cron_secret(header: str | None) -> None:
+    expected = os.getenv("OTS_CRON_SECRET")
+    if not expected:
+        raise HTTPException(status_code=503, detail="OTS_CRON_SECRET is not configured")
+    if header != expected:
+        raise HTTPException(status_code=401, detail="Invalid cron secret")
+
+
+def select_due_schedules(
+    session: Session, *, now: datetime, limit: int = 20
+) -> list[AgentScheduleRow]:
+    statement = (
+        select(AgentScheduleRow)
+        .where(AgentScheduleRow.enabled == True)  # noqa: E712
+        .where(
+            (AgentScheduleRow.next_due_at == None)  # noqa: E711
+            | (AgentScheduleRow.next_due_at <= now)
+        )
+        .order_by(AgentScheduleRow.next_due_at.asc().nullsfirst())
+        .limit(limit)
+    )
+    return list(session.exec(statement).all())
+
+
+def mark_run_success(row: AgentScheduleMutable, now: datetime) -> None:
+    row.last_run_at = now
+    row.next_due_at = now + timedelta(hours=row.interval_hours)
+    if hasattr(row, "updated_at"):
+        setattr(row, "updated_at", now)
+
+
+def mark_run_failure(row: AgentScheduleMutable, now: datetime) -> None:
+    row.next_due_at = now + timedelta(hours=1)
+    if hasattr(row, "updated_at"):
+        setattr(row, "updated_at", now)
+
+
+def is_within_floor(
+    row: AgentScheduleMutable, now: datetime, floor_minutes: int = 5
+) -> bool:
+    if row.last_run_at is None:
+        return False
+    return now - row.last_run_at < timedelta(minutes=floor_minutes)
+

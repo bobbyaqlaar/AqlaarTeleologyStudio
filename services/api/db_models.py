@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+from datetime import datetime
+
+import sqlalchemy as sa
 from sqlalchemy import Column, Text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlmodel import Field, SQLModel
@@ -34,6 +37,36 @@ class ValueStreamRow(SQLModel, table=True):
     baseline_id: str
     baseline_loaded: bool = False
     approval_status: str = "draft"
+
+
+class AgentScheduleRow(SQLModel, table=True):
+    __tablename__ = "agent_schedules"
+    __table_args__ = (
+        sa.UniqueConstraint(
+            "engagement_id",
+            "stream_type",
+            "job_type",
+            name="uq_agent_schedules_engagement_stream_job",
+        ),
+    )
+
+    id: str = Field(primary_key=True)
+    engagement_id: str = Field(foreign_key="engagements.id", index=True)
+    stream_type: str
+    job_type: str
+    enabled: bool = False
+    interval_hours: int = 24
+    last_run_at: datetime | None = Field(
+        default=None,
+        sa_column=Column(sa.DateTime(timezone=True), nullable=True),
+    )
+    next_due_at: datetime | None = Field(
+        default=None,
+        sa_column=Column(sa.DateTime(timezone=True), nullable=True),
+    )
+    updated_at: datetime = Field(
+        sa_column=Column(sa.DateTime(timezone=True), nullable=False),
+    )
 
 
 class ProcessStateRow(SQLModel, table=True):
