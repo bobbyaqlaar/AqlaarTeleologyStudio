@@ -1,0 +1,31 @@
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix skos:    <http://www.w3.org/2004/02/skos/core#> .
+@prefix thes:    <http://ots.local/thesaurus/> .
+
+thes:dc a skos:ConceptScheme ;
+    skos:prefLabel "Dublin Core terms"@en .
+
+<http://ots.local/thesaurus/dc/Agent> a skos:Concept ;
+    skos:inScheme thes:dc ;
+    skos:prefLabel "Agent"@en ;
+    skos:exactMatch dcterms:Agent .
+
+<http://ots.local/thesaurus/dc/BibliographicResource> a skos:Concept ;
+    skos:inScheme thes:dc ;
+    skos:prefLabel "Document"@en ;
+    skos:exactMatch dcterms:BibliographicResource .
+
+<http://ots.local/thesaurus/dc/creator> a skos:Concept ;
+    skos:inScheme thes:dc ;
+    skos:prefLabel "Creator"@en ;
+    skos:exactMatch dcterms:creator .
+
+<http://ots.local/thesaurus/dc/subject> a skos:Concept ;
+    skos:inScheme thes:dc ;
+    skos:prefLabel "Subject"@en ;
+    skos:exactMatch dcterms:subject .
+
+<http://ots.local/thesaurus/dc/created> a skos:Concept ;
+    skos:inScheme thes:dc ;
+    skos:prefLabel "Date Created"@en ;
+    skos:exactMatch dcterms:created .

@@ -1,0 +1,31 @@
+@prefix schema: <https://schema.org/> .
+@prefix skos:   <http://www.w3.org/2004/02/skos/core#> .
+@prefix thes:   <http://ots.local/thesaurus/> .
+
+thes:schema a skos:ConceptScheme ;
+    skos:prefLabel "Schema.org core"@en .
+
+<http://ots.local/thesaurus/schema/Organization> a skos:Concept ;
+    skos:inScheme thes:schema ;
+    skos:prefLabel "Organization"@en ;
+    skos:exactMatch schema:Organization .
+
+<http://ots.local/thesaurus/schema/Person> a skos:Concept ;
+    skos:inScheme thes:schema ;
+    skos:prefLabel "Person"@en ;
+    skos:exactMatch schema:Person .
+
+<http://ots.local/thesaurus/schema/Product> a skos:Concept ;
+    skos:inScheme thes:schema ;
+    skos:prefLabel "Product"@en ;
+    skos:exactMatch schema:Product .
+
+<http://ots.local/thesaurus/schema/SoftwareApplication> a skos:Concept ;
+    skos:inScheme thes:schema ;
+    skos:prefLabel "Software Application"@en ;
+    skos:exactMatch schema:SoftwareApplication .
+
+<http://ots.local/thesaurus/schema/Order> a skos:Concept ;
+    skos:inScheme thes:schema ;
+    skos:prefLabel "Order"@en ;
+    skos:exactMatch schema:Order .
