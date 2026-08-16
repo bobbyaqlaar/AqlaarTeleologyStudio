@@ -7,6 +7,7 @@ from typing import Protocol
 
 from fastapi import HTTPException
 from sqlmodel import Session, select
+import hmac
 
 # Use explicit absolute import. Avoid brittle fallback.
 from services.api.db_models import AgentScheduleRow
@@ -24,14 +25,19 @@ def cron_secret_ok(header: str | None) -> bool:
     expected = os.getenv("OTS_CRON_SECRET")
     if not expected:
         return False
-    return header == expected
+    if header is None:
+        return False
+    try:
+        return hmac.compare_digest(header.encode("utf-8"), expected.encode("utf-8"))
+    except Exception:
+        return False
 
 
 def require_cron_secret(header: str | None) -> None:
     expected = os.getenv("OTS_CRON_SECRET")
     if not expected:
         raise HTTPException(status_code=503, detail="OTS_CRON_SECRET is not configured")
-    if header != expected:
+    if header is None or not hmac.compare_digest(header.encode("utf-8"), expected.encode("utf-8")):
         raise HTTPException(status_code=401, detail="Invalid cron secret")
 
 

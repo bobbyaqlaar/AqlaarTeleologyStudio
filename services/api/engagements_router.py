@@ -302,7 +302,7 @@ def get_engagement(engagement_id: str) -> EngagementModel:
     response_model=list[AgentScheduleModel],
 )
 def list_agent_schedules(
-    engagement_id: str, actor: Actor = ConsultantDep
+    engagement_id: str, actor: Actor = ActorDep
 ) -> list[AgentScheduleModel]:
     with get_session() as session:
         _get_or_404(session, engagement_id)
