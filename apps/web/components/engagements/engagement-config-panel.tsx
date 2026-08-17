@@ -186,6 +186,32 @@ function insertActiveStream(
   return next;
 }
 
+function moveFunctionUnit(
+  units: FunctionalUnit[],
+  unit: FunctionalUnit,
+  direction: -1 | 1,
+): FunctionalUnit[] {
+  const currentIndex = units.indexOf(unit);
+  const nextIndex = currentIndex + direction;
+
+  if (currentIndex === -1 || nextIndex < 0 || nextIndex >= units.length) {
+    return units;
+  }
+
+  const next = [...units];
+  [next[currentIndex], next[nextIndex]] = [next[nextIndex], next[currentIndex]];
+  return next;
+}
+
+function streamLabelInputId(streamType: string): string {
+  const safeType = streamType
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return `stream-label-${safeType || "custom"}`;
+}
+
 export function EngagementConfigPanel({
   engagement,
 }: EngagementConfigPanelProps): React.ReactNode {
@@ -243,6 +269,22 @@ export function EngagementConfigPanel({
           stream.type === streamType ? updater(stream) : stream,
         ),
       );
+    },
+    [],
+  );
+
+  const handleStreamEnabledChange = useCallback(
+    (stream: StreamDraft, enabled: boolean): void => {
+      if (!enabled && stream.baselineLoaded) {
+        const confirmed = window.confirm(
+          `${stream.label} already has loaded baseline data. Archive stream anyway? Existing artefacts stay in place until re-enabled.`,
+        );
+        if (!confirmed) {
+          return;
+        }
+      }
+
+      setStreams((current) => setStreamEnabled(current, stream.type, enabled));
     },
     [],
   );
@@ -311,7 +353,8 @@ export function EngagementConfigPanel({
           <div>
             <p className="text-sm font-medium">Function units</p>
             <p className="text-xs text-muted-foreground">
-              Full library shown. Keep at least one checked.
+              Full library shown. Keep at least one checked. Saved order follows
+              selected list below.
             </p>
           </div>
           <div className="grid gap-2 sm:grid-cols-2">
@@ -333,6 +376,64 @@ export function EngagementConfigPanel({
                 </label>
               );
             })}
+          </div>
+          <div className="space-y-2 rounded-lg border border-border bg-muted/10 p-3">
+            <div>
+              <p className="text-sm font-medium">Selected order</p>
+              <p className="text-xs text-muted-foreground">
+                Reorder checked units before saving.
+              </p>
+            </div>
+            {functionUnits.length > 0 ? (
+              <div className="space-y-2">
+                {functionUnits.map((unit, index) => (
+                  <div
+                    key={unit}
+                    className="flex items-center justify-between gap-3 rounded-md border border-border bg-background px-3 py-2 text-sm"
+                  >
+                    <span>{FUNCTION_UNIT_MAP[unit].label}</span>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon-sm"
+                        aria-label={`Move ${FUNCTION_UNIT_MAP[unit].label} up`}
+                        disabled={!canEditAll || saving || index === 0}
+                        onClick={() =>
+                          setFunctionUnits((current) =>
+                            moveFunctionUnit(current, unit, -1),
+                          )
+                        }
+                      >
+                        <ArrowUp className="size-4" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon-sm"
+                        aria-label={`Move ${FUNCTION_UNIT_MAP[unit].label} down`}
+                        disabled={
+                          !canEditAll ||
+                          saving ||
+                          index === functionUnits.length - 1
+                        }
+                        onClick={() =>
+                          setFunctionUnits((current) =>
+                            moveFunctionUnit(current, unit, 1),
+                          )
+                        }
+                      >
+                        <ArrowDown className="size-4" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                Select at least one unit.
+              </p>
+            )}
           </div>
         </section>
 
@@ -356,36 +457,41 @@ export function EngagementConfigPanel({
                       {stream.description}
                     </p>
                   </div>
-                  <label className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <input
-                      type="checkbox"
-                      className="size-4 accent-primary"
-                      checked={stream.enabled}
-                      disabled={!canEditAll || saving}
-                      onChange={(event) =>
-                        setStreams((current) =>
-                          setStreamEnabled(
-                            current,
-                            stream.type,
-                            event.target.checked,
-                          ),
-                        )
-                      }
-                    />
-                    Enabled
-                  </label>
+                  <div className="space-y-1 text-right">
+                    <label className="flex items-center justify-end gap-2 text-xs text-muted-foreground">
+                      <input
+                        type="checkbox"
+                        className="size-4 accent-primary"
+                        checked={stream.enabled}
+                        disabled={!canEditAll || saving}
+                        onChange={(event) =>
+                          handleStreamEnabledChange(stream, event.target.checked)
+                        }
+                      />
+                      Enabled
+                    </label>
+                    {stream.baselineLoaded ? (
+                      <p className="text-[11px] text-amber-700 dark:text-amber-400">
+                        Disable keeps loaded artefacts.
+                      </p>
+                    ) : (
+                      <p className="text-[11px] text-muted-foreground">
+                        Disable hides stream until re-enabled.
+                      </p>
+                    )}
+                  </div>
                 </div>
 
                 <div className="mt-4 grid gap-3 md:grid-cols-[minmax(0,1fr)_auto]">
                   <div className="space-y-1.5">
                     <label
-                      htmlFor={`stream-label-${stream.type}`}
+                      htmlFor={streamLabelInputId(stream.type)}
                       className="text-xs font-medium text-muted-foreground"
                     >
                       Label
                     </label>
                     <Input
-                      id={`stream-label-${stream.type}`}
+                      id={streamLabelInputId(stream.type)}
                       value={stream.label}
                       disabled={!canEditAll || saving}
                       onChange={(event) =>
@@ -402,6 +508,7 @@ export function EngagementConfigPanel({
                       type="button"
                       variant="outline"
                       size="icon-sm"
+                      aria-label={`Move ${stream.label} up`}
                       disabled={!canEditAll || saving || index === 0}
                       onClick={() =>
                         setStreams((current) =>
@@ -415,6 +522,7 @@ export function EngagementConfigPanel({
                       type="button"
                       variant="outline"
                       size="icon-sm"
+                      aria-label={`Move ${stream.label} down`}
                       disabled={
                         !canEditAll ||
                         saving ||
@@ -511,8 +619,7 @@ export function EngagementConfigPanel({
                   </div>
                   {stream.baselineLoaded ? (
                     <p className="mt-3 text-xs text-amber-700 dark:text-amber-400">
-                      Loaded stream archived. Existing artefacts stay in place until
-                      re-enabled.
+                      Archived only. Loaded artefacts stay until re-enabled.
                     </p>
                   ) : null}
                 </article>
