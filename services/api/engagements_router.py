@@ -10,7 +10,7 @@ import uuid
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
-from sqlmodel import select
+from sqlmodel import select, Session
 
 from audit import Actor, ActorDep, record_audit
 from services.api.agent_schedule import upsert_schedule_row
@@ -172,8 +172,8 @@ def _normalize_config(
     seen_types: set[str] = set()
     enabled_count = 0
     for item in value_streams:
-        stream_type = item.type.strip()
-        label = item.label.strip()
+        stream_type = (item.type or "").strip()
+        label = (item.label or "").strip()
         if not stream_type:
             raise HTTPException(status_code=422, detail="valueStreams.type must not be empty")
         if not label:
@@ -195,7 +195,7 @@ def _normalize_config(
     return function_units, normalized_streams
 
 
-def _ensure_stream_rows(session, engagement_id: str, types: list[str]) -> None:
+def _ensure_stream_rows(session: Session, engagement_id: str, types: list[str]) -> None:
     existing = {
         row.type
         for row in session.exec(
