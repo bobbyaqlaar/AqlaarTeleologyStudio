@@ -5,6 +5,7 @@ the mock store without UI changes."""
 from __future__ import annotations
 
 from datetime import datetime, timezone
+from typing import Any
 import uuid
 
 from fastapi import APIRouter, HTTPException
@@ -34,9 +35,9 @@ from db_models import (
 from fuseki_client import FusekiClient
 from fuseki_safe import fetch_graph_or_empty
 from models import AgentScheduleModel, AgentSchedulesPutRequest
-from profiles import load_profile
+from profiles import FUNCTION_UNIT_LIBRARY, load_profile
 from scope import ConsultantDep, require_consultant, require_reviewer
-from stream_ids import STREAM_TYPES, validate_stream
+from stream_ids import STREAM_LABELS, STREAM_TYPES, validate_stream
 
 router = APIRouter(prefix="/api/v1/engagements", tags=["engagements"])
 fuseki = FusekiClient()
@@ -47,6 +48,8 @@ class ValueStreamModel(BaseModel):
 
     id: str
     type: str
+    label: str | None = None
+    enabled: bool = True
     baseline_id: str = Field(alias="baselineId")
     baseline_loaded: bool = Field(alias="baselineLoaded")
     approval_status: str = Field(alias="approvalStatus")
@@ -55,6 +58,14 @@ class ValueStreamModel(BaseModel):
 class ValueStreamConfigModel(BaseModel):
     type: str
     label: str
+    enabled: bool = True
+
+
+class UpdateEngagementConfigRequest(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    function_units: list[str] = Field(alias="functionUnits")
+    value_streams: list[ValueStreamConfigModel] = Field(alias="valueStreams")
 
 
 class EngagementModel(BaseModel):
@@ -95,6 +106,14 @@ def _to_model(row: EngagementRow, streams: list[ValueStreamRow]) -> EngagementMo
     profile = load_profile(row.industry)
     function_units = row.function_units or profile["functionUnits"]
     stream_config = row.value_streams_config or profile["valueStreams"]
+    config_by_type = {
+        item["type"]: {
+            "label": item.get("label") or STREAM_LABELS.get(item["type"], item["type"]),
+            "enabled": item.get("enabled", True),
+        }
+        for item in stream_config
+        if item.get("type")
+    }
     return EngagementModel(
         id=row.id,
         name=row.name,
@@ -107,6 +126,10 @@ def _to_model(row: EngagementRow, streams: list[ValueStreamRow]) -> EngagementMo
             ValueStreamModel(
                 id=s.id,
                 type=s.type,
+                label=config_by_type.get(s.type, {}).get(
+                    "label", STREAM_LABELS.get(s.type, s.type)
+                ),
+                enabled=config_by_type.get(s.type, {}).get("enabled", True),
                 baseline_id=s.baseline_id,
                 baseline_loaded=s.baseline_loaded,
                 approval_status=s.approval_status,
@@ -115,12 +138,81 @@ def _to_model(row: EngagementRow, streams: list[ValueStreamRow]) -> EngagementMo
         ],
         function_units=function_units,
         value_stream_config=[
-            ValueStreamConfigModel(type=s["type"], label=s["label"])
+            ValueStreamConfigModel(
+                type=s["type"],
+                label=s.get("label") or STREAM_LABELS.get(s["type"], s["type"]),
+                enabled=s.get("enabled", True),
+            )
             for s in stream_config
+            if s.get("type")
         ],
         created_at=row.created_at,
         updated_at=row.updated_at,
     )
+
+
+def _normalize_config(
+    function_units: list[str], value_streams: list[ValueStreamConfigModel]
+) -> tuple[list[str], list[dict[str, Any]]]:
+    if not function_units:
+        raise HTTPException(status_code=422, detail="functionUnits must not be empty")
+    if len(function_units) != len(set(function_units)):
+        raise HTTPException(status_code=422, detail="functionUnits must be unique")
+    invalid_units = [unit for unit in function_units if unit not in FUNCTION_UNIT_LIBRARY]
+    if invalid_units:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Unknown functionUnits: {', '.join(invalid_units)}",
+        )
+
+    if not value_streams:
+        raise HTTPException(status_code=422, detail="valueStreams must not be empty")
+
+    normalized_streams: list[dict[str, Any]] = []
+    seen_types: set[str] = set()
+    enabled_count = 0
+    for item in value_streams:
+        stream_type = item.type.strip()
+        label = item.label.strip()
+        if not stream_type:
+            raise HTTPException(status_code=422, detail="valueStreams.type must not be empty")
+        if not label:
+            raise HTTPException(status_code=422, detail="valueStreams.label must not be empty")
+        if stream_type in seen_types:
+            raise HTTPException(status_code=422, detail="valueStreams types must be unique")
+        seen_types.add(stream_type)
+        if item.enabled:
+            enabled_count += 1
+        normalized_streams.append(
+            {"type": stream_type, "label": label, "enabled": item.enabled}
+        )
+
+    if enabled_count < 1:
+        raise HTTPException(
+            status_code=422, detail="valueStreams must include at least one enabled stream"
+        )
+
+    return function_units, normalized_streams
+
+
+def _ensure_stream_rows(session, engagement_id: str, types: list[str]) -> None:
+    existing = {
+        row.type
+        for row in session.exec(
+            select(ValueStreamRow).where(ValueStreamRow.engagement_id == engagement_id)
+        ).all()
+    }
+    for stream_type in types:
+        if stream_type in existing:
+            continue
+        session.add(
+            ValueStreamRow(
+                id=f"stream-{stream_type}-{uuid.uuid4().hex[:8]}",
+                engagement_id=engagement_id,
+                type=stream_type,
+                baseline_id=f"baseline-{stream_type}",
+            )
+        )
 
 
 def _streams_for(session, engagement_id: str) -> list[ValueStreamRow]:
@@ -294,6 +386,47 @@ async def get_progress(engagement_id: str) -> EngagementProgressModel:
 def get_engagement(engagement_id: str) -> EngagementModel:
     with get_session() as session:
         row = _get_or_404(session, engagement_id)
+        return _to_model(row, _streams_for(session, engagement_id))
+
+
+@router.patch(
+    "/{engagement_id}/config",
+    response_model=EngagementModel,
+)
+def update_engagement_config(
+    engagement_id: str,
+    payload: UpdateEngagementConfigRequest,
+    actor: Actor = ActorDep,
+) -> EngagementModel:
+    require_consultant(actor)
+    normalized_units, normalized_streams = _normalize_config(
+        payload.function_units, payload.value_streams
+    )
+    with get_session() as session:
+        row = _get_or_404(session, engagement_id)
+        row.function_units = normalized_units
+        row.value_streams_config = normalized_streams
+        row.updated_at = now_iso()
+        _ensure_stream_rows(
+            session,
+            engagement_id,
+            [stream["type"] for stream in normalized_streams],
+        )
+        session.add(row)
+        record_audit(
+            session,
+            actor,
+            action="engagement.config_updated",
+            artefact_type="engagement",
+            artefact_id=engagement_id,
+            engagement_id=engagement_id,
+            detail={
+                "functionUnits": normalized_units,
+                "valueStreams": normalized_streams,
+            },
+        )
+        session.commit()
+        session.refresh(row)
         return _to_model(row, _streams_for(session, engagement_id))
 
 
