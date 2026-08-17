@@ -114,6 +114,18 @@ def _to_model(row: EngagementRow, streams: list[ValueStreamRow]) -> EngagementMo
         for item in stream_config
         if item.get("type")
     }
+    # Order streams by engagement config insertion order first,
+    # then by canonical STREAM_TYPES, then unknowns.
+    config_types = [item["type"] for item in stream_config if item.get("type")]
+    config_order = {t: i for i, t in enumerate(config_types)}
+    canonical_order = {t: i for i, t in enumerate(STREAM_TYPES)}
+    def _stream_key(s: ValueStreamRow):
+        t = s.type
+        if t in config_order:
+            return (0, config_order[t])
+        if t in canonical_order:
+            return (1, canonical_order[t])
+        return (2, 99)
     return EngagementModel(
         id=row.id,
         name=row.name,
@@ -134,7 +146,7 @@ def _to_model(row: EngagementRow, streams: list[ValueStreamRow]) -> EngagementMo
                 baseline_loaded=s.baseline_loaded,
                 approval_status=s.approval_status,
             )
-            for s in streams
+            for s in sorted(streams, key=_stream_key)
         ],
         function_units=function_units,
         value_stream_config=[

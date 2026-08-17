@@ -239,3 +239,22 @@ def test_get_defaults_missing_enabled_to_true(
     )
     assert o2c_config["enabled"] is True
     assert o2c_stream["enabled"] is True
+
+
+def test_streams_order_respects_config(engagement_api: SimpleNamespace) -> None:
+    engagement = _create_engagement(engagement_api.client)
+    engagement_id = engagement["id"]
+
+    with Session(engagement_api.db.engine) as session:
+        row = session.get(engagement_api.db_models.EngagementRow, engagement_id)
+        row.value_streams_config = [
+            {"type": "p2p", "label": "Procure to Pay"},
+            {"type": "o2c", "label": "Order to Cash"},
+        ]
+        session.add(row)
+        session.commit()
+
+    response = engagement_api.client.get(f"/api/v1/engagements/{engagement_id}")
+    assert response.status_code == 200
+    types = [s["type"] for s in response.json()["valueStreams"]]
+    assert types.index("p2p") < types.index("o2c")
