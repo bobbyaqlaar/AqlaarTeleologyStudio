@@ -37,6 +37,8 @@ export interface Participant {
 export interface ValueStream {
   id: string;
   type: ValueStreamType;
+  label?: string;
+  enabled?: boolean;
   baselineId: string;
   baselineLoaded: boolean;
   approvalStatus: ApprovalStatus;
@@ -47,6 +49,7 @@ export interface ValueStream {
 export interface ValueStreamConfig {
   type: string;
   label: string;
+  enabled?: boolean;
 }
 
 // --- Actor–Method process model (see docs/superpowers/specs/
@@ -151,6 +154,15 @@ export interface CreateEngagementInput {
   client: string;
   description?: string;
   industry?: Industry;
+}
+
+export interface UpdateEngagementConfigInput {
+  functionUnits: FunctionalUnit[];
+  valueStreams: Array<{
+    type: string;
+    label: string;
+    enabled: boolean;
+  }>;
 }
 
 /** Real per-step completion, derived from artefact state by the API. */

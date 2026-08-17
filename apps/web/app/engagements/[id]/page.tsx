@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, Gauge, GitBranch, Presentation, Rocket } from "lucide-react";
 import { AgentSchedulePanel } from "@/components/engagements/agent-schedule-panel";
+import { EngagementConfigPanel } from "@/components/engagements/engagement-config-panel";
 import { AppShell } from "@/components/shell/app-shell";
 import { EngagementExportsCard } from "@/components/engagements/engagement-exports-card";
 import { FunctionUnitLegend } from "@/components/functions/function-unit-legend";
@@ -32,7 +33,11 @@ export default async function EngagementDashboardPage({
     notFound();
   }
 
-  const loadedCount = engagement.valueStreams.filter(
+  const activeValueStreams = engagement.valueStreams.filter(
+    (stream) => stream.enabled ?? true,
+  );
+  const archivedCount = engagement.valueStreams.length - activeValueStreams.length;
+  const loadedCount = activeValueStreams.filter(
     (stream) => stream.baselineLoaded,
   ).length;
 
@@ -70,11 +75,12 @@ export default async function EngagementDashboardPage({
             <CardHeader className="pb-2">
               <CardDescription>Baselines loaded</CardDescription>
               <CardTitle className="text-lg">
-                {loadedCount} / {engagement.valueStreams.length}
+                {loadedCount} / {activeValueStreams.length}
               </CardTitle>
             </CardHeader>
             <CardContent className="text-sm text-muted-foreground">
-              Step 1 — load generic templates for each value stream.
+              Step 1 — load generic templates for each active value stream.
+              {archivedCount > 0 ? ` ${archivedCount} archived.` : ""}
             </CardContent>
           </Card>
           <Card>
@@ -106,13 +112,12 @@ export default async function EngagementDashboardPage({
               Value streams
             </CardTitle>
             <CardDescription>
-              Generic cross-industry baselines for all five enterprise value
-              streams.
+              Generic cross-industry baselines for configured engagement streams.
             </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
-              {engagement.valueStreams.map((stream) => (
+              {activeValueStreams.map((stream) => (
                 <div
                   key={stream.id}
                   className="rounded-lg border border-border bg-muted/20 p-3"
@@ -121,7 +126,7 @@ export default async function EngagementDashboardPage({
                     {VALUE_STREAM_META[stream.type].shortLabel}
                   </p>
                   <p className="mt-1 text-sm font-medium">
-                    {VALUE_STREAM_META[stream.type].label}
+                    {stream.label ?? VALUE_STREAM_META[stream.type].label}
                   </p>
                   <Badge
                     variant={stream.baselineLoaded ? "default" : "secondary"}
@@ -135,10 +140,13 @@ export default async function EngagementDashboardPage({
           </CardContent>
         </Card>
 
-        <AgentSchedulePanel
-          engagementId={engagement.id}
-          valueStreams={engagement.valueStreams}
-        />
+        <div className="grid gap-6 xl:grid-cols-2">
+          <EngagementConfigPanel engagement={engagement} />
+          <AgentSchedulePanel
+            engagementId={engagement.id}
+            valueStreams={activeValueStreams}
+          />
+        </div>
 
         {loadedCount > 0 ? (
           <Card>
