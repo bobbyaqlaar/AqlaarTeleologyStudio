@@ -385,4 +385,5 @@ Dev users: `alex/alex` (consultant), `jordan/jordan` (stakeholder).
 | [superpowers/specs/2026-06-11-ots-phase1-design.md](./superpowers/specs/2026-06-11-ots-phase1-design.md) | Phase 1 UX and workflow spec |
 | [superpowers/specs/2026-07-11-workshop-alignment-gap-bridge-design.md](./superpowers/specs/2026-07-11-workshop-alignment-gap-bridge-design.md) | Phase 2 alignment and workshop spec |
 | [superpowers/specs/2026-07-13-actor-method-process-model-design.md](./superpowers/specs/2026-07-13-actor-method-process-model-design.md) | Actor–method process model |
+| [superpowers/specs/2026-08-17-engagement-config-edit-design.md](./superpowers/specs/2026-08-17-engagement-config-edit-design.md) | Engagement config edit (Implemented 2026-08-17, PB-023 archived) |
 | [../services/ingest/industry_agent/README.md](../services/ingest/industry_agent/README.md) | Industry-standards agent |

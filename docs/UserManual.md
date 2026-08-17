@@ -117,6 +117,10 @@ Toggle role in the header **before** approving in Review. A full page reload res
 
 You land on the value-stream grid (O2C, P2P, C2M, H2R, T2R).
 
+### Engagement config edit
+
+Open an engagement, click **Config**. Consultants can edit function units (ordered subset) and value streams (label, order, enable/disable). Turning a stream off hides it from workshop but preserves process and ontology data. Save applies `PATCH /api/v1/engagements/{id}/config`.
+
 ### 3.2 Load baselines
 
 1. For each relevant stream, click **Load baseline** on the card.

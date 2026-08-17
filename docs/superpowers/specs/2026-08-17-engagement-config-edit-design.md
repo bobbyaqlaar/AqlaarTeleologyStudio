@@ -1,7 +1,7 @@
 # Engagement Config Edit UI (Units + Streams) — Design Spec
 
 **Date:** 2026-08-17  
-**Status:** Approved  
+**Status:** Implemented  
 **Backlog:** PB-023 (engagement-level edit UI for functionUnits / valueStreams config)  
 **Builds on:** Industry profiles (`data/profiles/*.json`); engagement JSONB `function_units` + `value_streams_config` (Alembic `c4e7a1b9d2f0`); seed-at-create in `engagements_router`  
 **Deferred:** Hard-delete of loaded streams and cascade wipe of process/ontology data (danger zone later)
@@ -144,6 +144,14 @@ Warn (non-blocking toast) if disabling a stream with `baselineLoaded` — still 
 - [ ] Overview Config UI: units + streams + archived re-enable  
 - [ ] UserManual + SPECS note; PB-023 archived  
 - [ ] Basic API tests: validation, soft-disable preserves rows
+- [x] PATCH config endpoint + validation + audit  
+- [x] GET engagement exposes `enabled` (and labels) for streams  
+- [x] Soft-disable keeps process data  
+- [x] Overview Config UI: units + streams + archived re-enable  
+- [x] UserManual + SPECS note; PB-023 archived  
+- [x] Basic API tests: validation, soft-disable preserves rows
+
+**Completed:** 2026-08-17
 
 ---
 

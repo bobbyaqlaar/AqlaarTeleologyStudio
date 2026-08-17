@@ -41,7 +41,6 @@
 | ID | Item | Status | Notes |
 |----|------|--------|-------|
 | PB-021 | Optional BPMN customization drafting agent | Open | Post workshop automation |
-| PB-023 | Engagement-level edit UI for functionUnits / valueStreams config | Open | Seeded from profile at create; later edit path thin |
 
 ---
 
@@ -68,7 +67,7 @@
 ## Suggested next slice
 
 1. **PB-001** — connector creds if demo needs live CRM/tickets.  
-2. **PB-023** — engagement edit UI for units/streams.
+2. **PB-021** — optional BPMN customization drafting agent.
 
 ---
 
