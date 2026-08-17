@@ -40,7 +40,6 @@
 
 | ID | Item | Status | Notes |
 |----|------|--------|-------|
- 
 | PB-021 | Optional BPMN customization drafting agent | Open | Post workshop automation |
 | PB-023 | Engagement-level edit UI for functionUnits / valueStreams config | Open | Seeded from profile at create; later edit path thin |
 
