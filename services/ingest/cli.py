@@ -14,8 +14,10 @@ from pathlib import Path
 
 import typer
 import yaml
+from rdflib import Graph
 
 from services.ingest.models import ProcessElement, StreamMapping
+from services.ingest.thesaurus_dedup import dedupe_thesaurus_graph, format_dedup_report
 from services.ingest.parsers import apqc_xlsx, moda
 from services.ingest.emitters import bpmn as bpmn_emitter
 from services.ingest.emitters import skos as skos_emitter
@@ -213,6 +215,44 @@ def validate(industry: str = typer.Option("generic")) -> None:
             failed = True
     if failed:
         raise typer.Exit(1)
+
+
+@app.command("thesaurus-dedup")
+def thesaurus_dedup(
+    framework: str = typer.Option("all", help="etom|sid|all"),
+    dry_run: bool = typer.Option(False, "--dry-run", help="Report only; do not write TTL"),
+) -> None:
+    """Collapse same prefLabel + same broader duplicates in eTOM/SID SKOS TTL."""
+    targets = ["etom", "sid"] if framework == "all" else [framework]
+    if any(t not in ("etom", "sid") for t in targets):
+        typer.echo("framework must be etom, sid, or all", err=True)
+        raise typer.Exit(1)
+
+    report_parts = [
+        "# Thesaurus dedup report",
+        "",
+        f"dry_run: {dry_run}",
+        "",
+    ]
+    for fw in targets:
+        path = THESAURUS / f"{fw}.ttl"
+        if not path.exists():
+            typer.echo(f"missing {path}", err=True)
+            raise typer.Exit(1)
+        g = Graph()
+        g.parse(path, format="turtle")
+        out, stats = dedupe_thesaurus_graph(g)
+        typer.echo(
+            f"{fw}: {stats.before_concepts} → {stats.after_concepts} "
+            f"(dropped {stats.dropped})"
+        )
+        report_parts.append(format_dedup_report(fw, stats))
+        if not dry_run:
+            out.serialize(destination=path, format="turtle")
+
+    report_path = REPO / "services" / "ingest" / "mapping" / "thesaurus-dedup-report.md"
+    report_path.write_text("\n".join(report_parts) + "\n", encoding="utf-8")
+    typer.echo(f"report: {report_path}")
 
 
 if __name__ == "__main__":
