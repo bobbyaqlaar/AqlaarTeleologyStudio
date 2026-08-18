@@ -29,6 +29,7 @@ from services.api.agent_schedule import (
 )
 from alignment_router import AlignmentStreamModel, build_alignment_report
 from audit import Actor, record_audit
+from bpmn_edit import apply_bpmn_op, is_linear_process
 from bpmn_utils import extract_tasks
 from db import get_session, now_iso
 from db_models import (
@@ -45,6 +46,7 @@ from fuseki_safe import fetch_graph_or_empty
 from llm import LlmUnavailable, generate_json
 from models import RunDueResponseModel, RunDueResultModel
 from org_themes import EMPTY_ORG
+from process_router import ProcessStateModel
 from scope import ConsultantDep
 from solutions_router import (
     InitiativeModel,
@@ -1203,6 +1205,364 @@ async def _run_draft_ontology_links(
         concept_mappings=concept_mappings,
         source=source,
     )
+
+
+EDIT_OPS = ["add", "remove", "rename", "reorder"]
+
+BPMN_EDITS_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "proposals": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "op": {"type": "string", "enum": EDIT_OPS},
+                    "taskId": {"type": ["string", "null"]},
+                    "afterTaskId": {"type": ["string", "null"]},
+                    "name": {"type": ["string", "null"]},
+                    "rationale": {"type": "string"},
+                },
+                "required": ["op", "taskId", "afterTaskId", "name", "rationale"],
+                "additionalProperties": False,
+            },
+        }
+    },
+    "required": ["proposals"],
+    "additionalProperties": False,
+}
+
+BPMN_EDITS_SYSTEM_PROMPT = """You are a transformation consultant's BPMN \
+editing agent. Review the current process map, process tags, open stakeholder \
+comments, and stated gaps. Propose a SMALL set of BPMN step edits that would \
+improve clarity or close real workflow gaps.
+
+Rules:
+- Return at most 10 proposals.
+- Use only these ops: add, remove, rename, reorder.
+- Use the exact taskId / afterTaskId values from the provided BPMN tasks; \
+never invent ids.
+- add: leave taskId null, provide name, and optionally afterTaskId (null = \
+insert first).
+- remove: provide taskId only.
+- rename: provide taskId and name.
+- reorder: provide taskId and afterTaskId (or null to move first).
+- Each rationale must mention concrete evidence from the map, comment, or gap.
+- These are DRAFTS for human verification. Do not assume changes are applied."""
+
+
+class BpmnEditProposalModel(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, ser_json_by_alias=True)
+
+    op: str
+    task_id: str | None = Field(default=None, alias="taskId")
+    after_task_id: str | None = Field(default=None, alias="afterTaskId")
+    name: str | None = None
+    rationale: str
+
+
+class DraftBpmnEditsResultModel(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, ser_json_by_alias=True)
+
+    engagement_id: str = Field(alias="engagementId")
+    stream_type: str = Field(alias="streamType")
+    proposals: list[BpmnEditProposalModel]
+    source: str
+
+
+def _process_state_model(row: ProcessStateRow) -> ProcessStateModel:
+    return ProcessStateModel(
+        engagement_id=row.engagement_id,
+        stream_type=row.stream_type,
+        bpmn_xml=row.bpmn_xml,
+        element_meta=row.element_meta or {},
+    )
+
+
+def _trim_agent_text(value: str, limit: int = 180) -> str:
+    compact = " ".join(value.split())
+    if len(compact) <= limit:
+        return compact
+    return compact[: limit - 1].rstrip() + "…"
+
+
+def _build_bpmn_edits_context(
+    industry: str,
+    stream_type: str,
+    tasks: list[dict],
+    element_meta: dict,
+    comments: list[CommentRow],
+    teleology_rows: list[TeleologyRowDB],
+    *,
+    linear: bool,
+) -> str:
+    lines = [f"Industry: {industry} · Value stream: {stream_type.upper()}"]
+    lines.append(
+        "Structure: linear"
+        if linear
+        else "Structure: non-linear (only rename proposals can be auto-applied)."
+    )
+    lines.append("")
+    lines.append("Current BPMN tasks (taskId · name · function unit · systems):")
+    for task in tasks:
+        meta = element_meta.get(task["id"], {})
+        lines.append(
+            f"- {task['id']} · {task['name']} · "
+            f"function={meta.get('functionUnit') or 'UNTAGGED'} · "
+            f"systems={', '.join(meta.get('systems', [])) or 'NONE'}"
+        )
+
+    if comments:
+        lines.append("")
+        lines.append("Open stakeholder comments:")
+        for comment in comments[:8]:
+            lines.append(
+                f"- {comment.target_label}: {_trim_agent_text(comment.body)} "
+                f"({comment.author_name}/{comment.role})"
+            )
+
+    gaps = [
+        _trim_agent_text(gap)
+        for row in teleology_rows
+        for gap in (row.gaps or [])
+        if isinstance(gap, str) and gap.strip()
+    ]
+    if gaps:
+        lines.append("")
+        lines.append("Known teleology gaps:")
+        for gap in gaps[:8]:
+            lines.append(f"- {gap}")
+
+    return "\n".join(lines)
+
+
+def _normalize_bpmn_edit_proposals(
+    raw_items: list[dict],
+    *,
+    valid_task_ids: set[str],
+    linear: bool,
+) -> list[BpmnEditProposalModel]:
+    proposals: list[BpmnEditProposalModel] = []
+    for item in raw_items:
+        op = item.get("op")
+        rationale = str(item.get("rationale") or "").strip()
+        if op not in EDIT_OPS or not rationale:
+            continue
+        if not linear and op != "rename":
+            continue
+
+        task_id = item.get("taskId")
+        after_task_id = item.get("afterTaskId")
+        name = item.get("name")
+
+        if task_id is not None and task_id not in valid_task_ids:
+            continue
+        if after_task_id is not None and after_task_id not in valid_task_ids:
+            continue
+
+        if op == "add":
+            clean_name = str(name or "").strip()
+            if not clean_name:
+                continue
+            proposals.append(
+                BpmnEditProposalModel(
+                    op=op,
+                    task_id=None,
+                    after_task_id=after_task_id,
+                    name=clean_name,
+                    rationale=rationale,
+                )
+            )
+            continue
+
+        if op == "remove":
+            if task_id is None:
+                continue
+            proposals.append(
+                BpmnEditProposalModel(
+                    op=op,
+                    task_id=task_id,
+                    after_task_id=None,
+                    name=None,
+                    rationale=rationale,
+                )
+            )
+            continue
+
+        if op == "rename":
+            clean_name = str(name or "").strip()
+            if task_id is None or not clean_name:
+                continue
+            proposals.append(
+                BpmnEditProposalModel(
+                    op=op,
+                    task_id=task_id,
+                    after_task_id=None,
+                    name=clean_name,
+                    rationale=rationale,
+                )
+            )
+            continue
+
+        if task_id is None:
+            continue
+        proposals.append(
+            BpmnEditProposalModel(
+                op=op,
+                task_id=task_id,
+                after_task_id=after_task_id,
+                name=None,
+                rationale=rationale,
+            )
+        )
+
+    return proposals[:10]
+
+
+@router.post(
+    "/{engagement_id}/{stream_type}/draft-bpmn-edits",
+    response_model=DraftBpmnEditsResultModel,
+)
+async def draft_bpmn_edits(
+    engagement_id: str, stream_type: str, actor: Actor = ConsultantDep
+) -> DraftBpmnEditsResultModel:
+    validate_stream(stream_type)
+
+    with get_session() as session:
+        engagement = session.get(EngagementRow, engagement_id)
+        if not engagement:
+            raise HTTPException(status_code=404, detail="Engagement not found")
+        state = session.get(ProcessStateRow, (engagement_id, stream_type))
+        if not state:
+            raise HTTPException(
+                status_code=409,
+                detail="Load the stream baseline and open the process map first.",
+            )
+        tasks = extract_tasks(state.bpmn_xml)
+        element_meta = dict(state.element_meta or {})
+        comments = session.exec(
+            select(CommentRow).where(
+                CommentRow.engagement_id == engagement_id,
+                CommentRow.stream_type == stream_type,
+                CommentRow.resolved == False,  # noqa: E712
+            )
+        ).all()
+        teleology_rows = session.exec(
+            select(TeleologyRowDB).where(
+                TeleologyRowDB.engagement_id == engagement_id,
+                TeleologyRowDB.stream_type == stream_type,
+            )
+        ).all()
+
+    linear = is_linear_process(state.bpmn_xml)
+    user_prompt = _build_bpmn_edits_context(
+        engagement.industry,
+        stream_type,
+        tasks,
+        element_meta,
+        comments,
+        teleology_rows,
+        linear=linear,
+    )
+
+    try:
+        payload, source = await generate_json(
+            BPMN_EDITS_SYSTEM_PROMPT,
+            user_prompt,
+            BPMN_EDITS_SCHEMA,
+            max_tokens=8192,
+        )
+    except LlmUnavailable as exc:
+        raise HTTPException(
+            status_code=502, detail=f"BPMN-edit drafting agent unavailable: {exc}"
+        ) from exc
+
+    proposals = _normalize_bpmn_edit_proposals(
+        payload.get("proposals", []),
+        valid_task_ids={task["id"] for task in tasks},
+        linear=linear,
+    )
+
+    with get_session() as session:
+        record_audit(
+            session,
+            actor,
+            action="agent.bpmn_edits_drafted",
+            artefact_type="process_state",
+            artefact_id=f"{engagement_id}/{stream_type}",
+            engagement_id=engagement_id,
+            detail={
+                "streamType": stream_type,
+                "source": source,
+                "proposed": len(proposals),
+                "linear": linear,
+            },
+        )
+        session.commit()
+
+    return DraftBpmnEditsResultModel(
+        engagement_id=engagement_id,
+        stream_type=stream_type,
+        proposals=proposals,
+        source=source,
+    )
+
+
+@router.post(
+    "/{engagement_id}/{stream_type}/apply-bpmn-edit",
+    response_model=ProcessStateModel,
+)
+def apply_bpmn_edit(
+    engagement_id: str,
+    stream_type: str,
+    payload: BpmnEditProposalModel,
+    actor: Actor = ConsultantDep,
+) -> ProcessStateModel:
+    validate_stream(stream_type)
+
+    with get_session() as session:
+        engagement = session.get(EngagementRow, engagement_id)
+        if not engagement:
+            raise HTTPException(status_code=404, detail="Engagement not found")
+        state = session.get(ProcessStateRow, (engagement_id, stream_type))
+        if not state:
+            raise HTTPException(
+                status_code=409,
+                detail="Load the stream baseline and open the process map first.",
+            )
+
+        try:
+            updated_xml, updated_meta = apply_bpmn_op(
+                state.bpmn_xml,
+                dict(state.element_meta or {}),
+                payload.model_dump(by_alias=True, exclude_none=True),
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+        state.bpmn_xml = updated_xml
+        state.element_meta = updated_meta
+        state.updated_at = now_iso()
+        session.add(state)
+        record_audit(
+            session,
+            actor,
+            action="agent.bpmn_edit_applied",
+            artefact_type="process_state",
+            artefact_id=f"{engagement_id}/{stream_type}",
+            engagement_id=engagement_id,
+            detail={
+                "streamType": stream_type,
+                "op": payload.op,
+                "taskId": payload.task_id,
+                "afterTaskId": payload.after_task_id,
+                "name": payload.name,
+                "rationale": payload.rationale,
+            },
+        )
+        session.commit()
+        session.refresh(state)
+        return _process_state_model(state)
 
 
 def _cron_actor() -> Actor:
