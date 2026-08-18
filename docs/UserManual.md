@@ -174,6 +174,7 @@ Second tab is **BPMN diagram**: full editable map; `process_states.bpmn_xml` is 
 | Gap suggestions | **Gap suggestions** drawer — auto-refreshes; calls gap analysis API |
 | Draft tags (manual) | **Draft tags with AI** on BPMN tab |
 | Draft tags (auto) | Triggered on baseline load (banner on streams page) |
+| Draft structure (BPMN) | **Draft structure with AI** on BPMN tab — returns proposal cards (op, rationale). Accept applies proposal (persists BPMN); Dismiss removes local proposal. |
 
 For each AI process-tag suggestion: **Accept** applies the tag; **Dismiss** clears `aiSuggestion`.
 

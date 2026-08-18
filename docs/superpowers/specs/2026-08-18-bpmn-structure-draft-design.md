@@ -1,8 +1,9 @@
 # BPMN Structure Drafting Agent (Diff Proposals) — Design Spec
 
 **Date:** 2026-08-18  
-**Status:** Approved  
-**Backlog:** PB-021 (optional BPMN customization drafting agent)  
+**Status:** Implemented  
+**Completed:** 2026-08-18  
+**Backlog:** PB-021 — archived 2026-08-18  
 **Builds on:** Spec §16 drafting agents; `draft-process-tags` / `draft-ontology-links` draft-then-verify pattern; `process_states.bpmn_xml` + `element_meta`; `linear_bpmn.render_linear_bpmn`  
 **Out of scope:** Whole-XML replace; auto-apply; inventing complex gateways/lanes; unsupervised apply
 
@@ -152,12 +153,12 @@ Instruct model: only propose ops on real task ids; prefer small set (e.g. ≤10)
 
 ## Done when
 
-- [ ] `draft-bpmn-edits` returns grounded proposals (no write)  
-- [ ] `apply-bpmn-edit` applies add/remove/rename/reorder and persists BPMN  
-- [ ] Remove clears element meta for that id  
-- [ ] BPMN tab UI: draft + accept/dismiss  
-- [ ] Audit events; SPECS + UserManual; PB-021 archived  
-- [ ] Tests: apply rename/remove on sample linear XML; reject bad taskId
+- [x] `draft-bpmn-edits` returns grounded proposals (no write)  
+- [x] `apply-bpmn-edit` applies add/remove/rename/reorder and persists BPMN  
+- [x] Remove clears element meta for that id  
+- [x] BPMN tab UI: draft + accept/dismiss  
+- [x] Audit events; SPECS + UserManual; PB-021 archived  
+- [x] Tests: apply rename/remove on sample linear XML; reject bad taskId
 
 ---
 

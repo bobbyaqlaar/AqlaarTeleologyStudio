@@ -40,7 +40,7 @@
 
 | ID | Item | Status | Notes |
 |----|------|--------|-------|
-| PB-021 | Optional BPMN customization drafting agent | Open | Post workshop automation |
+ 
 
 ---
 
@@ -67,7 +67,7 @@
 ## Suggested next slice
 
 1. **PB-001** — connector creds if demo needs live CRM/tickets.  
-2. **PB-021** — optional BPMN customization drafting agent.
+2. (empty)  
 
 ---
 

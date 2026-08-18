@@ -273,6 +273,7 @@ All drafting agents share `services/api/llm.py`:
 | Draft ontology links | Button **or** graph ready event | `POST /agents/.../draft-ontology-links` | Stateless proposals in UI |
 | Bridge gaps | Button on alignment | `POST /agents/.../bridge-gaps` | `solution_options` |
 | Draft initiatives | Button (≥2 streams loaded) | `POST /agents/{eng}/draft-initiatives` | `initiatives` |
+| BPMN Structure Drafting | Button (Process BPMN tab) | `POST /api/v1/agents/{engagement_id}/{stream_type}/draft-bpmn-edits` → proposals; `POST /api/v1/agents/{engagement_id}/{stream_type}/apply-bpmn-edit` → apply | Stateless proposals (draft); Accept persists `process_states.bpmn_xml` on apply; audit events (`agent.bpmn_edits_drafted` / `agent.bpmn_edit_applied`) |
 
 Scheduling note:
 
