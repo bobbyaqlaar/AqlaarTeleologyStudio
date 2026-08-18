@@ -11032,12 +11032,6 @@
     skos:notation "etom:EARoot_EA5_EA1_EA7_EA9550" ;
     skos:prefLabel "Business Partner Support Management"@en .
 
-<http://ots.local/thesaurus/etom/etom_EARoot_EA5_EA1_EA7_EA9552> a skos:Concept ;
-    skos:broader <http://ots.local/thesaurus/etom/etom_EARoot_EA5_EA1_EA7_EA9616> ;
-    skos:inScheme thes:etom ;
-    skos:notation "etom:EARoot_EA5_EA1_EA7_EA9552" ;
-    skos:prefLabel "Business Partner Support Management"@en .
-
 <http://ots.local/thesaurus/etom/etom_EARoot_EA5_EA1_EA7_EA9554> a skos:Concept ;
     skos:broader <http://ots.local/thesaurus/etom/etom_EARoot_EA5_EA1_EA7_EA9612> ;
     skos:inScheme thes:etom ;
@@ -21166,6 +21160,13 @@
     skos:notation "etom:EARoot_EA5_EA1_EA7_EA9615" ;
     skos:prefLabel "Business Partner Agreement Management"@en .
 
+<http://ots.local/thesaurus/etom/etom_EARoot_EA5_EA1_EA7_EA9616> a skos:Concept ;
+    skos:broader <http://ots.local/thesaurus/etom/etom_EARoot_EA5_EA1_EA7_EA9610> ;
+    skos:definition "Business Partner Support Management processes are responsible for ensuring that management processes are in place to engage parties who own and manage infrastructure, provide infrastructure capabilities, are involved in other activities that provide value to or continue to provide value to Customers of the provider/operator. They may also be responsible for ensuring that necessary facilities related to the interaction with parties in delivering products and/or services to support provider/operator owned and managed infrastructure are ready and functioning.<br/>Parties may be engaged by the provider/operator in infrastructure level<br/>This process was renamed in 23.5. old name was Business Partner Readiness & Support<br/>This process was renamed in 24.0. old name was Business Partner Support Readiness<br/>"@en ;
+    skos:inScheme thes:etom ;
+    skos:notation "etom:EARoot_EA5_EA1_EA7_EA9616" ;
+    skos:prefLabel "Business Partner Support Management"@en .
+
 <http://ots.local/thesaurus/etom/etom_EARoot_EA5_EA1_EA7_EA9620> a skos:Concept ;
     skos:broader <http://ots.local/thesaurus/etom/etom_EARoot_EA5_EA1_EA7_EA9610> ;
     skos:definition "The Business Partner Performance Management processes track, monitor and report on performance to ensure that the interactions are in accordance with the agreed commercial arrangements between the service provider and another Business Partner. <br/><br/>Parties are engaged by the service provider in performance related activities when:<br/>• higher level expertise and/or higher level support is required to resolve the product performance, service performance or resource performance issues;<br/>• the service provider has outsourced specific activities to another Business Partner which are needed as part of performance improvement activity (i.e. outsourced field maintenance);<br/>• the specific product and/or service are purchased from an external Business Partner (as in an interconnect service); or<br/>• the specific product and/or service, or specific product and/or service component, are owned and delivered by an external Business Partner.<br/>"@en ;
@@ -21508,13 +21509,6 @@
     skos:inScheme thes:etom ;
     skos:notation "etom:EARoot_EA5_EA1_EA6_EA9285" ;
     skos:prefLabel "Track & Manage Resource Trouble"@en .
-
-<http://ots.local/thesaurus/etom/etom_EARoot_EA5_EA1_EA7_EA9616> a skos:Concept ;
-    skos:broader <http://ots.local/thesaurus/etom/etom_EARoot_EA5_EA1_EA7_EA9610> ;
-    skos:definition "Business Partner Support Management processes are responsible for ensuring that management processes are in place to engage parties who own and manage infrastructure, provide infrastructure capabilities, are involved in other activities that provide value to or continue to provide value to Customers of the provider/operator. They may also be responsible for ensuring that necessary facilities related to the interaction with parties in delivering products and/or services to support provider/operator owned and managed infrastructure are ready and functioning.<br/>Parties may be engaged by the provider/operator in infrastructure level<br/>This process was renamed in 23.5. old name was Business Partner Readiness & Support<br/>This process was renamed in 24.0. old name was Business Partner Support Readiness<br/>"@en ;
-    skos:inScheme thes:etom ;
-    skos:notation "etom:EARoot_EA5_EA1_EA7_EA9616" ;
-    skos:prefLabel "Business Partner Support Management"@en .
 
 <http://ots.local/thesaurus/etom/etom_EARoot_EA5_EA1_EA7_EA9625> a skos:Concept ;
     skos:broader <http://ots.local/thesaurus/etom/etom_EARoot_EA5_EA1_EA7_EA9610> ;

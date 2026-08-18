@@ -498,13 +498,6 @@
     skos:notation "sid:EARoot_EA4_EA1_EA2_EA461" ;
     skos:prefLabel "Exposed API"@en .
 
-<http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA1_EA2_EA462> a skos:Concept ;
-    skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA1_EA2_EA460> ;
-    skos:definition "Values: mandatory,optionalDefault: Optional"@en ;
-    skos:inScheme thes:sid ;
-    skos:notation "sid:EARoot_EA4_EA1_EA2_EA462" ;
-    skos:prefLabel "Exposed API"@en .
-
 <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA1_EA2_EA463> a skos:Concept ;
     skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA1_EA2_EA446> ;
     skos:definition "The Customer Billing Statistic ABE represents collected data derived from CustomerBills.<br/>"@en ;
@@ -1308,12 +1301,6 @@
     skos:notation "sid:EARoot_EA4_EA1_EA6_EA645" ;
     skos:prefLabel "Loyalty ABE"@en .
 
-<http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA1_EA6_EA647> a skos:Concept ;
-    skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA1_EA6_EA663> ;
-    skos:inScheme thes:sid ;
-    skos:notation "sid:EARoot_EA4_EA1_EA6_EA647" ;
-    skos:prefLabel "Product ABE"@en .
-
 <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA1_EA6_EA649> a skos:Concept ;
     skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA1_EA6_EA665> ;
     skos:inScheme thes:sid ;
@@ -1324,12 +1311,6 @@
     skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA1_EA6_EA661> ;
     skos:inScheme thes:sid ;
     skos:notation "sid:EARoot_EA4_EA1_EA6_EA651" ;
-    skos:prefLabel "Product Domain"@en .
-
-<http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA1_EA6_EA653> a skos:Concept ;
-    skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA1_EA6_EA661> ;
-    skos:inScheme thes:sid ;
-    skos:notation "sid:EARoot_EA4_EA1_EA6_EA653" ;
     skos:prefLabel "Product Domain"@en .
 
 <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA1_EA6_EA655> a skos:Concept ;
@@ -5347,12 +5328,6 @@
     skos:notation "sid:EARoot_EA4_EA2_EA10_EA14_EA5776" ;
     skos:prefLabel "Checklist1"@en .
 
-<http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA10_EA14_EA5777> a skos:Concept ;
-    skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA10_EA14_EA5770> ;
-    skos:inScheme thes:sid ;
-    skos:notation "sid:EARoot_EA4_EA2_EA10_EA14_EA5777" ;
-    skos:prefLabel "Figure U.07 - Resource/Service/Product Usage - as classes that inherited from Usage class."@en .
-
 <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA10_EA14_EA5780> a skos:Concept ;
     skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA10_EA14_EA5770> ;
     skos:inScheme thes:sid ;
@@ -5705,12 +5680,6 @@
     skos:notation "sid:EARoot_EA4_EA2_EA10_EA16_EA1_EA5930" ;
     skos:prefLabel "Final"@en .
 
-<http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA10_EA16_EA1_EA5931> a skos:Concept ;
-    skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA10_EA16_EA1_EA5904> ;
-    skos:inScheme thes:sid ;
-    skos:notation "sid:EARoot_EA4_EA2_EA10_EA16_EA1_EA5931" ;
-    skos:prefLabel "Final"@en .
-
 <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA10_EA16_EA1_EA5932> a skos:Concept ;
     skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA10_EA16_EA1_EA5904> ;
     skos:inScheme thes:sid ;
@@ -5727,12 +5696,6 @@
     skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA10_EA16_EA1_EA5904> ;
     skos:inScheme thes:sid ;
     skos:notation "sid:EARoot_EA4_EA2_EA10_EA16_EA1_EA5934" ;
-    skos:prefLabel "Initial"@en .
-
-<http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA10_EA16_EA1_EA5935> a skos:Concept ;
-    skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA10_EA16_EA1_EA5904> ;
-    skos:inScheme thes:sid ;
-    skos:notation "sid:EARoot_EA4_EA2_EA10_EA16_EA1_EA5935" ;
     skos:prefLabel "Initial"@en .
 
 <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA10_EA16_EA1_EA5936> a skos:Concept ;
@@ -8464,12 +8427,6 @@
     skos:notation "sid:EARoot_EA4_EA2_EA10_EA22_EA6373" ;
     skos:prefLabel "TPGY.06_Image1QueryPathsBetweenDataCenters.png"@en .
 
-<http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA10_EA22_EA6374> a skos:Concept ;
-    skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA10_EA22_EA6347> ;
-    skos:inScheme thes:sid ;
-    skos:notation "sid:EARoot_EA4_EA2_EA10_EA22_EA6374" ;
-    skos:prefLabel "TPGY.06_Image1QueryPathsBetweenDataCenters.png"@en .
-
 <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA10_EA22_EA6375> a skos:Concept ;
     skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA10_EA22_EA6347> ;
     skos:inScheme thes:sid ;
@@ -10034,12 +9991,6 @@
     skos:notation "sid:EARoot_EA4_EA2_EA10_EA2_EA4494" ;
     skos:prefLabel "Figure R.01a-I01.1"@en .
 
-<http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA10_EA2_EA4495> a skos:Concept ;
-    skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA10_EA2_EA4434> ;
-    skos:inScheme thes:sid ;
-    skos:notation "sid:EARoot_EA4_EA2_EA10_EA2_EA4495" ;
-    skos:prefLabel "Figure R.01a-I01.1"@en .
-
 <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA10_EA2_EA4496> a skos:Concept ;
     skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA10_EA2_EA4434> ;
     skos:inScheme thes:sid ;
@@ -10136,12 +10087,6 @@
     skos:inScheme thes:sid ;
     skos:notation "sid:EARoot_EA4_EA2_EA10_EA2_EA4511" ;
     skos:prefLabel "Figure R.28"@en .
-
-<http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA10_EA2_EA4513> a skos:Concept ;
-    skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA10_EA2_EA4434> ;
-    skos:inScheme thes:sid ;
-    skos:notation "sid:EARoot_EA4_EA2_EA10_EA2_EA4513" ;
-    skos:prefLabel "Figure R.28 - Characteristic Spec Instance - Example 2_Collaboration"@en .
 
 <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA10_EA2_EA4514> a skos:Concept ;
     skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA10_EA2_EA4434> ;
@@ -14131,12 +14076,6 @@
     skos:notation "sid:EARoot_EA4_EA2_EA11_EA2_EA6699" ;
     skos:prefLabel "XOR"@en .
 
-<http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA11_EA2_EA6700> a skos:Concept ;
-    skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA11_EA2_EA6685> ;
-    skos:inScheme thes:sid ;
-    skos:notation "sid:EARoot_EA4_EA2_EA11_EA2_EA6700" ;
-    skos:prefLabel "XOR"@en .
-
 <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA11_EA3_EA1_EA6738> a skos:Concept ;
     skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA11_EA3_EA1_EA6740> ;
     skos:definition "<font color=\"#29313b\">Following are the business entities aggregated under the <b>Party Privacy Profile </b>Aggregate Business Entity.</font><br/>"@en ;
@@ -14282,13 +14221,6 @@
     skos:definition "<font color=\"#29313b\">As an example, Jon Doe’s default Privacy profile would be like this.</font><br/><font color=\"#29313b\">Note: the example isn’t exhaustive.</font><br/>"@en ;
     skos:inScheme thes:sid ;
     skos:notation "sid:EARoot_EA4_EA2_EA11_EA3_EA6721" ;
-    skos:prefLabel "Figure Ppr.04 – Illustration.07 Party Privacy Profile overview"@en .
-
-<http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA11_EA3_EA6723> a skos:Concept ;
-    skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA11_EA3_EA6727> ;
-    skos:definition "<font color=\"#29313b\">Then Jon Doe is able to choose a different configuration for his Privacy, such as allowing the company to use his eMail Address for Marketing purposes. Then it would change like this:</font><br/>"@en ;
-    skos:inScheme thes:sid ;
-    skos:notation "sid:EARoot_EA4_EA2_EA11_EA3_EA6723" ;
     skos:prefLabel "Figure Ppr.04 – Illustration.07 Party Privacy Profile overview"@en .
 
 <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA11_EA3_EA6725> a skos:Concept ;
@@ -18716,12 +18648,6 @@
     skos:notation "sid:EARoot_EA4_EA2_EA4_EA3_EA1290" ;
     skos:prefLabel ":AppliedCustomerBillingChargeAdjustment"@en .
 
-<http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA4_EA3_EA1291> a skos:Concept ;
-    skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA4_EA3_EA1287> ;
-    skos:inScheme thes:sid ;
-    skos:notation "sid:EARoot_EA4_EA2_EA4_EA3_EA1291" ;
-    skos:prefLabel ":AppliedCustomerBillingChargeAdjustment"@en .
-
 <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA4_EA3_EA1292> a skos:Concept ;
     skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA4_EA3_EA1287> ;
     skos:inScheme thes:sid ;
@@ -19828,12 +19754,6 @@
     skos:notation "sid:EARoot_EA4_EA2_EA5_EA2_EA1554" ;
     skos:prefLabel "Functional View"@en .
 
-<http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA5_EA2_EA1555> a skos:Concept ;
-    skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA5_EA2_EA1529> ;
-    skos:inScheme thes:sid ;
-    skos:notation "sid:EARoot_EA4_EA2_EA5_EA2_EA1555" ;
-    skos:prefLabel "Functional View"@en .
-
 <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA5_EA2_EA1556> a skos:Concept ;
     skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA5_EA2_EA1529> ;
     skos:inScheme thes:sid ;
@@ -19850,12 +19770,6 @@
     skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA5_EA2_EA1529> ;
     skos:inScheme thes:sid ;
     skos:notation "sid:EARoot_EA4_EA2_EA5_EA2_EA1558" ;
-    skos:prefLabel "Marketing View"@en .
-
-<http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA5_EA2_EA1559> a skos:Concept ;
-    skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA5_EA2_EA1529> ;
-    skos:inScheme thes:sid ;
-    skos:notation "sid:EARoot_EA4_EA2_EA5_EA2_EA1559" ;
     skos:prefLabel "Marketing View"@en .
 
 <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA5_EA2_EA1560> a skos:Concept ;
@@ -19932,12 +19846,6 @@
     skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA5_EA2_EA1529> ;
     skos:inScheme thes:sid ;
     skos:notation "sid:EARoot_EA4_EA2_EA5_EA2_EA1571" ;
-    skos:prefLabel "Technical View"@en .
-
-<http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA5_EA2_EA1572> a skos:Concept ;
-    skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA5_EA2_EA1529> ;
-    skos:inScheme thes:sid ;
-    skos:notation "sid:EARoot_EA4_EA2_EA5_EA2_EA1572" ;
     skos:prefLabel "Technical View"@en .
 
 <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA5_EA2_EA1577> a skos:Concept ;
@@ -25565,12 +25473,6 @@
     skos:notation "sid:EARoot_EA4_EA2_EA7_EA3_EA3_EA2_EA2879" ;
     skos:prefLabel "Final"@en .
 
-<http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA7_EA3_EA3_EA2_EA2880> a skos:Concept ;
-    skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA7_EA3_EA3_EA2_EA2871> ;
-    skos:inScheme thes:sid ;
-    skos:notation "sid:EARoot_EA4_EA2_EA7_EA3_EA3_EA2_EA2880" ;
-    skos:prefLabel "Final"@en .
-
 <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA7_EA3_EA3_EA2_EA2881> a skos:Concept ;
     skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA7_EA3_EA3_EA2_EA2871> ;
     skos:inScheme thes:sid ;
@@ -29406,12 +29308,6 @@
     skos:notation "sid:EARoot_EA4_EA2_EA907" ;
     skos:prefLabel "Market Sales Party Roles ABE"@en .
 
-<http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA908> a skos:Concept ;
-    skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA895> ;
-    skos:inScheme thes:sid ;
-    skos:notation "sid:EARoot_EA4_EA2_EA908" ;
-    skos:prefLabel "Market Sales Party Roles ABE"@en .
-
 <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA920> a skos:Concept ;
     skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA895> ;
     skos:inScheme thes:sid ;
@@ -31287,6 +31183,13 @@
     skos:notation "sid:EARoot_EA4_EA2_EA9_EA5_EA2_EA8_EA1_EA4193" ;
     skos:prefLabel "Sales Revenue"@en .
 
+<http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA1_EA2_EA460> a skos:Concept ;
+    skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA1_EA2_EA445> ;
+    skos:definition "The Applied Customer Billing Rate Spec ABE is detailed description of AppliedCustomerBillingRate entity.<br/>"@en ;
+    skos:inScheme thes:sid ;
+    skos:notation "sid:EARoot_EA4_EA1_EA2_EA460" ;
+    skos:prefLabel "Applied Customer Billing Rate Spec ABE"@en .
+
 <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA1_EA3_EA491> a skos:Concept ;
     skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA1_EA3_EA479> ;
     skos:definition "WorkforceResource ABE represents the employees and other non-human resources involved in field operations.<br/>"@en ;
@@ -31662,13 +31565,6 @@
     skos:notation "sid:EARoot_EA4_EA1_EA2_EA448" ;
     skos:prefLabel "Customer Billing Account ABE"@en .
 
-<http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA1_EA2_EA460> a skos:Concept ;
-    skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA1_EA2_EA445> ;
-    skos:definition "The Applied Customer Billing Rate Spec ABE is detailed description of AppliedCustomerBillingRate entity.<br/>"@en ;
-    skos:inScheme thes:sid ;
-    skos:notation "sid:EARoot_EA4_EA1_EA2_EA460" ;
-    skos:prefLabel "Applied Customer Billing Rate Spec ABE"@en .
-
 <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA1_EA3_EA475> a skos:Concept ;
     skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA1_EA3_EA474> ;
     skos:definition "Represents all information used to evaluate the enterprise effectiveness, such as Business Objectives and Processes.<br/>"@en ;
@@ -31763,6 +31659,13 @@
     skos:inScheme thes:sid ;
     skos:notation "sid:EARoot_EA4_EA1_EA5_EA627" ;
     skos:prefLabel "Metric Monitoring ABE"@en .
+
+<http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA1_EA6_EA663> a skos:Concept ;
+    skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA1_EA6_EA661> ;
+    skos:definition "<font color=\"#29313b\">Product and ProductOfferingInstance represent, in the product inventory, respectively an instance of a ProductSpecification and ProductOfferindSpecification subscribed or not yet subscribed to by a Customer to the CSP or by the CSP to a BusinessParnter. The Product carries the place where the product is in use, as well as configuration characteristics, such as assigned telephone numbers and internet addresses. The Product and Offering Instance ABE also tracks the links to services and/or resources through which the Product is realized.</font><br/>"@en ;
+    skos:inScheme thes:sid ;
+    skos:notation "sid:EARoot_EA4_EA1_EA6_EA663" ;
+    skos:prefLabel "Product and Offering Instance ABE"@en .
 
 <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA1_EA6_EA665> a skos:Concept ;
     skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA1_EA6_EA661> ;
@@ -32156,13 +32059,6 @@
     skos:inScheme thes:sid ;
     skos:notation "sid:EARoot_EA4_EA1_EA6_EA662" ;
     skos:prefLabel "Loyalty ABE"@en .
-
-<http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA1_EA6_EA663> a skos:Concept ;
-    skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA1_EA6_EA661> ;
-    skos:definition "<font color=\"#29313b\">Product and ProductOfferingInstance represent, in the product inventory, respectively an instance of a ProductSpecification and ProductOfferindSpecification subscribed or not yet subscribed to by a Customer to the CSP or by the CSP to a BusinessParnter. The Product carries the place where the product is in use, as well as configuration characteristics, such as assigned telephone numbers and internet addresses. The Product and Offering Instance ABE also tracks the links to services and/or resources through which the Product is realized.</font><br/>"@en ;
-    skos:inScheme thes:sid ;
-    skos:notation "sid:EARoot_EA4_EA1_EA6_EA663" ;
-    skos:prefLabel "Product and Offering Instance ABE"@en .
 
 <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA1_EA6_EA672> a skos:Concept ;
     skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA1_EA6_EA661> ;
@@ -34089,6 +33985,12 @@
     skos:notation "sid:EARoot_EA4_EA2_EA8_EA5_EA2_EA2_EA3625" ;
     skos:prefLabel "Party Revenue Share ABE"@en .
 
+<http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA1_EA6_EA661> a skos:Concept ;
+    skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA1_EA382> ;
+    skos:inScheme thes:sid ;
+    skos:notation "sid:EARoot_EA4_EA1_EA6_EA661" ;
+    skos:prefLabel "Product Domain"@en .
+
 <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA10_EA9_EA4_EA1_EA5127> a skos:Concept ;
     skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA10_EA9_EA4_EA5114> ;
     skos:definition "The Metric Definition Measure Threshold ABE contains all entities describing the threshold used for MetricDefMeasure.<br/>"@en ;
@@ -34144,11 +34046,12 @@
     skos:notation "sid:EARoot_EA4_EA1_EA2_EA444" ;
     skos:prefLabel "Customer Domain"@en .
 
-<http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA1_EA6_EA661> a skos:Concept ;
-    skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA1_EA382> ;
+<http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA10_EA16_EA1_EA5904> a skos:Concept ;
+    skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA10_EA16_EA1_EA5903> ;
+    skos:definition "An abstract class that represents a particular type of Anomaly defined by the AnomalySpecification . Anomaly class is inherited to represent the specific domain requirement as well as the class of exceptional characteristic associated with a managed entity.<br/>"@en ;
     skos:inScheme thes:sid ;
-    skos:notation "sid:EARoot_EA4_EA1_EA6_EA661" ;
-    skos:prefLabel "Product Domain"@en .
+    skos:notation "sid:EARoot_EA4_EA2_EA10_EA16_EA1_EA5904" ;
+    skos:prefLabel "Anomaly"@en .
 
 <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA10_EA21_EA1_EA6279> a skos:Concept ;
     skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA10_EA21_EA6258> ;
@@ -34277,6 +34180,13 @@
     skos:notation "sid:EARoot_EA4_EA2_EA5_EA3_EA3_EA1737" ;
     skos:prefLabel "Product Offering Price ABE"@en .
 
+<http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA7_EA3_EA3_EA2_EA2871> a skos:Concept ;
+    skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA7_EA3_EA3_EA2_EA2870> ;
+    skos:definition "Notes: Is it a customer facing or resource facing service.<br/>"@en ;
+    skos:inScheme thes:sid ;
+    skos:notation "sid:EARoot_EA4_EA2_EA7_EA3_EA3_EA2_EA2871" ;
+    skos:prefLabel "AIModel"@en .
+
 <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA7_EA3_EA5_EA2_EA3185> a skos:Concept ;
     skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA7_EA3_EA5_EA3177> ;
     skos:inScheme thes:sid ;
@@ -34301,13 +34211,6 @@
     skos:inScheme thes:sid ;
     skos:notation "sid:EARoot_EA4_EA2_EA10_EA12_EA1_EA5620" ;
     skos:prefLabel "Activity ABE"@en .
-
-<http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA10_EA16_EA1_EA5904> a skos:Concept ;
-    skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA10_EA16_EA1_EA5903> ;
-    skos:definition "An abstract class that represents a particular type of Anomaly defined by the AnomalySpecification . Anomaly class is inherited to represent the specific domain requirement as well as the class of exceptional characteristic associated with a managed entity.<br/>"@en ;
-    skos:inScheme thes:sid ;
-    skos:notation "sid:EARoot_EA4_EA2_EA10_EA16_EA1_EA5904" ;
-    skos:prefLabel "Anomaly"@en .
 
 <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA10_EA19_EA6190> a skos:Concept ;
     skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA10_EA4200> ;
@@ -34336,13 +34239,6 @@
     skos:inScheme thes:sid ;
     skos:notation "sid:EARoot_EA4_EA2_EA7_EA2391" ;
     skos:prefLabel "Resource Domain"@en .
-
-<http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA7_EA3_EA3_EA2_EA2871> a skos:Concept ;
-    skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA7_EA3_EA3_EA2_EA2870> ;
-    skos:definition "Notes: Is it a customer facing or resource facing service.<br/>"@en ;
-    skos:inScheme thes:sid ;
-    skos:notation "sid:EARoot_EA4_EA2_EA7_EA3_EA3_EA2_EA2871" ;
-    skos:prefLabel "AIModel"@en .
 
 <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA8_EA3411> a skos:Concept ;
     skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA895> ;
@@ -34414,6 +34310,13 @@
     skos:notation "sid:EARoot_EA4_EA2_EA10_EA9_EA2_EA5081" ;
     skos:prefLabel "Metric Best Practices"@en .
 
+<http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA11_EA2_EA6685> a skos:Concept ;
+    skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA11_EA6460> ;
+    skos:definition "<b>Permission ABE</b> contains all Business Entities for describing Permission Specifications, effective Permissions granted including the scope of permissions.<br/>"@en ;
+    skos:inScheme thes:sid ;
+    skos:notation "sid:EARoot_EA4_EA2_EA11_EA2_EA6685" ;
+    skos:prefLabel "Permission ABE"@en .
+
 <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA10_EA16_EA1_EA5903> a skos:Concept ;
     skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA10_EA16_EA5895> ;
     skos:definition "The Anomaly Entity ABE contains entities that are used to represent the various aspects of an Anomaly. This includes Product, Service, and Resource Anomalies as well as entities for concepts such as anomaly categorization, grouping, indicators, thresholds, consequences, reporting and notification.<br/>"@en ;
@@ -34435,13 +34338,6 @@
     skos:notation "sid:EARoot_EA4_EA2_EA10_EA6_EA4845" ;
     skos:prefLabel "Capacity ABE"@en .
 
-<http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA11_EA2_EA6685> a skos:Concept ;
-    skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA11_EA6460> ;
-    skos:definition "<b>Permission ABE</b> contains all Business Entities for describing Permission Specifications, effective Permissions granted including the scope of permissions.<br/>"@en ;
-    skos:inScheme thes:sid ;
-    skos:notation "sid:EARoot_EA4_EA2_EA11_EA2_EA6685" ;
-    skos:prefLabel "Permission ABE"@en .
-
 <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA5_EA5_EA1893> a skos:Concept ;
     skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA5_EA1458> ;
     skos:definition "<font color=\"#29313b\">The <b>Product Order ABE</b> contains all entities required to specify a communication used to procure or update one or many Products and ProductOfferingInstances in the context of ProductSpecifications and ProductOfferingSpecifications. This pattern is used to define: </font><br/><ul><li><font color=\"#29313b\">CustomerProductOrder corresponding to ProductOfferingInstances ordered by a Customer from the Service Provider</font></li><li><font color=\"#29313b\">and BusinessPartnerProductOrder corresponding to ProductOfferingInstances ordered by the Service Provider from a Business Partner</font></li></ul><i>Note: Some but not all enterprises consider an Order to be a type of an Agreement. From a SID model perspective, an Order can be formalized by an Agreement and the Agreements relationship between the Agreement and the ProductOrder. This philosophy has the advantage of clearly separating two different concepts: the order from the legal formalisms associated with the order. For example, several orders may refer to the same Agreement.</i><br/>"@en ;
@@ -34462,19 +34358,19 @@
     skos:notation "sid:EARoot_EA4_EA2_EA10_EA16_EA2_EA5942" ;
     skos:prefLabel "Anomaly Specification ABE"@en .
 
-<http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA9_EA3_EA1_EA3913> a skos:Concept ;
-    skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA9_EA3_EA3878> ;
-    skos:definition "The Revenue Assurance area of the SID provides revenue assurance controls, revenue assurance violations, revenue assurance key performance indicators (KPIs), revenue assurance objectives, and rules that map revenue assurance KPIs and threshold violations to revenue assurance trouble tickets. Additionally, the scope of Revenue Assurance includes revenue assurance actions/responses that reconcile revenue assurance trouble tickets and bring the trouble tickets to closure.<br/><br/><font color=\"#e0121d\"><b>Revenue Assurance ABE Level 2 Executive Summary</b></font><br/><font color=\"#29313b\">Revenue leakage is considered a cost of doing business in the telecom industry. Revenues are lost due to several reasons such as network provisioning, mediation and CDR errors, billing and interconnect inconsistencies, lost of data and corrupted files, fragmented support systems and manual or fuzzy business processes. Revenue Assurance research reports estimations are that the degree of exposure varies in the range of the 3% to 15% percent of the carriers’ revenue depending on factors such as services type, geography, carrier type, and RA maturity level.</font><br/><font color=\"#29313b\">The main question for any business is how much leakage is acceptable and how to improve the operations and systems in such a way that minimizes those leakages. Effective Revenue Assurance (RA) process must ensure the data integrity and synchronization across all the disparate systems and the network itself, in order to ensure operational and financial efficiency. Such process provides analysis of the relationship between network resources, services, customers, and generated revenue, and will enable the service provider to detect revenue leakage (e.g. un-billed customers, mis-billed customers), stranded assets, and operational inefficiencies.</font><br/><font color=\"#29313b\">In addition, a process management layer is required to allow RA managers and Financial Directors to enjoy the benefits of their achievements, track the revenue leakage identification, quantification and reclamation processes and easily report the results. A big challenge for RA and communications business in general is to move gradually the focus of process management away from resolving and reacting to problems that repeatedly occur, and towards the prevention of problems before they occur.</font><br/><font color=\"#29313b\">The Revenue Assurance area of the SID provides revenue assurance controls, revenue assurance violations, revenue assurance key performance indicators (KPIs), revenue assurance objectives, and rules that map revenue assurance KPIs and threshold violations to revenue assurance trouble tickets. Additionally, the scope of Revenue Assurance includes revenue assurance actions/responses that reconcile revenue assurance trouble tickets and bring the trouble tickets to closure.</font><br/><font color=\"#29313b\">The Revenue Assurance ABE is a sub-ABE from Enterprise Risk ABE located in the Enterprise Domain.</font><br/><font color=\"#29313b\">The Revenue Assurance Control ABE defines policy-based rules that represent the logical definition of comparisons performed on entities, such as bills and call detail records (CDRs), to identify Revenue Assurance Violations. The Revenue Assurance Violation ABE models’ discrepancies identified based on applying the rules defined by Revenue Assurance Control entities. </font><br/><font color=\"#29313b\">Revenue Assurance KPI ABE models KPIs and Revenue Assurance Objectives whose violation trigger Revenue Assurance Trouble Tickets. KPIs are defined on Revenue Assurance Violations and on other revenue assurance related entities, such as bills and CDRs. Revenue Assurance Trouble Ticket ABE entities represent trouble tickets opened to resolve one or several causes (for example, Revenue Assurance Violations) that resulted in a Revenue Assurance KPI not meeting a Revenue Assurance Objective.</font><br/><font color=\"#29313b\">Revenue Assurance Action/Response ABE entities represent the result of reconciling Revenue Assurance Trouble Tickets by initiating and performing a series of one or more activities. Revenue Assurance Action/Response ABE entities also model the root cause for Revenue Assurance Trouble Tickets based on rules that trigger root cause analysis.</font><br/><font color=\"#29313b\">Revenue Assurance Assessment ABE entities measure the effectiveness of Revenue Assurance Controls, Revenue Assurance Objectives, and Revenue Assurance KPIs. Revenue Assurance Assessment ABE entities include recommendations of refining controls, objectives, and KPIs.</font><br/>"@en ;
-    skos:inScheme thes:sid ;
-    skos:notation "sid:EARoot_EA4_EA2_EA9_EA3_EA1_EA3913" ;
-    skos:prefLabel "Revenue Assurance ABE"@en .
-
 <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA11_EA3_EA6727> a skos:Concept ;
     skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA11_EA6460> ;
     skos:definition "The<b> Party Privacy ABE</b> contains all entities used by the Party Privacy Management process for specifying <br/> • the information concerned by Privacy rules,<br/> • the Privacy rules themselves,<br/> • and the choices made by Parties for their own Privacy.<br/>"@en ;
     skos:inScheme thes:sid ;
     skos:notation "sid:EARoot_EA4_EA2_EA11_EA3_EA6727" ;
     skos:prefLabel "Party Privacy ABE"@en .
+
+<http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA9_EA3_EA1_EA3913> a skos:Concept ;
+    skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA9_EA3_EA3878> ;
+    skos:definition "The Revenue Assurance area of the SID provides revenue assurance controls, revenue assurance violations, revenue assurance key performance indicators (KPIs), revenue assurance objectives, and rules that map revenue assurance KPIs and threshold violations to revenue assurance trouble tickets. Additionally, the scope of Revenue Assurance includes revenue assurance actions/responses that reconcile revenue assurance trouble tickets and bring the trouble tickets to closure.<br/><br/><font color=\"#e0121d\"><b>Revenue Assurance ABE Level 2 Executive Summary</b></font><br/><font color=\"#29313b\">Revenue leakage is considered a cost of doing business in the telecom industry. Revenues are lost due to several reasons such as network provisioning, mediation and CDR errors, billing and interconnect inconsistencies, lost of data and corrupted files, fragmented support systems and manual or fuzzy business processes. Revenue Assurance research reports estimations are that the degree of exposure varies in the range of the 3% to 15% percent of the carriers’ revenue depending on factors such as services type, geography, carrier type, and RA maturity level.</font><br/><font color=\"#29313b\">The main question for any business is how much leakage is acceptable and how to improve the operations and systems in such a way that minimizes those leakages. Effective Revenue Assurance (RA) process must ensure the data integrity and synchronization across all the disparate systems and the network itself, in order to ensure operational and financial efficiency. Such process provides analysis of the relationship between network resources, services, customers, and generated revenue, and will enable the service provider to detect revenue leakage (e.g. un-billed customers, mis-billed customers), stranded assets, and operational inefficiencies.</font><br/><font color=\"#29313b\">In addition, a process management layer is required to allow RA managers and Financial Directors to enjoy the benefits of their achievements, track the revenue leakage identification, quantification and reclamation processes and easily report the results. A big challenge for RA and communications business in general is to move gradually the focus of process management away from resolving and reacting to problems that repeatedly occur, and towards the prevention of problems before they occur.</font><br/><font color=\"#29313b\">The Revenue Assurance area of the SID provides revenue assurance controls, revenue assurance violations, revenue assurance key performance indicators (KPIs), revenue assurance objectives, and rules that map revenue assurance KPIs and threshold violations to revenue assurance trouble tickets. Additionally, the scope of Revenue Assurance includes revenue assurance actions/responses that reconcile revenue assurance trouble tickets and bring the trouble tickets to closure.</font><br/><font color=\"#29313b\">The Revenue Assurance ABE is a sub-ABE from Enterprise Risk ABE located in the Enterprise Domain.</font><br/><font color=\"#29313b\">The Revenue Assurance Control ABE defines policy-based rules that represent the logical definition of comparisons performed on entities, such as bills and call detail records (CDRs), to identify Revenue Assurance Violations. The Revenue Assurance Violation ABE models’ discrepancies identified based on applying the rules defined by Revenue Assurance Control entities. </font><br/><font color=\"#29313b\">Revenue Assurance KPI ABE models KPIs and Revenue Assurance Objectives whose violation trigger Revenue Assurance Trouble Tickets. KPIs are defined on Revenue Assurance Violations and on other revenue assurance related entities, such as bills and CDRs. Revenue Assurance Trouble Ticket ABE entities represent trouble tickets opened to resolve one or several causes (for example, Revenue Assurance Violations) that resulted in a Revenue Assurance KPI not meeting a Revenue Assurance Objective.</font><br/><font color=\"#29313b\">Revenue Assurance Action/Response ABE entities represent the result of reconciling Revenue Assurance Trouble Tickets by initiating and performing a series of one or more activities. Revenue Assurance Action/Response ABE entities also model the root cause for Revenue Assurance Trouble Tickets based on rules that trigger root cause analysis.</font><br/><font color=\"#29313b\">Revenue Assurance Assessment ABE entities measure the effectiveness of Revenue Assurance Controls, Revenue Assurance Objectives, and Revenue Assurance KPIs. Revenue Assurance Assessment ABE entities include recommendations of refining controls, objectives, and KPIs.</font><br/>"@en ;
+    skos:inScheme thes:sid ;
+    skos:notation "sid:EARoot_EA4_EA2_EA9_EA3_EA1_EA3913" ;
+    skos:prefLabel "Revenue Assurance ABE"@en .
 
 <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA10_EA14_EA5770> a skos:Concept ;
     skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA10_EA4200> ;
@@ -34550,6 +34446,18 @@
     skos:notation "sid:EARoot_EA4_EA2_EA10_EA4200" ;
     skos:prefLabel "Patterns Domain"@en .
 
+<http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA4_EA3_EA1287> a skos:Concept ;
+    skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA4_EA1186> ;
+    skos:definition "The<b> Applied Customer Billing Rate ABE</b> represents charges or credits assigned to the customer’s billing account in the course or for the purpose of the billing process.<br/>"@en ;
+    skos:inScheme thes:sid ;
+    skos:notation "sid:EARoot_EA4_EA2_EA4_EA3_EA1287" ;
+    skos:prefLabel "Applied Customer Billing Rate ABE"@en .
+
+<http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA895> a skos:Concept ;
+    skos:inScheme thes:sid ;
+    skos:notation "sid:EARoot_EA4_EA2_EA895" ;
+    skos:prefLabel "Business Entity"@en .
+
 <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA8_EA5_EA2_EA1_EA3603> a skos:Concept ;
     skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA8_EA5_EA2_EA3576> ;
     skos:definition "<font color=\"#29313b\">This section gives some examples of Revenue Sharing model’s use. Another way of doing would be to declare a ProductOfferingSpecification specifying the price shared between the two Parties.</font><br/><font color=\"#29313b\">For example, for the use cases “selling on behalf of”, we can declare a ProductOfferingSpecification proposed by the Enterprise for Selling on behalf and/or collecting the payments that carries the price for this process delegation</font><br/>"@en ;
@@ -34563,18 +34471,6 @@
     skos:inScheme thes:sid ;
     skos:notation "sid:EARoot_EA4_EA2_EA10_EA21_EA2_EA6300" ;
     skos:prefLabel "Maturity Model Entity ABE"@en .
-
-<http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA4_EA3_EA1287> a skos:Concept ;
-    skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA4_EA1186> ;
-    skos:definition "The<b> Applied Customer Billing Rate ABE</b> represents charges or credits assigned to the customer’s billing account in the course or for the purpose of the billing process.<br/>"@en ;
-    skos:inScheme thes:sid ;
-    skos:notation "sid:EARoot_EA4_EA2_EA4_EA3_EA1287" ;
-    skos:prefLabel "Applied Customer Billing Rate ABE"@en .
-
-<http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA895> a skos:Concept ;
-    skos:inScheme thes:sid ;
-    skos:notation "sid:EARoot_EA4_EA2_EA895" ;
-    skos:prefLabel "Business Entity"@en .
 
 <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA5_EA4_EA1790> a skos:Concept ;
     skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA5_EA1458> ;
@@ -34708,6 +34604,13 @@
     skos:notation "sid:EARoot_EA4_EA2_EA10_EA12_EA5563" ;
     skos:prefLabel "Project ABE"@en .
 
+<http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA5_EA2_EA1529> a skos:Concept ;
+    skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA5_EA1458> ;
+    skos:definition "The <b>Product Specification ABE</b> contains all that represents a product specification as perceived by the business user and specifies what the marketing operator wants to sell at a functional level (i.e. what are the capacities, which usages are available…).<br/>"@en ;
+    skos:inScheme thes:sid ;
+    skos:notation "sid:EARoot_EA4_EA2_EA5_EA2_EA1529" ;
+    skos:prefLabel "Product Specification ABE"@en .
+
 <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA5_EA3_EA1676> a skos:Concept ;
     skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA5_EA1458> ;
     skos:definition "The<b> Product Offering Specification ABE</b> describes tangible and intangible goods made available for a certain price to the market in the form of product catalogs. This ABE is also responsible for targeting market segments based on the appropriate market strategy.<br/>"@en ;
@@ -34735,13 +34638,6 @@
     skos:inScheme thes:sid ;
     skos:notation "sid:EARoot_EA4_EA2_EA11_EA9_EA7195" ;
     skos:prefLabel "Document ABE"@en .
-
-<http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA5_EA2_EA1529> a skos:Concept ;
-    skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA5_EA1458> ;
-    skos:definition "The <b>Product Specification ABE</b> contains all that represents a product specification as perceived by the business user and specifies what the marketing operator wants to sell at a functional level (i.e. what are the capacities, which usages are available…).<br/>"@en ;
-    skos:inScheme thes:sid ;
-    skos:notation "sid:EARoot_EA4_EA2_EA5_EA2_EA1529" ;
-    skos:prefLabel "Product Specification ABE"@en .
 
 <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA7_EA9_EA3330> a skos:Concept ;
     skos:broader <http://ots.local/thesaurus/sid/sid_EARoot_EA4_EA2_EA7_EA2391> ;

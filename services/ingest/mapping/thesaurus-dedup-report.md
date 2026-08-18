@@ -1,6 +1,6 @@
 # Thesaurus dedup report
 
-dry_run: True
+dry_run: False
 
 ## etom
 - before concepts: 3198
