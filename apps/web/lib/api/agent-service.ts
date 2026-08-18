@@ -2,6 +2,7 @@ import { apiFetch } from "@/lib/api/backend";
 import type {
   FunctionalUnit,
   Initiative,
+  ProcessState,
   SolutionOption,
   ValueStreamType,
 } from "@/lib/types";
@@ -69,6 +70,23 @@ export interface DraftOntologyLinksResult {
   source: string;
 }
 
+export type BpmnEditOperation = "add" | "remove" | "rename" | "reorder";
+
+export interface BpmnEditProposal {
+  op: BpmnEditOperation;
+  taskId: string | null;
+  afterTaskId: string | null;
+  name: string | null;
+  rationale: string;
+}
+
+export interface DraftBpmnEditsResult {
+  engagementId: string;
+  streamType: ValueStreamType;
+  proposals: BpmnEditProposal[];
+  source: string;
+}
+
 /** Phase 2 drafting agents. API-only — agents have no mock fallback; the
  * caller surfaces failures so the consultant knows nothing was drafted. */
 export const agentService = {
@@ -116,6 +134,27 @@ export const agentService = {
     return apiFetch<DraftOntologyLinksResult>(
       `/api/v1/agents/${engagementId}/${streamType}/draft-ontology-links`,
       { method: "POST" },
+    );
+  },
+
+  draftBpmnEdits(
+    engagementId: string,
+    streamType: ValueStreamType,
+  ): Promise<DraftBpmnEditsResult> {
+    return apiFetch<DraftBpmnEditsResult>(
+      `/api/v1/agents/${engagementId}/${streamType}/draft-bpmn-edits`,
+      { method: "POST" },
+    );
+  },
+
+  applyBpmnEdit(
+    engagementId: string,
+    streamType: ValueStreamType,
+    proposal: BpmnEditProposal,
+  ): Promise<ProcessState> {
+    return apiFetch<ProcessState>(
+      `/api/v1/agents/${engagementId}/${streamType}/apply-bpmn-edit`,
+      { method: "POST", body: JSON.stringify(proposal) },
     );
   },
 };

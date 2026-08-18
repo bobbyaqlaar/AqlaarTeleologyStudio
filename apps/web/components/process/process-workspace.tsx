@@ -5,6 +5,7 @@ import { Filter, Loader2, Save, Sparkles } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import type { BpmnEditorHandle } from "@/components/bpmn/bpmn-editor";
+import { BpmnEditProposalsPanel } from "@/components/process/bpmn-edit-proposals-panel";
 import { FunctionTagPanel } from "@/components/bpmn/function-tag-panel";
 import { SystemTagPanel } from "@/components/bpmn/system-tag-panel";
 import { BpmnTaskList } from "@/components/bpmn/bpmn-task-list";
@@ -26,6 +27,7 @@ import {
 import { FUNCTION_UNITS } from "@/lib/constants/function-units";
 import { VALUE_STREAM_META } from "@/lib/constants/value-streams";
 import { useRole } from "@/lib/context/role-context";
+import type { BpmnEditProposal } from "@/lib/api/agent-service";
 import { agentService } from "@/lib/api/agent-service";
 import { processModelService } from "@/lib/api/process-model-service";
 import {
@@ -42,6 +44,10 @@ import type {
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
+
+function isFunctionalUnit(value: string | null): value is FunctionalUnit {
+  return value !== null && FUNCTION_UNITS.some((unit) => unit.id === value);
+}
 
 const BpmnEditor = dynamic(
   () =>
@@ -98,6 +104,12 @@ export function ProcessWorkspace({
   const [analyzing, setAnalyzing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [draftingTags, setDraftingTags] = useState(false);
+  const [draftingStructure, setDraftingStructure] = useState(false);
+  const [structureProposals, setStructureProposals] = useState<BpmnEditProposal[]>(
+    [],
+  );
+  const [applyingStructureProposalKey, setApplyingStructureProposalKey] =
+    useState<string | null>(null);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [teleologyRows, setTeleologyRows] = useState<TeleologyRow[]>([]);
 
@@ -122,6 +134,7 @@ export function ProcessWorkspace({
   useEffect(() => {
     void processService.load(engagementId, streamType, industry).then((state) => {
       setProcessState(state);
+      setStructureProposals([]);
       setSelectedId(null);
       setSelectedName(null);
       setSelectedType(null);
@@ -172,6 +185,78 @@ export function ProcessWorkspace({
       );
     }
     setDraftingTags(false);
+  };
+
+  const handleDraftStructureWithAi = async (): Promise<void> => {
+    if (!canEditAll) {
+      return;
+    }
+
+    setDraftingStructure(true);
+    setSaveMessage(null);
+    try {
+      const result = await agentService.draftBpmnEdits(engagementId, streamType);
+      setStructureProposals(result.proposals);
+      setSaveMessage(
+        result.proposals.length > 0
+          ? `AI drafted ${result.proposals.length} BPMN structure proposal(s) (source: ${result.source}).`
+          : `No BPMN structure proposals drafted (source: ${result.source}).`,
+      );
+    } catch (error) {
+      setSaveMessage(
+        error instanceof Error
+          ? `Structure drafting failed: ${error.message}`
+          : "Structure drafting failed.",
+      );
+    } finally {
+      setDraftingStructure(false);
+    }
+  };
+
+  const handleAcceptStructureProposal = async (
+    proposal: BpmnEditProposal,
+  ): Promise<void> => {
+    if (!canEditAll) {
+      return;
+    }
+
+    const proposalKey = [
+      proposal.op,
+      proposal.taskId ?? "new",
+      proposal.afterTaskId ?? "start",
+      proposal.name ?? "same",
+      proposal.rationale,
+    ].join("::");
+
+    setApplyingStructureProposalKey(proposalKey);
+    setSaveMessage(null);
+    try {
+      await agentService.applyBpmnEdit(engagementId, streamType, proposal);
+      const next = await processService.load(engagementId, streamType, industry);
+      setProcessState(next);
+      setStructureProposals((current) => current.filter((item) => item !== proposal));
+      setSelectedId(null);
+      setSelectedName(null);
+      setSelectedType(null);
+      await refreshTasks();
+      await runGapAnalysis();
+      setSaveMessage("BPMN structure proposal applied.");
+    } catch (error) {
+      setSaveMessage(
+        error instanceof Error
+          ? `Could not apply BPMN structure proposal: ${error.message}`
+          : "Could not apply BPMN structure proposal.",
+      );
+    } finally {
+      setApplyingStructureProposalKey(null);
+    }
+  };
+
+  const handleDismissStructureProposal = (
+    proposal: BpmnEditProposal,
+  ): void => {
+    setStructureProposals((current) => current.filter((item) => item !== proposal));
+    setSaveMessage("BPMN structure proposal dismissed.");
   };
 
   const selectedEditable = canEditElement(selectedFunctionUnit);
@@ -244,6 +329,7 @@ export function ProcessWorkspace({
       return;
     }
 
+    setStructureProposals([]);
     setProcessState((current) =>
       current ? { ...current, bpmnXml: xml } : current,
     );
@@ -306,7 +392,12 @@ export function ProcessWorkspace({
                   size="sm"
                   variant="outline"
                   className="gap-2"
-                  disabled={saving || draftingTags}
+                  disabled={
+                    saving ||
+                    draftingTags ||
+                    draftingStructure ||
+                    applyingStructureProposalKey !== null
+                  }
                   onClick={() => {
                     void (async () => {
                       setSaving(true);
@@ -331,7 +422,12 @@ export function ProcessWorkspace({
                 size="sm"
                 variant="outline"
                 className="gap-2"
-                disabled={draftingTags || saving}
+                disabled={
+                  draftingTags ||
+                  draftingStructure ||
+                  saving ||
+                  applyingStructureProposalKey !== null
+                }
                 onClick={() => void handleDraftTagsWithAi()}
               >
                 {draftingTags ? (
@@ -343,8 +439,32 @@ export function ProcessWorkspace({
               </Button>
               <Button
                 size="sm"
+                variant="outline"
                 className="gap-2"
-                disabled={saving || draftingTags}
+                disabled={
+                  draftingTags ||
+                  draftingStructure ||
+                  saving ||
+                  applyingStructureProposalKey !== null
+                }
+                onClick={() => void handleDraftStructureWithAi()}
+              >
+                {draftingStructure ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <Sparkles className="size-4" />
+                )}
+                Draft structure with AI
+              </Button>
+              <Button
+                size="sm"
+                className="gap-2"
+                disabled={
+                  saving ||
+                  draftingTags ||
+                  draftingStructure ||
+                  applyingStructureProposalKey !== null
+                }
                 onClick={() => void handleSave()}
               >
                 <Save className="size-4" />
@@ -410,6 +530,15 @@ export function ProcessWorkspace({
         </div>
 
         <div className="flex flex-col gap-4">
+          <BpmnEditProposalsPanel
+            proposals={structureProposals}
+            canEdit={canEditAll}
+            drafting={draftingStructure}
+            applyingProposalKey={applyingStructureProposalKey}
+            onAccept={(proposal) => void handleAcceptStructureProposal(proposal)}
+            onDismiss={handleDismissStructureProposal}
+          />
+
           <FunctionTagPanel
             elementId={selectedId}
             elementName={selectedName}
@@ -446,7 +575,9 @@ export function ProcessWorkspace({
             <Select
               value={filterFunction}
               onValueChange={(value) =>
-                setFilterFunction(value as FunctionalUnit | "all")
+                setFilterFunction(
+                  value === "all" ? "all" : isFunctionalUnit(value) ? value : "all",
+                )
               }
             >
               <SelectTrigger id="task-filter">
