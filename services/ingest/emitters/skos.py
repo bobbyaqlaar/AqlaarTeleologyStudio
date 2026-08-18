@@ -34,7 +34,13 @@ def emit(
     graph.add((scheme, RDF.type, SKOS.ConceptScheme))
     graph.add((scheme, SKOS.prefLabel, Literal(framework.upper(), lang="en")))
 
+    seen: set[tuple[str, str]] = set()
     for element in elements:
+        if framework in ("etom", "sid"):
+            key = (element.name.strip().casefold(), element.parent_id or "")
+            if key in seen:
+                continue
+            seen.add(key)
         uri = _concept_uri(framework, element.id)
         graph.add((uri, RDF.type, SKOS.Concept))
         graph.add((uri, SKOS.inScheme, scheme))
