@@ -14,7 +14,7 @@ interface BpmnEditProposalsPanelProps {
   onDismiss: (proposal: BpmnEditProposal) => void;
 }
 
-function getProposalKey(proposal: BpmnEditProposal): string {
+export function getProposalKey(proposal: BpmnEditProposal): string {
   return [
     proposal.op,
     proposal.taskId ?? "new",

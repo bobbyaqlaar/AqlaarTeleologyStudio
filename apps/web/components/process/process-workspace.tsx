@@ -5,7 +5,7 @@ import { Filter, Loader2, Save, Sparkles } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import type { BpmnEditorHandle } from "@/components/bpmn/bpmn-editor";
-import { BpmnEditProposalsPanel } from "@/components/process/bpmn-edit-proposals-panel";
+import { BpmnEditProposalsPanel, getProposalKey } from "@/components/process/bpmn-edit-proposals-panel";
 import { FunctionTagPanel } from "@/components/bpmn/function-tag-panel";
 import { SystemTagPanel } from "@/components/bpmn/system-tag-panel";
 import { BpmnTaskList } from "@/components/bpmn/bpmn-task-list";
@@ -220,13 +220,7 @@ export function ProcessWorkspace({
       return;
     }
 
-    const proposalKey = [
-      proposal.op,
-      proposal.taskId ?? "new",
-      proposal.afterTaskId ?? "start",
-      proposal.name ?? "same",
-      proposal.rationale,
-    ].join("::");
+    const proposalKey = getProposalKey(proposal);
 
     setApplyingStructureProposalKey(proposalKey);
     setSaveMessage(null);

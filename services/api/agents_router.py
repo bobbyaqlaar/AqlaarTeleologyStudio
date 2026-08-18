@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime, timezone
-
+from typing import Literal
 from fastapi import APIRouter, HTTPException, Header
 from pydantic import BaseModel, ConfigDict, Field
 from sqlmodel import select
@@ -1254,7 +1254,7 @@ insert first).
 class BpmnEditProposalModel(BaseModel):
     model_config = ConfigDict(populate_by_name=True, ser_json_by_alias=True)
 
-    op: str
+    op: Literal["add", "remove", "rename", "reorder"]
     task_id: str | None = Field(default=None, alias="taskId")
     after_task_id: str | None = Field(default=None, alias="afterTaskId")
     name: str | None = None
