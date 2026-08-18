@@ -40,7 +40,7 @@
 
 | ID | Item | Status | Notes |
 |----|------|--------|-------|
- 
+| — | *(none open)* | — | Core P1 slices shipped; see archive |
 
 ---
 
@@ -66,8 +66,10 @@
 
 ## Suggested next slice
 
-1. **PB-001** — connector creds if demo needs live CRM/tickets.  
-2. (empty)  
+1. **PB-002** — Postgres shared-host ops runbook (docs).  
+2. **PB-034** — SSO-required mode E2E.  
+3. **PB-032** — thesaurus dedup cleanup.  
+4. **PB-001** — SF/Jira creds (ops only when accounts exist).
 
 ---
 
