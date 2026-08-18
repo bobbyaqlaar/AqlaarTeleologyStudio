@@ -85,6 +85,7 @@ Detailed session notes remain in [TODO-implementation-plan.md](./TODO-implementa
 | PB-020 | Agent scheduling (external cron + per-engagement prefs) | 2026-08-17 | Spec: `docs/superpowers/specs/2026-08-17-agent-scheduling-design.md`; docs updated `.env.example`, `OPERATIONS.md`, `SPECS.md`, `UserManual.md`; commit `docs: archive PB-020 agent scheduling` |
 | PB-023 | Engagement-level edit UI for functionUnits / valueStreams config | 2026-08-17 | Spec: `docs/superpowers/specs/2026-08-17-engagement-config-edit-design.md`; docs updated: `UserManual.md`, `SPECS.md`, `PRODUCT_BACKLOG.md`; commit `docs: archive PB-023 engagement config edit` |
 | PB-021 | Optional BPMN customization drafting agent | 2026-08-18 | Spec: `docs/superpowers/specs/2026-08-18-bpmn-structure-draft-design.md`; docs updated: `SPECS.md`, `UserManual.md`, `PRODUCT_BACKLOG.md`; commit `docs: archive PB-021 BPMN structure drafting agent` |
+| PB-032 | Dedup minor eTOM/SID thesaurus duplicate concepts | 2026-08-19 | Spec: `docs/superpowers/specs/2026-08-19-thesaurus-dedup-design.md`; CLI `ots-ingest thesaurus-dedup`; report `services/ingest/mapping/thesaurus-dedup-report.md`; `skos.emit` skips duplicate `(name, parent_id)` for etom/sid; docs updated: `OPERATIONS.md`, `SPECS.md`, `UserManual.md` |
 
 ---
 

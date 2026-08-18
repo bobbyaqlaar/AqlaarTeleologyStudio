@@ -48,7 +48,6 @@
 
 | ID | Item | Status | Notes |
 |----|------|--------|-------|
-| PB-032 | Dedup minor eTOM/SID thesaurus duplicate concepts | Open | Optional cleanup |
 | PB-034 | SSO-required mode E2E (`OTS_AUTH_MODE=required`) | Open | Optional mode covered |
 
 ---
@@ -68,8 +67,7 @@
 
 1. **PB-002** — Postgres shared-host ops runbook (docs).  
 2. **PB-034** — SSO-required mode E2E.  
-3. **PB-032** — thesaurus dedup cleanup.  
-4. **PB-001** — SF/Jira creds (ops only when accounts exist).
+3. **PB-001** — SF/Jira creds (ops only when accounts exist).
 
 ---
 

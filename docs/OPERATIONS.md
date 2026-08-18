@@ -158,6 +158,24 @@ uv run ots-industry-agent sync-seeds          # refresh schema.ttl + dc.ttl + .s
 
 See `services/ingest/industry_agent/README.md`.
 
+### Refresh eTOM/SID thesaurus in Fuseki
+
+`ensure_thesaurus_loaded` only PUTs when the named graph is empty. After
+`ots-ingest thesaurus-dedup` (or re-emit), force-replace:
+
+```bash
+# example: etom — repeat for sid
+curl -u admin:admin -X PUT \
+  --data-binary @data/thesaurus/etom.ttl \
+  -H "Content-Type: text/turtle" \
+  "http://localhost:3030/ots/data?graph=urn:ots:thesaurus:etom"
+```
+
+Graph URI matches `fuseki_client.thesaurus_graph_uri` (`urn:ots:thesaurus:{framework}`).
+Dataset segment uses `FUSEKI_DATASET` (default `ots`).
+
+Or DELETE the graph in Fuseki UI, then trigger a thesaurus search in the app so disk TTL reloads.
+
 ### 3.4 Bootstrap checklist
 
 - [ ] `health` OK

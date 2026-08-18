@@ -84,6 +84,8 @@ uv run ots-ingest parse-moda
 uv run ots-ingest emit --industry generic --stream all
 uv run ots-ingest emit --industry telecom --stream all
 uv run ots-ingest validate
+uv run ots-ingest thesaurus-dedup --dry-run
+uv run ots-ingest thesaurus-dedup
 ```
 
 Output lands in `data/baselines/{industry}/` and `data/thesaurus/`. For the 11 APQC

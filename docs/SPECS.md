@@ -144,6 +144,7 @@ parse-apqc / parse-moda / parse-industry
         → data/baselines/{industry}/{stream}.{ttl,bpmn}
         → data/thesaurus/{apqc,apqc_{industry},etom,sid}.ttl
         → validate (acyclic precedes, labels, function units)
+        → optional `ots-ingest thesaurus-dedup` collapses same-parent eTOM/SID duplicate concepts; `skos.emit` skips reintroduction on re-emit
 ```
 
 Human-editable maps: `mapping/streams.yaml`, `mapping/streams_{industry}.yaml`,
