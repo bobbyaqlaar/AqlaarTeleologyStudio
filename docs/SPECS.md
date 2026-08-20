@@ -164,6 +164,8 @@ wraps this pipeline to keep the reference baselines current — see §5.1.
 | `keycloak` | 8081 | Dev OIDC IdP (`infra/keycloak/ots-realm.json`) |
 | `api` | 8000 | Optional containerized FastAPI |
 
+Host Postgres publishes **`5434`**. If another local stack already binds that port, see [OPERATIONS §2.4](./OPERATIONS.md) (diagnose / remap; volumes stay per Compose project).
+
 ---
 
 ## 4. Data model integration

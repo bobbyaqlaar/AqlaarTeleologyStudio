@@ -26,6 +26,8 @@ Wait ~30 seconds for Keycloak to import the `ots` realm.
 | Keycloak admin | http://localhost:8081 | admin / admin |
 | Postgres | localhost:5434 | ots / ots |
 
+If `docker compose up` fails because port `5434` is busy, see [OPERATIONS §2.4](./OPERATIONS.md).
+
 ### 1.2 API server
 
 Run from **repo root** (not `services/api` — uv cwd issue):

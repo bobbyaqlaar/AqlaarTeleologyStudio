@@ -32,7 +32,6 @@
 | ID | Item | Status | Notes |
 |----|------|--------|-------|
 | PB-001 | Set live Salesforce / Jira credentials in `.env` | Open | Operator action when accounts exist — see `.env.example` + OPERATIONS §2.2; connect returns 503 until set |
-| PB-002 | Document ops runbook for shared Postgres with other local apps | Open | Host port 5434 already; avoid volume collisions |
 
 ---
 
@@ -65,9 +64,8 @@
 
 ## Suggested next slice
 
-1. **PB-002** — Postgres shared-host ops runbook (docs).  
-2. **PB-034** — SSO-required mode E2E.  
-3. **PB-001** — SF/Jira creds (ops only when accounts exist).
+1. **PB-034** — SSO-required mode E2E.  
+2. **PB-001** — SF/Jira creds (ops only when accounts exist).
 
 ---
 
