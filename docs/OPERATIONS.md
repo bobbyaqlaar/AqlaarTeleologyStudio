@@ -96,6 +96,45 @@ curl -s http://localhost:8081/realms/ots/.well-known/openid-configuration | head
 docker exec "$(docker ps -qf name=postgres)" pg_isready -U ots
 ```
 
+### 2.4 Shared host / Postgres
+
+Other local apps usually run as **separate** Compose projects. They do **not** share OTS’s Postgres container or volume. What they can collide on is the **host port** `5434`.
+
+**Symptom:** `docker compose up -d postgres` fails with “port is already allocated” / “address already in use” for `0.0.0.0:5434`.
+
+**Diagnose — who owns 5434?**
+
+```bash
+docker ps --format 'table {{.Names}}\t{{.Ports}}' | grep 5434 || true
+# macOS alternative:
+# lsof -nP -iTCP:5434 -sTCP:LISTEN
+```
+
+**Remediate (pick one):**
+
+1. **Stop the other stack’s Postgres** (or that whole compose project) so `5434` is free, then re-run OTS `docker compose up -d postgres …`, **or**
+2. **Remap OTS only** — in this repo’s `docker-compose.yml`, change the postgres ports line from `"5434:5432"` to e.g. `"5435:5432"`, then point the **host-run** API at the new port:
+
+```bash
+OTS_DATABASE_URL=postgresql+psycopg://ots:ots@localhost:5435/ots
+```
+
+(Container-to-container URL inside Compose stays `postgres:5432` — only the **host** publish port and host `OTS_DATABASE_URL` change.)
+
+Fuseki (`3030`) / Keycloak (`8081`) use the same diagnose/remap pattern if another stack binds those ports.
+
+**Volumes (not shared across apps):** Compose names volumes as `<project>_postgres-data` (project defaults to the directory name, e.g. `ots_postgres-data`). Sibling repos get **their own** volumes. Do not assume one global `postgres-data`.
+
+**Teardown safety:**
+
+| Command | Effect |
+|---------|--------|
+| `docker compose stop postgres` (or `stop postgres fuseki keycloak`) | Frees host ports; **keeps** volumes |
+| `docker compose down` | Removes containers/network for **this** project; volumes usually remain |
+| `docker compose down -v` | **Deletes** this project’s volumes (OTS Postgres data wipe) — only when intentional |
+
+Always run compose from the **OTS** repo root so the project name matches the stack you mean to change. See also §7 Retire / cleanup.
+
 ---
 
 ## 3. Bootstrap
@@ -300,7 +339,7 @@ curl -X DELETE http://localhost:8000/api/v1/engagements/{id}
 
 Deletes Postgres rows (including process-model tables) and related Fuseki graphs.
 
-**Do not** drop the shared Postgres volume without coordinating with other local apps using the same compose project.
+**Do not** run `docker compose down -v` unless you intend to wipe **this** project’s volumes (see §2.4). Sibling apps on the same host use separate Compose projects/volumes; they only collide on host ports.
 
 Stop stack:
 
@@ -318,6 +357,7 @@ docker compose down
 | Symptom | Likely cause | Fix |
 |---------|--------------|-----|
 | Ontology unavailable | Fuseki/API down | `docker compose up -d fuseki`; restart API |
+| Postgres port bind fails | Another stack published host `5434` | See §2.4 — stop other Postgres or remap OTS port + `OTS_DATABASE_URL` |
 | Changes vanish on reload | API offline → mock mode | Start API from repo root |
 | Drafting buttons fail | Missing OpenRouter key | Set `.env`, restart API |
 | Initiatives 409 | &lt;2 streams loaded | Load second baseline |
