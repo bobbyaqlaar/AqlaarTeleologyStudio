@@ -11,24 +11,15 @@ import { engagementService } from "@/lib/services/engagement-service";
 import type { Engagement } from "@/lib/types";
 
 export function EngagementList(): React.ReactNode {
-  const { signIn, session } = useRole();
+  const { signIn } = useRole();
   const [engagements, setEngagements] = useState<Engagement[]>([]);
   const [authRequired, setAuthRequired] = useState(false);
   const [loading, setLoading] = useState(true);
-  const ssoRequired = process.env.NEXT_PUBLIC_OTS_AUTH_MODE === "required";
 
   useEffect(() => {
     let cancelled = false;
 
     const loadEngagements = async (): Promise<void> => {
-      if (ssoRequired && !session) {
-        setAuthRequired(true);
-        setEngagements([]);
-        setLoading(false);
-        return;
-      }
-
-      setLoading(true);
       try {
         const data = await engagementService.list();
         if (cancelled) {
@@ -62,7 +53,7 @@ export function EngagementList(): React.ReactNode {
     return () => {
       cancelled = true;
     };
-  }, [session, ssoRequired]);
+  }, []);
 
   if (loading) {
     return (

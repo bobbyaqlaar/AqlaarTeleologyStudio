@@ -267,7 +267,7 @@ def _schedule_rows_for(session, engagement_id: str) -> list[AgentScheduleRow]:
 
 
 @router.get("", response_model=list[EngagementModel])
-def list_engagements() -> list[EngagementModel]:
+def list_engagements(actor: Actor = ActorDep) -> list[EngagementModel]:
     with get_session() as session:
         rows = session.exec(
             select(EngagementRow).order_by(EngagementRow.created_at.desc())
@@ -395,7 +395,7 @@ async def get_progress(engagement_id: str) -> EngagementProgressModel:
 
 
 @router.get("/{engagement_id}", response_model=EngagementModel)
-def get_engagement(engagement_id: str) -> EngagementModel:
+def get_engagement(engagement_id: str, actor: Actor = ActorDep) -> EngagementModel:
     with get_session() as session:
         row = _get_or_404(session, engagement_id)
         return _to_model(row, _streams_for(session, engagement_id))

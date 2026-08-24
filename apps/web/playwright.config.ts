@@ -88,7 +88,6 @@ export default defineConfig({
       command: "npm run dev -- -p 3101",
       url: REQUIRED_WEB,
       env: {
-        NEXT_PUBLIC_OTS_AUTH_MODE: "required",
         NEXT_PUBLIC_OTS_API_URL: REQUIRED_API,
         OTS_NEXT_DIST_DIR: ".next-sso-required",
       },
