@@ -29,14 +29,15 @@ export const processService = {
     streamType: ValueStreamType,
     industry?: string,
   ): Promise<ProcessState> {
-    try {
-      const state = await apiFetch<ProcessState>(
-        `/api/v1/process/${engagementId}/${streamType}`,
-      );
-      return saveProcessState(state);
-    } catch {
-      return loadProcessState(engagementId, streamType, industry);
-    }
+    return withApiFallback(
+      async () => {
+        const state = await apiFetch<ProcessState>(
+          `/api/v1/process/${engagementId}/${streamType}`,
+        );
+        return saveProcessState(state);
+      },
+      () => loadProcessState(engagementId, streamType, industry),
+    );
   },
 
   async saveXml(
@@ -44,15 +45,16 @@ export const processService = {
     streamType: ValueStreamType,
     bpmnXml: string,
   ): Promise<ProcessState> {
-    try {
-      const state = await apiFetch<ProcessState>(
-        `/api/v1/process/${engagementId}/${streamType}`,
-        { method: "PUT", body: JSON.stringify({ bpmnXml }) },
-      );
-      return saveProcessState(state);
-    } catch {
-      return saveBpmnXml(engagementId, streamType, bpmnXml);
-    }
+    return withApiFallback(
+      async () => {
+        const state = await apiFetch<ProcessState>(
+          `/api/v1/process/${engagementId}/${streamType}`,
+          { method: "PUT", body: JSON.stringify({ bpmnXml }) },
+        );
+        return saveProcessState(state);
+      },
+      () => saveBpmnXml(engagementId, streamType, bpmnXml),
+    );
   },
 
   async setFunctionUnit(
@@ -134,30 +136,33 @@ export const processService = {
     elementId: string,
     suggestion: Pick<AiTagSuggestion, "functionUnit" | "systems">,
   ): Promise<ProcessState> {
-    try {
-      const state = await apiFetch<ProcessState>(
-        `/api/v1/process/${engagementId}/${streamType}/elements/${elementId}`,
-        {
-          method: "PATCH",
-          body: JSON.stringify({
-            functionUnit: suggestion.functionUnit,
-            systems: suggestion.systems,
-            aiSuggestion: null,
-          }),
-        },
-      );
-      return saveProcessState(state);
-    } catch {
-      const state = await loadProcessState(engagementId, streamType);
-      state.elementMeta[elementId] = {
-        ...state.elementMeta[elementId],
-        functionUnit: suggestion.functionUnit,
-        systems:
-          suggestion.systems.length > 0 ? suggestion.systems : undefined,
-        aiSuggestion: undefined,
-      };
-      return saveProcessState(state);
-    }
+    return withApiFallback(
+      async () => {
+        const state = await apiFetch<ProcessState>(
+          `/api/v1/process/${engagementId}/${streamType}/elements/${elementId}`,
+          {
+            method: "PATCH",
+            body: JSON.stringify({
+              functionUnit: suggestion.functionUnit,
+              systems: suggestion.systems,
+              aiSuggestion: null,
+            }),
+          },
+        );
+        return saveProcessState(state);
+      },
+      async () => {
+        const state = await loadProcessState(engagementId, streamType);
+        state.elementMeta[elementId] = {
+          ...state.elementMeta[elementId],
+          functionUnit: suggestion.functionUnit,
+          systems:
+            suggestion.systems.length > 0 ? suggestion.systems : undefined,
+          aiSuggestion: undefined,
+        };
+        return saveProcessState(state);
+      },
+    );
   },
 
   async dismissSuggestion(
@@ -165,22 +170,25 @@ export const processService = {
     streamType: ValueStreamType,
     elementId: string,
   ): Promise<ProcessState> {
-    try {
-      const state = await apiFetch<ProcessState>(
-        `/api/v1/process/${engagementId}/${streamType}/elements/${elementId}`,
-        {
-          method: "PATCH",
-          body: JSON.stringify({ aiSuggestion: null }),
-        },
-      );
-      return saveProcessState(state);
-    } catch {
-      const state = await loadProcessState(engagementId, streamType);
-      const entry = { ...state.elementMeta[elementId] };
-      delete entry.aiSuggestion;
-      state.elementMeta[elementId] = entry;
-      return saveProcessState(state);
-    }
+    return withApiFallback(
+      async () => {
+        const state = await apiFetch<ProcessState>(
+          `/api/v1/process/${engagementId}/${streamType}/elements/${elementId}`,
+          {
+            method: "PATCH",
+            body: JSON.stringify({ aiSuggestion: null }),
+          },
+        );
+        return saveProcessState(state);
+      },
+      async () => {
+        const state = await loadProcessState(engagementId, streamType);
+        const entry = { ...state.elementMeta[elementId] };
+        delete entry.aiSuggestion;
+        state.elementMeta[elementId] = entry;
+        return saveProcessState(state);
+      },
+    );
   },
 
   listTasks(engagementId: string, streamType: ValueStreamType) {
@@ -195,54 +203,59 @@ export const commentService = {
     streamType: ValueStreamType,
     targetId?: string,
   ): Promise<ProcessComment[]> {
-    try {
-      const params = targetId ? `?targetId=${encodeURIComponent(targetId)}` : "";
-      return await apiFetch<ProcessComment[]>(
-        `/api/v1/comments/${engagementId}/${streamType}${params}`,
-      );
-    } catch {
-      return listProcessComments(engagementId, streamType, targetId);
-    }
+    return withApiFallback(
+      () => {
+        const params = targetId ? `?targetId=${encodeURIComponent(targetId)}` : "";
+        return apiFetch<ProcessComment[]>(
+          `/api/v1/comments/${engagementId}/${streamType}${params}`,
+        );
+      },
+      () => listProcessComments(engagementId, streamType, targetId),
+    );
   },
 
   async listOpen(engagementId: string): Promise<ProcessComment[]> {
-    try {
-      return await apiFetch<ProcessComment[]>(
-        `/api/v1/comments/${engagementId}/open`,
-      );
-    } catch {
-      const { listOpenProcessComments } = await import(
-        "@/lib/mock/process-store"
-      );
-      return listOpenProcessComments(engagementId);
-    }
+    return withApiFallback(
+      () =>
+        apiFetch<ProcessComment[]>(
+          `/api/v1/comments/${engagementId}/open`,
+        ),
+      async () => {
+        const { listOpenProcessComments } = await import(
+          "@/lib/mock/process-store"
+        );
+        return listOpenProcessComments(engagementId);
+      },
+    );
   },
 
   async add(
     input: Omit<ProcessComment, "id" | "createdAt">,
   ): Promise<ProcessComment> {
-    try {
-      return await apiFetch<ProcessComment>("/api/v1/comments", {
-        method: "POST",
-        body: JSON.stringify(input),
-      });
-    } catch {
-      return addProcessComment(input);
-    }
+    return withApiFallback(
+      () =>
+        apiFetch<ProcessComment>("/api/v1/comments", {
+          method: "POST",
+          body: JSON.stringify(input),
+        }),
+      () => addProcessComment(input),
+    );
   },
 
   async resolve(commentId: string): Promise<ProcessComment | null> {
-    try {
-      return await apiFetch<ProcessComment>(
-        `/api/v1/comments/${commentId}/resolve`,
-        { method: "POST" },
-      );
-    } catch {
-      const { resolveProcessComment } = await import(
-        "@/lib/mock/process-store"
-      );
-      return resolveProcessComment(commentId) ?? null;
-    }
+    return withApiFallback(
+      () =>
+        apiFetch<ProcessComment>(
+          `/api/v1/comments/${commentId}/resolve`,
+          { method: "POST" },
+        ),
+      async () => {
+        const { resolveProcessComment } = await import(
+          "@/lib/mock/process-store"
+        );
+        return resolveProcessComment(commentId) ?? null;
+      },
+    );
   },
 };
 
@@ -250,15 +263,16 @@ async function analyzeGaps(
   engagementId: string,
   streamType: ValueStreamType,
 ): Promise<AiGapSuggestion[]> {
-  try {
-    const result = await apiFetch<{ suggestions: AiGapSuggestion[] }>(
-      `/api/v1/gaps/${engagementId}/${streamType}/analyze`,
-      { method: "POST" },
-    );
-    return result.suggestions;
-  } catch {
-    return analyzeProcessGaps(engagementId, streamType);
-  }
+  return withApiFallback(
+    async () => {
+      const result = await apiFetch<{ suggestions: AiGapSuggestion[] }>(
+        `/api/v1/gaps/${engagementId}/${streamType}/analyze`,
+        { method: "POST" },
+      );
+      return result.suggestions;
+    },
+    () => analyzeProcessGaps(engagementId, streamType),
+  );
 }
 
 /** Live gap analysis via the API (Claude-backed when the server has

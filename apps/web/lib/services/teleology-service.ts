@@ -1,4 +1,5 @@
 import { apiFetch } from "@/lib/api/backend";
+import { withApiFallback } from "@/lib/api/with-api-fallback";
 import {
   addFunctionTeleologyRow,
   getTeleologyMatrixSnapshot,
@@ -20,35 +21,35 @@ async function setStatusApi(
   rowId: string,
   status: ApprovalStatus,
 ): Promise<TeleologyRow | null> {
-  try {
-    return await apiFetch<TeleologyRow>(
-      `/api/v1/teleology/${engagementId}/rows/${rowId}/status`,
-      { method: "POST", body: JSON.stringify({ approvalStatus: status }) },
-    );
-  } catch {
-    return setTeleologyRowStatus(engagementId, rowId, status) ?? null;
-  }
+  return withApiFallback(
+    () =>
+      apiFetch<TeleologyRow>(
+        `/api/v1/teleology/${engagementId}/rows/${rowId}/status`,
+        { method: "POST", body: JSON.stringify({ approvalStatus: status }) },
+      ),
+    () => setTeleologyRowStatus(engagementId, rowId, status) ?? null,
+  );
 }
 
 /** Postgres-backed via FastAPI; mock fallback for UI-only mode. */
 export const teleologyService = {
   async getMatrix(engagementId: string): Promise<TeleologyMatrix> {
-    try {
-      return await apiFetch<TeleologyMatrix>(`/api/v1/teleology/${engagementId}`);
-    } catch {
-      return getTeleologyMatrixSnapshot(engagementId);
-    }
+    return withApiFallback(
+      () => apiFetch<TeleologyMatrix>(`/api/v1/teleology/${engagementId}`),
+      () => getTeleologyMatrixSnapshot(engagementId),
+    );
   },
 
   async getRow(engagementId: string, rowId: string): Promise<TeleologyRow | null> {
-    try {
-      const matrix = await apiFetch<TeleologyMatrix>(
-        `/api/v1/teleology/${engagementId}`,
-      );
-      return matrix.rows.find((row) => row.id === rowId) ?? null;
-    } catch {
-      return getTeleologyRowById(engagementId, rowId) ?? null;
-    }
+    return withApiFallback(
+      async () => {
+        const matrix = await apiFetch<TeleologyMatrix>(
+          `/api/v1/teleology/${engagementId}`,
+        );
+        return matrix.rows.find((row) => row.id === rowId) ?? null;
+      },
+      () => getTeleologyRowById(engagementId, rowId) ?? null,
+    );
   },
 
   async updateRow(
@@ -56,14 +57,14 @@ export const teleologyService = {
     rowId: string,
     input: UpdateTeleologyRowInput,
   ): Promise<TeleologyRow | null> {
-    try {
-      return await apiFetch<TeleologyRow>(
-        `/api/v1/teleology/${engagementId}/rows/${rowId}`,
-        { method: "PATCH", body: JSON.stringify(input) },
-      );
-    } catch {
-      return updateTeleologyRow(engagementId, rowId, input) ?? null;
-    }
+    return withApiFallback(
+      () =>
+        apiFetch<TeleologyRow>(
+          `/api/v1/teleology/${engagementId}/rows/${rowId}`,
+          { method: "PATCH", body: JSON.stringify(input) },
+        ),
+      () => updateTeleologyRow(engagementId, rowId, input) ?? null,
+    );
   },
 
   async addFunctionRow(
@@ -71,17 +72,18 @@ export const teleologyService = {
     streamType: ValueStreamType,
     functionUnit: FunctionalUnit,
   ): Promise<TeleologyRow | null> {
-    try {
-      return await apiFetch<TeleologyRow>(
-        `/api/v1/teleology/${engagementId}/rows`,
-        {
-          method: "POST",
-          body: JSON.stringify({ streamType, functionUnit }),
-        },
-      );
-    } catch {
-      return addFunctionTeleologyRow(engagementId, streamType, functionUnit) ?? null;
-    }
+    return withApiFallback(
+      () =>
+        apiFetch<TeleologyRow>(
+          `/api/v1/teleology/${engagementId}/rows`,
+          {
+            method: "POST",
+            body: JSON.stringify({ streamType, functionUnit }),
+          },
+        ),
+      () =>
+        addFunctionTeleologyRow(engagementId, streamType, functionUnit) ?? null,
+    );
   },
 
   submitForReview(

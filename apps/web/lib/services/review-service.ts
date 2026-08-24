@@ -1,5 +1,6 @@
 import { apiFetch } from "@/lib/api/backend";
 import { solutionsService } from "@/lib/api/solutions-service";
+import { withApiFallback } from "@/lib/api/with-api-fallback";
 import { FUNCTION_UNIT_MAP } from "@/lib/constants/function-units";
 import { VALUE_STREAM_META } from "@/lib/constants/value-streams";
 import { updateStreamApprovalStatus } from "@/lib/mock/store";
@@ -40,14 +41,14 @@ async function setStreamApproval(
   streamType: ValueStreamType,
   approvalStatus: ApprovalStatus,
 ): Promise<Engagement | null> {
-  try {
-    return await apiFetch<Engagement>(
-      `/api/v1/engagements/${engagementId}/streams/${streamType}/approval`,
-      { method: "PATCH", body: JSON.stringify({ approvalStatus }) },
-    );
-  } catch {
-    return updateStreamApprovalStatus(engagementId, streamType, approvalStatus) ?? null;
-  }
+  return withApiFallback(
+    () =>
+      apiFetch<Engagement>(
+        `/api/v1/engagements/${engagementId}/streams/${streamType}/approval`,
+        { method: "PATCH", body: JSON.stringify({ approvalStatus }) },
+      ),
+    () => updateStreamApprovalStatus(engagementId, streamType, approvalStatus) ?? null,
+  );
 }
 
 async function buildQueue(engagementId: string): Promise<ReviewQueue> {
@@ -58,20 +59,19 @@ async function buildQueue(engagementId: string): Promise<ReviewQueue> {
   ]);
 
   // API-only extras — absent in UI-only (mock) mode.
-  let acceptedOptions: SolutionOption[] = [];
-  let acceptedInitiatives: Initiative[] = [];
-  try {
-    const [allOptions, allInitiatives] = await Promise.all([
-      solutionsService.listOptions(engagementId),
-      solutionsService.listInitiatives(engagementId),
-    ]);
-    acceptedOptions = allOptions.filter((o) => o.status === "accepted");
-    acceptedInitiatives = allInitiatives.filter(
-      (i) => i.status === "accepted",
-    );
-  } catch {
-    // backend offline — queue works without agent artefacts
-  }
+  const [acceptedOptions, acceptedInitiatives] = await withApiFallback(
+    async () => {
+      const [allOptions, allInitiatives] = await Promise.all([
+        solutionsService.listOptions(engagementId),
+        solutionsService.listInitiatives(engagementId),
+      ]);
+      return [
+        allOptions.filter((o) => o.status === "accepted"),
+        allInitiatives.filter((i) => i.status === "accepted"),
+      ] satisfies [SolutionOption[], Initiative[]];
+    },
+    () => [[], []] satisfies [SolutionOption[], Initiative[]],
+  );
 
   const items: ReviewQueueItem[] = [];
 

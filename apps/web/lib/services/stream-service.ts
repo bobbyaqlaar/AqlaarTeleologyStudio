@@ -1,4 +1,5 @@
 import { apiFetch } from "@/lib/api/backend";
+import { withApiFallback } from "@/lib/api/with-api-fallback";
 import { loadBaselineForStream } from "@/lib/mock/store";
 import type { Engagement, ValueStreamType } from "@/lib/types";
 
@@ -8,13 +9,13 @@ export const streamService = {
     engagementId: string,
     streamType: ValueStreamType,
   ): Promise<Engagement | null> {
-    try {
-      return await apiFetch<Engagement>(
-        `/api/v1/engagements/${engagementId}/streams/${streamType}/load-baseline`,
-        { method: "POST" },
-      );
-    } catch {
-      return loadBaselineForStream(engagementId, streamType) ?? null;
-    }
+    return withApiFallback(
+      () =>
+        apiFetch<Engagement>(
+          `/api/v1/engagements/${engagementId}/streams/${streamType}/load-baseline`,
+          { method: "POST" },
+        ),
+      () => loadBaselineForStream(engagementId, streamType) ?? null,
+    );
   },
 };
