@@ -9,8 +9,7 @@ from fastapi import HTTPException
 from sqlmodel import Session, select
 import hmac
 
-# Use explicit absolute import. Avoid brittle fallback.
-from services.api.db_models import AgentScheduleRow
+from db_models import AgentScheduleRow
 
 JOB_TYPES = frozenset({"process-tags", "ontology-links"})
 

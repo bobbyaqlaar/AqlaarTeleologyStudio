@@ -18,7 +18,18 @@ export default defineConfig({
     baseURL: "http://localhost:3100",
     trace: "retain-on-failure",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    {
+      name: "chromium",
+      testIgnore: /sso-required\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "sso-required",
+      testMatch: /sso-required\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"], baseURL: "http://localhost:3101" },
+    },
+  ],
   webServer: [
     {
       command: "npm run dev -- -p 3100",
@@ -44,6 +55,38 @@ export default defineConfig({
       },
       url: "http://localhost:8000/api/v1/engagements",
       reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+    },
+    {
+      command:
+        'cd ../.. && uv run --with fastapi --with "uvicorn[standard]" --with sqlmodel ' +
+        '--with "psycopg[binary]" --with anthropic --with python-dotenv ' +
+        '--with httpx --with alembic --with reportlab --with "pyjwt[crypto]" ' +
+        'python -m uvicorn main:app --app-dir services/api --port 8001',
+      cwd: ".",
+      env: {
+        OTS_DATABASE_URL: "postgresql+psycopg://ots:ots@localhost:5434/ots",
+        OTS_AUTH_MODE: "required",
+        OTS_OIDC_ISSUER: "http://localhost:8081/realms/ots",
+        FUSEKI_URL: "http://localhost:3030",
+        FUSEKI_DATASET: "ots",
+        FUSEKI_USER: "admin",
+        FUSEKI_PASSWORD: "admin",
+        OTS_BASELINE_DIR: "data/baselines",
+        OTS_THESAURUS_DIR: "data/thesaurus",
+      },
+      url: "http://localhost:8001/api/v1/engagements",
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+    },
+    {
+      command: "npm run dev -- -p 3101",
+      url: "http://localhost:3101",
+      env: {
+        NEXT_PUBLIC_OTS_API_URL: "http://localhost:8001",
+        OTS_NEXT_DIST_DIR: ".next-sso-required",
+      },
+      reuseExistingServer: true,
       timeout: 120_000,
     },
   ],
