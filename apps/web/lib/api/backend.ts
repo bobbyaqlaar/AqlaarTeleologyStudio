@@ -44,10 +44,19 @@ function parseApiErrorBody(body: ApiErrorBody, fallback: string): {
   return { detail: fallback };
 }
 
+async function resolveAuthHeaders(): Promise<Record<string, string>> {
+  if (typeof window !== "undefined") {
+    return authHeaders();
+  }
+  const { serverAuthHeaders } = await import("@/lib/auth/server-auth-headers");
+  return serverAuthHeaders();
+}
+
 export async function apiFetch<T>(
   path: string,
   init?: RequestInit,
 ): Promise<T> {
+  const resolvedAuthHeaders = await resolveAuthHeaders();
   let response: Response;
   try {
     response = await fetch(`${API_BASE}${path}`, {
@@ -55,7 +64,7 @@ export async function apiFetch<T>(
       ...init,
       headers: {
         "Content-Type": "application/json",
-        ...authHeaders(),
+        ...resolvedAuthHeaders,
         ...init?.headers,
       },
     });
@@ -90,11 +99,12 @@ export async function apiDownload(
   path: string,
   init?: RequestInit,
 ): Promise<Blob> {
+  const resolvedAuthHeaders = await resolveAuthHeaders();
   const response = await fetch(`${API_BASE}${path}`, {
     cache: "no-store",
     ...init,
     headers: {
-      ...authHeaders(),
+      ...resolvedAuthHeaders,
       ...init?.headers,
     },
   });
