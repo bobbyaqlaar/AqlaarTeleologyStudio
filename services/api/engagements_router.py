@@ -13,7 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlmodel import select, Session
 
 from audit import Actor, ActorDep, record_audit
-from services.api.agent_schedule import upsert_schedule_row
+from agent_schedule import upsert_schedule_row
 from db import get_session, now_iso
 from db_models import (
     ActorRow,

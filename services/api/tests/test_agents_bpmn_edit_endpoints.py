@@ -35,9 +35,9 @@ def _agents_test_client() -> tuple[TestClient, object]:
         "llm",
         "process_router",
     ]:
-        sys.modules[name] = importlib.import_module(f"services.api.{name}")
+        sys.modules[name] = importlib.import_module(name)
 
-    agents_router = importlib.import_module("services.api.agents_router")
+    agents_router = importlib.import_module("agents_router")
     app = FastAPI()
     app.include_router(agents_router.router)
     return TestClient(app), agents_router
@@ -197,7 +197,7 @@ def test_draft_bpmn_edits_filters_invalid_ids_and_clamps(monkeypatch) -> None:
 def test_apply_bpmn_edit_updates_process_state_and_clears_meta(monkeypatch) -> None:
     client, agents_router = _agents_test_client()
     session = _FakeSession(engagement=_engagement(), state=_linear_state())
-    bpmn_edit = importlib.import_module("services.api.bpmn_edit")
+    bpmn_edit = importlib.import_module("bpmn_edit")
 
     monkeypatch.setattr(agents_router, "get_session", lambda: session)
 
