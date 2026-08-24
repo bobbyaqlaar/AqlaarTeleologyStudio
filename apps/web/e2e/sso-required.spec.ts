@@ -1,8 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { createEngagement } from "./lib/api";
-import { getPasswordToken, isKeycloakUp } from "./lib/keycloak";
-
-const REQUIRED_API = "http://localhost:8001";
+import {
+  getPasswordToken,
+  isKeycloakUp,
+  REQUIRED_API,
+} from "./lib/keycloak";
 
 let keycloakAvailable = false;
 

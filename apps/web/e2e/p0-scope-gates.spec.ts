@@ -1,4 +1,5 @@
-import { expect, test, type APIRequestContext } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { createEngagement } from "./lib/api";
 
 /**
  * P0 scope gates: teleology status, comments resolve, engagement delete,
@@ -21,22 +22,13 @@ const stakeholderFinance = {
   "X-OTS-Function-Units": "finance",
 };
 
-async function createEngagement(request: APIRequestContext): Promise<string> {
-  const res = await request.post(`${API}/api/v1/engagements`, {
-    headers: { ...consultant, "Content-Type": "application/json" },
-    data: {
-      name: `P0 Gates ${Date.now()}`,
-      client: "P0 Client",
-      industry: "telecom",
-    },
-  });
-  expect(res.ok()).toBeTruthy();
-  const body = (await res.json()) as { id: string };
-  return body.id;
-}
-
 test("P0 API scope gates return 403 for stakeholders", async ({ request }) => {
-  const engagementId = await createEngagement(request);
+  const engagementId = await createEngagement(request, {
+    apiBase: API,
+    headers: { ...consultant, "Content-Type": "application/json" },
+    name: `P0 Gates ${Date.now()}`,
+    client: "P0 Client",
+  });
 
   // Teleology: out-of-scope status change
   const rowRes = await request.post(

@@ -6,27 +6,27 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from types import SimpleNamespace
 
+API_DIR = Path(__file__).resolve().parents[1]
+if str(API_DIR) not in sys.path:
+    sys.path.insert(0, str(API_DIR))
+
 import pytest
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
+from sqlmodel import SQLModel, create_engine, Session
 
-from services.api.agent_schedule import (
+from agent_schedule import (
     require_cron_secret,
     is_within_floor,
     mark_run_failure,
     mark_run_success,
 )
-from services.api.db_models import AgentScheduleRow
-from sqlmodel import SQLModel, create_engine, Session
-
-API_DIR = Path(__file__).resolve().parents[1]
-if str(API_DIR) not in sys.path:
-    sys.path.insert(0, str(API_DIR))
+from db_models import AgentScheduleRow
 
 
 def test_select_due_schedules_db_limits_and_orders() -> None:
     from datetime import timezone
-    from services.api.agent_schedule import select_due_schedules
+    from agent_schedule import select_due_schedules
 
     engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
     # Create only AgentScheduleRow table to avoid DB-specific types elsewhere.
@@ -131,9 +131,9 @@ def _agents_test_client() -> TestClient:
         "alignment_router",
         "llm",
     ]:
-        sys.modules[name] = importlib.import_module(f"services.api.{name}")
+        sys.modules[name] = importlib.import_module(name)
 
-    agents_router = importlib.import_module("services.api.agents_router")
+    agents_router = importlib.import_module("agents_router")
 
     app = FastAPI()
     app.include_router(agents_router.router)
@@ -166,7 +166,7 @@ def test_run_due_endpoint_rejects_bad_secret(
 
 
 def test_upsert_schedule_row_enabling_sets_next_due() -> None:
-    from services.api.agent_schedule import upsert_schedule_row
+    from agent_schedule import upsert_schedule_row
 
     now = datetime(2026, 8, 17, 12, 0, tzinfo=timezone.utc)
 

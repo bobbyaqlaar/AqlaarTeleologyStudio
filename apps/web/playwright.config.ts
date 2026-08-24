@@ -1,4 +1,9 @@
 import { defineConfig, devices } from "@playwright/test";
+import {
+  KEYCLOAK_ISSUER,
+  REQUIRED_API,
+  REQUIRED_WEB,
+} from "./e2e/lib/keycloak";
 
 /**
  * E2E for the consultant flow against the real stack.
@@ -27,7 +32,7 @@ export default defineConfig({
     {
       name: "sso-required",
       testMatch: /sso-required\.spec\.ts/,
-      use: { ...devices["Desktop Chrome"], baseURL: "http://localhost:3101" },
+      use: { ...devices["Desktop Chrome"], baseURL: REQUIRED_WEB },
     },
   ],
   webServer: [
@@ -67,7 +72,7 @@ export default defineConfig({
       env: {
         OTS_DATABASE_URL: "postgresql+psycopg://ots:ots@localhost:5434/ots",
         OTS_AUTH_MODE: "required",
-        OTS_OIDC_ISSUER: "http://localhost:8081/realms/ots",
+        OTS_OIDC_ISSUER: KEYCLOAK_ISSUER,
         FUSEKI_URL: "http://localhost:3030",
         FUSEKI_DATASET: "ots",
         FUSEKI_USER: "admin",
@@ -75,15 +80,15 @@ export default defineConfig({
         OTS_BASELINE_DIR: "data/baselines",
         OTS_THESAURUS_DIR: "data/thesaurus",
       },
-      url: "http://localhost:8001/api/v1/engagements",
+      url: `${REQUIRED_API}/api/v1/engagements`,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
     },
     {
       command: "npm run dev -- -p 3101",
-      url: "http://localhost:3101",
+      url: REQUIRED_WEB,
       env: {
-        NEXT_PUBLIC_OTS_API_URL: "http://localhost:8001",
+        NEXT_PUBLIC_OTS_API_URL: REQUIRED_API,
         OTS_NEXT_DIST_DIR: ".next-sso-required",
       },
       reuseExistingServer: true,

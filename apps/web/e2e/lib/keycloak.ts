@@ -2,6 +2,8 @@ import { expect, type APIRequestContext, type Page } from "@playwright/test";
 
 export const KEYCLOAK_ISSUER = "http://localhost:8081/realms/ots";
 export const KEYCLOAK_CLIENT_ID = "ots-web";
+export const REQUIRED_API = "http://localhost:8001";
+export const REQUIRED_WEB = "http://localhost:3101";
 
 export async function isKeycloakUp(request: APIRequestContext): Promise<boolean> {
   try {
