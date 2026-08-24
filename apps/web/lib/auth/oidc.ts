@@ -133,6 +133,7 @@ export async function completeLogin(): Promise<string> {
 }
 
 export function logout(session: AuthSession | null): void {
+  void fetch("/api/auth/logout", { method: "POST" });
   setAuthSession(null);
   if (session?.idToken) {
     const params = new URLSearchParams({
