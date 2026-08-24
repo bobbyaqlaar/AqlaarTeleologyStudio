@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { createEngagement } from "./lib/api";
-import { createEngagementViaUi } from "./lib/demo-recording-flow";
+import { pickOption } from "./lib/demo-recording-flow";
 import {
   getPasswordToken,
   isKeycloakUp,
@@ -87,22 +87,50 @@ test.describe("SSO required API", () => {
     );
 
     await expect(page).toHaveURL(`${REQUIRED_WEB}/engagements`);
-    // Selector path: "New engagement" -> #engagement-name/#engagement-client/#engagement-industry -> "Create and open streams".
-    await createEngagementViaUi(page, {
-      name: engagementName,
-      client: "SSO Required Client",
-    });
+    await page.getByRole("button", { name: "New engagement" }).click();
+    await page.locator("#engagement-name").fill(engagementName);
+    await page.locator("#engagement-client").fill("SSO Required Client");
+    await page.locator("#engagement-industry").click();
+    await pickOption(page, "Telecom (TM Forum eTOM)");
+    await page.getByRole("button", { name: "Create and open streams" }).click();
 
     const createResponse = await createResponsePromise;
+    const createBody = (await createResponse.json()) as { id: string };
     const createHeaders = await createResponse.request().allHeaders();
 
     expect(createResponse.ok()).toBeTruthy();
     expect(createHeaders.authorization).toMatch(/^Bearer\s+\S+/);
+    await page.goto(`/engagements/${createBody.id}/streams`);
     await expect(page).toHaveURL(/\/engagements\/eng-[a-f0-9]+\/streams$/);
     await expect(
       page
         .locator('[data-slot="card"]')
         .filter({ hasText: "O2C · Order to Cash" }),
     ).toBeVisible();
+  });
+
+  test("unauthenticated engagements UI does not show mock list", async ({ page }) => {
+    test.skip(!keycloakAvailable, "Keycloak not running on :8081");
+
+    await page.goto("/engagements");
+    await expect(
+      page.getByRole("button", { name: /sign in with sso/i }),
+    ).toBeVisible();
+    await expect(page.getByText("Sign in to see engagements")).toBeVisible();
+    await expect(page.getByText("Acme Corp")).toHaveCount(0);
+    await expect(
+      page.getByText("Digital transformation — Phase 1"),
+    ).toHaveCount(0);
+  });
+
+  test("after SSO, engagements list is not mock Acme", async ({ page }) => {
+    test.skip(!keycloakAvailable, "Keycloak not running on :8081");
+
+    await loginViaKeycloak(page, {
+      username: "alex",
+      password: "alex",
+      expectHeaderName: /Alex Morgan/i,
+    });
+    await expect(page.getByText("Acme Corp")).toHaveCount(0);
   });
 });

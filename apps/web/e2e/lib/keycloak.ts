@@ -46,8 +46,13 @@ export async function loginViaKeycloak(
   opts: { username: string; password: string; expectHeaderName: RegExp },
 ): Promise<void> {
   await page.goto("/engagements");
-  await page.getByRole("button", { name: /consultant/i }).click();
-  await page.getByRole("menuitem", { name: "Sign in with SSO" }).click();
+  const promptHeading = page.getByText("Sign in to see engagements");
+  if (await promptHeading.isVisible().catch(() => false)) {
+    await page.getByRole("button", { name: "Sign in with SSO" }).click();
+  } else {
+    await page.getByRole("button", { name: /consultant/i }).click();
+    await page.getByRole("menuitem", { name: "Sign in with SSO" }).click();
+  }
   await expect(page).toHaveURL(/localhost:8081\/realms\/ots/);
   await page.locator("#username").fill(opts.username);
   await page.locator("#password").fill(opts.password);
