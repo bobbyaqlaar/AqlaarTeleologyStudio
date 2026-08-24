@@ -158,7 +158,7 @@ Automated: `npm run test:e2e -- e2e/sso-login.spec.ts`
 
 ### 6.2 API bearer token (optional manual)
 
-Automated coverage: `npx playwright test --project=sso-required` proves strict-mode `401` without a token and authenticated mutation success against the required-mode stack. Keep the curl flow below as an optional manual spot check.
+Automated coverage: `npx playwright test --project=sso-required` proves strict-mode unauth `/engagements` shows the SSO prompt with no mock cards, then authenticated reads/mutations succeed against the required-mode stack. Keep the curl flow below as an optional manual spot check.
 
 - [ ] Strict mode: restart API with `OTS_OIDC_ISSUER=http://localhost:8081/realms/ots OTS_AUTH_MODE=required` → tokenless mutations return **401**.
 

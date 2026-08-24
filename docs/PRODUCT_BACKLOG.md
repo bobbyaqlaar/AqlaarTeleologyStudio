@@ -47,7 +47,6 @@
 
 | ID | Item | Status | Notes |
 |----|------|--------|-------|
-| PB-037 | Required-mode UI reads should fail auth cleanly, not fall back to in-memory mocks on 401 | Open | Evidence: `SPECS.md` §3.1 service boundary says `lib/api/*` talks to FastAPI (no mock); current reads around `apps/web/lib/api/backend.ts` + session demo headers still feel like offline mock fallback |
 
 ---
 

@@ -76,12 +76,12 @@ POST /api/auth/token (existing PKCE exchange)
 
 ## Done when
 
-- [ ] Catch-all mock fallbacks no longer swallow 401/403
-- [ ] RSC/server fetches send no demo headers; cookie Bearer after SSO
-- [ ] Centered SSO empty state on unauth required-mode engagements
-- [ ] `sso-required` E2E covers unauth read + post-SSO real data
-- [ ] Default optional E2E still green; no default auth flip
-- [ ] PB-037 archived
+- [x] Catch-all mock fallbacks no longer swallow 401/403
+- [x] RSC/server fetches send no demo headers; cookie Bearer after SSO
+- [x] Centered SSO empty state on unauth required-mode engagements
+- [x] `sso-required` E2E covers unauth read + post-SSO real data
+- [x] Default optional E2E still green; no default auth flip
+- [x] PB-037 archived
 
 ---
 
