@@ -59,18 +59,19 @@ async function buildQueue(engagementId: string): Promise<ReviewQueue> {
   ]);
 
   // API-only extras — absent in UI-only (mock) mode.
-  const [acceptedOptions, acceptedInitiatives] = await withApiFallback(
-    async () => {
-      const [allOptions, allInitiatives] = await Promise.all([
-        solutionsService.listOptions(engagementId),
-        solutionsService.listInitiatives(engagementId),
-      ]);
-      return [
-        allOptions.filter((o) => o.status === "accepted"),
-        allInitiatives.filter((i) => i.status === "accepted"),
-      ] satisfies [SolutionOption[], Initiative[]];
-    },
-    () => [[], []] satisfies [SolutionOption[], Initiative[]],
+  const [allOptions, allInitiatives] = await Promise.all([
+    withApiFallback(
+      () => solutionsService.listOptions(engagementId),
+      () => [] as SolutionOption[],
+    ),
+    withApiFallback(
+      () => solutionsService.listInitiatives(engagementId),
+      () => [] as Initiative[],
+    ),
+  ]);
+  const acceptedOptions = allOptions.filter((o) => o.status === "accepted");
+  const acceptedInitiatives = allInitiatives.filter(
+    (i) => i.status === "accepted",
   );
 
   const items: ReviewQueueItem[] = [];
