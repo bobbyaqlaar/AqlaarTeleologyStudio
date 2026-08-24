@@ -9,6 +9,8 @@ from fastapi import HTTPException
 from sqlmodel import Session, select
 import hmac
 
+# Keep bare import for `uvicorn --app-dir`; mixing `db_models` and
+# `services.api.db_models` can double-register SQLModel tables.
 from db_models import AgentScheduleRow
 
 JOB_TYPES = frozenset({"process-tags", "ontology-links"})

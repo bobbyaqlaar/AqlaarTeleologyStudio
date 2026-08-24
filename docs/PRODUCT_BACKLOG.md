@@ -47,7 +47,8 @@
 
 | ID | Item | Status | Notes |
 |----|------|--------|-------|
-| — | *(none open)* | — | See archive |
+| PB-036 | Unify remaining `services.api.*` imports to bare `db_models` / `agent_schedule` convention | Open | Follow up in `services/api/agents_router.py` and `services/api/engagements_router.py` so `pytest services/api/tests` collection stays green under `uvicorn --app-dir`; keep `services/api/agent_schedule.py` bare-import comment as current guardrail |
+| PB-037 | Required-mode UI reads should fail auth cleanly, not fall back to in-memory mocks on 401 | Open | Evidence: `SPECS.md` §3.1 service boundary says `lib/api/*` talks to FastAPI (no mock); current reads around `apps/web/lib/api/backend.ts` + session demo headers still feel like offline mock fallback |
 
 ---
 

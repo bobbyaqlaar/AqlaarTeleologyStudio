@@ -372,6 +372,7 @@ Dev users: `alex/alex` (consultant), `jordan/jordan` (stakeholder).
 | `OTS_JIRA_*`, `OTS_SF_*` | API | Live connectors |
 | `NEXT_PUBLIC_OTS_API_URL` | Web | API base |
 | `NEXT_PUBLIC_OTS_OIDC_*` | Web | SSO client |
+| `OTS_NEXT_DIST_DIR` | Web | Playwright dual-dev only; isolate Next `distDir` for `:3101` runs (default `.next`) |
 
 ---
 

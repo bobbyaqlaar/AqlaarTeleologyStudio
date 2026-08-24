@@ -36,6 +36,7 @@ test.describe("SSO required API", () => {
     );
 
     expect(response.status()).toBe(401);
+    expect(response.headers()["www-authenticate"]).toBeTruthy();
   });
 
   test("alex bearer mutation -> 200", async ({ request }) => {
@@ -51,10 +52,11 @@ test.describe("SSO required API", () => {
       headers: authHeaders,
     });
 
-    await request.post(
+    const loadBaselineResponse = await request.post(
       `${REQUIRED_API}/api/v1/engagements/${engagementId}/streams/o2c/load-baseline`,
       { headers: authHeaders },
     );
+    expect(loadBaselineResponse.ok()).toBeTruthy();
     const response = await request.patch(
       `${REQUIRED_API}/api/v1/engagements/${engagementId}/streams/o2c/approval`,
       {
