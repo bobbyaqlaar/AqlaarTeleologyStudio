@@ -47,7 +47,7 @@
 
 | ID | Item | Status | Notes |
 |----|------|--------|-------|
-| PB-034 | SSO-required mode E2E (`OTS_AUTH_MODE=required`) | Open | Optional mode covered |
+| PB-034 | SSO-required mode E2E (`OTS_AUTH_MODE=required`) | In progress | Branch `feat/pb-034-sso-required-e2e`; Task 1 done; handoff `docs/superpowers/handoffs/2026-08-24-pb-034.md` |
 
 ---
 

@@ -1,10 +1,12 @@
 # SSO-required mode E2E — Design Spec
 
-**Date:** 2026-08-23  
-**Status:** Approved (design locked; awaiting plan)  
+**Date:** 2026-08-23 (handoff refresh 2026-08-24)  
+**Status:** In progress — Task 1 done; Tasks 2–4 open  
 **Backlog:** PB-034 (SSO-required mode E2E — `OTS_AUTH_MODE=required`)  
-**Builds on:** `services/api/auth.py` (off / optional / required); `apps/web/e2e/sso-login.spec.ts`; Playwright `webServer` API on :8000; Keycloak `ots-web` password-grant; OPERATIONS §5.4 / manual-test §6.2  
-**Coding gates (this slice + ongoing):** DRY / shared helpers first; no redundant files; parameterized reuse; scope/auth consistency; docs↔product sync; backlog archive; **UI stays intuitive on the consultant/stakeholder journey** (product-shippable).
+**Plan:** `docs/superpowers/plans/2026-08-23-sso-required-e2e.md`  
+**Handoff:** `docs/superpowers/handoffs/2026-08-24-pb-034.md`  
+**Builds on:** `services/api/auth.py` (off / optional / required); `apps/web/e2e/lib/keycloak.ts` + `sso-login.spec.ts`; Playwright `webServer` API on :8000; Keycloak `ots-web` password-grant; OPERATIONS §5.4 / manual-test §6.2  
+**Coding gates:** Full **15 rules** in plan Global Constraints + handoff — no exceptions; stop+ask on conflict.
 
 ---
 
@@ -21,7 +23,8 @@ Prove staging-like **`OTS_AUTH_MODE=required`** automatically: tokenless mutatio
 | Scope | **Both** — (A) API-only 401/200 + (B) full UI SSO + mutation under required |
 | Default suite | Unchanged: optional/default API on **:8000** |
 | Required API | Second Playwright webServer on **:8001** with `OTS_AUTH_MODE=required` + `OTS_OIDC_ISSUER=http://localhost:8081/realms/ots` |
-| Isolation | Dedicated Playwright **project** (e.g. `sso-required`) so other specs never hit :8001 by accident |
+| Required web (UI B) | Second Next on **:3101** with `NEXT_PUBLIC_OTS_API_URL=http://localhost:8001` (same app; env only) |
+| Isolation | Dedicated Playwright **project** `sso-required` (`baseURL` :3101); default `chromium` ignores that spec |
 | Token for A | Keycloak **password-grant** (`ots-web`, alex/alex) — same as manual-test script |
 | Mutation under test | One cheap authenticated mutating call already used in docs (e.g. stream approval PATCH) — prefer existing endpoint, no new API |
 | UI path (B) | Reuse Keycloak login chrome from `sso-login`; then one journey-clear mutation (consultant does a normal workshop/engagement write that already exists) — **no new UI chrome** for “required mode” |
@@ -34,15 +37,13 @@ Prove staging-like **`OTS_AUTH_MODE=required`** automatically: tokenless mutatio
 ## Architecture
 
 ```text
-Playwright default project  → web :3100 + API :8000 (optional / current)
-Playwright sso-required     → web :3100 (or reuse) + API :8001 (required)
-                                    ↑
-                              OTS_OIDC_ISSUER + OTS_AUTH_MODE=required
+Playwright chromium (default) → web :3100 + API :8000 (optional / current)
+Playwright sso-required       → web :3101 + API :8001 (required + OIDC issuer)
 ```
 
-**Web API base for B:** point the required-project web (or test hooks) at `http://localhost:8001` via the same env mechanism the app already uses for API URL — do **not** invent a second client stack. Prefer one shared helper for “fetch Keycloak password token” used by API tests (and any UI helper that needs a Bearer outside PKCE).
+**Web API base for B:** `NEXT_PUBLIC_OTS_API_URL` only (`apps/web/lib/api/backend.ts`) — no second client stack.
 
-**DRY:** Extract `getKeycloakPasswordToken({ username, password })` (or equivalent) once under `apps/web/e2e/` helpers; reuse for API cases. Do not duplicate login fill logic if a small `loginViaKeycloak(page, user)` helper can serve both `sso-login` and required UI without bloating — only if it reduces lines cleanly.
+**DRY (Task 1 done):** `apps/web/e2e/lib/keycloak.ts` exports `isKeycloakUp`, `getPasswordToken`, `loginViaKeycloak`; `sso-login.spec.ts` uses them.
 
 ---
 
@@ -79,9 +80,9 @@ Required mode must not add confusing “auth mode” UI. Consultant journey stay
 
 ## Done when
 
-- [ ] Playwright project runs A + B against :8001 required API  
-- [ ] Default E2E on :8000 still green without required  
-- [ ] Shared token/login helpers — no duplicated grant/login blobs  
+- [x] Shared token/login helpers (`e2e/lib/keycloak.ts`) — Task 1  
+- [ ] Playwright project runs A + B against :8001 / :3101  
+- [ ] Default E2E on :8000 / :3100 still green without required  
 - [ ] Docs + PB-034 archived  
 - [ ] No default `.env` / compose flip to required  
 

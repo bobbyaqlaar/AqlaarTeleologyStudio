@@ -34,6 +34,15 @@
 
 Human confirmed: second Next on **`:3101`** with `NEXT_PUBLIC_OTS_API_URL=http://localhost:8001` for project `sso-required` only. Default suite stays `:3100`→`:8000`. Same app binary — env only. Not a second product UI.
 
+### Progress (2026-08-24)
+
+- [x] **Task 1** — `e2e/lib/keycloak.ts` + refactor `sso-login.spec.ts` (`98a68af`)
+- [ ] **Task 2** — dual stack + API A tests  
+- [ ] **Task 3** — UI B  
+- [ ] **Task 4** — docs + archive  
+
+Handoff: `docs/superpowers/handoffs/2026-08-24-pb-034.md`
+
 ---
 
 ## File map
