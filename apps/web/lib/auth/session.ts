@@ -74,6 +74,9 @@ export function setDemoFunctionUnits(units: FunctionalUnit[]): void {
 /** Headers for every API call: Bearer token when signed in, demo headers
  * otherwise (API AUTH_MODE=optional accepts both). */
 export function authHeaders(): Record<string, string> {
+  if (typeof window === "undefined") {
+    return {};
+  }
   const session = getAuthSession();
   const headers: Record<string, string> = {};
   if (demoFunctionUnits.length > 0) {
@@ -88,3 +91,5 @@ export function authHeaders(): Record<string, string> {
   headers["X-OTS-User-Role"] = demoIdentity.role;
   return headers;
 }
+
+export { ACCESS_TOKEN_COOKIE, headersFromCookieToken } from "@/lib/auth/auth-headers";
