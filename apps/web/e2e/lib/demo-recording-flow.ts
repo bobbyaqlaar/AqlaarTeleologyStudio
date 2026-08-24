@@ -9,6 +9,28 @@ export async function pickOption(
   await page.getByRole("option", { name: option }).click();
 }
 
+export interface CreateEngagementViaUiOptions {
+  name?: string;
+  client?: string;
+  industry?: string | RegExp;
+}
+
+export async function createEngagementViaUi(
+  page: Page,
+  opts: CreateEngagementViaUiOptions = {},
+): Promise<void> {
+  await page.goto("/engagements");
+  await page.getByRole("button", { name: "New engagement" }).click();
+  await page
+    .locator("#engagement-name")
+    .fill(opts.name ?? `E2E Telecom ${Date.now()}`);
+  await page.locator("#engagement-client").fill(opts.client ?? "Playwright Corp");
+  await page.locator("#engagement-industry").click();
+  await pickOption(page, opts.industry ?? "Telecom (TM Forum eTOM)");
+  await page.getByRole("button", { name: "Create and open streams" }).click();
+  await expect(page).toHaveURL(/\/engagements\/eng-[a-f0-9]+\/streams$/);
+}
+
 export interface DemoFlowOptions {
   clientName?: string;
   engagementName?: string;
@@ -26,14 +48,10 @@ export async function runDemoRecordingFlow(
   let engagementId: string | null = null;
 
   // Scene 2 — Create engagement
-  await page.goto("/engagements");
-  await page.getByRole("button", { name: "New engagement" }).click();
-  await page.locator("#engagement-name").fill(engagementName);
-  await page.locator("#engagement-client").fill(clientName);
-  await page.locator("#engagement-industry").click();
-  await pickOption(page, "Telecom (TM Forum eTOM)");
-  await page.getByRole("button", { name: "Create and open streams" }).click();
-  await expect(page).toHaveURL(/\/engagements\/eng-[a-f0-9]+\/streams$/);
+  await createEngagementViaUi(page, {
+    name: engagementName,
+    client: clientName,
+  });
   const match = page.url().match(/\/engagements\/(eng-[a-f0-9]+)\//);
   engagementId = match?.[1] ?? null;
 

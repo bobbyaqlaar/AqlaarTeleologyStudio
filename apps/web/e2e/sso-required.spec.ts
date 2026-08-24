@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { createEngagement } from "./lib/api";
+import { createEngagementViaUi } from "./lib/demo-recording-flow";
 import {
   getPasswordToken,
   isKeycloakUp,
@@ -84,13 +85,11 @@ test.describe("SSO required API", () => {
     );
 
     await expect(page).toHaveURL(`${REQUIRED_WEB}/engagements`);
-    await page.getByRole("button", { name: "New engagement" }).click();
-    await page.locator("#engagement-name").fill(engagementName);
-    await page.locator("#engagement-client").fill("SSO Required Client");
-    await page.locator("#engagement-industry").click();
-    await page.getByRole("option", { name: "Telecom (TM Forum eTOM)" }).click();
     // Selector path: "New engagement" -> #engagement-name/#engagement-client/#engagement-industry -> "Create and open streams".
-    await page.getByRole("button", { name: "Create and open streams" }).click();
+    await createEngagementViaUi(page, {
+      name: engagementName,
+      client: "SSO Required Client",
+    });
 
     const createResponse = await createResponsePromise;
     const createHeaders = await createResponse.request().allHeaders();
