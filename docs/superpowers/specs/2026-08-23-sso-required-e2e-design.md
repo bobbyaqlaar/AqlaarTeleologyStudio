@@ -1,7 +1,7 @@
 # SSO-required mode E2E — Design Spec
 
 **Date:** 2026-08-23 (handoff refresh 2026-08-24)  
-**Status:** In progress — Task 1 done; Tasks 2–4 open  
+**Status:** Done — Tasks 1–4 complete  
 **Backlog:** PB-034 (SSO-required mode E2E — `OTS_AUTH_MODE=required`)  
 **Plan:** `docs/superpowers/plans/2026-08-23-sso-required-e2e.md`  
 **Handoff:** `docs/superpowers/handoffs/2026-08-24-pb-034.md`  
@@ -81,10 +81,10 @@ Required mode must not add confusing “auth mode” UI. Consultant journey stay
 ## Done when
 
 - [x] Shared token/login helpers (`e2e/lib/keycloak.ts`) — Task 1  
-- [ ] Playwright project runs A + B against :8001 / :3101  
-- [ ] Default E2E on :8000 / :3100 still green without required  
-- [ ] Docs + PB-034 archived  
-- [ ] No default `.env` / compose flip to required  
+- [x] Playwright project runs A + B against :8001 / :3101  
+- [x] Default E2E on :8000 / :3100 still green without required  
+- [x] Docs + PB-034 archived  
+- [x] No default `.env` / compose flip to required  
 
 ---
 

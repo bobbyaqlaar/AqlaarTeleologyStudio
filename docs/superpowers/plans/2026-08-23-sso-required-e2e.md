@@ -37,9 +37,9 @@ Human confirmed: second Next on **`:3101`** with `NEXT_PUBLIC_OTS_API_URL=http:/
 ### Progress (2026-08-24)
 
 - [x] **Task 1** — `e2e/lib/keycloak.ts` + refactor `sso-login.spec.ts` (`98a68af`)
-- [ ] **Task 2** — dual stack + API A tests  
-- [ ] **Task 3** — UI B  
-- [ ] **Task 4** — docs + archive  
+- [x] **Task 2** — dual stack + API A tests  
+- [x] **Task 3** — UI B  
+- [x] **Task 4** — docs + archive  
 
 Handoff: `docs/superpowers/handoffs/2026-08-24-pb-034.md`
 
@@ -358,19 +358,19 @@ EOF
 - Modify: `docs/OPERATIONS.md`, `docs/manual-test-script.md`, `docs/SPECS.md` (one line if needed)
 - Modify: `docs/PRODUCT_BACKLOG.md`, `docs/PRODUCT_ARCHIVE.md`
 
-- [ ] **Step 1: OPERATIONS §6.1**
+- [x] **Step 1: OPERATIONS §6.1**
 
 Add that Playwright also starts required API **:8001** and web **:3101** for project `sso-required`; list spec `sso-required` beside existing names. Prerequisites still include Keycloak.
 
-- [ ] **Step 2: manual-test §6.2**
+- [x] **Step 2: manual-test §6.2**
 
 Note automated coverage: `npx playwright test --project=sso-required`. Keep curl as optional manual.
 
-- [ ] **Step 3: Archive PB-034**
+- [x] **Step 3: Archive PB-034**
 
 Remove from backlog; archive with date **2026-08-23** (or run date), evidence: spec path, `e2e/sso-required.spec.ts`, `e2e/lib/keycloak.ts`, playwright project `sso-required`. Update Suggested next → PB-001 only (and P3 items unchanged).
 
-- [ ] **Step 4: Rule-13 DRY/gap scan (mandatory)**
+- [x] **Step 4: Rule-13 DRY/gap scan (mandatory)**
 
 ```bash
 rg -n "localhost:8081/realms/ots|grant_type=password|Sign in with SSO" apps/web/e2e
@@ -379,7 +379,7 @@ rg -n "OTS_AUTH_MODE=required" apps/web docs
 
 Expected: issuer/login/token only via `e2e/lib/keycloak.ts` (plus docs examples). No duplicate login blobs in specs.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add docs/OPERATIONS.md docs/manual-test-script.md docs/SPECS.md docs/PRODUCT_BACKLOG.md docs/PRODUCT_ARCHIVE.md

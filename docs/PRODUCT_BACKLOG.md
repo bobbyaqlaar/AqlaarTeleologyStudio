@@ -47,7 +47,7 @@
 
 | ID | Item | Status | Notes |
 |----|------|--------|-------|
-| PB-034 | SSO-required mode E2E (`OTS_AUTH_MODE=required`) | In progress | Branch `feat/pb-034-sso-required-e2e`; Task 1 done; handoff `docs/superpowers/handoffs/2026-08-24-pb-034.md` |
+| — | *(none open)* | — | See archive |
 
 ---
 
@@ -64,8 +64,7 @@
 
 ## Suggested next slice
 
-1. **PB-034** — SSO-required mode E2E.  
-2. **PB-001** — SF/Jira creds (ops only when accounts exist).
+1. **PB-001** — SF/Jira creds (ops only when accounts exist).
 
 ---
 
