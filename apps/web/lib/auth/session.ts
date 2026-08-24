@@ -71,8 +71,10 @@ export function setDemoFunctionUnits(units: FunctionalUnit[]): void {
   demoFunctionUnits = units;
 }
 
-/** Headers for every API call: Bearer token when signed in, demo headers
- * otherwise (API AUTH_MODE=optional accepts both). */
+/** Headers for every API call:
+ * - On server (typeof window === "undefined") returns {}.
+ * - On client: Bearer token when signed in, otherwise demo X-OTS-User-* headers.
+ * (API AUTH_MODE=optional accepts both). */
 export function authHeaders(): Record<string, string> {
   if (typeof window === "undefined") {
     return {};

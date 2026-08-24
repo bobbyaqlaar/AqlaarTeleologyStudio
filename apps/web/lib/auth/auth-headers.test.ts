@@ -19,3 +19,18 @@ test("headersFromCookieToken sets Bearer", () => {
   });
 });
 
+import {
+  authHeaders,
+  ACCESS_TOKEN_COOKIE as ACCESS_TOKEN_COOKIE_REEXPORTED,
+  headersFromCookieToken as headersFromCookieTokenReexported,
+} from "./session";
+
+test("session re-exports match and authHeaders server empty", () => {
+  assert.equal(ACCESS_TOKEN_COOKIE, ACCESS_TOKEN_COOKIE_REEXPORTED);
+  assert.deepEqual(
+    headersFromCookieToken("xyz"),
+    headersFromCookieTokenReexported("xyz"),
+  );
+  assert.deepEqual(authHeaders(), {});
+});
+
