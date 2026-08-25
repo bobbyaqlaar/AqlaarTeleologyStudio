@@ -46,3 +46,35 @@ export function clearTokenCookies(response: NextResponse): void {
   response.cookies.set(REFRESH_TOKEN_COOKIE, "", cookieFlags(0));
 }
 
+export async function exchangeRefreshToken(
+  refreshToken: string,
+): Promise<{
+  ok: boolean;
+  status: number;
+  json: OidcTokenJson;
+  text: string;
+}> {
+  const issuer =
+    process.env.NEXT_PUBLIC_OTS_OIDC_ISSUER ??
+    "http://localhost:8081/realms/ots";
+  const clientId =
+    process.env.NEXT_PUBLIC_OTS_OIDC_CLIENT_ID ?? "ots-web";
+  const response = await fetch(`${issuer}/protocol/openid-connect/token`, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "refresh_token",
+      client_id: clientId,
+      refresh_token: refreshToken,
+    }),
+  });
+  const text = await response.text();
+  let json: OidcTokenJson = {};
+  try {
+    json = JSON.parse(text) as OidcTokenJson;
+  } catch {
+    json = {};
+  }
+  return { ok: response.ok, status: response.status, json, text };
+}
+
