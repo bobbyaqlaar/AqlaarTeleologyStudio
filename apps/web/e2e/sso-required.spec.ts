@@ -133,6 +133,20 @@ test.describe("SSO required API", () => {
     await expect(page.getByRole("button", { name: "New engagement" })).toBeVisible();
   });
 
+  test("after SSO, POST /api/auth/refresh returns 200", async ({ page }) => {
+    test.skip(!keycloakAvailable, "Keycloak not running on :8081");
+    await loginViaKeycloak(page, {
+      username: "alex",
+      password: "alex",
+      expectHeaderName: /Alex Morgan/i,
+    });
+    const refreshResponse = await page.request.post("/api/auth/refresh");
+    expect(refreshResponse.status()).toBe(200);
+    const body = (await refreshResponse.json()) as { access_token?: string };
+    expect(body.access_token).toBeTruthy();
+    await expect(page.getByText(/Alex Morgan/i)).toBeVisible();
+  });
+
   test("unauthenticated deep link shows required-mode SSO prompt", async ({
     page,
     request,
