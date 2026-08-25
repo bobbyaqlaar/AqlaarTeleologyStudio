@@ -92,6 +92,7 @@ Detailed session notes remain in [TODO-implementation-plan.md](./TODO-implementa
 | PB-037 | Required-mode UI reads fail auth cleanly with no mock fallback on 401 | 2026-08-25 | Spec: `docs/superpowers/specs/2026-08-25-required-mode-ui-auth-reads-design.md`; cookie `ots_access_token` via `ACCESS_TOKEN_COOKIE`; logout fetch uses `keepalive: true`; centered `engagement-list.tsx` empty state “Sign in to see engagements” + Sign in with SSO; `e2e/sso-required.spec.ts` unauth list is not mock Acme; required-mode GET list + GET by id use `ActorDep` (keep get auth) |
 | PB-038 | SSO access-token refresh for Keycloak session lifetime | 2026-08-25 | Spec: `docs/superpowers/specs/2026-08-25-sso-token-refresh-design.md`; cookies `ots_access_token` via `ACCESS_TOKEN_COOKIE` + `ots_refresh_token` via `REFRESH_TOKEN_COOKIE`; `POST /api/auth/refresh`; middleware idle RSC Bearer; `e2e/sso-required.spec.ts` after SSO refresh 200 |
 | PB-044 | ActorDep on GET handlers that write tenant rows | 2026-08-25 | Plan: `docs/superpowers/plans/2026-08-25-actordep-get-write.md`; `ActorDep` on teleology GET, process GET, connector list+mappings GET; `test_get_write_auth.py` required-mode 401 and no row commit; `with-api-fallback.test.ts`; required list/get-by-id 401 |
+| PB-045 | ActorDep on remaining tenant GETs + 401 siblings | 2026-08-25 | Plan: `docs/superpowers/plans/2026-08-25-tenant-get-actordep.md`; comments/alignment/reality/solutions/process-model/audit/ontology graph; connector preview/apply rethrow 401; `fetchGeneratedBpmn` via `apiDownload` |
 
 ---
 
