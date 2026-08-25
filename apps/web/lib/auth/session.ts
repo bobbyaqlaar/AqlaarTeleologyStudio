@@ -16,6 +16,7 @@ export interface AuthSession {
 const STORAGE_KEY = "ots.oidc.session";
 
 let currentSession: AuthSession | null = null;
+let sessionGeneration = 0;
 let demoIdentity: { id: string; name: string; role: UserRole } = {
   id: "user-consultant-1",
   name: "Alex Morgan",
@@ -23,8 +24,15 @@ let demoIdentity: { id: string; name: string; role: UserRole } = {
 };
 let demoFunctionUnits: FunctionalUnit[] = ["finance", "operations"];
 
+export function getSessionGeneration(): number {
+  return sessionGeneration;
+}
+
 export function setAuthSession(session: AuthSession | null): void {
   currentSession = session;
+  if (session === null) {
+    sessionGeneration += 1;
+  }
   if (typeof window === "undefined") {
     return;
   }

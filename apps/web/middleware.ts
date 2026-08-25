@@ -9,32 +9,44 @@ import {
   exchangeRefreshToken,
 } from "@/lib/auth/token-cookies";
 
+function requestHeadersWithoutSpoof(request: NextRequest): Headers {
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.delete(REFRESHED_ACCESS_HEADER);
+  return requestHeaders;
+}
+
+function nextWithoutSpoofedHeader(request: NextRequest): NextResponse {
+  return NextResponse.next({
+    request: { headers: requestHeadersWithoutSpoof(request) },
+  });
+}
+
 export async function middleware(
   request: NextRequest,
 ): Promise<NextResponse> {
   if (request.nextUrl.pathname.startsWith("/api/auth")) {
-    return NextResponse.next();
+    return nextWithoutSpoofedHeader(request);
   }
 
   if (request.method !== "GET" && request.method !== "HEAD") {
-    return NextResponse.next();
+    return nextWithoutSpoofedHeader(request);
   }
 
   if (request.cookies.get(ACCESS_TOKEN_COOKIE)?.value) {
-    return NextResponse.next();
+    return nextWithoutSpoofedHeader(request);
   }
 
   const refresh = request.cookies.get(REFRESH_TOKEN_COOKIE)?.value;
   if (!refresh) {
-    return NextResponse.next();
+    return nextWithoutSpoofedHeader(request);
   }
 
   const result = await exchangeRefreshToken(refresh);
   if (!result.ok) {
-    return NextResponse.next();
+    return nextWithoutSpoofedHeader(request);
   }
 
-  const requestHeaders = new Headers(request.headers);
+  const requestHeaders = requestHeadersWithoutSpoof(request);
   const accessToken = result.json.access_token;
   if (accessToken) {
     requestHeaders.set(REFRESHED_ACCESS_HEADER, accessToken);

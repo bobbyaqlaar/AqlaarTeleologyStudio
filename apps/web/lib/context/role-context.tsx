@@ -70,14 +70,19 @@ export function RoleProvider({ children }: { children: ReactNode }): ReactNode {
       return;
     }
 
+    let cancelled = false;
     const timeoutId = window.setTimeout(() => {
       void refreshSession().then((nextSession) => {
+        if (cancelled) {
+          return;
+        }
         setSession(nextSession);
         setRole(roleFromSession(nextSession));
       });
     }, msUntilSessionRefresh(session));
 
     return () => {
+      cancelled = true;
       window.clearTimeout(timeoutId);
     };
   }, [session]);

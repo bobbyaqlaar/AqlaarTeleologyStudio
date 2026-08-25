@@ -156,6 +156,55 @@ test("refreshSession shares in-flight request and preserves prior id token", asy
   }
 });
 
+test("refreshSession does not restore session after overlapping setAuthSession(null)", async () => {
+  const restoreWindow = installWindow();
+  const originalFetch = globalThis.fetch;
+  const originalNow = Date.now;
+  Date.now = () => 1_000;
+  setAuthSession(buildSession());
+
+  let releaseFetch: (() => void) | null = null;
+  const fetchGate = new Promise<void>((resolve) => {
+    releaseFetch = resolve;
+  });
+
+  globalThis.fetch = async () => {
+    await fetchGate;
+    return new Response(
+      JSON.stringify({
+        access_token: createAccessToken({
+          sub: "user-1",
+          preferred_username: "alex",
+          realm_access: { roles: ["consultant"] },
+        }),
+        expires_in: 120,
+      }),
+      {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      },
+    );
+  };
+
+  try {
+    const pending = refreshSession();
+    setAuthSession(null);
+    assert.equal(getAuthSession(), null);
+    assert.ok(releaseFetch);
+    releaseFetch();
+
+    const result = await pending;
+
+    assert.equal(result, null);
+    assert.equal(getAuthSession(), null);
+  } finally {
+    setAuthSession(null);
+    Date.now = originalNow;
+    globalThis.fetch = originalFetch;
+    restoreWindow();
+  }
+});
+
 test("refreshSession clears session on failed refresh", async () => {
   const restoreWindow = installWindow();
   const originalFetch = globalThis.fetch;

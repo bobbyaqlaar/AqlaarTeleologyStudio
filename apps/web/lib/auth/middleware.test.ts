@@ -15,14 +15,37 @@ function requestWithCookies(
   path: string,
   cookies: Record<string, string>,
   method = "GET",
+  extraHeaders: Record<string, string> = {},
 ): NextRequest {
   const cookieHeader = Object.entries(cookies)
     .map(([name, value]) => `${name}=${value}`)
     .join("; ");
   return new NextRequest(`http://localhost:3001${path}`, {
     method,
-    headers: cookieHeader ? { cookie: cookieHeader } : undefined,
+    headers: {
+      ...(cookieHeader ? { cookie: cookieHeader } : {}),
+      ...extraHeaders,
+    },
   });
+}
+
+const SPOOFED_ACCESS_HEADERS = {
+  [REFRESHED_ACCESS_HEADER]: "spoofed-bearer",
+  "x-ots-probe": "keep-me",
+};
+
+function assertSpoofedHeaderStripped(response: {
+  headers: { get(name: string): string | null };
+}): void {
+  assert.equal(response.headers.get("x-middleware-next"), "1");
+  assert.equal(
+    response.headers.get(`x-middleware-request-${REFRESHED_ACCESS_HEADER}`),
+    null,
+  );
+  assert.equal(
+    response.headers.get("x-middleware-request-x-ots-probe"),
+    "keep-me",
+  );
 }
 
 function installFetch(implementation: typeof globalThis.fetch): () => void {
@@ -155,6 +178,83 @@ test("skips refresh on non-GET/HEAD", async () => {
   );
   assert.equal(response.headers.get("x-middleware-next"), "1");
   assert.equal(fetchCalls, 0);
+});
+
+test("strips spoofed REFRESHED_ACCESS_HEADER on every continue path", async () => {
+  restoreFetch = installFetch(async () => {
+    return new Response(JSON.stringify({ error: "invalid" }), { status: 401 });
+  });
+
+  const continueCases: Array<{
+    path: string;
+    cookies: Record<string, string>;
+    method?: string;
+  }> = [
+    {
+      path: "/api/auth/refresh",
+      cookies: { [REFRESH_TOKEN_COOKIE]: "refresh" },
+    },
+    {
+      path: "/engagements",
+      cookies: {
+        [ACCESS_TOKEN_COOKIE]: "access",
+        [REFRESH_TOKEN_COOKIE]: "refresh",
+      },
+    },
+    {
+      path: "/engagements",
+      cookies: { [ACCESS_TOKEN_COOKIE]: "access" },
+      method: "HEAD",
+    },
+    { path: "/engagements", cookies: {} },
+    {
+      path: "/engagements",
+      cookies: { [REFRESH_TOKEN_COOKIE]: "stale-refresh" },
+    },
+    {
+      path: "/engagements",
+      cookies: { [REFRESH_TOKEN_COOKIE]: "refresh" },
+      method: "POST",
+    },
+  ];
+
+  for (const continueCase of continueCases) {
+    const response = await middleware(
+      requestWithCookies(
+        continueCase.path,
+        continueCase.cookies,
+        continueCase.method ?? "GET",
+        SPOOFED_ACCESS_HEADERS,
+      ),
+    );
+    assertSpoofedHeaderStripped(response);
+  }
+});
+
+test("replaces spoofed REFRESHED_ACCESS_HEADER only after successful refresh", async () => {
+  restoreFetch = installFetch(async () => {
+    return new Response(
+      JSON.stringify({
+        access_token: "new-access",
+        expires_in: 300,
+        refresh_token: "new-refresh",
+        refresh_expires_in: 1800,
+      }),
+      { status: 200, headers: { "Content-Type": "application/json" } },
+    );
+  });
+  const response = await middleware(
+    requestWithCookies(
+      "/engagements",
+      { [REFRESH_TOKEN_COOKIE]: "old-refresh" },
+      "GET",
+      { [REFRESHED_ACCESS_HEADER]: "spoofed-bearer" },
+    ),
+  );
+  assert.equal(
+    response.headers.get(`x-middleware-request-${REFRESHED_ACCESS_HEADER}`),
+    "new-access",
+  );
 });
 
 test("refreshes on HEAD document request", async () => {

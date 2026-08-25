@@ -1,4 +1,9 @@
-import { getAuthSession, setAuthSession, type AuthSession } from "./session";
+import {
+  getAuthSession,
+  getSessionGeneration,
+  setAuthSession,
+  type AuthSession,
+} from "./session";
 import { sessionFromTokenResponse } from "./session-from-tokens";
 
 let inFlight: Promise<AuthSession | null> | null = null;
@@ -15,12 +20,21 @@ export async function refreshSession(): Promise<AuthSession | null> {
     return inFlight;
   }
 
+  const generation = getSessionGeneration();
+
+  const applyIfCurrent = (session: AuthSession | null): AuthSession | null => {
+    if (getSessionGeneration() !== generation) {
+      return null;
+    }
+    setAuthSession(session);
+    return session;
+  };
+
   const request = (async (): Promise<AuthSession | null> => {
     try {
       const response = await fetch("/api/auth/refresh", { method: "POST" });
       if (!response.ok) {
-        setAuthSession(null);
-        return null;
+        return applyIfCurrent(null);
       }
 
       const tokens = (await response.json()) as {
@@ -29,16 +43,13 @@ export async function refreshSession(): Promise<AuthSession | null> {
         expires_in: number;
       };
       if (!tokens.access_token || !tokens.expires_in) {
-        setAuthSession(null);
-        return null;
+        return applyIfCurrent(null);
       }
 
       const session = sessionFromTokenResponse(tokens, getAuthSession());
-      setAuthSession(session);
-      return session;
+      return applyIfCurrent(session);
     } catch {
-      setAuthSession(null);
-      return null;
+      return applyIfCurrent(null);
     }
   })();
 
