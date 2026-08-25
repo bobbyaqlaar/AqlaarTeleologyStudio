@@ -47,7 +47,7 @@
 
 | ID | Item | Status | Notes |
 |----|------|--------|-------|
-
+| PB-038 | SSO access-token refresh for Keycloak session lifetime | Open | Spec: `docs/superpowers/specs/2026-08-25-sso-token-refresh-design.md` |
 ---
 
 ## P3 — Post-v1
@@ -63,7 +63,8 @@
 
 ## Suggested next slice
 
-1. **PB-001** — SF/Jira creds (ops only when accounts exist).
+1. **PB-038** — SSO token refresh (Keycloak session, not ~5 min access only).
+2. **PB-001** — SF/Jira creds (ops only when accounts exist).
 
 ---
 
