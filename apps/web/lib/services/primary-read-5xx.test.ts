@@ -3,6 +3,8 @@ import { test } from "node:test";
 
 import { BackendApiError } from "@/lib/api/backend";
 import { engagementService } from "@/lib/services/engagement-service";
+import { processService } from "@/lib/services/process-service";
+import { teleologyService } from "@/lib/services/teleology-service";
 
 class MemoryStorage implements Storage {
   private readonly store = new Map<string, string>();
@@ -62,18 +64,34 @@ function jsonResponse(status: number, body: unknown): Response {
   });
 }
 
-test("engagement list throws on 5xx instead of returning seed cards", async () => {
+async function assertThrows503(run: () => Promise<unknown>): Promise<void> {
   const restoreWindow = installWindow();
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async () => jsonResponse(503, { detail: "down" });
 
   try {
     await assert.rejects(
-      () => engagementService.list(),
+      run,
       (err: unknown) => err instanceof BackendApiError && err.status === 503,
     );
   } finally {
     globalThis.fetch = originalFetch;
     restoreWindow();
   }
+}
+
+test("engagement list throws on 5xx instead of returning seed cards", async () => {
+  await assertThrows503(() => engagementService.list());
+});
+
+test("engagement get throws on 5xx instead of returning seed engagement", async () => {
+  await assertThrows503(() => engagementService.get("eng-1"));
+});
+
+test("teleology getMatrix throws on 5xx instead of returning seed matrix", async () => {
+  await assertThrows503(() => teleologyService.getMatrix("eng-1"));
+});
+
+test("process load throws on 5xx instead of returning seed process state", async () => {
+  await assertThrows503(() => processService.load("eng-1", "o2c"));
 });
