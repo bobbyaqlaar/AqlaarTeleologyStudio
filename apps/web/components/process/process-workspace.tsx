@@ -38,6 +38,7 @@ import { teleologyService } from "@/lib/services/teleology-service";
 import {
   runWorkspaceLoad,
   tolerateNonAuth,
+  workspaceKindForPayload,
   type WorkspaceLoadKind,
 } from "@/lib/api/workspace-load";
 import { WorkspaceLoadSwitch } from "@/components/engagements/workspace-load-switch";
@@ -388,16 +389,10 @@ export function ProcessWorkspace({
     return (
       <WorkspaceLoadSwitch
         loading={loading}
-        kind={loadKind !== "ok" ? loadKind : "error"}
+        kind={workspaceKindForPayload(loadKind, processState != null)}
         onRetry={() => void load()}
-        loadingFallback={
-          <div className="rounded-lg border border-border bg-card p-8 text-sm text-muted-foreground">
-            Loading process workspace…
-          </div>
-        }
-      >
-        {null}
-      </WorkspaceLoadSwitch>
+        loadingMessage="Loading process workspace…"
+      />
     );
   }
 

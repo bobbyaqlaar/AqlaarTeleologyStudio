@@ -11,7 +11,7 @@ import {
   OntologyApiError,
   ontologyService,
 } from "@/lib/api/ontology-service";
-import { runWorkspaceLoad, tolerateNonAuth, type WorkspaceLoadKind } from "@/lib/api/workspace-load";
+import { runWorkspaceLoad, tolerateNonAuth, workspaceKindForPayload, type WorkspaceLoadKind } from "@/lib/api/workspace-load";
 import { WorkspaceLoadSwitch } from "@/components/engagements/workspace-load-switch";
 import {
   agentService,
@@ -553,24 +553,14 @@ export function OntologyWorkspace({
     }
   };
 
-  if (loading) {
-    return (
-      <div className="rounded-lg border border-border bg-card p-8 text-sm text-muted-foreground">
-        Loading ontology from Fuseki…
-      </div>
-    );
-  }
-
-  if (loadKind !== "ok" || !graph) {
+  if (loading || loadKind !== "ok" || !graph) {
     return (
       <WorkspaceLoadSwitch
-        loading={false}
-        kind={loadKind === "ok" ? "error" : loadKind}
+        loading={loading}
+        kind={workspaceKindForPayload(loadKind, graph != null)}
         onRetry={() => void loadData()}
-        loadingFallback={null}
-      >
-        {null}
-      </WorkspaceLoadSwitch>
+        loadingMessage="Loading ontology from Fuseki…"
+      />
     );
   }
 

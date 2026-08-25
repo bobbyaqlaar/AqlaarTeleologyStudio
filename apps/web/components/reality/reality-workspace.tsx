@@ -207,9 +207,7 @@ export function RealityWorkspace({
             Loading Reality ↔ Objectives…
           </div>
         }
-      >
-        {null}
-      </WorkspaceLoadSwitch>
+      />
     );
   }
 

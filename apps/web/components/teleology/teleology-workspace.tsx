@@ -10,7 +10,7 @@ import { NoBaselinesEmptyState } from "@/components/streams/no-baselines-empty-s
 import { StreamChipBar } from "@/components/streams/stream-chip-bar";
 import { WorkspaceLoadSwitch } from "@/components/engagements/workspace-load-switch";
 import { teleologyService } from "@/lib/services/teleology-service";
-import { runWorkspaceLoad, type WorkspaceLoadKind } from "@/lib/api/workspace-load";
+import { runWorkspaceLoad, workspaceKindForPayload, type WorkspaceLoadKind } from "@/lib/api/workspace-load";
 import { useRole } from "@/lib/context/role-context";
 import type {
   FunctionalUnit,
@@ -255,16 +255,10 @@ export function TeleologyWorkspace({
     return (
       <WorkspaceLoadSwitch
         loading={loading}
-        kind={loadKind !== "ok" ? loadKind : "error"}
+        kind={workspaceKindForPayload(loadKind, matrix != null)}
         onRetry={() => void loadMatrix()}
-        loadingFallback={
-          <div className="rounded-lg border border-border bg-card p-8 text-sm text-muted-foreground">
-            Loading teleology matrix…
-          </div>
-        }
-      >
-        {null}
-      </WorkspaceLoadSwitch>
+        loadingMessage="Loading teleology matrix…"
+      />
     );
   }
 

@@ -6,7 +6,7 @@ import { Loader2, RefreshCw, Sparkles } from "lucide-react";
 import { agentService } from "@/lib/api/agent-service";
 import { alignmentService } from "@/lib/api/alignment-service";
 import { solutionsService } from "@/lib/api/solutions-service";
-import { runWorkspaceLoad, type WorkspaceLoadKind } from "@/lib/api/workspace-load";
+import { runWorkspaceLoad, workspaceKindForPayload, type WorkspaceLoadKind } from "@/lib/api/workspace-load";
 import { WorkspaceLoadSwitch } from "@/components/engagements/workspace-load-switch";
 import { VALUE_STREAM_META, VALUE_STREAM_ORDER } from "@/lib/constants/value-streams";
 import { useRole } from "@/lib/context/role-context";
@@ -157,16 +157,10 @@ export function AlignmentWorkspace({
     return (
       <WorkspaceLoadSwitch
         loading={loading}
-        kind={loadKind !== "ok" ? loadKind : "error"}
+        kind={workspaceKindForPayload(loadKind, report != null)}
         onRetry={() => void loadAll()}
-        loadingFallback={
-          <div className="rounded-lg border border-border bg-card p-8 text-sm text-muted-foreground">
-            Computing alignment…
-          </div>
-        }
-      >
-        {null}
-      </WorkspaceLoadSwitch>
+        loadingMessage="Computing alignment…"
+      />
     );
   }
 

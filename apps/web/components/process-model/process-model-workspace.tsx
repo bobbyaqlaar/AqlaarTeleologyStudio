@@ -234,14 +234,8 @@ export function ProcessModelWorkspace({
         loading={loading}
         kind={loadKind}
         onRetry={() => void refresh()}
-        loadingFallback={
-          <div className="rounded-lg border border-border bg-card p-8 text-sm text-muted-foreground">
-            Loading process model…
-          </div>
-        }
-      >
-        {null}
-      </WorkspaceLoadSwitch>
+        loadingMessage="Loading process model…"
+      />
     );
   }
 

@@ -75,14 +75,8 @@ export function AuditTrailWorkspace({
         loading={loading}
         kind={loadKind}
         onRetry={() => void load()}
-        loadingFallback={
-          <div className="rounded-lg border border-border bg-card p-8 text-sm text-muted-foreground">
-            Loading audit trail…
-          </div>
-        }
-      >
-        {null}
-      </WorkspaceLoadSwitch>
+        loadingMessage="Loading audit trail…"
+      />
     );
   }
 

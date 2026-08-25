@@ -240,11 +240,7 @@ export function ConnectorsWorkspace({
       loading={loading}
       kind={loadKind}
       onRetry={() => void loadData()}
-      loadingFallback={
-        <div className="rounded-lg border border-border bg-card p-8 text-sm text-muted-foreground">
-          Loading connectors…
-        </div>
-      }
+      loadingMessage="Loading connectors…"
     >
     <div className="mx-auto flex max-w-[1600px] flex-col gap-4">
       <p className="text-sm text-muted-foreground">

@@ -7,8 +7,8 @@ import {
   readLoadResult,
   runWorkspaceLoad,
   tolerateNonAuth,
+  workspaceKindForPayload,
   workspaceLoadKind,
-  workspaceLoadPane,
 } from "@/lib/api/workspace-load";
 
 test("workspaceLoadKind maps 401 to auth and 5xx to error", () => {
@@ -90,10 +90,11 @@ test("tolerateNonAuth rethrows 401 and returns fallback on 5xx", async () => {
   );
 });
 
-test("workspaceLoadPane maps kind to auth, error, or ready", () => {
-  assert.equal(workspaceLoadPane("auth"), "auth");
-  assert.equal(workspaceLoadPane("error"), "error");
-  assert.equal(workspaceLoadPane("ok"), "ready");
+test("workspaceKindForPayload keeps auth/error and treats missing payload as error", () => {
+  assert.equal(workspaceKindForPayload("auth", false), "auth");
+  assert.equal(workspaceKindForPayload("error", true), "error");
+  assert.equal(workspaceKindForPayload("ok", true), "ok");
+  assert.equal(workspaceKindForPayload("ok", false), "error");
 });
 
 test("readLoadResult sets loadError on 5xx and authRequired on 401", async () => {

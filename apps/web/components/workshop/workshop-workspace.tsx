@@ -518,9 +518,7 @@ export function WorkshopWorkspace({
             </p>
           </div>
         }
-      >
-        {null}
-      </WorkspaceLoadSwitch>
+      />
     );
   }
 

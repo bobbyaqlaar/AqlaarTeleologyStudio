@@ -95,24 +95,14 @@ export function InitiativesWorkspace({
     setBusyId(null);
   };
 
-  if (loading) {
-    return (
-      <div className="rounded-lg border border-border bg-card p-8 text-sm text-muted-foreground">
-        Loading initiatives…
-      </div>
-    );
-  }
-
-  if (loadKind !== "ok") {
+  if (loading || loadKind !== "ok") {
     return (
       <WorkspaceLoadSwitch
-        loading={false}
+        loading={loading}
         kind={loadKind}
         onRetry={() => void load()}
-        loadingFallback={null}
-      >
-        {null}
-      </WorkspaceLoadSwitch>
+        loadingMessage="Loading initiatives…"
+      />
     );
   }
 

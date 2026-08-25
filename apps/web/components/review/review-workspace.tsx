@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Send } from "lucide-react";
 import { reviewService } from "@/lib/services/review-service";
 import { engagementService } from "@/lib/services/engagement-service";
-import { runWorkspaceLoad, type WorkspaceLoadKind } from "@/lib/api/workspace-load";
+import { runWorkspaceLoad, workspaceKindForPayload, type WorkspaceLoadKind } from "@/lib/api/workspace-load";
 import { WorkspaceLoadSwitch } from "@/components/engagements/workspace-load-switch";
 import { VALUE_STREAM_META } from "@/lib/constants/value-streams";
 import { useRole } from "@/lib/context/role-context";
@@ -144,16 +144,10 @@ export function ReviewWorkspace({
     return (
       <WorkspaceLoadSwitch
         loading={loading}
-        kind={loadKind !== "ok" ? loadKind : "error"}
+        kind={workspaceKindForPayload(loadKind, queue != null)}
         onRetry={() => void loadData()}
-        loadingFallback={
-          <div className="rounded-lg border border-border bg-card p-8 text-sm text-muted-foreground">
-            Loading review queue…
-          </div>
-        }
-      >
-        {null}
-      </WorkspaceLoadSwitch>
+        loadingMessage="Loading review queue…"
+      />
     );
   }
 

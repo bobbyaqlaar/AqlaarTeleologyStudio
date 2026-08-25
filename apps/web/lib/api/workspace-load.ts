@@ -28,16 +28,14 @@ export async function tolerateNonAuth<T>(
   });
 }
 
-export function workspaceLoadPane(
-  kind: WorkspaceLoadKind,
-): "auth" | "error" | "ready" {
-  if (kind === "auth") {
-    return "auth";
+export function workspaceKindForPayload(
+  loadKind: WorkspaceLoadKind,
+  hasPayload: boolean,
+): WorkspaceLoadKind {
+  if (loadKind !== "ok") {
+    return loadKind;
   }
-  if (kind === "error") {
-    return "error";
-  }
-  return "ready";
+  return hasPayload ? "ok" : "error";
 }
 
 export async function readLoadResult<T>(
