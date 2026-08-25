@@ -41,6 +41,12 @@ Worktree: `.worktrees/ui-u1-tokens`
 - Command run: `cd apps/web && npm test`
 - Result: tests 56, pass 56, fail 0. TAP output included GUI knobs test name: `globals.css GUI knobs block names forest gold paper ink and heading family`.
 
+## Review fixes applied (2026-08-26, follow-up)
+- Restored strict GUI knob marker assertion in `apps/web/lib/gui-knobs.test.ts`: `/\/\* === GUI knobs/`.
+- Added RED check for dark knob wiring, then rewired dark chrome in `apps/web/app/globals.css` so `--gui-forest` now drives `--sidebar` and nearby dark surfaces.
+- Command run: `cd apps/web && npx tsx --test lib/gui-knobs.test.ts` then `cd apps/web && npm test`
+- Result: tests 56, pass 56, fail 0. TAP output still included GUI knobs test.
+
 Relational sync completed for modified files:
 
 ================ SYSTEM DATABASE UPDATE LOGS ================

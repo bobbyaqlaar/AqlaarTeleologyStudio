@@ -10,12 +10,14 @@ const css = readFileSync(
 );
 
 test("globals.css GUI knobs block names forest gold paper ink and heading family", () => {
-  assert.match(css, /GUI knobs/);
+  assert.match(css, /\/\* === GUI knobs/);
   assert.match(css, /--gui-forest:/);
   assert.match(css, /--gui-gold:/);
   assert.match(css, /--gui-paper:/);
   assert.match(css, /--gui-ink:/);
   assert.match(css, /--font-heading:\s*var\(--font-heading-family\)/);
   assert.match(css, /--fn-sales:/);
+  assert.match(css, /\.dark\s*\{[\s\S]*--primary:\s*var\(--gui-gold\)/);
+  assert.match(css, /\.dark\s*\{[\s\S]*--sidebar:\s*var\(--gui-forest\)/);
 });
 

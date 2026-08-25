@@ -123,15 +123,15 @@
   /* Map knobs → shadcn roles. Prefer editing knobs above. */
   --background: var(--gui-paper);
   --foreground: var(--gui-ink);
-  --card: oklch(0.21 0.028 165);
+  --card: color-mix(in oklch, var(--gui-forest) 72%, var(--gui-paper));
   --card-foreground: var(--gui-ink);
-  --popover: oklch(0.21 0.028 165);
+  --popover: var(--card);
   --popover-foreground: var(--gui-ink);
   --primary: var(--gui-gold);
   --primary-foreground: oklch(0.16 0.025 165);
-  --secondary: oklch(0.24 0.02 165);
+  --secondary: color-mix(in oklch, var(--gui-forest) 58%, var(--gui-ink) 8%, var(--gui-paper));
   --secondary-foreground: var(--gui-ink);
-  --muted: oklch(0.24 0.02 165);
+  --muted: color-mix(in oklch, var(--gui-forest) 48%, var(--gui-ink) 12%, var(--gui-paper));
   --muted-foreground: oklch(0.72 0.02 165);
   --accent: oklch(0.24 0.025 95);
   --accent-foreground: var(--gui-ink);
@@ -144,11 +144,11 @@
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.14 0.03 165);
+  --sidebar: var(--gui-forest);
   --sidebar-foreground: var(--gui-ink);
   --sidebar-primary: var(--gui-gold);
   --sidebar-primary-foreground: oklch(0.16 0.025 165);
-  --sidebar-accent: oklch(0.24 0.03 165);
+  --sidebar-accent: color-mix(in oklch, var(--gui-forest) 82%, var(--gui-ink));
   --sidebar-accent-foreground: var(--gui-ink);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: var(--gui-gold);
