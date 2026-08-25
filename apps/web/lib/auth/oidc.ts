@@ -1,5 +1,5 @@
-import type { UserRole } from "@/lib/types";
-import { setAuthSession, type AuthSession } from "@/lib/auth/session";
+import { setAuthSession } from "@/lib/auth/session";
+import { sessionFromTokenResponse } from "@/lib/auth/session-from-tokens";
 
 /** Minimal OIDC Authorization Code + PKCE flow against the dev Keycloak
  * realm (infra/keycloak/ots-realm.json, public client "ots-web"). No client
@@ -42,15 +42,6 @@ async function challengeFromVerifier(verifier: string): Promise<string> {
 
 function redirectUri(): string {
   return `${window.location.origin}/auth/callback`;
-}
-
-function decodeJwtPayload(token: string): Record<string, unknown> {
-  const payload = token.split(".")[1];
-  if (!payload) {
-    return {};
-  }
-  const normalized = payload.replace(/-/g, "+").replace(/_/g, "/");
-  return JSON.parse(atob(normalized)) as Record<string, unknown>;
 }
 
 export async function beginLogin(returnTo: string): Promise<void> {
@@ -110,25 +101,7 @@ export async function completeLogin(): Promise<string> {
     id_token?: string;
     expires_in: number;
   };
-  const claims = decodeJwtPayload(tokens.access_token);
-  const realmRoles =
-    ((claims.realm_access as { roles?: string[] } | undefined)?.roles ?? []);
-  const role: UserRole = realmRoles.includes("stakeholder")
-    ? "stakeholder"
-    : "consultant";
-
-  const session: AuthSession = {
-    accessToken: tokens.access_token,
-    idToken: tokens.id_token,
-    expiresAt: Date.now() + (tokens.expires_in - 30) * 1000,
-    sub: (claims.sub as string) ?? "unknown",
-    name:
-      (claims.name as string) ??
-      (claims.preferred_username as string) ??
-      "Signed-in user",
-    role,
-  };
-  setAuthSession(session);
+  setAuthSession(sessionFromTokenResponse(tokens));
   return pkce.returnTo || "/engagements";
 }
 

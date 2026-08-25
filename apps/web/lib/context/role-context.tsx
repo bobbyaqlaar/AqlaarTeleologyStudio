@@ -10,6 +10,10 @@ import {
 } from "react";
 import { beginLogin, logout } from "@/lib/auth/oidc";
 import {
+  msUntilSessionRefresh,
+  refreshSession,
+} from "@/lib/auth/refresh-session";
+import {
   getAuthSession,
   setDemoFunctionUnits,
   setDemoIdentity,
@@ -56,6 +60,25 @@ export function RoleProvider({ children }: { children: ReactNode }): ReactNode {
       setRole(existing.role);
     }
   }, []);
+
+  useEffect(() => {
+    if (!session) {
+      return;
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      void refreshSession().then((nextSession) => {
+        setSession(nextSession);
+        if (nextSession) {
+          setRole(nextSession.role);
+        }
+      });
+    }, msUntilSessionRefresh(session));
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
+  }, [session]);
 
   // Keep the demo identity headers in sync with the dev switcher.
   useEffect(() => {
