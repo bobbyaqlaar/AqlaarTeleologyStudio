@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { applyTokenCookies } from "@/lib/auth/token-cookies";
+import type { OidcTokenJson } from "@/lib/auth/auth-headers";
 
 const ISSUER =
   process.env.NEXT_PUBLIC_OTS_OIDC_ISSUER ??
@@ -22,9 +23,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   });
   if (response.ok) {
     try {
-      const json = JSON.parse(text) as Record<string, unknown>;
+      const json = JSON.parse(text) as OidcTokenJson;
       // apply helper to set access + refresh cookies when present
-      applyTokenCookies(next, json as any);
+      applyTokenCookies(next, json);
     } catch {
       // keep raw body
     }
