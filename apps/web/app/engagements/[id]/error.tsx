@@ -1,7 +1,7 @@
 "use client";
 
 import { AuthRequiredState } from "@/components/engagements/auth-required-state";
-import { Button } from "@/components/ui/button";
+import { LoadFailedState } from "@/components/engagements/load-failed-state";
 import { isAuthRequiredError } from "@/lib/api/auth-required-error";
 
 interface EngagementErrorPageProps {
@@ -18,18 +18,9 @@ export default function EngagementErrorPage({
   }
 
   return (
-    <div className="mx-auto flex min-h-[40vh] max-w-2xl items-center justify-center px-6">
-      <div className="w-full space-y-3 rounded-xl border border-border bg-card p-6 text-center">
-        <p className="font-medium">Could not load engagement</p>
-        <p className="text-sm text-muted-foreground">
-          {error.message || "Something went wrong while loading this engagement."}
-        </p>
-        <div className="flex justify-center">
-          <Button variant="outline" onClick={() => reset()}>
-            Try again
-          </Button>
-        </div>
-      </div>
-    </div>
+    <LoadFailedState
+      title="Could not load engagement"
+      onRetry={() => reset()}
+    />
   );
 }

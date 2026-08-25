@@ -1,7 +1,8 @@
-"use client";
+ "use client";
 
 import { AuthRequiredState } from "@/components/engagements/auth-required-state";
 import { LoadFailedState } from "@/components/engagements/load-failed-state";
+import { NamedStateFrame } from "@/components/engagements/named-state-frame";
 import type { WorkspaceLoadKind } from "@/lib/api/workspace-load";
 
 export function WorkspaceLoadingState({
@@ -9,11 +10,7 @@ export function WorkspaceLoadingState({
 }: {
   message: string;
 }): React.ReactNode {
-  return (
-    <div className="rounded-lg border border-border bg-card p-8 text-sm text-muted-foreground">
-      {message}
-    </div>
-  );
+  return <NamedStateFrame tone="loading" title={message} />;
 }
 
 interface WorkspaceLoadSwitchProps {

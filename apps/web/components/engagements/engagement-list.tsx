@@ -1,7 +1,8 @@
-"use client";
+ "use client";
 
 import { useEffect, useState } from "react";
 import { AuthRequiredState } from "@/components/engagements/auth-required-state";
+import { NamedStateFrame } from "@/components/engagements/named-state-frame";
 import { EngagementCard } from "@/components/engagements/engagement-card";
 import { CreateEngagementDialog } from "@/components/engagements/create-engagement-dialog";
 import { LoadFailedState } from "@/components/engagements/load-failed-state";
@@ -116,12 +117,11 @@ export function EngagementList(): React.ReactNode {
       </div>
 
       {view === "empty" ? (
-        <div className="rounded-xl border border-dashed border-border bg-card/40 p-10 text-center">
-          <p className="text-sm font-medium">No engagements yet</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Create your first engagement to load value stream baselines.
-          </p>
-        </div>
+        <NamedStateFrame
+          tone="empty"
+          title="No engagements yet"
+          description="Create your first engagement to load value stream baselines."
+        />
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {engagements.map((engagement) => (
