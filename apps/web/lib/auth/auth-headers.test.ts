@@ -2,11 +2,16 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   ACCESS_TOKEN_COOKIE,
+  REFRESH_TOKEN_COOKIE,
   headersFromCookieToken,
 } from "./auth-headers";
 
 test("cookie name is ots_access_token", () => {
   assert.equal(ACCESS_TOKEN_COOKIE, "ots_access_token");
+});
+
+test("refresh cookie name is ots_refresh_token", () => {
+  assert.equal(REFRESH_TOKEN_COOKIE, "ots_refresh_token");
 });
 
 test("headersFromCookieToken empty without token", () => {
