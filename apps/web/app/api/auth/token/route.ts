@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ACCESS_TOKEN_COOKIE } from "@/lib/auth/auth-headers";
+import { applyTokenCookies } from "@/lib/auth/token-cookies";
 
 const ISSUER =
   process.env.NEXT_PUBLIC_OTS_OIDC_ISSUER ??
@@ -22,19 +22,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   });
   if (response.ok) {
     try {
-      const json = JSON.parse(text) as {
-        access_token?: string;
-        expires_in?: number;
-      };
-      if (json.access_token) {
-        next.cookies.set(ACCESS_TOKEN_COOKIE, json.access_token, {
-          httpOnly: true,
-          sameSite: "lax",
-          path: "/",
-          secure: process.env.NODE_ENV === "production",
-          maxAge: json.expires_in ?? 300,
-        });
-      }
+      const json = JSON.parse(text) as Record<string, unknown>;
+      // apply helper to set access + refresh cookies when present
+      applyTokenCookies(next, json as any);
     } catch {
       // keep raw body
     }
