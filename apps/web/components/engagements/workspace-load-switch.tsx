@@ -1,4 +1,4 @@
- "use client";
+"use client";
 
 import { AuthRequiredState } from "@/components/engagements/auth-required-state";
 import { LoadFailedState } from "@/components/engagements/load-failed-state";

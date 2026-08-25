@@ -1,4 +1,4 @@
- "use client";
+"use client";
 
 import { useEffect, useState } from "react";
 import { AuthRequiredState } from "@/components/engagements/auth-required-state";
