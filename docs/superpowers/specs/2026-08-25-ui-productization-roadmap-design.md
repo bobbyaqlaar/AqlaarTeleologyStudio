@@ -104,12 +104,9 @@ Each slice: spec/plan if needed → implement → you verify the **Approve when*
 If `--font-heading` is unused in U1, titles will not look serif until U3. That is intended: U1 is the knob board; U3 turns the knobs on in chrome.
 
 **Test:** no new unit tests for CSS. `cd apps/web && npm test` stays green. Manual: dark + light, list page still readable.
-
-```markdown
 ## U2 detail (named-state cards)
 
 **Files:** `NamedStateFrame` + compose `AuthRequiredState`, `LoadFailedState`, `WorkspaceLoadingState`, list empty, engagement `error.tsx`. List loading stays Skeleton. Do not edit `workspace-load.ts`. Copy unchanged. Tones: auth dashed, error solid, empty dashed muted in-flow, loading pulsed title.
-```
 
 ---
 
