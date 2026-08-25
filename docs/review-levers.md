@@ -20,7 +20,7 @@ Portable checklist for a review pass. Copy this file into a repo; fill **Repo ga
 | Gate | This checkout |
 |------|----------------|
 | Unit | `cd apps/web && npm test` |
-| API | `pytest services/api/tests` (from repo practices) |
+| API | `uv run --with-requirements services/api/requirements.txt --with pytest -- python -m pytest services/api/tests` (bare `pytest` / `uv run pytest` collection-fail: no `psycopg`) |
 | E2E | Playwright `chromium` and `sso-required` under `apps/web` |
 | CI | None in-repo (no `.github/`). Until CI exists, local gates **are** the list. |
 | Docs queue | Open: `docs/PRODUCT_BACKLOG.md`. Done: `docs/PRODUCT_ARCHIVE.md` with date + evidence. |
@@ -45,10 +45,10 @@ When copying to another repo, replace that table only. Keep lever wording and *C
 ## 2 · Quality / safety
 
 1. Prefer standard, optimized, safe APIs already in the repo — no parallel client or auth stacks.
-2. **Same gate on reads and writes** that expose tenant or user data. Mutations and list/get/progress-style reads. No “forgot ActorDep / scope” holes on GET.
-   *Caught:* engagement list/get/progress anonymous while PATCH required auth.
-3. Do not hide auth failures as offline or mock. Network fallback only for unreachable / 5xx / status 0.
-   *Caught:* `catch { return mockSnapshot }` on 401; combined `Promise.all` inside one fallback so a 5xx hid a sibling 401.
+2. **Same gate on reads and writes** that expose tenant or user data. Mutations and list/get/progress-style reads. No “forgot ActorDep / scope” holes on GET. A GET must not `commit()` / auto-insert tenant rows.
+   *Caught:* engagement list/get/progress anonymous while PATCH required auth; teleology/process/connector GET `_ensure_state` writes without `ActorDep`.
+3. Do not hide auth failures as offline or mock. Network fallback only for unreachable / 5xx / status 0. Do not return empty/failed **result** payloads on 401/403.
+   *Caught:* `catch { return mockSnapshot }` on 401; combined `Promise.all` inside one fallback so a 5xx hid a sibling 401; connector `preview`/`applyPreview` return empty import on any `BackendApiError`.
 4. **Environment parity.** Same behavior on a developer machine, CI, and production? Name what differs: runtime, filesystem, clock, git state, secrets.
    *Caught:* `node:crypto` green in `tsc` / unit tests, fail only on `next build`; runtime never loading `.env`; coverage depending on whether the file was committed; `actions/checkout` rewriting mtimes.
 5. **A guard must be able to fail.** Assertions inside the `try` they guard; conditions that can never be true; `except Exception` around the check itself.
@@ -102,7 +102,7 @@ If this check did not actually run, would anything look different?
 3. **Failure-mode visibility.** When this fails, will anyone know? Exit 0 plus a green check is how a gate stops grading.
    *Caught:* suites reporting no verdict and exiting 0; ignored env override; skipped E2E (Keycloak down) treated as pass without reading the skip.
 4. **Test the contract, not the helper.** Assert on the artifact or emitted signal, not on the function given the input you just passed it.
-   *Caught:* `tenant.id == "acme"` on a call that passed `tenant_id="acme"` while real spans had no tenant.
+   *Caught:* `tenant.id == "acme"` on a call that passed `tenant_id="acme"` while real spans had no tenant; retry `deepEqual` copying `requests[1].authorization` back into the expected value.
 5. **A test that cannot fail is a finding.** Sweeps that match nothing; loops over empty collections; guards that exempt themselves.
    *Caught:* import walker resolving zero files, still passing.
 6. **Fixture-truth.** Do not prove “not mock / not fake” by forbidding strings that **real seed or shared fixtures** also use. Assert a unique created name, an auth header, or the signed-in chrome.
