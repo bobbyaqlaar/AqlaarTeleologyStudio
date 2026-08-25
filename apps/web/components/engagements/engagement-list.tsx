@@ -1,17 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { AuthRequiredState } from "@/components/engagements/auth-required-state";
 import { EngagementCard } from "@/components/engagements/engagement-card";
 import { CreateEngagementDialog } from "@/components/engagements/create-engagement-dialog";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BackendApiError } from "@/lib/api/backend";
-import { useRole } from "@/lib/context/role-context";
 import { engagementService } from "@/lib/services/engagement-service";
 import type { Engagement } from "@/lib/types";
 
 export function EngagementList(): React.ReactNode {
-  const { signIn } = useRole();
   const [engagements, setEngagements] = useState<Engagement[]>([]);
   const [authRequired, setAuthRequired] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -85,15 +83,7 @@ export function EngagementList(): React.ReactNode {
       </div>
 
       {authRequired ? (
-        <div className="flex min-h-[40vh] items-center justify-center">
-          <div className="w-full max-w-2xl space-y-3 rounded-xl border border-dashed border-border bg-card p-6 text-center">
-            <p className="font-medium">Sign in to see engagements</p>
-            <p className="text-sm text-muted-foreground">
-              This workspace requires SSO.
-            </p>
-            <Button onClick={() => signIn()}>Sign in with SSO</Button>
-          </div>
-        </div>
+        <AuthRequiredState />
       ) : engagements.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border bg-card/40 p-10 text-center">
           <p className="text-sm font-medium">No engagements yet</p>

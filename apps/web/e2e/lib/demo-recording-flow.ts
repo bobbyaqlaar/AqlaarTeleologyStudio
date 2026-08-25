@@ -13,13 +13,16 @@ export interface CreateEngagementViaUiOptions {
   name?: string;
   client?: string;
   industry?: string | RegExp;
+  skipGoto?: boolean;
 }
 
 export async function createEngagementViaUi(
   page: Page,
   opts: CreateEngagementViaUiOptions = {},
 ): Promise<void> {
-  await page.goto("/engagements");
+  if (!opts.skipGoto) {
+    await page.goto("/engagements");
+  }
   await page.getByRole("button", { name: "New engagement" }).click();
   await page
     .locator("#engagement-name")

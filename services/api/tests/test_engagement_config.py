@@ -61,6 +61,28 @@ def _drop_database(db_name: str) -> None:
 
 @pytest.fixture(scope="session")
 def engagement_api() -> SimpleNamespace:
+    yield from _engagement_api_fixture(auth_mode="off", oidc_issuer=None)
+
+
+@pytest.fixture(scope="session")
+def optional_auth_engagement_api() -> SimpleNamespace:
+    yield from _engagement_api_fixture(
+        auth_mode="optional",
+        oidc_issuer="http://localhost:8081/realms/ots",
+    )
+
+
+@pytest.fixture(scope="session")
+def required_auth_engagement_api() -> SimpleNamespace:
+    yield from _engagement_api_fixture(
+        auth_mode="required",
+        oidc_issuer="http://localhost:8081/realms/ots",
+    )
+
+
+def _engagement_api_fixture(
+    *, auth_mode: str, oidc_issuer: str | None
+) -> SimpleNamespace:
     db_name = f"ots_eng_cfg_{uuid.uuid4().hex[:8]}"
     with psycopg.connect(ADMIN_DB_URL, autocommit=True) as conn:
         with conn.cursor() as cur:
@@ -74,8 +96,11 @@ def engagement_api() -> SimpleNamespace:
     os.environ["OTS_DATABASE_URL"] = (
         f"postgresql+psycopg://ots:ots@localhost:5434/{db_name}"
     )
-    os.environ["OTS_AUTH_MODE"] = "off"
-    os.environ.pop("OTS_OIDC_ISSUER", None)
+    os.environ["OTS_AUTH_MODE"] = auth_mode
+    if oidc_issuer is None:
+        os.environ.pop("OTS_OIDC_ISSUER", None)
+    else:
+        os.environ["OTS_OIDC_ISSUER"] = oidc_issuer
 
     _clear_api_modules()
     imported: dict[str, object] = {}
@@ -126,6 +151,63 @@ def _create_engagement(client: TestClient) -> dict:
 
 def _full_stream_payload(streams: list[dict], *, function_units: list[str]) -> dict:
     return {"functionUnits": function_units, "valueStreams": streams}
+
+
+def _seed_engagement_row(engagement_api: SimpleNamespace) -> str:
+    engagement_id = f"eng-{uuid.uuid4().hex[:8]}"
+    timestamp = engagement_api.db.now_iso()
+    with Session(engagement_api.db.engine) as session:
+        session.add(
+            engagement_api.db_models.EngagementRow(
+                id=engagement_id,
+                name="Seeded config test",
+                client="Acme",
+                industry="generic",
+                status="draft",
+                participants=[],
+                function_units=["sales"],
+                value_streams_config=[
+                    {"type": "o2c", "label": "Order to Cash", "enabled": True}
+                ],
+                created_at=timestamp,
+                updated_at=timestamp,
+            )
+        )
+        session.add(
+            engagement_api.db_models.ValueStreamRow(
+                id=f"stream-o2c-{uuid.uuid4().hex[:8]}",
+                engagement_id=engagement_id,
+                type="o2c",
+                baseline_id="baseline-o2c",
+            )
+        )
+        session.commit()
+    return engagement_id
+
+
+def test_progress_allows_missing_bearer_in_optional_mode(
+    optional_auth_engagement_api: SimpleNamespace,
+) -> None:
+    engagement = _create_engagement(optional_auth_engagement_api.client)
+
+    response = optional_auth_engagement_api.client.get(
+        f"/api/v1/engagements/{engagement['id']}/progress"
+    )
+
+    assert response.status_code == 200
+
+
+def test_progress_requires_bearer_in_required_mode(
+    required_auth_engagement_api: SimpleNamespace,
+) -> None:
+    engagement_id = _seed_engagement_row(required_auth_engagement_api)
+
+    response = required_auth_engagement_api.client.get(
+        f"/api/v1/engagements/{engagement_id}/progress"
+    )
+
+    assert response.status_code == 401
+    assert response.json() == {"detail": "Bearer token required"}
 
 
 def test_rejects_empty_function_units(engagement_api: SimpleNamespace) -> None:

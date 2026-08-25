@@ -345,7 +345,9 @@ class EngagementProgressModel(BaseModel):
 
 
 @router.get("/{engagement_id}/progress", response_model=EngagementProgressModel)
-async def get_progress(engagement_id: str) -> EngagementProgressModel:
+async def get_progress(
+    engagement_id: str, actor: Actor = ActorDep
+) -> EngagementProgressModel:
     with get_session() as session:
         _get_or_404(session, engagement_id)
         streams = _streams_for(session, engagement_id)
