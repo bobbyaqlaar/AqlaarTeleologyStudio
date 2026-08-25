@@ -35,6 +35,12 @@ import {
   processService,
 } from "@/lib/services/process-service";
 import { teleologyService } from "@/lib/services/teleology-service";
+import {
+  runWorkspaceLoad,
+  tolerateNonAuth,
+  type WorkspaceLoadKind,
+} from "@/lib/api/workspace-load";
+import { WorkspaceLoadSwitch } from "@/components/engagements/workspace-load-switch";
 import type {
   AiGapSuggestion,
   FunctionalUnit,
@@ -112,6 +118,8 @@ export function ProcessWorkspace({
     useState<string | null>(null);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [teleologyRows, setTeleologyRows] = useState<TeleologyRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadKind, setLoadKind] = useState<WorkspaceLoadKind>("ok");
 
   const refreshTasks = useCallback(async (): Promise<void> => {
     const nextTasks = await processService.listTasks(engagementId, streamType);
@@ -131,25 +139,41 @@ export function ProcessWorkspace({
     }
   }, [engagementId, streamType]);
 
-  useEffect(() => {
-    void processService.load(engagementId, streamType, industry).then((state) => {
+  const load = useCallback(async (): Promise<void> => {
+    setLoading(true);
+    await runWorkspaceLoad(async () => {
+      const state = await processService.load(
+        engagementId,
+        streamType,
+        industry,
+      );
+      const matrix = await tolerateNonAuth(
+        () => teleologyService.getMatrix(engagementId),
+        null,
+      );
+      const suggestions = await tolerateNonAuth(
+        () => aiGapService.analyze(engagementId, streamType),
+        [],
+      );
       setProcessState(state);
       setStructureProposals([]);
       setSelectedId(null);
       setSelectedName(null);
       setSelectedType(null);
-      void refreshTasks();
-      void aiGapService.analyze(engagementId, streamType).then(setSuggestions);
-    });
-    void teleologyService
-      .getMatrix(engagementId)
-      .then((matrix) =>
-        setTeleologyRows(
-          matrix.rows.filter((row) => row.streamType === streamType),
-        ),
-      )
-      .catch(() => setTeleologyRows([]));
+      setTeleologyRows(
+        matrix
+          ? matrix.rows.filter((row) => row.streamType === streamType)
+          : [],
+      );
+      setSuggestions(suggestions);
+      await refreshTasks();
+    }, setLoadKind);
+    setLoading(false);
   }, [engagementId, streamType, industry, refreshTasks]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
 
   const selectedFunctionUnit = selectedId
     ? processState?.elementMeta[selectedId]?.functionUnit
@@ -360,11 +384,33 @@ export function ProcessWorkspace({
     editorRef.current?.selectElement(taskId);
   };
 
+  if (loading || loadKind !== "ok") {
+    return (
+      <WorkspaceLoadSwitch
+        loading={loading}
+        kind={loadKind}
+        onRetry={() => void load()}
+        loadingFallback={
+          <div className="rounded-lg border border-border bg-card p-8 text-sm text-muted-foreground">
+            Loading process workspace…
+          </div>
+        }
+      >
+        {null}
+      </WorkspaceLoadSwitch>
+    );
+  }
+
   if (!processState) {
     return (
-      <div className="rounded-lg border border-border bg-card p-8 text-sm text-muted-foreground">
-        Loading process workspace…
-      </div>
+      <WorkspaceLoadSwitch
+        loading={false}
+        kind="error"
+        onRetry={() => void load()}
+        loadingFallback={null}
+      >
+        {null}
+      </WorkspaceLoadSwitch>
     );
   }
 

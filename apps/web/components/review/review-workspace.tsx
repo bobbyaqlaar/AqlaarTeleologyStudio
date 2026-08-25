@@ -5,6 +5,8 @@ import Link from "next/link";
 import { Send } from "lucide-react";
 import { reviewService } from "@/lib/services/review-service";
 import { engagementService } from "@/lib/services/engagement-service";
+import { runWorkspaceLoad, type WorkspaceLoadKind } from "@/lib/api/workspace-load";
+import { WorkspaceLoadSwitch } from "@/components/engagements/workspace-load-switch";
 import { VALUE_STREAM_META } from "@/lib/constants/value-streams";
 import { useRole } from "@/lib/context/role-context";
 import type { Engagement, ReviewQueue, ReviewQueueItem } from "@/lib/types";
@@ -28,23 +30,26 @@ export function ReviewWorkspace({
   const [selectedItem, setSelectedItem] = useState<ReviewQueueItem | null>(null);
   const [filter, setFilter] = useState<ReviewFilter>("all");
   const [loading, setLoading] = useState(true);
+  const [loadKind, setLoadKind] = useState<WorkspaceLoadKind>("ok");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   const loadData = useCallback(async (): Promise<void> => {
     setLoading(true);
-    const [queueData, engagementData] = await Promise.all([
-      reviewService.getQueue(engagementId),
-      engagementService.get(engagementId),
-    ]);
-    setQueue(queueData);
-    setEngagement(engagementData);
-    setSelectedItem((current) => {
-      if (!current) {
-        return queueData.items[0] ?? null;
-      }
-      return queueData.items.find((item) => item.id === current.id) ?? queueData.items[0] ?? null;
-    });
+    await runWorkspaceLoad(async () => {
+      const [queueData, engagementData] = await Promise.all([
+        reviewService.getQueue(engagementId),
+        engagementService.get(engagementId),
+      ]);
+      setQueue(queueData);
+      setEngagement(engagementData);
+      setSelectedItem((current) => {
+        if (!current) {
+          return queueData.items[0] ?? null;
+        }
+        return queueData.items.find((item) => item.id === current.id) ?? queueData.items[0] ?? null;
+      });
+    }, setLoadKind);
     setLoading(false);
   }, [engagementId]);
 
@@ -137,9 +142,18 @@ export function ReviewWorkspace({
 
   if (loading || !queue) {
     return (
-      <div className="rounded-lg border border-border bg-card p-8 text-sm text-muted-foreground">
-        Loading review queue…
-      </div>
+      <WorkspaceLoadSwitch
+        loading={loading}
+        kind={loadKind}
+        onRetry={() => void loadData()}
+        loadingFallback={
+          <div className="rounded-lg border border-border bg-card p-8 text-sm text-muted-foreground">
+            Loading review queue…
+          </div>
+        }
+      >
+        {null}
+      </WorkspaceLoadSwitch>
     );
   }
 

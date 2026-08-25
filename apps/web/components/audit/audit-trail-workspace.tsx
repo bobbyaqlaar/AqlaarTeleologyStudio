@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Download, Loader2 } from "lucide-react";
 import { auditService } from "@/lib/api/audit-service";
-import { BackendApiError } from "@/lib/api/backend";
+import { runWorkspaceLoad, type WorkspaceLoadKind } from "@/lib/api/workspace-load";
+import { WorkspaceLoadSwitch } from "@/components/engagements/workspace-load-switch";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { AuditEvent } from "@/lib/types";
@@ -37,26 +38,22 @@ export function AuditTrailWorkspace({
 }: AuditTrailWorkspaceProps): React.ReactNode {
   const [events, setEvents] = useState<AuditEvent[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadKind, setLoadKind] = useState<WorkspaceLoadKind>("ok");
   const [exporting, setExporting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
-  useEffect(() => {
-    void auditService
-      .list(engagementId)
-      .then((data) => {
-        setEvents(data);
-        setError(null);
-      })
-      .catch((err) => {
-        setError(
-          err instanceof BackendApiError
-            ? err.message
-            : "Audit trail unavailable.",
-        );
-      })
-      .finally(() => setLoading(false));
+  const load = useCallback(async (): Promise<void> => {
+    setLoading(true);
+    await runWorkspaceLoad(async () => {
+      const data = await auditService.list(engagementId);
+      setEvents(data);
+    }, setLoadKind);
+    setLoading(false);
   }, [engagementId]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
 
   const handleExportCsv = async (): Promise<void> => {
     setExporting(true);
@@ -72,19 +69,20 @@ export function AuditTrailWorkspace({
     setExporting(false);
   };
 
-  if (loading) {
+  if (loading || loadKind !== "ok") {
     return (
-      <div className="rounded-lg border border-border bg-card p-8 text-sm text-muted-foreground">
-        Loading audit trail…
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-6 text-sm text-muted-foreground">
-        {error}
-      </div>
+      <WorkspaceLoadSwitch
+        loading={loading}
+        kind={loadKind}
+        onRetry={() => void load()}
+        loadingFallback={
+          <div className="rounded-lg border border-border bg-card p-8 text-sm text-muted-foreground">
+            Loading audit trail…
+          </div>
+        }
+      >
+        {null}
+      </WorkspaceLoadSwitch>
     );
   }
 

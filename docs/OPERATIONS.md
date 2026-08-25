@@ -311,7 +311,7 @@ docker compose up -d postgres fuseki keycloak
 cd apps/web && npm run test:e2e
 ```
 
-Playwright starts default web on **:3100** and API on **:8000**, and also starts required web on **:3101** and API on **:8001** for project `sso-required`. Specs: `consultant-flow`, `demo-script`, `sso-login`, `sso-required`, `reality-scoped-edit` (Reality panes + scoped PATCH 200/403); `sso-required` covers unauth required-mode UI reads before post-SSO success. Keycloak remains required for SSO specs.
+Playwright starts default web on **:3100** and API on **:8000**, and also starts required web on **:3101** and API on **:8001** for project `sso-required`. Specs: `consultant-flow`, `demo-script`, `sso-login`, `sso-required`, `reality-scoped-edit` (Reality panes + scoped PATCH 200/403); `sso-required` covers unauth required-mode UI reads before post-SSO success and **fails closed** if Keycloak is down. Keycloak remains required for SSO specs.
 
 ### 6.2 Manual QA
 

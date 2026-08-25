@@ -11,6 +11,12 @@ import {
 import { alignmentService } from "@/lib/api/alignment-service";
 import { ontologyService } from "@/lib/api/ontology-service";
 import { realityService } from "@/lib/api/reality-service";
+import {
+  runWorkspaceLoad,
+  tolerateNonAuth,
+  type WorkspaceLoadKind,
+} from "@/lib/api/workspace-load";
+import { WorkspaceLoadSwitch } from "@/components/engagements/workspace-load-switch";
 import { VALUE_STREAM_META } from "@/lib/constants/value-streams";
 import { useRole } from "@/lib/context/role-context";
 import {
@@ -65,6 +71,7 @@ export function WorkshopWorkspace({
     Partial<Record<ValueStreamType, RealityReport>>
   >({});
   const [loading, setLoading] = useState(true);
+  const [loadKind, setLoadKind] = useState<WorkspaceLoadKind>("ok");
   const [slideIndex, setSlideIndex] = useState(0);
   const [showParkingLot, setShowParkingLot] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -79,63 +86,73 @@ export function WorkshopWorkspace({
 
   const loadData = useCallback(async (): Promise<void> => {
     setLoading(true);
+    await runWorkspaceLoad(async () => {
+      const teleology = await tolerateNonAuth(
+        () => teleologyService.getMatrix(engagement.id),
+        null,
+      );
 
-    const teleology = await teleologyService
-      .getMatrix(engagement.id)
-      .catch(() => null);
-
-    const streamBundles = await Promise.all(
-      loadedStreamTypes.map(async (streamType) => {
-        const [state, graph, comments] = await Promise.all([
-          processService.load(engagement.id, streamType, engagement.industry),
-          ontologyService
-            .getGraph(engagement.id, streamType)
-            .catch(() => null),
-          commentService.list(engagement.id, streamType).catch(() => []),
-        ]);
-        const reality = await realityService
-          .getReport(engagement.id, streamType)
-          .catch(() => null);
-        const changed = new Set(reality?.diff.changedStepIds ?? []);
-        const added = new Set(reality?.diff.addedStepIds ?? []);
-        const tasks = extractTasksFromXml(state.bpmnXml).map((task) => {
-          const meta = state.elementMeta[task.id] ?? {};
-          return {
-            id: task.id,
-            name: task.name,
-            functionUnit: meta.functionUnit,
-            systems: meta.systems ?? [],
-            labelOverride: meta.label,
-            differsFromBaseline: changed.has(task.id) || added.has(task.id),
+      const streamBundles = await Promise.all(
+        loadedStreamTypes.map(async (streamType) => {
+          const [state, graph, comments] = await Promise.all([
+            processService.load(engagement.id, streamType, engagement.industry),
+            tolerateNonAuth(
+              () => ontologyService.getGraph(engagement.id, streamType),
+              null,
+            ),
+            tolerateNonAuth(
+              () => commentService.list(engagement.id, streamType),
+              [],
+            ),
+          ]);
+          const reality = await tolerateNonAuth(
+            () => realityService.getReport(engagement.id, streamType),
+            null,
+          );
+          const changed = new Set(reality?.diff.changedStepIds ?? []);
+          const added = new Set(reality?.diff.addedStepIds ?? []);
+          const tasks = extractTasksFromXml(state.bpmnXml).map((task) => {
+            const meta = state.elementMeta[task.id] ?? {};
+            return {
+              id: task.id,
+              name: task.name,
+              functionUnit: meta.functionUnit,
+              systems: meta.systems ?? [],
+              labelOverride: meta.label,
+              differsFromBaseline: changed.has(task.id) || added.has(task.id),
+            };
+          });
+          const stream: WorkshopStreamData = {
+            streamType,
+            approvalStatus:
+              engagement.valueStreams.find((s) => s.type === streamType)
+                ?.approvalStatus ?? "draft",
+            tasks,
+            classes: graph?.classes ?? [],
+            teleologyRows:
+              teleology?.rows.filter((row) => row.streamType === streamType) ??
+              [],
+            comments,
           };
-        });
-        const stream: WorkshopStreamData = {
-          streamType,
-          approvalStatus:
-            engagement.valueStreams.find((s) => s.type === streamType)
-              ?.approvalStatus ?? "draft",
-          tasks,
-          classes: graph?.classes ?? [],
-          teleologyRows:
-            teleology?.rows.filter((row) => row.streamType === streamType) ??
-            [],
-          comments,
-        };
-        return { stream, reality };
-      }),
-    );
+          return { stream, reality };
+        }),
+      );
 
-    setStreams(streamBundles.map((bundle) => bundle.stream));
-    setRealityByStream(
-      Object.fromEntries(
-        streamBundles
-          .filter((bundle) => bundle.reality)
-          .map((bundle) => [bundle.stream.streamType, bundle.reality]),
-      ) as Partial<Record<ValueStreamType, RealityReport>>,
-    );
-    setAlignment(
-      await alignmentService.getReport(engagement.id).catch(() => null),
-    );
+      setStreams(streamBundles.map((bundle) => bundle.stream));
+      setRealityByStream(
+        Object.fromEntries(
+          streamBundles
+            .filter((bundle) => bundle.reality)
+            .map((bundle) => [bundle.stream.streamType, bundle.reality]),
+        ) as Partial<Record<ValueStreamType, RealityReport>>,
+      );
+      setAlignment(
+        await tolerateNonAuth(
+          () => alignmentService.getReport(engagement.id),
+          null,
+        ),
+      );
+    }, setLoadKind);
     setLoading(false);
   }, [engagement, loadedStreamTypes]);
 
@@ -488,13 +505,22 @@ export function WorkshopWorkspace({
     onPark: handleAskPark,
   });
 
-  if (loading) {
+  if (loading || loadKind !== "ok") {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background">
-        <p className="text-sm text-muted-foreground">
-          Preparing workshop session…
-        </p>
-      </div>
+      <WorkspaceLoadSwitch
+        loading={loading}
+        kind={loadKind}
+        onRetry={() => void loadData()}
+        loadingFallback={
+          <div className="flex min-h-screen items-center justify-center bg-background">
+            <p className="text-sm text-muted-foreground">
+              Preparing workshop session…
+            </p>
+          </div>
+        }
+      >
+        {null}
+      </WorkspaceLoadSwitch>
     );
   }
 

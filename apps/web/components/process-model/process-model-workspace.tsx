@@ -16,6 +16,13 @@ import {
 import { BpmnEditor } from "@/components/bpmn/bpmn-editor";
 import { ConceptPicker } from "@/components/process-model/concept-picker";
 import { processModelService } from "@/lib/api/process-model-service";
+import {
+  runWorkspaceLoad,
+  tolerateNonAuth,
+  workspaceLoadKind,
+  type WorkspaceLoadKind,
+} from "@/lib/api/workspace-load";
+import { WorkspaceLoadSwitch } from "@/components/engagements/workspace-load-switch";
 import { FUNCTION_UNIT_MAP, functionUnitsFor } from "@/lib/constants/function-units";
 import { useRole } from "@/lib/context/role-context";
 import { cn } from "@/lib/utils";
@@ -48,6 +55,8 @@ export function ProcessModelWorkspace({
   const [actors, setActors] = useState<ProcessActor[]>([]);
   const [bpmnXml, setBpmnXml] = useState<string>("");
   const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [loadKind, setLoadKind] = useState<WorkspaceLoadKind>("ok");
   const [error, setError] = useState<string | null>(null);
   const [view, setView] = useState<"steps" | "bpmn">(
     hideDiagramToggle ? "steps" : "steps",
@@ -59,10 +68,14 @@ export function ProcessModelWorkspace({
   } | null>(null);
 
   const refreshBpmn = useCallback(() => {
-    void processModelService
-      .fetchGeneratedBpmn(engagementId, streamType)
+    void tolerateNonAuth(
+      () => processModelService.fetchGeneratedBpmn(engagementId, streamType),
+      "",
+    )
       .then(setBpmnXml)
-      .catch(() => setBpmnXml(""));
+      .catch((error: unknown) => {
+        setLoadKind(workspaceLoadKind(error));
+      });
   }, [engagementId, streamType]);
 
   const apply = useCallback(
@@ -83,16 +96,19 @@ export function ProcessModelWorkspace({
   }, [engagementId]);
 
   const refresh = useCallback(async () => {
-    setError(null);
-    try {
+    setLoading(true);
+    await runWorkspaceLoad(async () => {
       const m = await processModelService.get(engagementId, streamType);
       setModel(m);
-      refreshBpmn();
+      const xml = await tolerateNonAuth(
+        () => processModelService.fetchGeneratedBpmn(engagementId, streamType),
+        "",
+      );
+      setBpmnXml(xml);
       await loadLibrary();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-    }
-  }, [engagementId, streamType, refreshBpmn, loadLibrary]);
+    }, setLoadKind);
+    setLoading(false);
+  }, [engagementId, streamType, loadLibrary]);
 
   useEffect(() => {
     void refresh();
@@ -211,6 +227,23 @@ export function ProcessModelWorkspace({
         inputBindings: { ...step.inputBindings, [problem.input as string]: name },
       });
     });
+
+  if (loading || loadKind !== "ok") {
+    return (
+      <WorkspaceLoadSwitch
+        loading={loading}
+        kind={loadKind}
+        onRetry={() => void refresh()}
+        loadingFallback={
+          <div className="rounded-lg border border-border bg-card p-8 text-sm text-muted-foreground">
+            Loading process model…
+          </div>
+        }
+      >
+        {null}
+      </WorkspaceLoadSwitch>
+    );
+  }
 
   const errorCount = model?.problems.filter((p) => p.severity !== "warning").length ?? 0;
   const warnCount = model?.problems.filter((p) => p.severity === "warning").length ?? 0;

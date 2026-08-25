@@ -21,12 +21,20 @@
 
 Failed exchange: `clearTokenCookies` then `next()` (still no loop). Assert both cookies `maxAge === 0`.
 
+- [x] Done
+
 ### Task 2 — B: fail-closed SSO E2E + drop Acme
 
 `sso-required.spec.ts` `beforeAll`: if Keycloak down, **throw**. Remove per-test `test.skip`. Unauth test: SSO chrome only; no `Acme Corp` / `Digital transformation`.
+
+- [x] Done
 
 ### Task 3 — A: list + workspaces
 
 List: `loadError` vs empty vs auth. Copy: **Couldn't load engagements**. Workspaces: catch 401 → `AuthRequiredState`; other errors → **Couldn't load** + try again. Shared helper so catch logic is not cloned eight times.
 
+- [x] Done
+
 ### Task 4 — Docs, archive, three review passes
+
+- [x] Docs + archive (reviews follow)

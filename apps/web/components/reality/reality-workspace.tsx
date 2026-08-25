@@ -6,8 +6,9 @@ import { Loader2, Presentation } from "lucide-react";
 import { AskPanel } from "@/components/ask/ask-panel";
 import { NoBaselinesEmptyState } from "@/components/streams/no-baselines-empty-state";
 import { StreamChipBar } from "@/components/streams/stream-chip-bar";
-import { BackendApiError } from "@/lib/api/backend";
+import { WorkspaceLoadSwitch } from "@/components/engagements/workspace-load-switch";
 import { realityService } from "@/lib/api/reality-service";
+import { runWorkspaceLoad, type WorkspaceLoadKind } from "@/lib/api/workspace-load";
 import type { AskPrompt } from "@/lib/ask/types";
 import { useAskProcessMutations } from "@/lib/ask/use-ask-process-mutations";
 import { useAskSession } from "@/lib/ask/use-ask-session";
@@ -39,7 +40,7 @@ export function RealityWorkspace({
   );
   const [report, setReport] = useState<RealityReport | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [loadKind, setLoadKind] = useState<WorkspaceLoadKind>("ok");
   const [flash, setFlash] = useState<string | null>(null);
   const [highlightStepIds, setHighlightStepIds] = useState<string[]>([]);
   const [selectedObjectiveId, setSelectedObjectiveId] = useState<string | null>(
@@ -54,22 +55,13 @@ export function RealityWorkspace({
       return;
     }
     setLoading(true);
-    setError(null);
-    try {
+    await runWorkspaceLoad(async () => {
       const data = await realityService.getReport(engagementId, activeStream);
       setReport(data);
       setSelectedObjectiveId(null);
       setHighlightStepIds([]);
-    } catch (err) {
-      setReport(null);
-      setError(
-        err instanceof BackendApiError
-          ? err.message
-          : "Reality API unavailable.",
-      );
-    } finally {
-      setLoading(false);
-    }
+    }, setLoadKind);
+    setLoading(false);
   }, [engagementId, activeStream, loadedStreams.length]);
 
   useEffect(() => {
@@ -203,6 +195,24 @@ export function RealityWorkspace({
     );
   }
 
+  if (loading || loadKind !== "ok") {
+    return (
+      <WorkspaceLoadSwitch
+        loading={loading}
+        kind={loadKind}
+        onRetry={() => void load()}
+        loadingFallback={
+          <div className="flex items-center gap-2 rounded-lg border border-border bg-card p-8 text-sm text-muted-foreground">
+            <Loader2 className="size-4 animate-spin" />
+            Loading Reality ↔ Objectives…
+          </div>
+        }
+      >
+        {null}
+      </WorkspaceLoadSwitch>
+    );
+  }
+
   return (
     <div className="mx-auto flex max-w-[1600px] flex-col gap-4">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -266,18 +276,7 @@ export function RealityWorkspace({
         </div>
       ) : null}
 
-      {error ? (
-        <p className="text-sm text-destructive">{error}</p>
-      ) : null}
-
-      {loading ? (
-        <div className="flex items-center gap-2 rounded-lg border border-border bg-card p-8 text-sm text-muted-foreground">
-          <Loader2 className="size-4 animate-spin" />
-          Loading Reality ↔ Objectives…
-        </div>
-      ) : null}
-
-      {report && !loading ? (
+      {report ? (
         <div className="flex flex-col gap-4 xl:flex-row">
           <div className="grid min-w-0 flex-1 gap-4 xl:grid-cols-3">
           <Pane

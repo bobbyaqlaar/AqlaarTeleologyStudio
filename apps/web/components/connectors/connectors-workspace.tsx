@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Eye, RefreshCw } from "lucide-react";
 import { CONNECTOR_FIXTURE_MAP } from "@/lib/mock/fixtures/connector-fixtures";
+import { WorkspaceLoadSwitch } from "@/components/engagements/workspace-load-switch";
 import { isAuthRequiredError } from "@/lib/api/auth-required-error";
+import { runWorkspaceLoad, type WorkspaceLoadKind } from "@/lib/api/workspace-load";
 import { connectorService } from "@/lib/services/connector-service";
 import { VALUE_STREAM_META } from "@/lib/constants/value-streams";
 import { useRole } from "@/lib/context/role-context";
@@ -48,6 +50,7 @@ export function ConnectorsWorkspace({
   const [preview, setPreview] = useState<ImportPreviewResult | null>(null);
   const [simulateError, setSimulateError] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadKind, setLoadKind] = useState<WorkspaceLoadKind>("ok");
   const [busy, setBusy] = useState(false);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [savingId, setSavingId] = useState<string | null>(null);
@@ -75,20 +78,22 @@ export function ConnectorsWorkspace({
 
   const loadData = useCallback(async (): Promise<void> => {
     setLoading(true);
-    const [connectionData, mappingData] = await Promise.all([
-      connectorService.listConnections(engagementId),
-      connectorService.listMappings(engagementId),
-    ]);
-    setConnections(connectionData);
-    setMappings(mappingData);
-    setInstanceUrls({
-      salesforce:
-        connectionData.find((item) => item.connectorType === "salesforce")
-          ?.instanceUrl ?? CONNECTOR_FIXTURE_MAP.salesforce.defaultInstanceUrl,
-      jira:
-        connectionData.find((item) => item.connectorType === "jira")?.instanceUrl ??
-        CONNECTOR_FIXTURE_MAP.jira.defaultInstanceUrl,
-    });
+    await runWorkspaceLoad(async () => {
+      const [connectionData, mappingData] = await Promise.all([
+        connectorService.listConnections(engagementId),
+        connectorService.listMappings(engagementId),
+      ]);
+      setConnections(connectionData);
+      setMappings(mappingData);
+      setInstanceUrls({
+        salesforce:
+          connectionData.find((item) => item.connectorType === "salesforce")
+            ?.instanceUrl ?? CONNECTOR_FIXTURE_MAP.salesforce.defaultInstanceUrl,
+        jira:
+          connectionData.find((item) => item.connectorType === "jira")?.instanceUrl ??
+          CONNECTOR_FIXTURE_MAP.jira.defaultInstanceUrl,
+      });
+    }, setLoadKind);
     setLoading(false);
   }, [engagementId]);
 
@@ -230,15 +235,17 @@ export function ConnectorsWorkspace({
     }
   };
 
-  if (loading) {
-    return (
-      <div className="rounded-lg border border-border bg-card p-8 text-sm text-muted-foreground">
-        Loading connectors…
-      </div>
-    );
-  }
-
   return (
+    <WorkspaceLoadSwitch
+      loading={loading}
+      kind={loadKind}
+      onRetry={() => void loadData()}
+      loadingFallback={
+        <div className="rounded-lg border border-border bg-card p-8 text-sm text-muted-foreground">
+          Loading connectors…
+        </div>
+      }
+    >
     <div className="mx-auto flex max-w-[1600px] flex-col gap-4">
       <p className="text-sm text-muted-foreground">
         Preview enterprise imports to pre-fill BPMN and OWL templates. Consultant
@@ -365,5 +372,6 @@ export function ConnectorsWorkspace({
         </div>
       </div>
     </div>
+    </WorkspaceLoadSwitch>
   );
 }

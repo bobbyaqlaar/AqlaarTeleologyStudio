@@ -3,16 +3,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
-  AlertCircle,
   ArrowRight,
   CheckCircle2,
   Loader2,
-  RefreshCw,
 } from "lucide-react";
 import {
   OntologyApiError,
   ontologyService,
 } from "@/lib/api/ontology-service";
+import { workspaceLoadKind, tolerateNonAuth, type WorkspaceLoadKind } from "@/lib/api/workspace-load";
+import { WorkspaceLoadSwitch } from "@/components/engagements/workspace-load-switch";
 import {
   agentService,
   type ConceptProposal,
@@ -68,7 +68,7 @@ export function OntologyWorkspace({
   const [selectedClass, setSelectedClass] = useState<OwlClass | null>(null);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [loadKind, setLoadKind] = useState<WorkspaceLoadKind>("ok");
   const [apiOnline, setApiOnline] = useState(true);
   const [savingClass, setSavingClass] = useState(false);
   const [validatingStream, setValidatingStream] = useState(false);
@@ -105,7 +105,6 @@ export function OntologyWorkspace({
 
   const loadData = useCallback(async (): Promise<void> => {
     setLoading(true);
-    setError(null);
 
     try {
       const health = await ontologyService.health();
@@ -118,7 +117,7 @@ export function OntologyWorkspace({
       const [graphData, taskData, teleologyData] = await Promise.all([
         ontologyService.getGraph(engagementId, streamType),
         processService.listTasks(engagementId, streamType),
-        teleologyService.getMatrix(engagementId).catch(() => null),
+        tolerateNonAuth(() => teleologyService.getMatrix(engagementId), null),
       ]);
 
       setGraph(graphData);
@@ -152,13 +151,10 @@ export function OntologyWorkspace({
           setTriggerBanner(trigger.message);
         }
       }
+      setLoadKind("ok");
     } catch (err) {
+      setLoadKind(workspaceLoadKind(err));
       setApiOnline(false);
-      setError(
-        err instanceof OntologyApiError
-          ? err.message
-          : "Ontology API unavailable. Run docker compose up fuseki api.",
-      );
     } finally {
       setLoading(false);
     }
@@ -239,7 +235,7 @@ export function OntologyWorkspace({
         `Linked ${proposal.taskName} to ${proposal.classLabel}.`,
       );
     } catch (err) {
-      setError(
+      showWarningStatus(
         err instanceof OntologyApiError ? err.message : "Link apply failed.",
       );
     } finally {
@@ -276,7 +272,7 @@ export function OntologyWorkspace({
         `Mapped ${proposal.classLabel} to ${proposal.conceptLabel}.`,
       );
     } catch (err) {
-      setError(
+      showWarningStatus(
         err instanceof OntologyApiError ? err.message : "Concept apply failed.",
       );
     } finally {
@@ -313,7 +309,7 @@ export function OntologyWorkspace({
       applyClassUpdate(updated);
       showNeutralStatus(`Mapped ${updated.label} to thesaurus concept.`);
     } catch (err) {
-      setError(
+      showWarningStatus(
         err instanceof OntologyApiError ? err.message : "Concept map failed.",
       );
     } finally {
@@ -336,7 +332,7 @@ export function OntologyWorkspace({
       applyClassUpdate(updated);
       showNeutralStatus("Concept mapping removed.");
     } catch (err) {
-      setError(
+      showWarningStatus(
         err instanceof OntologyApiError ? err.message : "Unmap failed.",
       );
     } finally {
@@ -359,7 +355,7 @@ export function OntologyWorkspace({
       applyClassUpdate(updated);
       showNeutralStatus(`Promoted seed for ${updated.label}.`);
     } catch (err) {
-      setError(
+      showWarningStatus(
         err instanceof OntologyApiError ? err.message : "Promote failed.",
       );
     } finally {
@@ -382,7 +378,7 @@ export function OntologyWorkspace({
       applyClassUpdate(updated);
       showNeutralStatus(`Demoted seed for ${updated.label}.`);
     } catch (err) {
-      setError(
+      showWarningStatus(
         err instanceof OntologyApiError ? err.message : "Demote failed.",
       );
     } finally {
@@ -477,7 +473,7 @@ export function OntologyWorkspace({
           : "Goal link removed.",
       );
     } catch (err) {
-      setError(
+      showWarningStatus(
         err instanceof OntologyApiError ? err.message : "Goal link failed.",
       );
     } finally {
@@ -512,7 +508,7 @@ export function OntologyWorkspace({
       setSelectedTaskId(taskId);
       showNeutralStatus(`Linked ${taskId} to ${updated.label}.`);
     } catch (err) {
-      setError(err instanceof OntologyApiError ? err.message : "Link failed.");
+      showWarningStatus(err instanceof OntologyApiError ? err.message : "Link failed.");
     } finally {
       setLinking(false);
     }
@@ -549,7 +545,7 @@ export function OntologyWorkspace({
       }
       showNeutralStatus(`Unlinked ${taskId}.`);
     } catch (err) {
-      setError(err instanceof OntologyApiError ? err.message : "Unlink failed.");
+      showWarningStatus(err instanceof OntologyApiError ? err.message : "Unlink failed.");
     } finally {
       setLinking(false);
     }
@@ -563,24 +559,16 @@ export function OntologyWorkspace({
     );
   }
 
-  if (error || !graph) {
+  if (loadKind !== "ok" || !graph) {
     return (
-      <div className="mx-auto max-w-2xl space-y-4 rounded-xl border border-amber-500/30 bg-amber-500/5 p-6">
-        <div className="flex items-start gap-3">
-          <AlertCircle className="mt-0.5 size-5 text-amber-500" />
-          <div>
-            <p className="font-medium">Ontology service unavailable</p>
-            <p className="mt-1 text-sm text-muted-foreground">{error}</p>
-            <pre className="mt-3 rounded-md bg-muted/40 p-3 font-mono text-xs">
-              docker compose up fuseki api
-            </pre>
-          </div>
-        </div>
-        <Button size="sm" className="gap-2" onClick={() => void loadData()}>
-          <RefreshCw className="size-4" />
-          Retry
-        </Button>
-      </div>
+      <WorkspaceLoadSwitch
+        loading={false}
+        kind={loadKind === "ok" ? "error" : loadKind}
+        onRetry={() => void loadData()}
+        loadingFallback={null}
+      >
+        {null}
+      </WorkspaceLoadSwitch>
     );
   }
 

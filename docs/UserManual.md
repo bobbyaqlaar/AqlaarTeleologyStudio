@@ -74,7 +74,7 @@ Without a key, gap analysis still returns heuristic suggestions; drafting button
 | alex | alex | Consultant |
 | jordan | jordan | Stakeholder |
 
-In the web header, open the role switcher → **Sign in with SSO**. Unsigned sessions use the dev role switcher (consultant/stakeholder) with demo identity headers.
+In the web header, open the role switcher → **Sign in with SSO**. Unsigned sessions use the dev role switcher (consultant/stakeholder) with demo identity headers. The engagement list and workspace pages show **sign-in**, **couldn't load**, or **empty** as separate states — a 401 is not “no engagements yet”.
 
 ### 1.6 Ingestion pipeline (admin)
 

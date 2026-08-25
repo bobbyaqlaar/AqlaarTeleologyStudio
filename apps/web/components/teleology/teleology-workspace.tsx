@@ -8,7 +8,9 @@ import { FUNCTION_UNITS } from "@/lib/constants/function-units";
 import { VALUE_STREAM_META, VALUE_STREAM_ORDER } from "@/lib/constants/value-streams";
 import { NoBaselinesEmptyState } from "@/components/streams/no-baselines-empty-state";
 import { StreamChipBar } from "@/components/streams/stream-chip-bar";
+import { WorkspaceLoadSwitch } from "@/components/engagements/workspace-load-switch";
 import { teleologyService } from "@/lib/services/teleology-service";
+import { runWorkspaceLoad, type WorkspaceLoadKind } from "@/lib/api/workspace-load";
 import { useRole } from "@/lib/context/role-context";
 import type {
   FunctionalUnit,
@@ -56,6 +58,7 @@ export function TeleologyWorkspace({
   );
   const [selectedRow, setSelectedRow] = useState<TeleologyRow | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadKind, setLoadKind] = useState<WorkspaceLoadKind>("ok");
   const [saving, setSaving] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [addFunctionUnit, setAddFunctionUnit] = useState<FunctionalUnit | "">(
@@ -65,17 +68,19 @@ export function TeleologyWorkspace({
 
   const loadMatrix = useCallback(async (): Promise<void> => {
     setLoading(true);
-    const data = await teleologyService.getMatrix(engagementId);
-    setMatrix(data);
-    setSelectedRow((current) => {
-      if (!current) {
-        const streamRows = data.rows.filter(
-          (row) => row.streamType === activeStream,
-        );
-        return streamRows[0] ?? data.rows[0] ?? null;
-      }
-      return data.rows.find((row) => row.id === current.id) ?? data.rows[0] ?? null;
-    });
+    await runWorkspaceLoad(async () => {
+      const data = await teleologyService.getMatrix(engagementId);
+      setMatrix(data);
+      setSelectedRow((current) => {
+        if (!current) {
+          const streamRows = data.rows.filter(
+            (row) => row.streamType === activeStream,
+          );
+          return streamRows[0] ?? data.rows[0] ?? null;
+        }
+        return data.rows.find((row) => row.id === current.id) ?? data.rows[0] ?? null;
+      });
+    }, setLoadKind);
     setLoading(false);
   }, [engagementId, activeStream]);
 
@@ -260,9 +265,18 @@ export function TeleologyWorkspace({
 
   if (loading || !matrix) {
     return (
-      <div className="rounded-lg border border-border bg-card p-8 text-sm text-muted-foreground">
-        Loading teleology matrix…
-      </div>
+      <WorkspaceLoadSwitch
+        loading={loading}
+        kind={loadKind}
+        onRetry={() => void loadMatrix()}
+        loadingFallback={
+          <div className="rounded-lg border border-border bg-card p-8 text-sm text-muted-foreground">
+            Loading teleology matrix…
+          </div>
+        }
+      >
+        {null}
+      </WorkspaceLoadSwitch>
     );
   }
 

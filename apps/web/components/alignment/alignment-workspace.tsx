@@ -6,6 +6,8 @@ import { Loader2, RefreshCw, Sparkles } from "lucide-react";
 import { agentService } from "@/lib/api/agent-service";
 import { alignmentService } from "@/lib/api/alignment-service";
 import { solutionsService } from "@/lib/api/solutions-service";
+import { runWorkspaceLoad, type WorkspaceLoadKind } from "@/lib/api/workspace-load";
+import { WorkspaceLoadSwitch } from "@/components/engagements/workspace-load-switch";
 import { VALUE_STREAM_META, VALUE_STREAM_ORDER } from "@/lib/constants/value-streams";
 import { useRole } from "@/lib/context/role-context";
 import type {
@@ -37,21 +39,20 @@ export function AlignmentWorkspace({
   );
   const [selectedUnit, setSelectedUnit] = useState<AlignmentUnit | null>(null);
   const [loading, setLoading] = useState(true);
-  const [offline, setOffline] = useState(false);
+  const [loadKind, setLoadKind] = useState<WorkspaceLoadKind>("ok");
   const [bridging, setBridging] = useState(false);
   const [busyOptionId, setBusyOptionId] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   const loadAll = useCallback(async (): Promise<void> => {
     setLoading(true);
-    try {
+    await runWorkspaceLoad(async () => {
       const [reportData, optionsData] = await Promise.all([
         alignmentService.getReport(engagementId),
         solutionsService.listOptions(engagementId),
       ]);
       setReport(reportData);
       setOptions(optionsData);
-      setOffline(false);
       setActiveStream((current) => {
         if (
           current &&
@@ -61,9 +62,7 @@ export function AlignmentWorkspace({
         }
         return reportData.streams[0]?.streamType ?? null;
       });
-    } catch {
-      setOffline(true);
-    }
+    }, setLoadKind);
     setLoading(false);
   }, [engagementId]);
 
@@ -162,18 +161,29 @@ export function AlignmentWorkspace({
     );
   }
 
-  if (offline || !report) {
+  if (loadKind !== "ok") {
     return (
-      <div className="mx-auto max-w-2xl space-y-3 rounded-xl border border-border bg-card p-6">
-        <p className="font-medium">Alignment needs the API</p>
-        <p className="text-sm text-muted-foreground">
-          The alignment report joins Postgres and Fuseki state. Start the
-          backend (docker compose up fuseki api) and reload.
-        </p>
-        <Button size="sm" variant="outline" onClick={() => void loadAll()}>
-          Retry
-        </Button>
-      </div>
+      <WorkspaceLoadSwitch
+        loading={false}
+        kind={loadKind}
+        onRetry={() => void loadAll()}
+        loadingFallback={null}
+      >
+        {null}
+      </WorkspaceLoadSwitch>
+    );
+  }
+
+  if (!report) {
+    return (
+      <WorkspaceLoadSwitch
+        loading={false}
+        kind="error"
+        onRetry={() => void loadAll()}
+        loadingFallback={null}
+      >
+        {null}
+      </WorkspaceLoadSwitch>
     );
   }
 

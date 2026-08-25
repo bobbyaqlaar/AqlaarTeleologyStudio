@@ -5,6 +5,8 @@ import Link from "next/link";
 import { Loader2, Sparkles } from "lucide-react";
 import { agentService } from "@/lib/api/agent-service";
 import { solutionsService } from "@/lib/api/solutions-service";
+import { runWorkspaceLoad, type WorkspaceLoadKind } from "@/lib/api/workspace-load";
+import { WorkspaceLoadSwitch } from "@/components/engagements/workspace-load-switch";
 import { useRole } from "@/lib/context/role-context";
 import type { Initiative } from "@/lib/types";
 import { InitiativeCard } from "@/components/initiatives/initiative-card";
@@ -23,14 +25,14 @@ export function InitiativesWorkspace({
   const [initiatives, setInitiatives] = useState<Initiative[]>([]);
   const [selected, setSelected] = useState<Initiative | null>(null);
   const [loading, setLoading] = useState(true);
-  const [offline, setOffline] = useState(false);
+  const [loadKind, setLoadKind] = useState<WorkspaceLoadKind>("ok");
   const [drafting, setDrafting] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   const load = useCallback(async (): Promise<void> => {
     setLoading(true);
-    try {
+    await runWorkspaceLoad(async () => {
       const data = await solutionsService.listInitiatives(engagementId);
       setInitiatives(data);
       setSelected((current) =>
@@ -38,10 +40,7 @@ export function InitiativesWorkspace({
           ? (data.find((item) => item.id === current.id) ?? data[0] ?? null)
           : (data[0] ?? null),
       );
-      setOffline(false);
-    } catch {
-      setOffline(true);
-    }
+    }, setLoadKind);
     setLoading(false);
   }, [engagementId]);
 
@@ -104,17 +103,16 @@ export function InitiativesWorkspace({
     );
   }
 
-  if (offline) {
+  if (loadKind !== "ok") {
     return (
-      <div className="mx-auto max-w-2xl space-y-3 rounded-xl border border-border bg-card p-6">
-        <p className="font-medium">Initiatives need the API</p>
-        <p className="text-sm text-muted-foreground">
-          Start the backend (docker compose up fuseki api) and reload.
-        </p>
-        <Button size="sm" variant="outline" onClick={() => void load()}>
-          Retry
-        </Button>
-      </div>
+      <WorkspaceLoadSwitch
+        loading={false}
+        kind={loadKind}
+        onRetry={() => void load()}
+        loadingFallback={null}
+      >
+        {null}
+      </WorkspaceLoadSwitch>
     );
   }
 
