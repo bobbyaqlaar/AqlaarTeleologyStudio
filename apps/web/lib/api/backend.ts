@@ -4,6 +4,8 @@
  * Client-side calls carry the SSO Bearer token when signed in, otherwise
  * X-OTS-User-* demo identity headers. */
 
+import { REFRESHED_ACCESS_HEADER } from "@/lib/auth/auth-headers";
+import { refreshSession } from "@/lib/auth/refresh-session";
 import { authHeaders } from "@/lib/auth/session";
 import type { ShaclViolation } from "@/lib/types";
 
@@ -52,46 +54,101 @@ async function resolveAuthHeaders(): Promise<Record<string, string>> {
   return serverAuthHeaders();
 }
 
+function mergeRequestHeaders(
+  jsonContentType: boolean,
+  auth: Record<string, string>,
+  extra?: HeadersInit,
+): Headers {
+  const headers = new Headers();
+  if (jsonContentType) {
+    headers.set("Content-Type", "application/json");
+  }
+  for (const [key, value] of Object.entries(auth)) {
+    headers.set(key, value);
+  }
+  if (extra !== undefined) {
+    new Headers(extra).forEach((value, key) => {
+      headers.set(key, value);
+    });
+  }
+  headers.delete(REFRESHED_ACCESS_HEADER);
+  return headers;
+}
+
+async function send(
+  path: string,
+  init: RequestInit | undefined,
+  jsonContentType: boolean,
+): Promise<Response> {
+  const resolvedAuthHeaders = await resolveAuthHeaders();
+  return fetch(`${API_BASE}${path}`, {
+    cache: "no-store",
+    ...init,
+    headers: mergeRequestHeaders(
+      jsonContentType,
+      resolvedAuthHeaders,
+      init?.headers,
+    ),
+  });
+}
+
+async function throwForFailedResponse(response: Response): Promise<void> {
+  if (response.ok) {
+    return;
+  }
+  let detail = response.statusText;
+  let violations: ShaclViolation[] | undefined;
+  try {
+    const body = (await response.json()) as ApiErrorBody;
+    ({ detail, violations } = parseApiErrorBody(body, detail));
+  } catch {
+    // ignore parse errors
+  }
+  throw new BackendApiError(detail, response.status, violations);
+}
+
+async function withClientRefreshRetry<T>(sendOnce: () => Promise<T>): Promise<T> {
+  try {
+    return await sendOnce();
+  } catch (error: unknown) {
+    if (
+      typeof window === "undefined" ||
+      !(error instanceof BackendApiError) ||
+      error.status !== 401
+    ) {
+      throw error;
+    }
+    const session = await refreshSession();
+    if (session === null) {
+      throw error;
+    }
+    return sendOnce();
+  }
+}
+
 export async function apiFetch<T>(
   path: string,
   init?: RequestInit,
 ): Promise<T> {
-  const resolvedAuthHeaders = await resolveAuthHeaders();
-  let response: Response;
-  try {
-    response = await fetch(`${API_BASE}${path}`, {
-      cache: "no-store",
-      ...init,
-      headers: {
-        "Content-Type": "application/json",
-        ...resolvedAuthHeaders,
-        ...init?.headers,
-      },
-    });
-  } catch (err) {
-    throw new BackendApiError(
-      err instanceof Error ? err.message : "Network error",
-      0,
-    );
-  }
-
-  if (!response.ok) {
-    let detail = response.statusText;
-    let violations: ShaclViolation[] | undefined;
+  return withClientRefreshRetry(async () => {
+    let response: Response;
     try {
-      const body = (await response.json()) as ApiErrorBody;
-      ({ detail, violations } = parseApiErrorBody(body, detail));
-    } catch {
-      // ignore parse errors
+      response = await send(path, init, true);
+    } catch (err) {
+      throw new BackendApiError(
+        err instanceof Error ? err.message : "Network error",
+        0,
+      );
     }
-    throw new BackendApiError(detail, response.status, violations);
-  }
 
-  if (response.status === 204) {
-    return undefined as T;
-  }
+    await throwForFailedResponse(response);
 
-  return (await response.json()) as T;
+    if (response.status === 204) {
+      return undefined as T;
+    }
+
+    return (await response.json()) as T;
+  });
 }
 
 /** Binary download (PDF, CSV, etc.) — does not force JSON Content-Type. */
@@ -99,29 +156,11 @@ export async function apiDownload(
   path: string,
   init?: RequestInit,
 ): Promise<Blob> {
-  const resolvedAuthHeaders = await resolveAuthHeaders();
-  const response = await fetch(`${API_BASE}${path}`, {
-    cache: "no-store",
-    ...init,
-    headers: {
-      ...resolvedAuthHeaders,
-      ...init?.headers,
-    },
+  return withClientRefreshRetry(async () => {
+    const response = await send(path, init, false);
+    await throwForFailedResponse(response);
+    return response.blob();
   });
-
-  if (!response.ok) {
-    let detail = response.statusText;
-    let violations: ShaclViolation[] | undefined;
-    try {
-      const body = (await response.json()) as ApiErrorBody;
-      ({ detail, violations } = parseApiErrorBody(body, detail));
-    } catch {
-      // ignore parse errors
-    }
-    throw new BackendApiError(detail, response.status, violations);
-  }
-
-  return response.blob();
 }
 
 function triggerBrowserDownload(blob: Blob, filename: string): void {
