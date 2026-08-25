@@ -87,10 +87,10 @@ Logout
 
 ## Done when
 
-- [ ] Refresh cookie set on login token exchange
-- [ ] `POST /api/auth/refresh` rotates both cookies + sessionStorage access
-- [ ] Client timer and single 401 retry both call it
-- [ ] Middleware refreshes access for idle RSC navigations
-- [ ] Logout clears both cookies
-- [ ] `sso-required` covers refresh 200 after SSO
-- [ ] Docs + PB-038 archived
+- [x] Refresh cookie set on login token exchange
+- [x] `POST /api/auth/refresh` rotates both cookies + sessionStorage access
+- [x] Client timer and single 401 retry both call it
+- [x] Middleware refreshes access for idle RSC navigations
+- [x] Logout clears both cookies
+- [x] `sso-required` covers refresh 200 after SSO
+- [x] Docs + PB-038 archived

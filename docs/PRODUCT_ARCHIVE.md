@@ -90,6 +90,7 @@ Detailed session notes remain in [TODO-implementation-plan.md](./TODO-implementa
 | PB-034 | SSO-required mode E2E (`OTS_AUTH_MODE=required`) | 2026-08-24 | Spec: `docs/superpowers/specs/2026-08-23-sso-required-e2e-design.md`; `apps/web/e2e/sso-required.spec.ts`; `apps/web/e2e/lib/keycloak.ts`; Playwright project `sso-required` |
 | PB-036 | Unify remaining `services.api.*` imports to bare `db_models` / `agent_schedule` | 2026-08-25 | `agents_router.py` + `engagements_router.py` use bare `agent_schedule`; bpmn endpoint tests import bare modules so `pytest services/api/tests` is 33 passed |
 | PB-037 | Required-mode UI reads fail auth cleanly with no mock fallback on 401 | 2026-08-25 | Spec: `docs/superpowers/specs/2026-08-25-required-mode-ui-auth-reads-design.md`; cookie `ots_access_token` via `ACCESS_TOKEN_COOKIE`; logout fetch uses `keepalive: true`; centered `engagement-list.tsx` empty state “Sign in to see engagements” + Sign in with SSO; `e2e/sso-required.spec.ts` unauth list is not mock Acme; required-mode GET list + GET by id use `ActorDep` (keep get auth) |
+| PB-038 | SSO access-token refresh for Keycloak session lifetime | 2026-08-25 | Spec: `docs/superpowers/specs/2026-08-25-sso-token-refresh-design.md`; cookies `ots_access_token` via `ACCESS_TOKEN_COOKIE` + `ots_refresh_token` via `REFRESH_TOKEN_COOKIE`; `POST /api/auth/refresh`; middleware idle RSC Bearer; `e2e/sso-required.spec.ts` after SSO refresh 200 |
 
 ---
 

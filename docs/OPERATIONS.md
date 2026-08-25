@@ -64,6 +64,8 @@ OTS_OIDC_ISSUER=http://localhost:8081/realms/ots
 # OTS_AUTH_MODE=optional   # or required
 ```
 
+Keycloak realm import (`infra/keycloak/ots-realm.json`) must set `ots-web` attribute `use.refresh.tokens=true` so refresh tokens are issued. Refresh cookies keep SSO past the access-token TTL until the Keycloak session ends.
+
 **Live connectors (PB-001 — operator action when accounts exist):**
 
 Until set, **Connect** on `/engagements/{id}/connectors` returns **503** with a server hint. Instance URL is entered in the UI; credentials stay in `.env`.

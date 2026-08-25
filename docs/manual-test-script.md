@@ -153,6 +153,7 @@ Keycloak must be running (`docker compose up -d keycloak`). Demo users: `alex/al
 - [ ] Header role switcher → **Sign in with SSO** → Keycloak login → redirect back.
 - [ ] Header shows **Alex Morgan** (consultant) or **Jordan Lee** (stakeholder).
 - [ ] Token exchange uses `/api/auth/token` proxy (no browser CORS to Keycloak).
+- [ ] Stay signed in across access TTL via refresh (`POST /api/auth/refresh`).
 
 Automated: `npm run test:e2e -- e2e/sso-login.spec.ts`
 
