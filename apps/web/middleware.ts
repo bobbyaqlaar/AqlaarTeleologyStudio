@@ -6,6 +6,7 @@ import {
 } from "@/lib/auth/auth-headers";
 import {
   applyTokenCookies,
+  clearTokenCookies,
   exchangeRefreshToken,
 } from "@/lib/auth/token-cookies";
 
@@ -43,7 +44,9 @@ export async function middleware(
 
   const result = await exchangeRefreshToken(refresh);
   if (!result.ok) {
-    return nextWithoutSpoofedHeader(request);
+    const next = nextWithoutSpoofedHeader(request);
+    clearTokenCookies(next);
+    return next;
   }
 
   const requestHeaders = requestHeadersWithoutSpoof(request);

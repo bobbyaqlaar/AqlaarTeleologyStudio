@@ -115,7 +115,7 @@ test("passes through when refresh cookie missing", async () => {
   assert.equal(fetchCalls, 0);
 });
 
-test("passes through without loop when refresh exchange fails", async () => {
+test("clears token cookies when refresh exchange fails", async () => {
   let fetchCalls = 0;
   restoreFetch = installFetch(async (input) => {
     fetchCalls += 1;
@@ -132,7 +132,8 @@ test("passes through without loop when refresh exchange fails", async () => {
     response.headers.get(`x-middleware-request-${REFRESHED_ACCESS_HEADER}`),
     null,
   );
-  assert.equal(response.cookies.get(ACCESS_TOKEN_COOKIE), undefined);
+  assert.equal(response.cookies.get(ACCESS_TOKEN_COOKIE)?.maxAge, 0);
+  assert.equal(response.cookies.get(REFRESH_TOKEN_COOKIE)?.maxAge, 0);
   assert.equal(fetchCalls, 1);
 });
 

@@ -9,16 +9,17 @@ import {
   REQUIRED_WEB,
 } from "./lib/keycloak";
 
-let keycloakAvailable = false;
-
 test.beforeAll(async ({ request }) => {
-  keycloakAvailable = await isKeycloakUp(request);
+  const keycloakAvailable = await isKeycloakUp(request);
+  if (!keycloakAvailable) {
+    throw new Error(
+      "Keycloak not running on :8081 — sso-required is fail-closed",
+    );
+  }
 });
 
 test.describe("SSO required API", () => {
   test("tokenless mutation -> 401", async ({ request }) => {
-    test.skip(!keycloakAvailable, "Keycloak not running on :8081");
-
     const token = await getPasswordToken({ username: "alex", password: "alex" });
     const engagementId = await createEngagement(request, {
       apiBase: REQUIRED_API,
@@ -40,8 +41,6 @@ test.describe("SSO required API", () => {
   });
 
   test("alex bearer mutation -> 200", async ({ request }) => {
-    test.skip(!keycloakAvailable, "Keycloak not running on :8081");
-
     const token = await getPasswordToken({ username: "alex", password: "alex" });
     const authHeaders = {
       Authorization: `Bearer ${token}`,
@@ -71,8 +70,6 @@ test.describe("SSO required API", () => {
   test("SSO UI: alex signs in and mutation succeeds against required API", async ({
     page,
   }) => {
-    test.skip(!keycloakAvailable, "Keycloak not running on :8081");
-
     await loginViaKeycloak(page, {
       username: "alex",
       password: "alex",
@@ -108,24 +105,19 @@ test.describe("SSO required API", () => {
   });
 
   test("unauthenticated engagements UI does not show mock list", async ({ page }) => {
-    test.skip(!keycloakAvailable, "Keycloak not running on :8081");
-
     await page.goto("/engagements");
     await expect(
       page.getByRole("button", { name: /sign in with sso/i }),
     ).toBeVisible();
     await expect(page.getByText("Sign in to see engagements")).toBeVisible();
-    await expect(page.getByText("Acme Corp")).toHaveCount(0);
-    await expect(
-      page.getByText("Digital transformation — Phase 1"),
-    ).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "New engagement" })).toHaveCount(
+      0,
+    );
   });
 
   test("after SSO, engagements list shows a unique created client", async ({
     page,
   }) => {
-    test.skip(!keycloakAvailable, "Keycloak not running on :8081");
-
     await loginViaKeycloak(page, {
       username: "alex",
       password: "alex",
@@ -146,7 +138,6 @@ test.describe("SSO required API", () => {
   });
 
   test("after SSO, POST /api/auth/refresh returns 200", async ({ page }) => {
-    test.skip(!keycloakAvailable, "Keycloak not running on :8081");
     await loginViaKeycloak(page, {
       username: "alex",
       password: "alex",
@@ -163,8 +154,6 @@ test.describe("SSO required API", () => {
     page,
     request,
   }) => {
-    test.skip(!keycloakAvailable, "Keycloak not running on :8081");
-
     const token = await getPasswordToken({ username: "alex", password: "alex" });
     const engagementId = await createEngagement(request, {
       apiBase: REQUIRED_API,

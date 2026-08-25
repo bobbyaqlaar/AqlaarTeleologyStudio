@@ -9,8 +9,8 @@ import {
  * E2E for the consultant flow against the real stack.
  *
  * Prerequisites: `docker compose up -d postgres fuseki` from the repo root
- * (the API webServer below needs both). SSO tests also need `keycloak` on :8081.
- * automatically (and reused when already running).
+ * (the API webServer below needs both). Project `sso-required` **fails** if
+ * Keycloak is not up on :8081 (fail-closed). Optional chromium SSO specs skip.
  */
 export default defineConfig({
   testDir: "./e2e",

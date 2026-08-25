@@ -47,7 +47,7 @@
 
 | ID | Item | Status | Notes |
 |----|------|--------|-------|
-| — | *(none open)* | — | Platform slices shipped; see archive |
+| PB-046 | Productization: SSO fail-closed + empty vs error vs sign-in | In progress | Rubric over PB-038 skip/Acme/middleware-keep; list/workspace load states |
 
 ---
 
@@ -64,7 +64,8 @@
 
 ## Suggested next slice
 
-1. **PB-001** — SF/Jira creds (ops only when accounts exist).
+1. **PB-046** — SSO fail-closed + empty vs error vs sign-in (in progress).
+2. **PB-001** — SF/Jira creds (ops only when accounts exist).
 
 ---
 
