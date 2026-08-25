@@ -111,7 +111,7 @@ Note: PB-030 implemented ingest SHACL + class-field runtime gate; Fuseki-native 
 | Audit | `/engagements/[id]/audit` | `audit-trail-workspace` | `audit` |
 | Auth | `/auth/callback` | OIDC completion | `/api/auth/token` → Keycloak |
 
-**Service boundary:** `lib/api/*` talks to FastAPI (no mock). `lib/services/*` is fetch-first with in-memory fallback for **offline/5xx only** (`withApiFallback` rethrows 401/403). RSC sends Bearer from httpOnly `ots_access_token`; logged-out **client** still sends demo `X-OTS-User-*` for optional mode. Refresh uses httpOnly `ots_refresh_token`; `POST /api/auth/refresh` + middleware keep RSC Bearer until Keycloak SSO ends.
+**Service boundary:** `lib/api/*` talks to FastAPI (no mock). `lib/services/*` is fetch-first with in-memory fallback for **offline/5xx only** (`withApiFallback` rethrows 401/403). RSC sends Bearer from httpOnly `ots_access_token`; logged-out **client** still sends demo `X-OTS-User-*` for optional mode. Refresh uses httpOnly `ots_refresh_token`; `POST /api/auth/refresh` + middleware keep RSC Bearer until Keycloak SSO ends. `OTS_AUTH_MODE=required` gates ActorDep routes including GET handlers that auto-insert (teleology matrix, process state, connector list/mappings).
 
 ### 3.2 API (`services/api`)
 

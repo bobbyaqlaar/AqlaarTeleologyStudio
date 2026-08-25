@@ -47,7 +47,7 @@
 
 | ID | Item | Status | Notes |
 |----|------|--------|-------|
-| PB-044 | ActorDep on GET handlers that write tenant rows | In progress | Teleology/process/connector GET `_ensure_state` / auto-insert; required-mode 401 + no commit |
+| — | *(none open)* | — | Platform slices shipped; see archive |
 
 ---
 
@@ -64,8 +64,7 @@
 
 ## Suggested next slice
 
-1. **PB-044** — ActorDep on GET-that-writes (in progress).
-2. **PB-001** — SF/Jira creds (ops only when accounts exist).
+1. **PB-001** — SF/Jira creds (ops only when accounts exist).
 
 ---
 
