@@ -7,7 +7,8 @@ the docker-compose Keycloak dev realm). Modes via OTS_AUTH_MODE:
 - "optional"  (default with an issuer): a valid Bearer token supplies the
   actor identity; requests without one fall back to headers/demo. Lets the
   web app adopt login incrementally.
-- "required"  : mutating endpoints reject requests without a valid token.
+- "required"  : ActorDep endpoints (reads and writes) reject requests
+  without a valid token.
 
 Tokens are RS256-verified against the issuer's JWKS (cached by PyJWKClient).
 Role comes from the realm roles (consultant/stakeholder).

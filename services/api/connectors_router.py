@@ -215,7 +215,9 @@ def _to_mapping(row: ConnectorMappingRow) -> MappingModel:
 
 
 @router.get("/{engagement_id}", response_model=list[ConnectionModel])
-def list_connections(engagement_id: str) -> list[ConnectionModel]:
+def list_connections(
+    engagement_id: str, actor: Actor = ActorDep
+) -> list[ConnectionModel]:
     with get_session() as session:
         _ensure_state(session, engagement_id)
         rows = session.exec(
@@ -231,6 +233,7 @@ def list_mappings(
     engagement_id: str,
     connector_type: str | None = Query(default=None, alias="connectorType"),
     stream_type: str | None = Query(default=None, alias="streamType"),
+    actor: Actor = ActorDep,
 ) -> list[MappingModel]:
     with get_session() as session:
         _ensure_state(session, engagement_id)

@@ -295,7 +295,7 @@ OTS_DATABASE_URL=postgresql+psycopg://ots:ots@localhost:5434/ots \
 |------|------|
 | `off` / unset | Local demo without Keycloak |
 | `optional` | Default with issuer — token preferred, anonymous allowed |
-| `required` | Staging/prod-like — mutations need Bearer JWT |
+| `required` | Staging/prod-like — ActorDep routes (reads and writes) need Bearer JWT |
 
 Restart API after changing `OTS_AUTH_MODE` / `OTS_OIDC_ISSUER`.
 

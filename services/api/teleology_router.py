@@ -102,7 +102,9 @@ def _get_row_or_404(session, engagement_id: str, row_id: str) -> TeleologyRowDB:
 
 
 @router.get("/{engagement_id}", response_model=TeleologyMatrixModel)
-def get_matrix(engagement_id: str) -> TeleologyMatrixModel:
+def get_matrix(
+    engagement_id: str, actor: Actor = ActorDep
+) -> TeleologyMatrixModel:
     with get_session() as session:
         loaded = _loaded_stream_types(session, engagement_id)
 

@@ -89,7 +89,9 @@ def _validate(stream_type: str) -> None:
 
 
 @router.get("/{engagement_id}/{stream_type}", response_model=ProcessStateModel)
-def get_state(engagement_id: str, stream_type: str) -> ProcessStateModel:
+def get_state(
+    engagement_id: str, stream_type: str, actor: Actor = ActorDep
+) -> ProcessStateModel:
     _validate(stream_type)
     with get_session() as session:
         return _to_model(_ensure_state(session, engagement_id, stream_type))
