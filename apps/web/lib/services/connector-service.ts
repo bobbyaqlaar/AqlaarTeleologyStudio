@@ -1,4 +1,5 @@
 import { apiFetch, BackendApiError } from "@/lib/api/backend";
+import { isAuthRequiredError } from "@/lib/api/auth-required-error";
 import type {
   ApplyImportResult,
   ConnectorConnection,
@@ -52,17 +53,10 @@ export const connectorService = {
     connectorType: ConnectorType,
     instanceUrl: string,
   ): Promise<ConnectorConnection | null> {
-    try {
-      return await apiFetch<ConnectorConnection>(
-        `/api/v1/connectors/${engagementId}/${connectorType}/connect`,
-        { method: "POST", body: JSON.stringify({ instanceUrl }) },
-      );
-    } catch (error) {
-      if (error instanceof BackendApiError) {
-        throw error;
-      }
-      throw error;
-    }
+    return apiFetch<ConnectorConnection>(
+      `/api/v1/connectors/${engagementId}/${connectorType}/connect`,
+      { method: "POST", body: JSON.stringify({ instanceUrl }) },
+    );
   },
 
   async disconnect(
@@ -103,6 +97,9 @@ export const connectorService = {
         { method: "POST", body: JSON.stringify({ streamType }) },
       );
     } catch (error) {
+      if (isAuthRequiredError(error)) {
+        throw error;
+      }
       if (error instanceof BackendApiError) {
         return {
           connectorType,
@@ -128,6 +125,9 @@ export const connectorService = {
         { method: "POST", body: JSON.stringify({ streamType, preview }) },
       );
     } catch (error) {
+      if (isAuthRequiredError(error)) {
+        throw error;
+      }
       if (error instanceof BackendApiError) {
         return {
           applied: 0,

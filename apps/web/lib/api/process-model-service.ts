@@ -1,5 +1,4 @@
-import { apiFetch, API_BASE } from "@/lib/api/backend";
-import { authHeaders } from "@/lib/auth/session";
+import { apiDownload, apiFetch } from "@/lib/api/backend";
 import type {
   ProcessActor,
   ProcessMethod,
@@ -152,13 +151,9 @@ export const processModelService = {
 
   /** Generated BPMN (steps → diagram) as an XML string for the preview. */
   async fetchGeneratedBpmn(engagementId: string, streamType: string): Promise<string> {
-    const response = await fetch(
-      `${API_BASE}/api/v1/process-model/${engagementId}/${streamType}/bpmn`,
-      { cache: "no-store", headers: { ...authHeaders() } },
+    const blob = await apiDownload(
+      `/api/v1/process-model/${engagementId}/${streamType}/bpmn`,
     );
-    if (!response.ok) {
-      throw new Error(`Generated BPMN unavailable (${response.status})`);
-    }
-    return response.text();
+    return blob.text();
   },
 };

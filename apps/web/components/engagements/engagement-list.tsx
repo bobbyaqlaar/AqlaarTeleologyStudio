@@ -5,7 +5,7 @@ import { AuthRequiredState } from "@/components/engagements/auth-required-state"
 import { EngagementCard } from "@/components/engagements/engagement-card";
 import { CreateEngagementDialog } from "@/components/engagements/create-engagement-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { BackendApiError } from "@/lib/api/backend";
+import { isAuthRequiredError } from "@/lib/api/auth-required-error";
 import { engagementService } from "@/lib/services/engagement-service";
 import type { Engagement } from "@/lib/types";
 
@@ -29,10 +29,7 @@ export function EngagementList(): React.ReactNode {
         if (cancelled) {
           return;
         }
-        if (
-          error instanceof BackendApiError &&
-          (error.status === 401 || error.status === 403)
-        ) {
+        if (isAuthRequiredError(error)) {
           setAuthRequired(true);
           setEngagements([]);
         } else {

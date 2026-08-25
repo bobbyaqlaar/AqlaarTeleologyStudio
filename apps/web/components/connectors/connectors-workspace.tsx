@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Eye, RefreshCw } from "lucide-react";
 import { CONNECTOR_FIXTURE_MAP } from "@/lib/mock/fixtures/connector-fixtures";
+import { isAuthRequiredError } from "@/lib/api/auth-required-error";
 import { connectorService } from "@/lib/services/connector-service";
 import { VALUE_STREAM_META } from "@/lib/constants/value-streams";
 import { useRole } from "@/lib/context/role-context";
@@ -180,18 +181,27 @@ export function ConnectorsWorkspace({
   const handlePreview = async (): Promise<void> => {
     setPreviewLoading(true);
     setStatusMessage(null);
-    const result = await connectorService.preview(
-      engagementId,
-      activeConnector,
-      activeStream,
-      simulateError,
-    );
-    setPreview(result);
-    if (!result.error) {
-      const refreshed = await connectorService.listConnections(engagementId);
-      setConnections(refreshed);
+    try {
+      const result = await connectorService.preview(
+        engagementId,
+        activeConnector,
+        activeStream,
+        simulateError,
+      );
+      setPreview(result);
+      if (!result.error) {
+        const refreshed = await connectorService.listConnections(engagementId);
+        setConnections(refreshed);
+      }
+    } catch (error: unknown) {
+      if (isAuthRequiredError(error)) {
+        setStatusMessage("Sign in with SSO to preview.");
+        return;
+      }
+      throw error;
+    } finally {
+      setPreviewLoading(false);
     }
-    setPreviewLoading(false);
   };
 
   const handleApply = async (): Promise<void> => {
@@ -199,16 +209,25 @@ export function ConnectorsWorkspace({
       return;
     }
     setBusy(true);
-    const result = await connectorService.applyPreview(
-      engagementId,
-      activeConnector,
-      activeStream,
-      preview,
-    );
-    const refreshed = await connectorService.listConnections(engagementId);
-    setConnections(refreshed);
-    setStatusMessage(result.message);
-    setBusy(false);
+    try {
+      const result = await connectorService.applyPreview(
+        engagementId,
+        activeConnector,
+        activeStream,
+        preview,
+      );
+      const refreshed = await connectorService.listConnections(engagementId);
+      setConnections(refreshed);
+      setStatusMessage(result.message);
+    } catch (error: unknown) {
+      if (isAuthRequiredError(error)) {
+        setStatusMessage("Sign in with SSO to import.");
+        return;
+      }
+      throw error;
+    } finally {
+      setBusy(false);
+    }
   };
 
   if (loading) {
