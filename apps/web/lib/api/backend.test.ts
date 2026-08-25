@@ -142,19 +142,11 @@ test("apiFetch retries once on client 401 after refresh", async () => {
     const result = await apiFetch<{ ok: boolean }>("/api/v1/test");
 
     assert.deepEqual(result, { ok: true });
-    assert.deepEqual(requests, [
-      {
-        input: "http://localhost:8000/api/v1/test",
-        authorization: "Bearer stale-access-token",
-      },
-      {
-        input: "http://localhost:8000/api/v1/test",
-        authorization: /^Bearer .+/u.test(requests[1]?.authorization ?? "")
-          ? requests[1]?.authorization ?? null
-          : null,
-      },
-    ]);
-    assert.notEqual(requests[1]?.authorization, "Bearer stale-access-token");
+    assert.equal(requests.length, 2);
+    assert.equal(requests[0]?.authorization, "Bearer stale-access-token");
+    const retryAuth = requests[1]?.authorization ?? "";
+    assert.match(retryAuth, /^Bearer\s+\S+$/u);
+    assert.notEqual(retryAuth, "Bearer stale-access-token");
   } finally {
     setAuthSession(null);
     Date.now = originalNow;
@@ -202,6 +194,7 @@ test("apiDownload retries once on client 401 after refresh", async () => {
     }
 
     assert.notEqual(headers.get("Authorization"), "Bearer stale-access-token");
+    assert.match(headers.get("Authorization") ?? "", /^Bearer\s+\S+$/u);
     return new Response("file-data", { status: 200 });
   });
 

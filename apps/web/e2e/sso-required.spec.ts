@@ -121,7 +121,9 @@ test.describe("SSO required API", () => {
     ).toHaveCount(0);
   });
 
-  test("after SSO, engagements list is not mock Acme", async ({ page }) => {
+  test("after SSO, engagements list shows a unique created client", async ({
+    page,
+  }) => {
     test.skip(!keycloakAvailable, "Keycloak not running on :8081");
 
     await loginViaKeycloak(page, {
@@ -131,6 +133,16 @@ test.describe("SSO required API", () => {
     });
     await expect(page.getByText("Sign in to see engagements")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "New engagement" })).toBeVisible();
+
+    const uniqueClient = `Signal ${Date.now()}`;
+    await createEngagementViaUi(page, {
+      skipGoto: true,
+      name: `Signal ${Date.now()}`,
+      client: uniqueClient,
+      industry: "Telecom (TM Forum eTOM)",
+    });
+    await page.goto("/engagements");
+    await expect(page.getByText(uniqueClient)).toBeVisible();
   });
 
   test("after SSO, POST /api/auth/refresh returns 200", async ({ page }) => {

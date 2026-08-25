@@ -210,6 +210,28 @@ def test_progress_requires_bearer_in_required_mode(
     assert response.json() == {"detail": "Bearer token required"}
 
 
+def test_list_requires_bearer_in_required_mode(
+    required_auth_engagement_api: SimpleNamespace,
+) -> None:
+    response = required_auth_engagement_api.client.get("/api/v1/engagements")
+
+    assert response.status_code == 401
+    assert response.json() == {"detail": "Bearer token required"}
+
+
+def test_get_by_id_requires_bearer_in_required_mode(
+    required_auth_engagement_api: SimpleNamespace,
+) -> None:
+    engagement_id = _seed_engagement_row(required_auth_engagement_api)
+
+    response = required_auth_engagement_api.client.get(
+        f"/api/v1/engagements/{engagement_id}"
+    )
+
+    assert response.status_code == 401
+    assert response.json() == {"detail": "Bearer token required"}
+
+
 def test_rejects_empty_function_units(engagement_api: SimpleNamespace) -> None:
     engagement = _create_engagement(engagement_api.client)
 
