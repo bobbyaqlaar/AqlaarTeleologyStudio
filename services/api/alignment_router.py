@@ -18,6 +18,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 from sqlmodel import select
 
+from audit import Actor, ActorDep
 from bpmn_utils import extract_tasks
 from db import get_session
 from db_models import (
@@ -376,5 +377,7 @@ async def build_alignment_report(engagement_id: str) -> AlignmentReportModel:
 
 
 @router.get("/{engagement_id}", response_model=AlignmentReportModel)
-async def get_alignment(engagement_id: str) -> AlignmentReportModel:
+async def get_alignment(
+    engagement_id: str, actor: Actor = ActorDep
+) -> AlignmentReportModel:
     return await build_alignment_report(engagement_id)

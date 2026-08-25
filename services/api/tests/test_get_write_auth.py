@@ -39,6 +39,13 @@ MODULE_NAMES = [
     "teleology_router",
     "process_router",
     "connectors_router",
+    "comments_router",
+    "alignment_router",
+    "reality_router",
+    "solutions_router",
+    "process_model_bpmn",
+    "process_validation",
+    "process_model_router",
 ]
 
 
@@ -96,6 +103,12 @@ def required_get_write_api() -> SimpleNamespace:
     app.include_router(imported["teleology_router"].router)
     app.include_router(imported["process_router"].router)
     app.include_router(imported["connectors_router"].router)
+    app.include_router(imported["comments_router"].router)
+    app.include_router(imported["alignment_router"].router)
+    app.include_router(imported["reality_router"].router)
+    app.include_router(imported["solutions_router"].router)
+    app.include_router(imported["process_model_router"].router)
+    app.include_router(imported["audit"].router)
     client = TestClient(app)
 
     try:
@@ -211,3 +224,35 @@ def test_required_mode_get_write_routes_401_without_bearer(
     after = _row_counts(required_get_write_api, engagement_id)
     assert after == before
     assert after[index] == 0
+
+
+@pytest.mark.parametrize(
+    "path_suffix",
+    [
+        "/api/v1/comments/{id}/open",
+        "/api/v1/comments/{id}/o2c",
+        "/api/v1/alignment/{id}",
+        "/api/v1/reality/{id}/o2c",
+        "/api/v1/solutions/{id}/options",
+        "/api/v1/solutions/{id}/initiatives",
+        "/api/v1/process-model/actors",
+        "/api/v1/process-model/methods",
+        "/api/v1/process-model/{id}/o2c",
+        "/api/v1/process-model/{id}/o2c/validate",
+        "/api/v1/process-model/{id}/o2c/bpmn",
+        "/api/v1/audit/{id}",
+        "/api/v1/audit/{id}/export.csv",
+    ],
+)
+def test_required_mode_tenant_read_gets_401_without_bearer(
+    required_get_write_api: SimpleNamespace,
+    path_suffix: str,
+) -> None:
+    engagement_id = _seed_loaded_engagement(required_get_write_api)
+
+    response = required_get_write_api.client.get(
+        path_suffix.replace("{id}", engagement_id)
+    )
+
+    assert response.status_code == 401
+    assert response.json() == {"detail": "Bearer token required"}

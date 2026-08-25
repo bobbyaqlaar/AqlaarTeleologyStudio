@@ -204,7 +204,10 @@ def _method_dict(model: MethodModel) -> dict:
 # --- actors --------------------------------------------------------------
 
 @router.get("/actors", response_model=list[ActorModel])
-def list_actors(engagement_id: str | None = Query(default=None, alias="engagementId")):
+def list_actors(
+    engagement_id: str | None = Query(default=None, alias="engagementId"),
+    actor: Actor = ActorDep,
+):
     with get_session() as session:
         stmt = select(ActorRow)
         rows = session.exec(stmt).all()
@@ -264,6 +267,7 @@ def delete_actor(actor_id: str, actor: Actor = ActorDep):
 def list_methods(
     engagement_id: str | None = Query(default=None, alias="engagementId"),
     actor_id: str | None = Query(default=None, alias="actorId"),
+    actor: Actor = ActorDep,
 ):
     with get_session() as session:
         rows = session.exec(select(MethodRow)).all()
@@ -404,13 +408,17 @@ async def _build_response(
 
 
 @router.get("/{engagement_id}/{stream_type}", response_model=ProcessModelResponse)
-async def get_process_model(engagement_id: str, stream_type: str) -> ProcessModelResponse:
+async def get_process_model(
+    engagement_id: str, stream_type: str, actor: Actor = ActorDep
+) -> ProcessModelResponse:
     with get_session() as session:
         return await _build_response(session, engagement_id, stream_type)
 
 
 @router.get("/{engagement_id}/{stream_type}/validate")
-async def validate(engagement_id: str, stream_type: str) -> dict:
+async def validate(
+    engagement_id: str, stream_type: str, actor: Actor = ActorDep
+) -> dict:
     with get_session() as session:
         response = await _build_response(session, engagement_id, stream_type)
         errors = [p for p in response.problems if p.get("severity") != "warning"]
@@ -424,7 +432,9 @@ async def validate(engagement_id: str, stream_type: str) -> dict:
 
 
 @router.get("/{engagement_id}/{stream_type}/bpmn")
-def get_generated_bpmn(engagement_id: str, stream_type: str) -> Response:
+def get_generated_bpmn(
+    engagement_id: str, stream_type: str, actor: Actor = ActorDep
+) -> Response:
     with get_session() as session:
         xml = generate_bpmn(
             stream_type, _step_dicts_for_bpmn(session, engagement_id, stream_type)

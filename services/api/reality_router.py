@@ -10,6 +10,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 from sqlmodel import select
 
+from audit import Actor, ActorDep
 from alignment_router import build_alignment_stream_slice
 from bpmn_utils import extract_tasks
 from db import get_session
@@ -157,7 +158,7 @@ def _class_models(classes: list[dict]) -> list[RealityClassModel]:
 
 @router.get("/{engagement_id}/{stream_type}", response_model=RealityReportModel)
 async def get_reality_report(
-    engagement_id: str, stream_type: str
+    engagement_id: str, stream_type: str, actor: Actor = ActorDep
 ) -> RealityReportModel:
     validate_stream(stream_type)
 

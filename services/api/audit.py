@@ -72,6 +72,9 @@ def get_actor(
     )
 
 
+ActorDep = Depends(get_actor)
+
+
 def record_audit(
     session,
     actor: Actor,
@@ -125,6 +128,7 @@ def _events_for(session, engagement_id: str, limit: int) -> list[AuditEventRow]:
 def list_events(
     engagement_id: str,
     limit: int = Query(default=200, ge=1, le=2000),
+    actor: Actor = ActorDep,
 ) -> list[AuditEventModel]:
     with get_session() as session:
         return [
@@ -148,6 +152,7 @@ def list_events(
 def export_csv(
     engagement_id: str,
     limit: int = Query(default=2000, ge=1, le=10000),
+    actor: Actor = ActorDep,
 ) -> StreamingResponse:
     with get_session() as session:
         rows = _events_for(session, engagement_id, limit)
@@ -189,6 +194,3 @@ def export_csv(
             "Content-Disposition": f'attachment; filename="audit-{engagement_id}.csv"'
         },
     )
-
-
-ActorDep = Depends(get_actor)

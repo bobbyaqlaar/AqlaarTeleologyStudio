@@ -72,7 +72,9 @@ def _to_model(row: CommentRow) -> CommentModel:
 
 
 @router.get("/{engagement_id}/open", response_model=list[CommentModel])
-def list_open(engagement_id: str) -> list[CommentModel]:
+def list_open(
+    engagement_id: str, actor: Actor = ActorDep
+) -> list[CommentModel]:
     with get_session() as session:
         rows = session.exec(
             select(CommentRow)
@@ -90,6 +92,7 @@ def list_comments(
     engagement_id: str,
     stream_type: str,
     target_id: str | None = Query(default=None, alias="targetId"),
+    actor: Actor = ActorDep,
 ) -> list[CommentModel]:
     with get_session() as session:
         query = select(CommentRow).where(

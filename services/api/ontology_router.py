@@ -124,7 +124,9 @@ async def _load_ontology_payload(
 
 
 @router.get("/{engagement_id}/{stream_type}", response_model=OntologyGraphResponse)
-async def get_graph(engagement_id: str, stream_type: str) -> OntologyGraphResponse:
+async def get_graph(
+    engagement_id: str, stream_type: str, actor: Actor = ActorDep
+) -> OntologyGraphResponse:
     _validate_stream(stream_type)
     graph_uri = fuseki.graph_uri(engagement_id, stream_type)
 

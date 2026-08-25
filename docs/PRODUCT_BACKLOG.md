@@ -47,7 +47,7 @@
 
 | ID | Item | Status | Notes |
 |----|------|--------|-------|
-| — | *(none open)* | — | Platform slices shipped; see archive |
+| PB-045 | ActorDep on remaining tenant GETs + 401 siblings | In progress | Comments/alignment/reality/solutions/ontology graph/process-model/audit; connector preview 401; fetchGeneratedBpmn apiDownload |
 
 ---
 
@@ -64,7 +64,8 @@
 
 ## Suggested next slice
 
-1. **PB-001** — SF/Jira creds (ops only when accounts exist).
+1. **PB-045** — remaining tenant GET ActorDep (in progress).
+2. **PB-001** — SF/Jira creds (ops only when accounts exist).
 
 ---
 

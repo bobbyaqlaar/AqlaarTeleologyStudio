@@ -131,7 +131,9 @@ def initiative_to_model(row: InitiativeRow) -> InitiativeModel:
 
 @router.get("/{engagement_id}/options", response_model=list[SolutionOptionModel])
 def list_options(
-    engagement_id: str, stream_type: str | None = None
+    engagement_id: str,
+    stream_type: str | None = None,
+    actor: Actor = ActorDep,
 ) -> list[SolutionOptionModel]:
     with get_session() as session:
         statement = select(SolutionOptionRow).where(
@@ -203,7 +205,9 @@ def set_option_status(
 
 
 @router.get("/{engagement_id}/initiatives", response_model=list[InitiativeModel])
-def list_initiatives(engagement_id: str) -> list[InitiativeModel]:
+def list_initiatives(
+    engagement_id: str, actor: Actor = ActorDep
+) -> list[InitiativeModel]:
     with get_session() as session:
         rows = session.exec(
             select(InitiativeRow).where(
