@@ -44,6 +44,10 @@ interface RoleContextValue {
 
 const RoleContext = createContext<RoleContextValue | null>(null);
 
+export function roleFromSession(session: AuthSession | null): UserRole {
+  return session?.role ?? "consultant";
+}
+
 export function RoleProvider({ children }: { children: ReactNode }): ReactNode {
   const [role, setRole] = useState<UserRole>("consultant");
   const [session, setSession] = useState<AuthSession | null>(null);
@@ -57,7 +61,7 @@ export function RoleProvider({ children }: { children: ReactNode }): ReactNode {
     const existing = getAuthSession();
     if (existing) {
       setSession(existing);
-      setRole(existing.role);
+      setRole(roleFromSession(existing));
     }
   }, []);
 
@@ -69,9 +73,7 @@ export function RoleProvider({ children }: { children: ReactNode }): ReactNode {
     const timeoutId = window.setTimeout(() => {
       void refreshSession().then((nextSession) => {
         setSession(nextSession);
-        if (nextSession) {
-          setRole(nextSession.role);
-        }
+        setRole(roleFromSession(nextSession));
       });
     }, msUntilSessionRefresh(session));
 

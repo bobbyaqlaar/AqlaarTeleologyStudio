@@ -1,4 +1,4 @@
-import { setAuthSession } from "@/lib/auth/session";
+import { setAuthSession, type AuthSession } from "@/lib/auth/session";
 import { sessionFromTokenResponse } from "@/lib/auth/session-from-tokens";
 
 /** Minimal OIDC Authorization Code + PKCE flow against the dev Keycloak
