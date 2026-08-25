@@ -78,7 +78,7 @@ When copying to another repo, replace that table only. Keep lever wording and *C
 4. **Review the branch, not the diff.** Use **Repo gates**, not “files I touched”.
    *Caught:* three clean pass reports while `main` was red for three commits, all failures outside the reviewed diff; pre-existing `tsc` errors outside the slice treated as this branch.
 5. **When a fix lands, grep for the siblings.** A fix at one call site and not its neighbours is the most repeated defect class.
-   *Caught:* loader fixed on 2 of 3 invocations; graceful-skip on 1 of 2; `withApiFallback` on some services, swallow-all `catch` left on others.
+   *Caught:* loader fixed on 2 of 3 invocations; graceful-skip on 1 of 2; `withApiFallback` on some services, swallow-all `catch` left on others; workspace `runWorkspaceLoad` while agent-schedule 401 became default-disabled rows and ontology kept a private `try/catch`.
 6. **Run the gates locally before pushing**, on a tree CI would see.
 
 ---
@@ -87,7 +87,9 @@ When copying to another repo, replace that table only. Keep lever wording and *C
 
 1. UI stays on the product journey. No extra chrome that exposes implementation flags (auth mode, env names). Reuse the normal sign-in → work path.
 2. **Do not present a failure as a result.** Empty, zero, and unavailable are different on a screen as in a metric.
-   *Caught:* failed query as “No failures in the last 24h”; 401 list as “No engagements yet” or mock cards; unsigned required-mode UI showing seed fixtures.
+   *Caught:* failed query as “No failures in the last 24h”; 401 list as “No engagements yet” or mock cards; unsigned required-mode UI showing seed fixtures; 5xx list as seed cards while the screen named “Couldn't load”.
+3. **Named states must be reachable.** If the product distinguishes sign-in / error / empty / ready, a real input must be able to land on each. A 5xx or network fallback that returns seed or last-success data makes the error state a dead control. Lever 2.3 still allows mock-on-5xx when there is no distinct error UI; it does not excuse swallowing a named “couldn't load”.
+   *Caught:* list `loadError` never set because `withApiFallback` returned the in-memory snapshot; `runWorkspaceLoad` tests covered 401 and `ok` but not 5xx → `error`.
 
 ---
 
@@ -95,14 +97,14 @@ When copying to another repo, replace that table only. Keep lever wording and *C
 
 If this check did not actually run, would anything look different?
 
-1. **Ambiguous signals.** One value must not mean two things. `0.0`, `[]`, `None`, skip — often used for both “measured, all good” and “never measured”. Name the states.
-   *Caught:* rate `0.000` over zero cases; `passed: null` read as fail; `input_tokens=0` for “provider reported none”.
+1. **Ambiguous signals.** One value must not mean two things. `0.0`, `[]`, `None`, skip — often used for both “measured, all good” and “never measured”. Name the states. Last-success payload still in memory is not proof the latest load succeeded.
+   *Caught:* rate `0.000` over zero cases; `passed: null` read as fail; `input_tokens=0` for “provider reported none”; teleology/review gated on `!matrix`/`!queue` so a later 401 kept stale data as ready.
 2. **Gate integrity.** Can this check fail? Does it verify its own output? Does a threshold still mean something after being moved?
-   *Caught:* regenerating an artifact then asserting on that write — green while the committed file was stale.
+   *Caught:* regenerating an artifact then asserting on that write — green while the committed file was stale; mapper test fed flags it just constructed while the service never threw on 5xx.
 3. **Failure-mode visibility.** When this fails, will anyone know? Exit 0 plus a green check is how a gate stops grading.
    *Caught:* suites reporting no verdict and exiting 0; ignored env override; skipped E2E (Keycloak down) treated as pass without reading the skip.
 4. **Test the contract, not the helper.** Assert on the artifact or emitted signal, not on the function given the input you just passed it.
-   *Caught:* `tenant.id == "acme"` on a call that passed `tenant_id="acme"` while real spans had no tenant; retry `deepEqual` copying `requests[1].authorization` back into the expected value.
+   *Caught:* `tenant.id == "acme"` on a call that passed `tenant_id="acme"` while real spans had no tenant; retry `deepEqual` copying `requests[1].authorization` back into the expected value; `engagementListView({ loadError: true })` with no test that `list()` actually throws on 5xx.
 5. **A test that cannot fail is a finding.** Sweeps that match nothing; loops over empty collections; guards that exempt themselves.
    *Caught:* import walker resolving zero files, still passing.
 6. **Fixture-truth.** Do not prove “not mock / not fake” by forbidding strings that **real seed or shared fixtures** also use. Assert a unique created name, an auth header, or the signed-in chrome.
@@ -123,6 +125,7 @@ For any cookie, bearer, or dual client/server session. Skip if the slice has no 
 4. **In-flight must not undo logout or navigation.** Cookie-clear and token refresh racing `location.assign` or `setAuthSession(null)` must not restore a session the user ended. Use keepalive, await, or a generation/cancelled flag.
    *Caught:* `void fetch(/logout)` aborted by Keycloak redirect; refresh `setAuthSession` after sign-out.
 5. **Retry bounds.** At most one refresh-and-retry on 401. No retry storm. Failed refresh clears session; do not treat 401 as mock-offline (see 2.3).
+   *Caught:* middleware failed refresh left access and refresh cookies until `clearTokenCookies`.
 
 ---
 
