@@ -24,6 +24,8 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { INDUSTRIES, industryLabel } from "@/lib/constants/industries";
 import { ontologyService } from "@/lib/api/ontology-service";
+import { isAuthRequiredError } from "@/lib/api/auth-required-error";
+import { tolerateNonAuth } from "@/lib/api/workspace-load";
 import { engagementService } from "@/lib/services/engagement-service";
 import type { Engagement, Industry } from "@/lib/types";
 import { useRouter } from "next/navigation";
@@ -54,18 +56,19 @@ export function CreateEngagementDialog({
       return;
     }
     let active = true;
-    void ontologyService
-      .listBaselines()
+    void tolerateNonAuth(() => ontologyService.listBaselines(), null)
       .then((catalog) => {
-        const slugs = Object.keys(catalog.industries);
+        const slugs = catalog ? Object.keys(catalog.industries) : [];
         if (active && slugs.length > 0) {
           setIndustryOptions(
             slugs.map((slug) => ({ id: slug, label: industryLabel(slug) })),
           );
         }
       })
-      .catch(() => {
-        // keep the static fallback options
+      .catch((error: unknown) => {
+        if (isAuthRequiredError(error)) {
+          return;
+        }
       });
     return () => {
       active = false;

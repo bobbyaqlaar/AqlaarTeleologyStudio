@@ -384,30 +384,17 @@ export function ProcessWorkspace({
     editorRef.current?.selectElement(taskId);
   };
 
-  if (loading || loadKind !== "ok") {
+  if (loading || loadKind !== "ok" || !processState) {
     return (
       <WorkspaceLoadSwitch
         loading={loading}
-        kind={loadKind}
+        kind={loadKind !== "ok" ? loadKind : "error"}
         onRetry={() => void load()}
         loadingFallback={
           <div className="rounded-lg border border-border bg-card p-8 text-sm text-muted-foreground">
             Loading process workspace…
           </div>
         }
-      >
-        {null}
-      </WorkspaceLoadSwitch>
-    );
-  }
-
-  if (!processState) {
-    return (
-      <WorkspaceLoadSwitch
-        loading={false}
-        kind="error"
-        onRetry={() => void load()}
-        loadingFallback={null}
       >
         {null}
       </WorkspaceLoadSwitch>

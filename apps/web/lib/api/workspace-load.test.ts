@@ -4,16 +4,16 @@ import { test } from "node:test";
 import { BackendApiError } from "@/lib/api/backend";
 import {
   engagementListView,
+  readLoadResult,
   runWorkspaceLoad,
   tolerateNonAuth,
   workspaceLoadKind,
+  workspaceLoadPane,
 } from "@/lib/api/workspace-load";
 
 test("workspaceLoadKind maps 401 to auth and 5xx to error", () => {
-  assert.equal(
-    workspaceLoadKind(new BackendApiError("Bearer token required", 401)),
-    "auth",
-  );
+  assert.equal(workspaceLoadKind(new BackendApiError("nope", 401)), "auth");
+  assert.equal(workspaceLoadKind(new BackendApiError("nope", 403)), "auth");
   assert.equal(workspaceLoadKind(new BackendApiError("boom", 503)), "error");
 });
 
@@ -52,6 +52,16 @@ test("runWorkspaceLoad sets auth on 401 and ok on success", async () => {
     kinds.push(kind);
   });
   assert.deepEqual(kinds, ["auth", "ok"]);
+
+  await runWorkspaceLoad(
+    async () => {
+      throw new BackendApiError("boom", 503);
+    },
+    (kind) => {
+      kinds.push(kind);
+    },
+  );
+  assert.deepEqual(kinds, ["auth", "ok", "error"]);
 });
 
 test("tolerateNonAuth rethrows 401 and returns fallback on 5xx", async () => {
@@ -70,4 +80,45 @@ test("tolerateNonAuth rethrows 401 and returns fallback on 5xx", async () => {
 
   const ok = await tolerateNonAuth(async () => "live", "offline");
   assert.equal(ok, "live");
+
+  await assert.rejects(
+    () =>
+      tolerateNonAuth(async () => {
+        throw new BackendApiError("forbidden", 403);
+      }, "offline"),
+    (err: unknown) => err instanceof BackendApiError && err.status === 403,
+  );
+});
+
+test("workspaceLoadPane maps kind to auth, error, or ready", () => {
+  assert.equal(workspaceLoadPane("auth"), "auth");
+  assert.equal(workspaceLoadPane("error"), "error");
+  assert.equal(workspaceLoadPane("ok"), "ready");
+});
+
+test("readLoadResult sets loadError on 5xx and authRequired on 401", async () => {
+  const down = await readLoadResult(async () => {
+    throw new BackendApiError("boom", 503);
+  });
+  assert.deepEqual(down, {
+    authRequired: false,
+    loadError: true,
+    items: [],
+  });
+
+  const denied = await readLoadResult(async () => {
+    throw new BackendApiError("nope", 401);
+  });
+  assert.deepEqual(denied, {
+    authRequired: true,
+    loadError: false,
+    items: [],
+  });
+
+  const ready = await readLoadResult(async () => [{ id: "1" }]);
+  assert.deepEqual(ready, {
+    authRequired: false,
+    loadError: false,
+    items: [{ id: "1" }],
+  });
 });

@@ -11,7 +11,7 @@ import {
   OntologyApiError,
   ontologyService,
 } from "@/lib/api/ontology-service";
-import { workspaceLoadKind, tolerateNonAuth, type WorkspaceLoadKind } from "@/lib/api/workspace-load";
+import { runWorkspaceLoad, tolerateNonAuth, type WorkspaceLoadKind } from "@/lib/api/workspace-load";
 import { WorkspaceLoadSwitch } from "@/components/engagements/workspace-load-switch";
 import {
   agentService,
@@ -105,59 +105,61 @@ export function OntologyWorkspace({
 
   const loadData = useCallback(async (): Promise<void> => {
     setLoading(true);
+    await runWorkspaceLoad(
+      async () => {
+        const health = await ontologyService.health();
+        setApiOnline(health.fuseki);
 
-    try {
-      const health = await ontologyService.health();
-      setApiOnline(health.fuseki);
-
-      // Baseline graph init is consultant-only; stakeholders read the existing graph.
-      if (canEditAll) {
-        await ontologyService.initialize(engagementId, streamType, industry);
-      }
-      const [graphData, taskData, teleologyData] = await Promise.all([
-        ontologyService.getGraph(engagementId, streamType),
-        processService.listTasks(engagementId, streamType),
-        tolerateNonAuth(() => teleologyService.getMatrix(engagementId), null),
-      ]);
-
-      setGraph(graphData);
-      setTasks(taskData);
-      setTeleologyRows(
-        teleologyData
-          ? teleologyData.rows.filter((row) => row.streamType === streamType)
-          : [],
-      );
-      setSelectedClass((current) => {
-        if (!current) {
-          return graphData.classes[0] ?? null;
+        // Baseline graph init is consultant-only; stakeholders read the existing graph.
+        if (canEditAll) {
+          await ontologyService.initialize(engagementId, streamType, industry);
         }
-        return (
-          graphData.classes.find((item) => item.uri === current.uri) ??
-          graphData.classes[0] ??
-          null
-        );
-      });
+        const [graphData, taskData, teleologyData] = await Promise.all([
+          ontologyService.getGraph(engagementId, streamType),
+          processService.listTasks(engagementId, streamType),
+          tolerateNonAuth(() => teleologyService.getMatrix(engagementId), null),
+        ]);
 
-      if (canEditAll && !autoLinksTriggered.current) {
-        autoLinksTriggered.current = true;
-        const trigger = await agentTriggerService.onOntologyGraphReady(
-          engagementId,
-          streamType,
-          graphData.classes.length,
+        setGraph(graphData);
+        setTasks(taskData);
+        setTeleologyRows(
+          teleologyData
+            ? teleologyData.rows.filter((row) => row.streamType === streamType)
+            : [],
         );
-        if (trigger) {
-          setBpmnLinkSuggestions(trigger.bpmnLinks);
-          setConceptMappingSuggestions(trigger.conceptMappings);
-          setTriggerBanner(trigger.message);
+        setSelectedClass((current) => {
+          if (!current) {
+            return graphData.classes[0] ?? null;
+          }
+          return (
+            graphData.classes.find((item) => item.uri === current.uri) ??
+            graphData.classes[0] ??
+            null
+          );
+        });
+
+        if (canEditAll && !autoLinksTriggered.current) {
+          autoLinksTriggered.current = true;
+          const trigger = await agentTriggerService.onOntologyGraphReady(
+            engagementId,
+            streamType,
+            graphData.classes.length,
+          );
+          if (trigger) {
+            setBpmnLinkSuggestions(trigger.bpmnLinks);
+            setConceptMappingSuggestions(trigger.conceptMappings);
+            setTriggerBanner(trigger.message);
+          }
         }
-      }
-      setLoadKind("ok");
-    } catch (err) {
-      setLoadKind(workspaceLoadKind(err));
-      setApiOnline(false);
-    } finally {
-      setLoading(false);
-    }
+      },
+      (kind) => {
+        setLoadKind(kind);
+        if (kind !== "ok") {
+          setApiOnline(false);
+        }
+      },
+    );
+    setLoading(false);
   }, [engagementId, streamType, industry, canEditAll]);
 
   useEffect(() => {

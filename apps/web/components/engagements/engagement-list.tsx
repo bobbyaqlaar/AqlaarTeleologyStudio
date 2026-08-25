@@ -6,8 +6,7 @@ import { EngagementCard } from "@/components/engagements/engagement-card";
 import { CreateEngagementDialog } from "@/components/engagements/create-engagement-dialog";
 import { LoadFailedState } from "@/components/engagements/load-failed-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import { isAuthRequiredError } from "@/lib/api/auth-required-error";
-import { engagementListView } from "@/lib/api/workspace-load";
+import { engagementListView, readLoadResult } from "@/lib/api/workspace-load";
 import { engagementService } from "@/lib/services/engagement-service";
 import type { Engagement } from "@/lib/types";
 
@@ -16,15 +15,12 @@ async function readList(): Promise<{
   loadError: boolean;
   engagements: Engagement[];
 }> {
-  try {
-    const data = await engagementService.list();
-    return { authRequired: false, loadError: false, engagements: data };
-  } catch (error: unknown) {
-    if (isAuthRequiredError(error)) {
-      return { authRequired: true, loadError: false, engagements: [] };
-    }
-    return { authRequired: false, loadError: true, engagements: [] };
-  }
+  const result = await readLoadResult(() => engagementService.list());
+  return {
+    authRequired: result.authRequired,
+    loadError: result.loadError,
+    engagements: result.items,
+  };
 }
 
 export function EngagementList(): React.ReactNode {
@@ -62,6 +58,14 @@ export function EngagementList(): React.ReactNode {
     };
   }, []);
 
+  const retryList = (): void => {
+    setLoading(true);
+    void readList().then((result) => {
+      applyList(result);
+      setLoading(false);
+    });
+  };
+
   if (loading) {
     return (
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -91,13 +95,7 @@ export function EngagementList(): React.ReactNode {
     return (
       <LoadFailedState
         title="Couldn't load engagements"
-        onRetry={() => {
-          setLoading(true);
-          void readList().then((result) => {
-            applyList(result);
-            setLoading(false);
-          });
-        }}
+          onRetry={retryList}
       />
     );
   }

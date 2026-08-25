@@ -14,7 +14,7 @@ export default function EngagementErrorPage({
   reset,
 }: EngagementErrorPageProps): React.ReactNode {
   if (isAuthRequiredError(error)) {
-    return <AuthRequiredState />;
+    return <AuthRequiredState title="Sign in required" />;
   }
 
   return (

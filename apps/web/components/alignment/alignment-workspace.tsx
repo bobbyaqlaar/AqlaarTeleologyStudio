@@ -153,34 +153,17 @@ export function AlignmentWorkspace({
     setBusyOptionId(null);
   };
 
-  if (loading) {
-    return (
-      <div className="rounded-lg border border-border bg-card p-8 text-sm text-muted-foreground">
-        Computing alignment…
-      </div>
-    );
-  }
-
-  if (loadKind !== "ok") {
+  if (loading || loadKind !== "ok" || !report) {
     return (
       <WorkspaceLoadSwitch
-        loading={false}
-        kind={loadKind}
+        loading={loading}
+        kind={loadKind !== "ok" ? loadKind : "error"}
         onRetry={() => void loadAll()}
-        loadingFallback={null}
-      >
-        {null}
-      </WorkspaceLoadSwitch>
-    );
-  }
-
-  if (!report) {
-    return (
-      <WorkspaceLoadSwitch
-        loading={false}
-        kind="error"
-        onRetry={() => void loadAll()}
-        loadingFallback={null}
+        loadingFallback={
+          <div className="rounded-lg border border-border bg-card p-8 text-sm text-muted-foreground">
+            Computing alignment…
+          </div>
+        }
       >
         {null}
       </WorkspaceLoadSwitch>

@@ -73,16 +73,13 @@ export function TeleologyWorkspace({
       setMatrix(data);
       setSelectedRow((current) => {
         if (!current) {
-          const streamRows = data.rows.filter(
-            (row) => row.streamType === activeStream,
-          );
-          return streamRows[0] ?? data.rows[0] ?? null;
+          return data.rows[0] ?? null;
         }
         return data.rows.find((row) => row.id === current.id) ?? data.rows[0] ?? null;
       });
     }, setLoadKind);
     setLoading(false);
-  }, [engagementId, activeStream]);
+  }, [engagementId]);
 
   useEffect(() => {
     void loadMatrix();
@@ -254,20 +251,11 @@ export function TeleologyWorkspace({
     setSaving(false);
   };
 
-  if (loadedStreams.length === 0) {
-    return (
-      <NoBaselinesEmptyState
-        engagementId={engagementId}
-        description="Load at least one value stream before capturing teleology."
-      />
-    );
-  }
-
-  if (loading || !matrix) {
+  if (loading || loadKind !== "ok" || !matrix) {
     return (
       <WorkspaceLoadSwitch
         loading={loading}
-        kind={loadKind}
+        kind={loadKind !== "ok" ? loadKind : "error"}
         onRetry={() => void loadMatrix()}
         loadingFallback={
           <div className="rounded-lg border border-border bg-card p-8 text-sm text-muted-foreground">
@@ -277,6 +265,15 @@ export function TeleologyWorkspace({
       >
         {null}
       </WorkspaceLoadSwitch>
+    );
+  }
+
+  if (loadedStreams.length === 0) {
+    return (
+      <NoBaselinesEmptyState
+        engagementId={engagementId}
+        description="Load at least one value stream before capturing teleology."
+      />
     );
   }
 

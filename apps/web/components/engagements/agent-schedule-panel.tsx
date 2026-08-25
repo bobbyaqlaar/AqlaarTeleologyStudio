@@ -6,6 +6,8 @@ import { VALUE_STREAM_META } from "@/lib/constants/value-streams";
 import { formatDateTime } from "@/lib/format/datetime";
 import { useRole } from "@/lib/context/role-context";
 import { agentScheduleService } from "@/lib/api/agent-schedule-service";
+import { runWorkspaceLoad, type WorkspaceLoadKind } from "@/lib/api/workspace-load";
+import { WorkspaceLoadSwitch } from "@/components/engagements/workspace-load-switch";
 import type {
   AgentSchedule,
   AgentScheduleJobType,
@@ -144,8 +146,8 @@ export function AgentSchedulePanel({
     buildRows(valueStreams, []),
   );
   const [loading, setLoading] = useState(true);
+  const [loadKind, setLoadKind] = useState<WorkspaceLoadKind>("ok");
   const [saving, setSaving] = useState(false);
-  const [loadMessage, setLoadMessage] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [initialSnapshot, setInitialSnapshot] = useState<string>(() =>
     JSON.stringify(serializeRows(buildRows(valueStreams, []))),
@@ -153,25 +155,14 @@ export function AgentSchedulePanel({
 
   const loadSchedules = useCallback(async (): Promise<void> => {
     setLoading(true);
-    setLoadMessage(null);
     setStatusMessage(null);
-    try {
+    await runWorkspaceLoad(async () => {
       const schedules = await agentScheduleService.list(engagementId);
       const nextRows = buildRows(valueStreams, schedules);
       setRows(nextRows);
       setInitialSnapshot(JSON.stringify(serializeRows(nextRows)));
-    } catch (error) {
-      const fallbackRows = buildRows(valueStreams, []);
-      setRows(fallbackRows);
-      setInitialSnapshot(JSON.stringify(serializeRows(fallbackRows)));
-      setLoadMessage(
-        error instanceof Error
-          ? `${error.message} Showing default disabled schedules.`
-          : "Could not load saved schedules. Showing default disabled schedules.",
-      );
-    } finally {
-      setLoading(false);
-    }
+    }, setLoadKind);
+    setLoading(false);
   }, [engagementId, valueStreams]);
 
   useEffect(() => {
@@ -239,11 +230,11 @@ export function AgentSchedulePanel({
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        {loadMessage ? (
-          <p className="text-sm text-muted-foreground">{loadMessage}</p>
-        ) : null}
-
-        {loading ? (
+        <WorkspaceLoadSwitch
+          loading={loading}
+          kind={loadKind}
+          onRetry={() => void loadSchedules()}
+          loadingFallback={
           <div className="space-y-3">
             {rows.map((row) => (
               <div
@@ -261,7 +252,8 @@ export function AgentSchedulePanel({
               </div>
             ))}
           </div>
-        ) : (
+          }
+        >
           <div className="space-y-3">
             {rows.map((row) => {
               const streamMeta = VALUE_STREAM_META[row.streamType];
@@ -385,7 +377,6 @@ export function AgentSchedulePanel({
               );
             })}
           </div>
-        )}
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="text-sm text-muted-foreground">
@@ -409,6 +400,7 @@ export function AgentSchedulePanel({
             </Button>
           ) : null}
         </div>
+        </WorkspaceLoadSwitch>
       </CardContent>
     </Card>
   );

@@ -2,7 +2,6 @@ import { apiFetch } from "@/lib/api/backend";
 import { withApiFallback } from "@/lib/api/with-api-fallback";
 import {
   addFunctionTeleologyRow,
-  getTeleologyMatrixSnapshot,
   getTeleologyRowById,
   setTeleologyRowStatus,
   updateTeleologyRow,
@@ -34,10 +33,7 @@ async function setStatusApi(
 /** Postgres-backed via FastAPI; mock fallback for UI-only mode. */
 export const teleologyService = {
   async getMatrix(engagementId: string): Promise<TeleologyMatrix> {
-    return withApiFallback(
-      () => apiFetch<TeleologyMatrix>(`/api/v1/teleology/${engagementId}`),
-      () => getTeleologyMatrixSnapshot(engagementId),
-    );
+    return apiFetch<TeleologyMatrix>(`/api/v1/teleology/${engagementId}`);
   },
 
   async getRow(engagementId: string, rowId: string): Promise<TeleologyRow | null> {

@@ -2,7 +2,10 @@
 
 import { AuthRequiredState } from "@/components/engagements/auth-required-state";
 import { LoadFailedState } from "@/components/engagements/load-failed-state";
-import type { WorkspaceLoadKind } from "@/lib/api/workspace-load";
+import {
+  workspaceLoadPane,
+  type WorkspaceLoadKind,
+} from "@/lib/api/workspace-load";
 
 interface WorkspaceLoadSwitchProps {
   loading: boolean;
@@ -22,10 +25,11 @@ export function WorkspaceLoadSwitch({
   if (loading) {
     return loadingFallback;
   }
-  if (kind === "auth") {
-    return <AuthRequiredState />;
+  const pane = workspaceLoadPane(kind);
+  if (pane === "auth") {
+    return <AuthRequiredState title="Sign in required" />;
   }
-  if (kind === "error") {
+  if (pane === "error") {
     return <LoadFailedState onRetry={onRetry} />;
   }
   return children;

@@ -20,24 +20,20 @@ import type {
   ValueStreamType,
 } from "@/lib/types";
 
-/** Postgres-backed via FastAPI; each call falls back to the in-memory mock
+/** Postgres-backed via FastAPI. Primary `load` throws on 5xx so the workspace
+ * can show Couldn't load. Other calls still fall back to the in-memory mock
  * store when the API is unreachable. Successful API responses are mirrored
  * into the mock store so sync helpers (task lists, gap analysis) see them. */
 export const processService = {
   async load(
     engagementId: string,
     streamType: ValueStreamType,
-    industry?: string,
+    _industry?: string,
   ): Promise<ProcessState> {
-    return withApiFallback(
-      async () => {
-        const state = await apiFetch<ProcessState>(
-          `/api/v1/process/${engagementId}/${streamType}`,
-        );
-        return saveProcessState(state);
-      },
-      () => loadProcessState(engagementId, streamType, industry),
+    const state = await apiFetch<ProcessState>(
+      `/api/v1/process/${engagementId}/${streamType}`,
     );
+    return saveProcessState(state);
   },
 
   async saveXml(

@@ -3,7 +3,6 @@ import { withApiFallback } from "@/lib/api/with-api-fallback";
 import {
   addEngagement,
   getEngagementById,
-  getEngagementsSnapshot,
   removeEngagement,
 } from "@/lib/mock/store";
 import type {
@@ -12,21 +11,16 @@ import type {
   EngagementProgress,
 } from "@/lib/types";
 
-/** Postgres-backed via FastAPI; falls back to the in-memory mock store when
- * the API is unreachable (UI-only dev mode). */
+/** Postgres-backed via FastAPI. List/get throw on 5xx so the UI can show
+ * Couldn't load instead of seed cards. Create/delete/progress still fall
+ * back to the in-memory store for UI-only mutations. */
 export const engagementService = {
   async list(): Promise<Engagement[]> {
-    return withApiFallback(
-      () => apiFetch<Engagement[]>("/api/v1/engagements"),
-      () => getEngagementsSnapshot(),
-    );
+    return apiFetch<Engagement[]>("/api/v1/engagements");
   },
 
   async get(id: string): Promise<Engagement | null> {
-    return withApiFallback(
-      () => apiFetch<Engagement>(`/api/v1/engagements/${id}`),
-      () => getEngagementById(id) ?? null,
-    );
+    return apiFetch<Engagement>(`/api/v1/engagements/${id}`);
   },
 
   async create(input: CreateEngagementInput): Promise<Engagement> {

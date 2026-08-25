@@ -140,11 +140,11 @@ export function ReviewWorkspace({
     setStatusMessage("Revise teleology in Teleology step, then submit for review again.");
   };
 
-  if (loading || !queue) {
+  if (loading || loadKind !== "ok" || !queue) {
     return (
       <WorkspaceLoadSwitch
         loading={loading}
-        kind={loadKind}
+        kind={loadKind !== "ok" ? loadKind : "error"}
         onRetry={() => void loadData()}
         loadingFallback={
           <div className="rounded-lg border border-border bg-card p-8 text-sm text-muted-foreground">

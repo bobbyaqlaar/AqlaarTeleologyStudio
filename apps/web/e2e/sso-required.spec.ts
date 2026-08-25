@@ -104,7 +104,7 @@ test.describe("SSO required API", () => {
     ).toBeVisible();
   });
 
-  test("unauthenticated engagements UI does not show mock list", async ({ page }) => {
+  test("unauthenticated engagements UI shows SSO chrome only", async ({ page }) => {
     await page.goto("/engagements");
     await expect(
       page.getByRole("button", { name: /sign in with sso/i }),
@@ -113,6 +113,7 @@ test.describe("SSO required API", () => {
     await expect(page.getByRole("button", { name: "New engagement" })).toHaveCount(
       0,
     );
+    await expect(page.getByText("No engagements yet")).toHaveCount(0);
   });
 
   test("after SSO, engagements list shows a unique created client", async ({
