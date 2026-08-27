@@ -1,7 +1,7 @@
 # UI productization roadmap — Design Spec
 
 **Date:** 2026-08-25  
-**Status:** Roadmap approved. U1 plan: `docs/superpowers/plans/2026-08-25-ui-u1-tokens.md`  
+**Status:** Roadmap approved. U5 plan: `docs/superpowers/plans/2026-08-28-ui-u5-list-queue.md`  
 **Backlog:** Follow-on to PB-046 (named load states). No new PB until U1 is planned.  
 **Builds on:** `WorkspaceLoadSwitch` / `workspace-load.ts`; `AuthRequiredState`; `LoadFailedState`; `AppShell`; `globals.css` tokens; Playwright `sso-required` fail-closed  
 **Coding gates:** GUI later without touching core logic; one slice at a time; stop+ask if a slice would change load/auth contracts or `OTS_AUTH_MODE` default.
