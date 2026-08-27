@@ -9,6 +9,9 @@ export default function EngagementsPage(): React.ReactNode {
       title="Engagements"
     >
       <div className="mx-auto max-w-7xl space-y-6">
+        <p className="text-sm text-muted-foreground">
+          Create, open, and manage client workspaces.
+        </p>
         <EngagementList />
         <FunctionUnitLegend />
       </div>

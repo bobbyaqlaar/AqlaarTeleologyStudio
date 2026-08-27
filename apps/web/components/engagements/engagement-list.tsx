@@ -69,9 +69,9 @@ export function EngagementList(): React.ReactNode {
 
   if (loading) {
     return (
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <div className="flex flex-col gap-2">
         {Array.from({ length: 3 }).map((_, index) => (
-          <Skeleton key={index} className="h-48 rounded-xl" />
+          <Skeleton key={index} className="h-16 rounded-xl" />
         ))}
       </div>
     );
@@ -84,12 +84,7 @@ export function EngagementList(): React.ReactNode {
   });
 
   if (view === "auth") {
-    return (
-      <div className="space-y-6">
-        <h2 className="text-sm font-medium text-muted-foreground">Engagements</h2>
-        <AuthRequiredState />
-      </div>
-    );
+    return <AuthRequiredState />;
   }
 
   if (view === "error") {
@@ -123,7 +118,7 @@ export function EngagementList(): React.ReactNode {
           description="Create your first engagement to load value stream baselines."
         />
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="flex flex-col gap-2">
           {engagements.map((engagement) => (
             <EngagementCard
               key={engagement.id}

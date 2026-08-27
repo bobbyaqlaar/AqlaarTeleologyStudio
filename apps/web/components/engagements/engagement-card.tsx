@@ -2,16 +2,10 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Building2, CalendarDays, Trash2 } from "lucide-react";
+import { ArrowRight, MoreHorizontal, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -20,6 +14,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { engagementService } from "@/lib/services/engagement-service";
 import { useRole } from "@/lib/context/role-context";
 import type { Engagement } from "@/lib/types";
@@ -69,38 +69,25 @@ export function EngagementCard({
 
   return (
     <>
-      <Card className="transition-all duration-200 hover:border-primary/40 hover:shadow-md">
-        <CardHeader className="pb-3">
-          <div className="flex items-start justify-between gap-3">
-            <div className="space-y-1">
-              <CardTitle className="text-base">{engagement.name}</CardTitle>
-              <CardDescription className="flex items-center gap-1.5">
-                <Building2 className="size-3.5" />
-                {engagement.client}
-              </CardDescription>
-            </div>
-            <Badge variant={statusVariant[engagement.status]} className="capitalize">
-              {engagement.status}
-            </Badge>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {engagement.description ? (
-            <p className="line-clamp-2 text-sm text-muted-foreground">
-              {engagement.description}
+      <Card
+        data-slot="engagement-row"
+        size="sm"
+        className="py-0 transition-all duration-200 hover:border-primary/40"
+      >
+        <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:gap-4">
+          <div className="min-w-0 flex-1 space-y-0.5">
+            <p className="truncate font-medium">{engagement.name}</p>
+            <p className="truncate text-sm text-muted-foreground">
+              {engagement.client}
             </p>
-          ) : null}
-          <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-            <span className="inline-flex items-center gap-1">
-              <CalendarDays className="size-3.5" />
-              Updated {new Date(engagement.updatedAt).toLocaleDateString()}
-            </span>
-            <span>
-              {loadedStreams}/{engagement.valueStreams.length || 5} baselines
-              loaded
-            </span>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <Badge variant={statusVariant[engagement.status]} className="capitalize">
+            {engagement.status}
+          </Badge>
+          <span className="text-xs whitespace-nowrap text-muted-foreground">
+            {loadedStreams}/{engagement.valueStreams.length || 5} baselines
+          </span>
+          <div className="flex shrink-0 items-center gap-1">
             <Link
               href={`/engagements/${engagement.id}`}
               className={cn(buttonVariants({ size: "sm" }), "gap-2")}
@@ -109,15 +96,23 @@ export function EngagementCard({
               <ArrowRight className="size-4" />
             </Link>
             {canEdit ? (
-              <Button
-                size="sm"
-                variant="outline"
-                className="gap-2 text-destructive hover:text-destructive"
-                onClick={() => setConfirmOpen(true)}
-              >
-                <Trash2 className="size-4" />
-                Delete
-              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  aria-label="More actions"
+                  className={cn(buttonVariants({ variant: "ghost", size: "icon-sm" }))}
+                >
+                  <MoreHorizontal className="size-4" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem
+                    variant="destructive"
+                    onClick={() => setConfirmOpen(true)}
+                  >
+                    <Trash2 />
+                    Delete
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             ) : null}
           </div>
         </CardContent>
