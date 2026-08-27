@@ -114,6 +114,11 @@ If `--font-heading` is unused in U1, titles will not look serif until U3. That i
 
 **Files:** `AppHeader` `h1` uses `font-heading`. Last breadcrumb omitted when its label equals `title`. Sidebar wordmark `data-slot="wordmark"` uses `bg-primary` / `text-sidebar-foreground` (Geist, not serif). Do not edit `navigation.ts` or `RoleSwitcher`.
 
+## U4 detail (demo chrome)
+
+**Files:**
+
+- `RoleSwitcher` SSO = name + Sign out. Unsigned optional/off: Role radio (not “Dev”); still `setRole`. `NEXT_PUBLIC_OTS_AUTH_MODE=required` hides the radio. Sidebar always enabled. List drops Consultant workspace card. Do not flip default `OTS_AUTH_MODE`. Do not delete `setRole`.
 
 ## Error handling and testing (roadmap-wide)
 

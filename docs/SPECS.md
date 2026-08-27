@@ -87,7 +87,7 @@ Note: PB-030 implemented ingest SHACL + class-field runtime gate; Fuseki-native 
 | **Observability** | Append-only `audit_events` on every mutation; CSV export |
 | **AI resilience** | `llm.py`: OpenRouter first, Claude fallback; heuristics always for gap analysis |
 | **Multi-tenancy** | Engagement-scoped rows and Fuseki graph URIs |
-| **UX** | Dark default + light; visual tokens in `apps/web/app/globals.css` `/* === GUI knobs`; named states in `NamedStateFrame` (`data-slot="named-state"`); page title `font-heading` on `AppHeader`; wordmark `data-slot="wordmark"`; dense tables; role-aware edit vs approve; guided stepper |
+| **UX** | Dark default + light; visual tokens in `apps/web/app/globals.css` `/* === GUI knobs`; named states in `NamedStateFrame` (`data-slot="named-state"`); page title `font-heading` on `AppHeader`; wordmark `data-slot="wordmark"`; dense tables; role-aware edit vs approve; guided stepper; unsigned role radio unlabeled Dev; SSO header name + sign out; no CURRENT_ITERATION gate |
 
 ---
 
