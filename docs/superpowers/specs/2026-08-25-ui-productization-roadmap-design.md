@@ -110,6 +110,11 @@ If `--font-heading` is unused in U1, titles will not look serif until U3. That i
 
 ---
 
+## U3 detail (shell type)
+
+**Files:** `AppHeader` `h1` uses `font-heading`. Last breadcrumb omitted when its label equals `title`. Sidebar wordmark `data-slot="wordmark"` uses `bg-primary` / `text-sidebar-foreground` (Geist, not serif). Do not edit `navigation.ts` or `RoleSwitcher`.
+
+
 ## Error handling and testing (roadmap-wide)
 
 - Named-state **copy** is a contract until a slice updates tests in the same change.
