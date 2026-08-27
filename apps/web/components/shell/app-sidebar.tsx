@@ -42,21 +42,27 @@ export function AppSidebar({ engagementId }: AppSidebarProps): React.ReactNode {
     >
       <div className="flex items-center justify-between border-b border-sidebar-border px-3 py-3">
         {!collapsed ? (
-          <Link href="/engagements" className="flex items-center gap-2">
+          <Link
+            href="/engagements"
+            data-slot="wordmark"
+            className="flex items-center gap-2 transition-opacity duration-200 hover:opacity-80"
+          >
             <div className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
               <Layers3 className="size-4" />
             </div>
             <div className="min-w-0">
-              <p className="truncate text-xs font-semibold leading-tight">
+              <p className="truncate text-sm font-semibold leading-tight text-sidebar-foreground">
                 Ontology-Teleology Studio
               </p>
-              <p className="text-[10px] text-muted-foreground">OTS</p>
+              <p className="text-[10px] text-sidebar-foreground/70">OTS</p>
             </div>
           </Link>
         ) : (
           <Link
             href="/engagements"
-            className="mx-auto flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground"
+            data-slot="wordmark"
+            aria-label="Ontology-Teleology Studio"
+            className="mx-auto flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground transition-opacity duration-200 hover:opacity-80"
           >
             <Layers3 className="size-4" />
           </Link>

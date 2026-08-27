@@ -19,14 +19,25 @@ export function AppHeader({
   title,
   actions,
 }: AppHeaderProps): React.ReactNode {
+  const lastCrumb = breadcrumbs[breadcrumbs.length - 1];
+  const crumbDuplicatesTitle =
+    title !== undefined &&
+    lastCrumb !== undefined &&
+    lastCrumb.label === title;
+  const visibleCrumbs = crumbDuplicatesTitle
+    ? breadcrumbs.slice(0, -1)
+    : breadcrumbs;
+
   return (
     <header className="border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
       <div className="flex flex-col gap-3 px-4 py-3 lg:px-6">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0 space-y-1">
-            <AppBreadcrumbs items={breadcrumbs} />
+            {visibleCrumbs.length > 0 ? (
+              <AppBreadcrumbs items={visibleCrumbs} />
+            ) : null}
             {title ? (
-              <h1 className="truncate text-lg font-semibold tracking-tight">
+              <h1 className="truncate font-heading text-2xl font-medium tracking-tight">
                 {title}
               </h1>
             ) : null}
