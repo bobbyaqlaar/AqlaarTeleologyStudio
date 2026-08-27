@@ -6,10 +6,12 @@ import { ChevronLeft, ChevronRight, Layers3 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   ENGAGEMENT_NAV,
+  resolvedLoadedStream,
   type NavItem,
 } from "@/lib/constants/navigation";
+import { engagementService } from "@/lib/services/engagement-service";
 import { cn } from "@/lib/utils";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 interface AppSidebarProps {
   engagementId?: string;
@@ -18,6 +20,26 @@ interface AppSidebarProps {
 export function AppSidebar({ engagementId }: AppSidebarProps): React.ReactNode {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
+  const [firstLoadedStream, setFirstLoadedStream] = useState<string | null>(
+    null,
+  );
+
+  useEffect(() => {
+    if (!engagementId) {
+      return;
+    }
+    let cancelled = false;
+    void engagementService.getProgress(engagementId).then((data) => {
+      if (!cancelled) {
+        setFirstLoadedStream(data.firstLoadedStream);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [engagementId]);
+
+  const loadedStream = resolvedLoadedStream(firstLoadedStream);
 
   const navItems = engagementId
     ? ENGAGEMENT_NAV
@@ -69,6 +91,7 @@ export function AppSidebar({ engagementId }: AppSidebarProps): React.ReactNode {
             key={item.id}
             item={item}
             engagementId={engagementId}
+            loadedStream={loadedStream}
             pathname={pathname}
             collapsed={collapsed}
           />
@@ -100,15 +123,17 @@ export function AppSidebar({ engagementId }: AppSidebarProps): React.ReactNode {
 function SidebarNavItem({
   item,
   engagementId,
+  loadedStream,
   pathname,
   collapsed,
 }: {
   item: NavItem | { id: string; label: string; href: () => string; icon: NavItem["icon"]; iteration?: number };
   engagementId?: string;
+  loadedStream: string;
   pathname: string;
   collapsed: boolean;
 }): React.ReactNode {
-  const href = engagementId ? item.href(engagementId) : item.href("");
+  const href = engagementId ? item.href(engagementId, loadedStream) : item.href("");
   const active = pathname === href || pathname.startsWith(`${href}/`);
   const Icon = item.icon;
 

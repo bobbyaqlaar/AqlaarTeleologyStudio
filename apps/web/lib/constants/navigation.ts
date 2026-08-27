@@ -17,10 +17,39 @@ import {
 export interface NavItem {
   id: string;
   label: string;
-  href: (engagementId: string) => string;
+  href: (engagementId: string, loadedStream?: string) => string;
   icon: LucideIcon;
   step?: WorkflowStep;
   iteration: number;
+}
+
+/** Same rule as the stepper: first loaded baseline, else O2C. */
+export function resolvedLoadedStream(
+  firstLoadedStream: string | null,
+): string {
+  return firstLoadedStream ?? "o2c";
+}
+
+export function workflowStepHref(
+  engagementId: string,
+  step: WorkflowStep,
+  firstLoadedStream: string | null,
+): string {
+  const stream = resolvedLoadedStream(firstLoadedStream);
+  switch (step) {
+    case "streams":
+      return `/engagements/${engagementId}/streams`;
+    case "process":
+      return `/engagements/${engagementId}/streams/${stream}/process`;
+    case "ontology":
+      return `/engagements/${engagementId}/streams/${stream}/ontology`;
+    case "teleology":
+      return `/engagements/${engagementId}/teleology`;
+    case "connectors":
+      return `/engagements/${engagementId}/connectors`;
+    case "review":
+      return `/engagements/${engagementId}/review`;
+  }
 }
 
 export const ENGAGEMENT_NAV: NavItem[] = [
@@ -42,7 +71,8 @@ export const ENGAGEMENT_NAV: NavItem[] = [
   {
     id: "process",
     label: "Process",
-    href: (id) => `/engagements/${id}/streams/o2c/process`,
+    href: (id, stream = resolvedLoadedStream(null)) =>
+      `/engagements/${id}/streams/${stream}/process`,
     icon: Network,
     step: "process",
     iteration: 2,
@@ -50,7 +80,8 @@ export const ENGAGEMENT_NAV: NavItem[] = [
   {
     id: "ontology",
     label: "Ontology (OWL)",
-    href: (id) => `/engagements/${id}/streams/o2c/ontology`,
+    href: (id, stream = resolvedLoadedStream(null)) =>
+      `/engagements/${id}/streams/${stream}/ontology`,
     icon: Network,
     step: "ontology",
     iteration: 3,

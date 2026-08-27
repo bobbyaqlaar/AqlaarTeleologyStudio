@@ -3,7 +3,10 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Check } from "lucide-react";
-import { WORKFLOW_STEPS } from "@/lib/constants/navigation";
+import {
+  WORKFLOW_STEPS,
+  workflowStepHref,
+} from "@/lib/constants/navigation";
 import { engagementService } from "@/lib/services/engagement-service";
 import type { EngagementProgress, WorkflowStep } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -11,30 +14,6 @@ import { cn } from "@/lib/utils";
 interface EngagementStepperProps {
   engagementId: string;
   currentStep: WorkflowStep;
-}
-
-function stepHref(
-  engagementId: string,
-  step: WorkflowStep,
-  firstLoadedStream: string | null,
-): string {
-  const stream = firstLoadedStream ?? "o2c";
-  switch (step) {
-    case "streams":
-      return `/engagements/${engagementId}/streams`;
-    case "process":
-      return `/engagements/${engagementId}/streams/${stream}/process`;
-    case "ontology":
-      return `/engagements/${engagementId}/streams/${stream}/ontology`;
-    case "teleology":
-      return `/engagements/${engagementId}/teleology`;
-    case "connectors":
-      return `/engagements/${engagementId}/connectors`;
-    case "review":
-      return `/engagements/${engagementId}/review`;
-    default:
-      return `/engagements/${engagementId}`;
-  }
 }
 
 export function EngagementStepper({
@@ -87,7 +66,7 @@ export function EngagementStepper({
             ) : null}
             {enabled ? (
               <Link
-                href={stepHref(
+                href={workflowStepHref(
                   engagementId,
                   item.step,
                   progress?.firstLoadedStream ?? null,
