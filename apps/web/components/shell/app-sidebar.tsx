@@ -5,12 +5,6 @@ import { usePathname } from "next/navigation";
 import { ChevronLeft, ChevronRight, Layers3 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import {
-  CURRENT_ITERATION,
   ENGAGEMENT_NAV,
   type NavItem,
 } from "@/lib/constants/navigation";
@@ -115,44 +109,22 @@ function SidebarNavItem({
   collapsed: boolean;
 }): React.ReactNode {
   const href = engagementId ? item.href(engagementId) : item.href("");
-  const enabled =
-    !("iteration" in item) ||
-    !item.iteration ||
-    item.iteration <= CURRENT_ITERATION;
   const active = pathname === href || pathname.startsWith(`${href}/`);
   const Icon = item.icon;
 
-  const content = (
-    <div
-      className={cn(
-        "flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors",
-        active &&
-          "bg-sidebar-accent text-sidebar-accent-foreground font-medium",
-        !active && enabled && "hover:bg-sidebar-accent/60",
-        !enabled && "cursor-not-allowed opacity-40",
-      )}
-    >
-      <Icon className="size-4 shrink-0" />
-      {!collapsed ? <span className="truncate">{item.label}</span> : null}
-    </div>
-  );
-
-  if (!enabled) {
-    return (
-      <Tooltip>
-        <TooltipTrigger>
-          <div>{content}</div>
-        </TooltipTrigger>
-        <TooltipContent side="right">
-          Available in iteration {item.iteration}
-        </TooltipContent>
-      </Tooltip>
-    );
-  }
-
   return (
     <Link href={href} aria-current={active ? "page" : undefined}>
-      {content}
+      <div
+        className={cn(
+          "flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors",
+          active &&
+            "bg-sidebar-accent text-sidebar-accent-foreground font-medium",
+          !active && "hover:bg-sidebar-accent/60",
+        )}
+      >
+        <Icon className="size-4 shrink-0" />
+        {!collapsed ? <span className="truncate">{item.label}</span> : null}
+      </div>
     </Link>
   );
 }

@@ -89,6 +89,7 @@ export default defineConfig({
       url: REQUIRED_WEB,
       env: {
         NEXT_PUBLIC_OTS_API_URL: REQUIRED_API,
+        NEXT_PUBLIC_OTS_AUTH_MODE: "required",
         OTS_NEXT_DIST_DIR: ".next-sso-required",
       },
       reuseExistingServer: true,
