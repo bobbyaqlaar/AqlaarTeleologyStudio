@@ -14,6 +14,7 @@ interface NamedStateFrameProps {
   title: string;
   description?: string;
   children?: React.ReactNode;
+  nested?: boolean;
 }
 
 export function NamedStateFrame({
@@ -21,8 +22,9 @@ export function NamedStateFrame({
   title,
   description,
   children,
+  nested = false,
 }: NamedStateFrameProps): React.ReactNode {
-  const inline = tone === "empty";
+  const inline = tone === "empty" || nested;
 
   return (
     <div
@@ -35,7 +37,8 @@ export function NamedStateFrame({
         data-slot="named-state"
         data-tone={tone}
         className={cn(
-          "w-full max-w-2xl space-y-4 rounded-xl border p-10 text-center",
+          "w-full max-w-2xl space-y-4 rounded-xl border text-center",
+          nested ? "p-4" : "p-10",
           TONE_CARD[tone],
         )}
       >

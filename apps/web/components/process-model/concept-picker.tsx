@@ -9,6 +9,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { isAuthRequiredError } from "@/lib/api/auth-required-error";
 import { ontologyService } from "@/lib/api/ontology-service";
 import { THESAURUS_FRAMEWORKS } from "@/lib/constants/thesauri";
 import type { ThesaurusConcept, ThesaurusFramework } from "@/lib/types";
@@ -29,25 +30,30 @@ export function ConceptPicker({
   const [query, setQuery] = useState(value ?? "");
   const [results, setResults] = useState<ThesaurusConcept[]>([]);
   const [open, setOpen] = useState(false);
+  const [authRequired, setAuthRequired] = useState(false);
 
   const search = async (text: string): Promise<void> => {
     setQuery(text);
     if (text.trim().length < 2) {
       setResults([]);
       setOpen(false);
+      setAuthRequired(false);
       return;
     }
     try {
       const found = await ontologyService.searchThesaurus(framework, text, 8);
+      setAuthRequired(false);
       setResults(found);
       setOpen(true);
-    } catch {
+    } catch (error: unknown) {
       setResults([]);
       setOpen(false);
+      setAuthRequired(isAuthRequiredError(error));
     }
   };
 
   return (
+    <div className="space-y-1">
     <div className="relative flex gap-2">
       <Select
         value={framework}
@@ -95,6 +101,10 @@ export function ConceptPicker({
           </div>
         ) : null}
       </div>
+    </div>
+      {authRequired ? (
+        <p className="text-xs text-muted-foreground">Sign in required</p>
+      ) : null}
     </div>
   );
 }

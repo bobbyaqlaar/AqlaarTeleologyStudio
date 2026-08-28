@@ -12,6 +12,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { AuthRequiredState } from "@/components/engagements/auth-required-state";
+import { isAuthRequiredError } from "@/lib/api/auth-required-error";
 import { OntologyApiError, ontologyService } from "@/lib/api/ontology-service";
 import { THESAURUS_FRAMEWORKS } from "@/lib/constants/thesauri";
 import type {
@@ -53,24 +55,32 @@ export function ThesaurusPanel({
   const [results, setResults] = useState<ThesaurusConcept[]>([]);
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [authRequired, setAuthRequired] = useState(false);
 
   useEffect(() => {
     if (query.trim().length < 2) {
       setResults([]);
+      setAuthRequired(false);
       return;
     }
     const timer = setTimeout(() => {
       setSearching(true);
       setError(null);
+      setAuthRequired(false);
       ontologyService
         .searchThesaurus(framework, query.trim())
         .then(setResults)
         .catch((err) => {
-          setError(
-            err instanceof OntologyApiError
-              ? err.message
-              : "Thesaurus search failed.",
-          );
+          if (isAuthRequiredError(err)) {
+            setAuthRequired(true);
+            setError(null);
+          } else {
+            setError(
+              err instanceof OntologyApiError
+                ? err.message
+                : "Thesaurus search failed.",
+            );
+          }
           setResults([]);
         })
         .finally(() => setSearching(false));
@@ -190,6 +200,9 @@ export function ThesaurusPanel({
         </div>
       </div>
 
+      {authRequired ? (
+        <AuthRequiredState nested title="Sign in required" />
+      ) : null}
       {error ? <p className="text-xs text-amber-500">{error}</p> : null}
       {searching ? (
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -241,7 +254,8 @@ export function ThesaurusPanel({
         {!searching &&
         query.trim().length >= 2 &&
         results.length === 0 &&
-        !error ? (
+        !error &&
+        !authRequired ? (
           <p className="text-xs text-muted-foreground">No concepts found.</p>
         ) : null}
       </div>

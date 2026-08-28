@@ -3,11 +3,10 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Check } from "lucide-react";
-import {
-  WORKFLOW_STEPS,
-  workflowStepHref,
-} from "@/lib/constants/navigation";
+import { AuthRequiredState } from "@/components/engagements/auth-required-state";
+import { WORKFLOW_STEPS, workflowStepHref } from "@/lib/constants/navigation";
 import { engagementService } from "@/lib/services/engagement-service";
+import { runWorkspaceLoad, type WorkspaceLoadKind } from "@/lib/api/workspace-load";
 import type { EngagementProgress, WorkflowStep } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -21,18 +20,28 @@ export function EngagementStepper({
   currentStep,
 }: EngagementStepperProps): React.ReactNode {
   const [progress, setProgress] = useState<EngagementProgress | null>(null);
+  const [kind, setKind] = useState<WorkspaceLoadKind>("ok");
 
   useEffect(() => {
     let cancelled = false;
-    void engagementService.getProgress(engagementId).then((data) => {
+    void runWorkspaceLoad(async () => {
+      const data = await engagementService.getProgress(engagementId);
       if (!cancelled) {
         setProgress(data);
+      }
+    }, (nextKind) => {
+      if (!cancelled) {
+        setKind(nextKind);
       }
     });
     return () => {
       cancelled = true;
     };
   }, [engagementId, currentStep]);
+
+  if (kind === "auth") {
+    return <AuthRequiredState nested title="Sign in required" />;
+  }
 
   const streamsLoaded = progress?.streams ?? false;
 

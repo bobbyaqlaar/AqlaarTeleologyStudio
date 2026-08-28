@@ -2,8 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { MessageSquarePlus, Send } from "lucide-react";
+import { AuthRequiredState } from "@/components/engagements/auth-required-state";
+import { LoadFailedState } from "@/components/engagements/load-failed-state";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { engagementListView, readLoadResult } from "@/lib/api/workspace-load";
 import { commentService } from "@/lib/services/process-service";
 import type { FunctionalUnit, ProcessComment, ValueStreamType } from "@/lib/types";
 import { useRole } from "@/lib/context/role-context";
@@ -26,19 +29,37 @@ export function CommentThread({
 }: CommentThreadProps): React.ReactNode {
   const { role, functionUnits, canApprove } = useRole();
   const [comments, setComments] = useState<ProcessComment[]>([]);
+  const [authRequired, setAuthRequired] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const [body, setBody] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  const loadComments = (target: string): void => {
+    void readLoadResult(() =>
+      commentService.list(engagementId, streamType, target),
+    ).then((result) => {
+      setAuthRequired(result.authRequired);
+      setLoadError(result.loadError);
+      setComments(result.items);
+    });
+  };
 
   useEffect(() => {
     if (!targetId) {
       setComments([]);
+      setAuthRequired(false);
+      setLoadError(false);
       return;
     }
 
-    void commentService
-      .list(engagementId, streamType, targetId)
-      .then(setComments);
+    loadComments(targetId);
   }, [engagementId, streamType, targetId]);
+
+  const view = engagementListView({
+    authRequired,
+    loadError,
+    count: comments.length,
+  });
 
   const canCommentOnTarget =
     canApprove &&
@@ -88,7 +109,19 @@ export function CommentThread({
       </div>
 
       <div className="flex-1 space-y-3 overflow-auto p-4">
-        {comments.length === 0 ? (
+        {targetId && view === "auth" ? (
+          <AuthRequiredState nested title="Sign in required" />
+        ) : targetId && view === "error" ? (
+          <LoadFailedState
+            nested
+            title="Couldn't load comments"
+            onRetry={() => {
+              if (targetId) {
+                loadComments(targetId);
+              }
+            }}
+          />
+        ) : comments.length === 0 ? (
           <p className="text-sm text-muted-foreground">No comments yet.</p>
         ) : (
           comments.map((comment) => (
@@ -111,7 +144,7 @@ export function CommentThread({
         )}
       </div>
 
-      {canCommentOnTarget && targetId ? (
+      {canCommentOnTarget && targetId && view !== "auth" && view !== "error" ? (
         <div className="border-t border-border p-4 space-y-2">
           <Textarea
             value={body}
