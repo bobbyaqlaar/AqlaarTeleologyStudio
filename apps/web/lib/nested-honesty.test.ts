@@ -1,0 +1,48 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { test } from "node:test";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+
+function src(rel: string): string {
+  return readFileSync(join(root, rel), "utf8");
+}
+
+const HEX_OR_OKLCH = /#[0-9a-fA-F]{3,8}|oklch\(/;
+
+test("comment thread uses readLoadResult; 401 is auth not empty-only", () => {
+  const body = src("components/comments/comment-thread.tsx");
+  assert.match(body, /readLoadResult/);
+  assert.match(body, /AuthRequiredState/);
+  assert.match(body, /Sign in required/);
+  assert.match(body, /No comments yet/);
+  assert.match(body, /engagementListView/);
+  assert.doesNotMatch(body, HEX_OR_OKLCH);
+});
+
+test("stepper classifies getProgress via runWorkspaceLoad", () => {
+  const body = src("components/shell/engagement-stepper.tsx");
+  assert.match(body, /runWorkspaceLoad/);
+  assert.match(body, /getProgress/);
+  assert.match(body, /AuthRequiredState|Sign in required/);
+  assert.doesNotMatch(body, HEX_OR_OKLCH);
+});
+
+test("thesaurus 401 is auth not No concepts found", () => {
+  const panel = src("components/ontology/thesaurus-panel.tsx");
+  const picker = src("components/process-model/concept-picker.tsx");
+  assert.match(panel, /isAuthRequiredError/);
+  assert.match(panel, /AuthRequiredState|Sign in required/);
+  assert.match(panel, /No concepts found/);
+  assert.match(picker, /isAuthRequiredError/);
+  assert.doesNotMatch(panel, HEX_OR_OKLCH);
+  assert.doesNotMatch(picker, HEX_OR_OKLCH);
+});
+
+test("workspace-load primary helpers stay in workspace-load.ts", () => {
+  const load = src("lib/api/workspace-load.ts");
+  assert.match(load, /export async function runWorkspaceLoad/);
+  assert.match(load, /export async function readLoadResult/);
+});
