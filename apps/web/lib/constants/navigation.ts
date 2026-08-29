@@ -14,6 +14,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+export type NavGroup = "journey" | "more";
+
 export interface NavItem {
   id: string;
   label: string;
@@ -21,6 +23,7 @@ export interface NavItem {
   icon: LucideIcon;
   step?: WorkflowStep;
   iteration: number;
+  group: NavGroup;
 }
 
 /** Same rule as the stepper: first loaded baseline, else O2C. */
@@ -59,6 +62,7 @@ export const ENGAGEMENT_NAV: NavItem[] = [
     href: (id) => `/engagements/${id}`,
     icon: LayoutDashboard,
     iteration: 1,
+    group: "journey",
   },
   {
     id: "streams",
@@ -67,6 +71,7 @@ export const ENGAGEMENT_NAV: NavItem[] = [
     icon: GitBranch,
     step: "streams",
     iteration: 1,
+    group: "journey",
   },
   {
     id: "process",
@@ -76,6 +81,7 @@ export const ENGAGEMENT_NAV: NavItem[] = [
     icon: Network,
     step: "process",
     iteration: 2,
+    group: "journey",
   },
   {
     id: "ontology",
@@ -85,6 +91,7 @@ export const ENGAGEMENT_NAV: NavItem[] = [
     icon: Network,
     step: "ontology",
     iteration: 3,
+    group: "journey",
   },
   {
     id: "teleology",
@@ -93,6 +100,7 @@ export const ENGAGEMENT_NAV: NavItem[] = [
     icon: Target,
     step: "teleology",
     iteration: 4,
+    group: "journey",
   },
   {
     id: "reality",
@@ -100,6 +108,7 @@ export const ENGAGEMENT_NAV: NavItem[] = [
     href: (id) => `/engagements/${id}/reality`,
     icon: Split,
     iteration: 6,
+    group: "more",
   },
   {
     id: "alignment",
@@ -107,6 +116,7 @@ export const ENGAGEMENT_NAV: NavItem[] = [
     href: (id) => `/engagements/${id}/alignment`,
     icon: Gauge,
     iteration: 6,
+    group: "more",
   },
   {
     id: "initiatives",
@@ -114,6 +124,7 @@ export const ENGAGEMENT_NAV: NavItem[] = [
     href: (id) => `/engagements/${id}/initiatives`,
     icon: Rocket,
     iteration: 6,
+    group: "more",
   },
   {
     id: "workshop",
@@ -121,6 +132,7 @@ export const ENGAGEMENT_NAV: NavItem[] = [
     href: (id) => `/engagements/${id}/workshop`,
     icon: Presentation,
     iteration: 6,
+    group: "more",
   },
   {
     id: "connectors",
@@ -129,6 +141,7 @@ export const ENGAGEMENT_NAV: NavItem[] = [
     icon: Cable,
     step: "connectors",
     iteration: 5,
+    group: "more",
   },
   {
     id: "review",
@@ -137,6 +150,7 @@ export const ENGAGEMENT_NAV: NavItem[] = [
     icon: ClipboardCheck,
     step: "review",
     iteration: 5,
+    group: "journey",
   },
   {
     id: "audit",
@@ -144,6 +158,7 @@ export const ENGAGEMENT_NAV: NavItem[] = [
     href: (id) => `/engagements/${id}/audit`,
     icon: History,
     iteration: 6,
+    group: "more",
   },
 ];
 

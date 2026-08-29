@@ -85,17 +85,50 @@ export function AppSidebar({ engagementId }: AppSidebarProps): React.ReactNode {
         )}
       </div>
 
-      <nav className="flex-1 space-y-1 p-2">
-        {navItems.map((item) => (
-          <SidebarNavItem
-            key={item.id}
-            item={item}
-            engagementId={engagementId}
-            loadedStream={loadedStream}
-            pathname={pathname}
-            collapsed={collapsed}
-          />
-        ))}
+      <nav className="flex-1 space-y-3 overflow-y-auto p-2">
+        {engagementId ? (
+          <>
+            <NavSection label="Journey" collapsed={collapsed}>
+              {ENGAGEMENT_NAV.filter((item) => item.group === "journey").map(
+                (item) => (
+                  <SidebarNavItem
+                    key={item.id}
+                    item={item}
+                    engagementId={engagementId}
+                    loadedStream={loadedStream}
+                    pathname={pathname}
+                    collapsed={collapsed}
+                  />
+                ),
+              )}
+            </NavSection>
+            <NavSection label="More" collapsed={collapsed}>
+              {ENGAGEMENT_NAV.filter((item) => item.group === "more").map(
+                (item) => (
+                  <SidebarNavItem
+                    key={item.id}
+                    item={item}
+                    engagementId={engagementId}
+                    loadedStream={loadedStream}
+                    pathname={pathname}
+                    collapsed={collapsed}
+                  />
+                ),
+              )}
+            </NavSection>
+          </>
+        ) : (
+          navItems.map((item) => (
+            <SidebarNavItem
+              key={item.id}
+              item={item}
+              engagementId={engagementId}
+              loadedStream={loadedStream}
+              pathname={pathname}
+              collapsed={collapsed}
+            />
+          ))
+        )}
       </nav>
 
       <div className="border-t border-sidebar-border p-2">
@@ -117,6 +150,30 @@ export function AppSidebar({ engagementId }: AppSidebarProps): React.ReactNode {
         </Button>
       </div>
     </aside>
+  );
+}
+
+function NavSection({
+  label,
+  collapsed,
+  children,
+}: {
+  label: string;
+  collapsed: boolean;
+  children: React.ReactNode;
+}): React.ReactNode {
+  return (
+    <div className="space-y-1">
+      <p
+        className={cn(
+          "px-3 pt-1 pb-0.5 text-[10px] font-medium uppercase tracking-wide text-sidebar-foreground/60",
+          collapsed && "sr-only",
+        )}
+      >
+        {label}
+      </p>
+      {children}
+    </div>
   );
 }
 
