@@ -8,6 +8,7 @@ import { FUNCTION_UNITS } from "@/lib/constants/function-units";
 import { VALUE_STREAM_META, VALUE_STREAM_ORDER } from "@/lib/constants/value-streams";
 import { NoBaselinesEmptyState } from "@/components/streams/no-baselines-empty-state";
 import { StreamChipBar } from "@/components/streams/stream-chip-bar";
+import { DenseSurfaceChrome } from "@/components/engagements/dense-surface";
 import { WorkspaceLoadSwitch } from "@/components/engagements/workspace-load-switch";
 import { teleologyService } from "@/lib/services/teleology-service";
 import { runWorkspaceLoad, workspaceKindForPayload, type WorkspaceLoadKind } from "@/lib/api/workspace-load";
@@ -315,80 +316,81 @@ export function TeleologyWorkspace({
       ) : null}
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_420px]">
-        <div className="space-y-4">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                Teleology matrix
-              </p>
-              <p className="text-sm text-muted-foreground">
-                Stream row plus optional function drill-down per loaded baseline.
-              </p>
-            </div>
-            {canEditAll || availableFunctionUnits.some((u) => canEditUnit(u.id)) ? (
-              <div className="flex flex-wrap items-center gap-2">
-                {canEditAll ? (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="gap-1.5"
-                    disabled={drafting || saving}
-                    onClick={() => void handleDraftWithAi()}
-                  >
-                    {drafting ? (
-                      <Loader2 className="size-4 animate-spin" />
-                    ) : (
-                      <Sparkles className="size-4" />
-                    )}
-                    Draft with AI
-                  </Button>
-                ) : null}
-                {availableFunctionUnits.filter((u) => canEditUnit(u.id)).length >
-                0 ? (
-                  <>
-                    <Select
-                      value={addFunctionUnit}
-                      onValueChange={(value) =>
-                        setAddFunctionUnit(value as FunctionalUnit)
-                      }
-                    >
-                      <SelectTrigger className="w-[200px]" size="sm">
-                        <SelectValue placeholder="Function drill-down" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {availableFunctionUnits
-                          .filter((unit) => canEditUnit(unit.id))
-                          .map((unit) => (
-                            <SelectItem key={unit.id} value={unit.id}>
-                              {unit.label}
-                            </SelectItem>
-                          ))}
-                      </SelectContent>
-                    </Select>
+        <DenseSurfaceChrome
+          header={
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  Teleology matrix
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  Stream row plus optional function drill-down per loaded baseline.
+                </p>
+              </div>
+              {canEditAll || availableFunctionUnits.some((u) => canEditUnit(u.id)) ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  {canEditAll ? (
                     <Button
                       size="sm"
                       variant="outline"
                       className="gap-1.5"
-                      disabled={!addFunctionUnit || saving}
-                      onClick={() => void handleAddFunctionRow()}
+                      disabled={drafting || saving}
+                      onClick={() => void handleDraftWithAi()}
                     >
-                      <Plus className="size-4" />
-                      Add row
+                      {drafting ? (
+                        <Loader2 className="size-4 animate-spin" />
+                      ) : (
+                        <Sparkles className="size-4" />
+                      )}
+                      Draft with AI
                     </Button>
-                  </>
-                ) : null}
-              </div>
-            ) : null}
-          </div>
-
+                  ) : null}
+                  {availableFunctionUnits.filter((u) => canEditUnit(u.id)).length >
+                  0 ? (
+                    <>
+                      <Select
+                        value={addFunctionUnit}
+                        onValueChange={(value) =>
+                          setAddFunctionUnit(value as FunctionalUnit)
+                        }
+                      >
+                        <SelectTrigger className="w-[200px]" size="sm">
+                          <SelectValue placeholder="Function drill-down" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {availableFunctionUnits
+                            .filter((unit) => canEditUnit(unit.id))
+                            .map((unit) => (
+                              <SelectItem key={unit.id} value={unit.id}>
+                                {unit.label}
+                              </SelectItem>
+                            ))}
+                        </SelectContent>
+                      </Select>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="gap-1.5"
+                        disabled={!addFunctionUnit || saving}
+                        onClick={() => void handleAddFunctionRow()}
+                      >
+                        <Plus className="size-4" />
+                        Add row
+                      </Button>
+                    </>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
+          }
+        >
           <TeleologyMatrixTable
             rows={streamRows}
             selectedRowId={selectedRow?.id ?? null}
             onSelect={setSelectedRow}
           />
-
           <FunctionUnitLegend compact />
-        </div>
+        </DenseSurfaceChrome>
 
         <TeleologyRowEditor
           row={selectedRow}
