@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/shell/app-shell";
+import { firstLoadedStream } from "@/lib/constants/navigation";
 import { InitiativesWorkspace } from "@/components/initiatives/initiatives-workspace";
 import { engagementService } from "@/lib/services/engagement-service";
 
@@ -25,6 +26,7 @@ export default async function InitiativesPage({
         { label: "Initiatives" },
       ]}
       engagementId={engagement.id}
+      loadedStream={firstLoadedStream(engagement)}
       title="AI initiative candidates"
     >
       <InitiativesWorkspace engagementId={engagement.id} />

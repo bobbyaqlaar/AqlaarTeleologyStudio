@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { RealityWorkspace } from "@/components/reality/reality-workspace";
 import { AppShell } from "@/components/shell/app-shell";
+import { firstLoadedStream } from "@/lib/constants/navigation";
 import { buttonVariants } from "@/components/ui/button";
 import { engagementService } from "@/lib/services/engagement-service";
 import { cn } from "@/lib/utils";
@@ -32,6 +33,7 @@ export default async function RealityPage({
         { label: "Reality ↔ Objectives" },
       ]}
       engagementId={engagement.id}
+      loadedStream={firstLoadedStream(engagement)}
       currentStep="teleology"
       title="Reality ↔ Objectives"
       actions={

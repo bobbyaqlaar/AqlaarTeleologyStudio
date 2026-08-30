@@ -82,12 +82,12 @@ Note: PB-030 implemented ingest SHACL + class-field runtime gate; Fuseki-native 
 | Concern | Implementation |
 |---------|----------------|
 | **Persistence** | Postgres 17 (Alembic migrations); Fuseki 5.1 named graphs |
-| **Availability** | Fetch-first web services; mock fallback for engagement/process/teleology when API offline |
+| **Availability** | Fetch-first web services; named load reads throw on failed HTTP; mutations and secondary reads may mock-fallback when API offline |
 | **Security** | OIDC PKCE (web) + RS256 JWT verification (API); `OTS_AUTH_MODE` off/optional/required |
 | **Observability** | Append-only `audit_events` on every mutation; CSV export |
 | **AI resilience** | `llm.py`: OpenRouter first, Claude fallback; heuristics always for gap analysis |
 | **Multi-tenancy** | Engagement-scoped rows and Fuseki graph URIs |
-| **UX** | Dark default + light; visual tokens in `apps/web/app/globals.css` `/* === GUI knobs`; named states in `NamedStateFrame` (`data-slot="named-state"`); page title `font-heading` on `AppHeader`; wordmark `data-slot="wordmark"`; dense tables; role-aware edit vs approve; guided stepper; unsigned role radio unlabeled Dev; SSO header name + sign out; no CURRENT_ITERATION gate |
+| **UX** | Dark default + light; visual tokens in `apps/web/app/globals.css` `/* === GUI knobs`; named states in `NamedStateFrame` (`data-slot="named-state"`); page title `font-heading` on `AppHeader`; wordmark `data-slot="wordmark"`; dense tables; role-aware edit vs approve; guided stepper; unsigned role radio unlabeled Dev; SSO header name + sign out; Process/Ontology hrefs from first loaded baseline on `get()`; comment list and getProgress throw on failed HTTP so Couldn't load can fire |
 
 ---
 
@@ -111,7 +111,7 @@ Note: PB-030 implemented ingest SHACL + class-field runtime gate; Fuseki-native 
 | Audit | `/engagements/[id]/audit` | `audit-trail-workspace` | `audit` |
 | Auth | `/auth/callback` | OIDC completion | `/api/auth/token` → Keycloak |
 
-**Service boundary:** `lib/api/*` talks to FastAPI (no mock). `lib/services/*` is fetch-first with in-memory fallback for **offline/5xx only** on mutations and secondary reads (`withApiFallback` rethrows 401/403). Engagement **list/get**, teleology **getMatrix**, and process **load** throw on 5xx so the UI can show Couldn't load instead of seed cards. RSC sends Bearer from httpOnly `ots_access_token`; logged-out **client** still sends demo `X-OTS-User-*` for optional mode. Refresh uses httpOnly `ots_refresh_token`; `POST /api/auth/refresh` + middleware keep RSC Bearer until Keycloak SSO ends. Failed refresh clears token cookies. `OTS_AUTH_MODE=required` gates ActorDep tenant reads and writes (public catalogs: profiles, ontology baselines/thesaurus). Connector preview/apply rethrow 401/403. Generated BPMN uses `apiDownload`. Engagement list and client workspaces split **auth / error / empty / ready** (401 is sign-in, not an empty list). Playwright `sso-required` fails closed if Keycloak is down.
+**Service boundary:** `lib/api/*` talks to FastAPI (no mock). `lib/services/*` is fetch-first with in-memory fallback for **offline/5xx only** on mutations and secondary reads (`withApiFallback` rethrows 401/403). Engagement **list/get/getProgress**, teleology **getMatrix**, process **load**, and **comment list/listOpen** throw on 5xx so the UI can show Couldn't load instead of sample records. Process/Ontology hrefs use the first loaded baseline from `engagement.get()`, not a silent O2C guess. RSC sends Bearer from httpOnly `ots_access_token`; logged-out **client** still sends demo `X-OTS-User-*` for optional mode. Refresh uses httpOnly `ots_refresh_token`; `POST /api/auth/refresh` + middleware keep RSC Bearer until Keycloak SSO ends. Failed refresh clears token cookies. `OTS_AUTH_MODE=required` gates ActorDep tenant reads and writes (public catalogs: profiles, ontology baselines/thesaurus). Connector preview/apply rethrow 401/403. Generated BPMN uses `apiDownload`. Engagement list and client workspaces split **auth / error / empty / ready** (401 is sign-in, not an empty list). Playwright `sso-required` fails closed if Keycloak is down.
 
 ### 3.2 API (`services/api`)
 

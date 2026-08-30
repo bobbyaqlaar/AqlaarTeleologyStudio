@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/shell/app-shell";
 import { OntologyWorkspace } from "@/components/ontology/ontology-workspace";
+import { firstLoadedStream } from "@/lib/constants/navigation";
 import {
   parseValueStreamId,
   VALUE_STREAM_META,
@@ -54,6 +55,7 @@ export default async function OntologyPage({
         { label: "Ontology" },
       ]}
       engagementId={engagement.id}
+      loadedStream={firstLoadedStream(engagement)}
       currentStep="ontology"
       title={`Ontology · ${meta.label}`}
     >

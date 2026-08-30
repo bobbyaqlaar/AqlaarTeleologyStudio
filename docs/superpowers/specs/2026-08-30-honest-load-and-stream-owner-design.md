@@ -1,7 +1,7 @@
 # Always-honest loads and one stream owner — Design Spec
 
 **Date:** 2026-08-30  
-**Status:** Draft for review (design approved in chat; this file is the written lock)  
+**Status:** Implemented. Plan: `docs/superpowers/plans/2026-08-30-honest-load-and-stream-owner.md`  
 **Follows:** UI productization U1–U9; `docs/review-levers.md` 2.3, 4.5, 5.2, 5.3, 6.1, 6.4  
 **Does not start:** PB-001. Does not flip default `OTS_AUTH_MODE`.
 

@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/shell/app-shell";
+import { firstLoadedStream } from "@/lib/constants/navigation";
 import { ConnectorsWorkspace } from "@/components/connectors/connectors-workspace";
 import { engagementService } from "@/lib/services/engagement-service";
 
@@ -29,6 +30,7 @@ export default async function ConnectorsPage({
         { label: "Connectors" },
       ]}
       engagementId={engagement.id}
+      loadedStream={firstLoadedStream(engagement)}
       currentStep="connectors"
       title="Enterprise connectors"
     >

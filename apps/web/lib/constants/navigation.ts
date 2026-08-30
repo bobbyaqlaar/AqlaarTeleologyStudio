@@ -1,4 +1,4 @@
-import type { WorkflowStep } from "@/lib/types";
+import type { Engagement, ValueStreamType, WorkflowStep } from "@/lib/types";
 import {
   Cable,
   ClipboardCheck,
@@ -22,30 +22,35 @@ export interface NavItem {
   href: (engagementId: string, loadedStream?: string) => string;
   icon: LucideIcon;
   step?: WorkflowStep;
-  iteration: number;
   group: NavGroup;
 }
 
-/** Same rule as the stepper: first loaded baseline, else O2C. */
-export function resolvedLoadedStream(
-  firstLoadedStream: string | null,
-): string {
-  return firstLoadedStream ?? "o2c";
+/** First baseline-loaded stream in engagement order. Null if none loaded. */
+export function firstLoadedStream(
+  engagement: Engagement,
+): ValueStreamType | null {
+  return (
+    engagement.valueStreams.find((stream) => stream.baselineLoaded)?.type ??
+    null
+  );
 }
 
 export function workflowStepHref(
   engagementId: string,
   step: WorkflowStep,
-  firstLoadedStream: string | null,
+  loadedStream: string | null,
 ): string {
-  const stream = resolvedLoadedStream(firstLoadedStream);
   switch (step) {
     case "streams":
       return `/engagements/${engagementId}/streams`;
     case "process":
-      return `/engagements/${engagementId}/streams/${stream}/process`;
+      return loadedStream
+        ? `/engagements/${engagementId}/streams/${loadedStream}/process`
+        : `/engagements/${engagementId}/streams`;
     case "ontology":
-      return `/engagements/${engagementId}/streams/${stream}/ontology`;
+      return loadedStream
+        ? `/engagements/${engagementId}/streams/${loadedStream}/ontology`
+        : `/engagements/${engagementId}/streams`;
     case "teleology":
       return `/engagements/${engagementId}/teleology`;
     case "connectors":
@@ -61,7 +66,6 @@ export const ENGAGEMENT_NAV: NavItem[] = [
     label: "Overview",
     href: (id) => `/engagements/${id}`,
     icon: LayoutDashboard,
-    iteration: 1,
     group: "journey",
   },
   {
@@ -70,27 +74,28 @@ export const ENGAGEMENT_NAV: NavItem[] = [
     href: (id) => `/engagements/${id}/streams`,
     icon: GitBranch,
     step: "streams",
-    iteration: 1,
     group: "journey",
   },
   {
     id: "process",
     label: "Process",
-    href: (id, stream = resolvedLoadedStream(null)) =>
-      `/engagements/${id}/streams/${stream}/process`,
+    href: (id, stream) =>
+      stream
+        ? `/engagements/${id}/streams/${stream}/process`
+        : `/engagements/${id}/streams`,
     icon: Network,
     step: "process",
-    iteration: 2,
     group: "journey",
   },
   {
     id: "ontology",
     label: "Ontology (OWL)",
-    href: (id, stream = resolvedLoadedStream(null)) =>
-      `/engagements/${id}/streams/${stream}/ontology`,
+    href: (id, stream) =>
+      stream
+        ? `/engagements/${id}/streams/${stream}/ontology`
+        : `/engagements/${id}/streams`,
     icon: Network,
     step: "ontology",
-    iteration: 3,
     group: "journey",
   },
   {
@@ -99,7 +104,6 @@ export const ENGAGEMENT_NAV: NavItem[] = [
     href: (id) => `/engagements/${id}/teleology`,
     icon: Target,
     step: "teleology",
-    iteration: 4,
     group: "journey",
   },
   {
@@ -107,7 +111,6 @@ export const ENGAGEMENT_NAV: NavItem[] = [
     label: "Reality ↔ Objectives",
     href: (id) => `/engagements/${id}/reality`,
     icon: Split,
-    iteration: 6,
     group: "more",
   },
   {
@@ -115,7 +118,6 @@ export const ENGAGEMENT_NAV: NavItem[] = [
     label: "Alignment",
     href: (id) => `/engagements/${id}/alignment`,
     icon: Gauge,
-    iteration: 6,
     group: "more",
   },
   {
@@ -123,7 +125,6 @@ export const ENGAGEMENT_NAV: NavItem[] = [
     label: "Initiatives",
     href: (id) => `/engagements/${id}/initiatives`,
     icon: Rocket,
-    iteration: 6,
     group: "more",
   },
   {
@@ -131,7 +132,6 @@ export const ENGAGEMENT_NAV: NavItem[] = [
     label: "Workshop mode",
     href: (id) => `/engagements/${id}/workshop`,
     icon: Presentation,
-    iteration: 6,
     group: "more",
   },
   {
@@ -140,7 +140,6 @@ export const ENGAGEMENT_NAV: NavItem[] = [
     href: (id) => `/engagements/${id}/connectors`,
     icon: Cable,
     step: "connectors",
-    iteration: 5,
     group: "more",
   },
   {
@@ -149,7 +148,6 @@ export const ENGAGEMENT_NAV: NavItem[] = [
     href: (id) => `/engagements/${id}/review`,
     icon: ClipboardCheck,
     step: "review",
-    iteration: 5,
     group: "journey",
   },
   {
@@ -157,7 +155,6 @@ export const ENGAGEMENT_NAV: NavItem[] = [
     label: "Audit trail",
     href: (id) => `/engagements/${id}/audit`,
     icon: History,
-    iteration: 6,
     group: "more",
   },
 ];
@@ -173,5 +170,3 @@ export const WORKFLOW_STEPS: {
   { step: "teleology", label: "Teleology", number: 4 },
   { step: "review", label: "Review", number: 5 },
 ];
-
-export const CURRENT_ITERATION = 6;

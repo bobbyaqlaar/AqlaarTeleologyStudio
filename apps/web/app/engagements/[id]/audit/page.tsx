@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/shell/app-shell";
+import { firstLoadedStream } from "@/lib/constants/navigation";
 import { AuditTrailWorkspace } from "@/components/audit/audit-trail-workspace";
 import { engagementService } from "@/lib/services/engagement-service";
 
@@ -25,6 +26,7 @@ export default async function AuditPage({
         { label: "Audit trail" },
       ]}
       engagementId={engagement.id}
+      loadedStream={firstLoadedStream(engagement)}
       currentStep="review"
       title="Audit trail"
     >

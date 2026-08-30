@@ -2,11 +2,12 @@ import { EngagementStepper } from "@/components/shell/engagement-stepper";
 import { RoleSwitcher } from "@/components/shell/role-switcher";
 import { ThemeToggle } from "@/components/shell/theme-toggle";
 import { AppBreadcrumbs, type BreadcrumbItem } from "@/components/shell/app-breadcrumbs";
-import type { WorkflowStep } from "@/lib/types";
+import type { ValueStreamType, WorkflowStep } from "@/lib/types";
 
 interface AppHeaderProps {
   breadcrumbs: BreadcrumbItem[];
   engagementId?: string;
+  loadedStream?: ValueStreamType | null;
   currentStep?: WorkflowStep;
   title?: string;
   actions?: React.ReactNode;
@@ -15,6 +16,7 @@ interface AppHeaderProps {
 export function AppHeader({
   breadcrumbs,
   engagementId,
+  loadedStream,
   currentStep,
   title,
   actions,
@@ -52,6 +54,7 @@ export function AppHeader({
           <EngagementStepper
             engagementId={engagementId}
             currentStep={currentStep}
+            loadedStream={loadedStream ?? null}
           />
         ) : null}
       </div>

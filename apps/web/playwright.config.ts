@@ -92,7 +92,7 @@ export default defineConfig({
         NEXT_PUBLIC_OTS_AUTH_MODE: "required",
         OTS_NEXT_DIST_DIR: ".next-sso-required",
       },
-      reuseExistingServer: true,
+      reuseExistingServer: !process.env.CI,
       timeout: 120_000,
     },
   ],

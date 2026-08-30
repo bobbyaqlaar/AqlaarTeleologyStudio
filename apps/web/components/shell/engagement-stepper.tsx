@@ -4,23 +4,27 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Check } from "lucide-react";
 import { AuthRequiredState } from "@/components/engagements/auth-required-state";
+import { LoadFailedState } from "@/components/engagements/load-failed-state";
 import { WORKFLOW_STEPS, workflowStepHref } from "@/lib/constants/navigation";
 import { engagementService } from "@/lib/services/engagement-service";
 import { runWorkspaceLoad, type WorkspaceLoadKind } from "@/lib/api/workspace-load";
-import type { EngagementProgress, WorkflowStep } from "@/lib/types";
+import type { EngagementProgress, ValueStreamType, WorkflowStep } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 interface EngagementStepperProps {
   engagementId: string;
   currentStep: WorkflowStep;
+  loadedStream: ValueStreamType | null;
 }
 
 export function EngagementStepper({
   engagementId,
   currentStep,
+  loadedStream,
 }: EngagementStepperProps): React.ReactNode {
   const [progress, setProgress] = useState<EngagementProgress | null>(null);
   const [kind, setKind] = useState<WorkspaceLoadKind>("ok");
+  const [loadTick, setLoadTick] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -37,13 +41,30 @@ export function EngagementStepper({
     return () => {
       cancelled = true;
     };
-  }, [engagementId, currentStep]);
+  }, [engagementId, currentStep, loadTick]);
 
   if (kind === "auth") {
     return <AuthRequiredState nested title="Sign in required" />;
   }
 
-  const streamsLoaded = progress?.streams ?? false;
+  if (kind === "error") {
+    return (
+      <LoadFailedState
+        nested
+        title="Couldn't load this workspace"
+        onRetry={() => {
+          setProgress(null);
+          setLoadTick((value) => value + 1);
+        }}
+      />
+    );
+  }
+
+  if (!progress) {
+    return null;
+  }
+
+  const streamsLoaded = progress.streams;
 
   return (
     <ol
@@ -52,7 +73,7 @@ export function EngagementStepper({
     >
       {WORKFLOW_STEPS.map((item, index) => {
         // Completion comes from real artefact state, never from position.
-        const isComplete = progress ? progress[item.step] : false;
+        const isComplete = progress[item.step];
         const isCurrent = item.step === currentStep;
         // Streams is always reachable; process/ontology/teleology need a
         // loaded baseline; connectors (optional) and review are always open.
@@ -78,7 +99,7 @@ export function EngagementStepper({
                 href={workflowStepHref(
                   engagementId,
                   item.step,
-                  progress?.firstLoadedStream ?? null,
+                  loadedStream,
                 )}
                 className={cn(
                   "flex items-center gap-2 rounded-lg px-2 py-1 transition-colors",

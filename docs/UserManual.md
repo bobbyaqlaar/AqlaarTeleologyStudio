@@ -74,7 +74,7 @@ Without a key, gap analysis still returns heuristic suggestions; drafting button
 | alex | alex | Consultant |
 | jordan | jordan | Stakeholder |
 
-In the web header, open the role switcher → **Sign in with SSO**. Unsigned sessions use the dev role switcher (consultant/stakeholder) with demo identity headers. The engagement list and workspace pages show **sign-in**, **couldn't load**, or **empty** as separate states — a 401 is not “no engagements yet”, and an API-down 5xx is not seed cards.
+In the web header, use **Sign in with SSO**. When you are not signed in (optional or off auth), the **Role** radio sets consultant vs stakeholder and sends demo identity headers. After SSO, the header shows your name and **Sign out**. The engagement list and workspace pages show **sign-in**, **couldn't load**, or **empty** as separate states — a 401 is not “no engagements yet”, and a failed request (5xx or unreachable) is not sample records.
 
 ### 1.6 Ingestion pipeline (admin)
 
@@ -104,9 +104,9 @@ agent instead — see §12.5. Both paths share the same deterministic, validated
 | **Stakeholder** | Edit in-scope artefacts (function/system tags, labels, ontology classes, teleology rows for assigned function units or stream-level rows); comment; approve/reject in Review | Load baselines; save full BPMN XML; run agents; edit connectors; edit **untagged** steps/classes or out-of-scope units |
 | **Admin** | Operate stack, env, Keycloak, ingest; no separate UI — uses consultant + infrastructure tools | — |
 
-**Scope:** Dev role switcher sets role + function units (sent as `X-OTS-Function-Units`). API enforces the same rules server-side. Untagged elements are consultant-only until tagged.
+**Scope:** When unsigned, the header **Role** radio sets role + function units (sent as `X-OTS-Function-Units`). After SSO, role comes from the session. The API enforces the same rules server-side. Untagged elements are consultant-only until tagged.
 
-Toggle role in the header **before** approving in Review. A full page reload resets to consultant unless SSO session is active.
+When unsigned, toggle role in the header **before** approving in Review. A full page reload resets to consultant unless an SSO session is active.
 
 ---
 

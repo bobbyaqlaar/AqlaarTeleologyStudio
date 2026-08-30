@@ -1,7 +1,7 @@
 # UI productization roadmap — Design Spec
 
 **Date:** 2026-08-25  
-**Status:** Roadmap approved. U9 plan: `docs/superpowers/plans/2026-08-30-ui-u9-dense.md`  
+**Status:** U1–U9 shipped. Follow-on: `docs/superpowers/specs/2026-08-30-honest-load-and-stream-owner-design.md`  
 **Backlog:** Follow-on to PB-046 (named load states). No new PB until U1 is planned.  
 **Builds on:** `WorkspaceLoadSwitch` / `workspace-load.ts`; `AuthRequiredState`; `LoadFailedState`; `AppShell`; `globals.css` tokens; Playwright `sso-required` fail-closed  
 **Coding gates:** GUI later without touching core logic; one slice at a time; stop+ask if a slice would change load/auth contracts or `OTS_AUTH_MODE` default.
@@ -33,7 +33,7 @@ Ship a **marketable, production-ready UI** in incremental slices. A later look c
 ## Frozen (every slice)
 
 - 401 is sign-in, not empty or seed.
-- Primary reads (`list` / `get` / `getMatrix` / `load`) throw on 5xx so **Couldn't load** is reachable.
+- Reads that feed a named load UI (`list` / `get` / `getMatrix` / `load` / `commentService.list` / `listOpen` / `getProgress`) throw on 5xx so **Couldn't load** is reachable.
 - Failed refresh clears token cookies.
 - `sso-required` E2E stays fail-closed if Keycloak is down.
 - `--fn-*` function-unit colors stay their own tokens.

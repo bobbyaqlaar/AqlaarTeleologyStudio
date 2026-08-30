@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/shell/app-shell";
+import { firstLoadedStream } from "@/lib/constants/navigation";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -51,6 +52,7 @@ export default async function StreamDetailPage({
 
   return (
     <AppShell
+      loadedStream={firstLoadedStream(engagement)}
       breadcrumbs={[
         { label: "Engagements", href: "/engagements" },
         { label: engagement.client, href: `/engagements/${engagement.id}` },

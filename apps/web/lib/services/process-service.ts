@@ -4,7 +4,6 @@ import {
   addProcessComment,
   analyzeProcessGaps,
   getTaskSummaries,
-  listProcessComments,
   loadProcessState,
   saveBpmnXml,
   saveProcessState,
@@ -20,9 +19,9 @@ import type {
   ValueStreamType,
 } from "@/lib/types";
 
-/** Postgres-backed via FastAPI. Primary `load` throws on 5xx so the workspace
- * can show Couldn't load. Other calls still fall back to the in-memory mock
- * store when the API is unreachable. Successful API responses are mirrored
+/** Postgres-backed via FastAPI. `load` and comment list reads throw on
+ * failed HTTP responses so named load states can fire. Other calls still
+ * fall back to the in-memory store. Successful API responses are mirrored
  * into the mock store so sync helpers (task lists, gap analysis) see them. */
 export const processService = {
   async load(
@@ -192,36 +191,24 @@ export const processService = {
   },
 };
 
-/** Postgres-backed via FastAPI; mock fallback for UI-only mode. */
+/** Postgres-backed via FastAPI. List reads throw on failed HTTP responses
+ * so named load states can fire. Add/resolve still fall back to the
+ * in-memory store. */
 export const commentService = {
   async list(
     engagementId: string,
     streamType: ValueStreamType,
     targetId?: string,
   ): Promise<ProcessComment[]> {
-    return withApiFallback(
-      () => {
-        const params = targetId ? `?targetId=${encodeURIComponent(targetId)}` : "";
-        return apiFetch<ProcessComment[]>(
-          `/api/v1/comments/${engagementId}/${streamType}${params}`,
-        );
-      },
-      () => listProcessComments(engagementId, streamType, targetId),
+    const params = targetId ? `?targetId=${encodeURIComponent(targetId)}` : "";
+    return apiFetch<ProcessComment[]>(
+      `/api/v1/comments/${engagementId}/${streamType}${params}`,
     );
   },
 
   async listOpen(engagementId: string): Promise<ProcessComment[]> {
-    return withApiFallback(
-      () =>
-        apiFetch<ProcessComment[]>(
-          `/api/v1/comments/${engagementId}/open`,
-        ),
-      async () => {
-        const { listOpenProcessComments } = await import(
-          "@/lib/mock/process-store"
-        );
-        return listOpenProcessComments(engagementId);
-      },
+    return apiFetch<ProcessComment[]>(
+      `/api/v1/comments/${engagementId}/open`,
     );
   },
 

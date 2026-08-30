@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import { BackendApiError } from "@/lib/api/backend";
 import { engagementService } from "@/lib/services/engagement-service";
-import { processService } from "@/lib/services/process-service";
+import { commentService, processService } from "@/lib/services/process-service";
 import { teleologyService } from "@/lib/services/teleology-service";
 
 class MemoryStorage implements Storage {
@@ -94,4 +94,31 @@ test("teleology getMatrix throws on 5xx instead of returning seed matrix", async
 
 test("process load throws on 5xx instead of returning seed process state", async () => {
   await assertThrows503(() => processService.load("eng-1", "o2c"));
+});
+
+test("comment list throws on 5xx instead of returning sample comments", async () => {
+  await assertThrows503(() => commentService.list("eng-1", "o2c"));
+});
+
+test("comment listOpen throws on 5xx instead of returning sample comments", async () => {
+  await assertThrows503(() => commentService.listOpen("eng-1"));
+});
+
+test("engagement getProgress throws on 5xx instead of returning sample rings", async () => {
+  await assertThrows503(() => engagementService.getProgress("eng-1"));
+});
+
+test("comment list throws on 401", async () => {
+  const restoreWindow = installWindow();
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => jsonResponse(401, { detail: "no" });
+  try {
+    await assert.rejects(
+      () => commentService.list("eng-1", "o2c"),
+      (err: unknown) => err instanceof BackendApiError && err.status === 401,
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+    restoreWindow();
+  }
 });

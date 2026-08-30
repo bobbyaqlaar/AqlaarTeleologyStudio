@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MessageSquarePlus, Send } from "lucide-react";
 import { AuthRequiredState } from "@/components/engagements/auth-required-state";
 import { LoadFailedState } from "@/components/engagements/load-failed-state";
@@ -33,11 +33,17 @@ export function CommentThread({
   const [loadError, setLoadError] = useState(false);
   const [body, setBody] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const loadRequestId = useRef(0);
 
   const loadComments = (target: string): void => {
+    const requestId = loadRequestId.current + 1;
+    loadRequestId.current = requestId;
     void readLoadResult(() =>
       commentService.list(engagementId, streamType, target),
     ).then((result) => {
+      if (requestId !== loadRequestId.current) {
+        return;
+      }
       setAuthRequired(result.authRequired);
       setLoadError(result.loadError);
       setComments(result.items);

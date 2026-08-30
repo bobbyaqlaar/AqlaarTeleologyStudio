@@ -19,6 +19,7 @@ test("comment thread uses readLoadResult; 401 is auth not empty-only", () => {
   assert.match(body, /Sign in required/);
   assert.match(body, /No comments yet/);
   assert.match(body, /engagementListView/);
+  assert.match(body, /loadRequestId/);
   assert.doesNotMatch(body, HEX_OR_OKLCH);
 });
 
@@ -27,6 +28,7 @@ test("stepper classifies getProgress via runWorkspaceLoad", () => {
   assert.match(body, /runWorkspaceLoad/);
   assert.match(body, /getProgress/);
   assert.match(body, /AuthRequiredState|Sign in required/);
+  assert.match(body, /LoadFailedState/);
   assert.doesNotMatch(body, HEX_OR_OKLCH);
 });
 

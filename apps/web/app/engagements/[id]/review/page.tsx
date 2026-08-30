@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/shell/app-shell";
+import { firstLoadedStream } from "@/lib/constants/navigation";
 import { ReviewWorkspace } from "@/components/review/review-workspace";
 import { engagementService } from "@/lib/services/engagement-service";
 
@@ -25,6 +26,7 @@ export default async function ReviewPage({
         { label: "Review" },
       ]}
       engagementId={engagement.id}
+      loadedStream={firstLoadedStream(engagement)}
       currentStep="review"
       title="Review and approve"
     >

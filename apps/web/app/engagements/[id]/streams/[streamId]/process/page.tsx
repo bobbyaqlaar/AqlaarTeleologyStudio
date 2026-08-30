@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/shell/app-shell";
 import { ProcessUnifiedWorkspace } from "@/components/process/process-unified-workspace";
+import { firstLoadedStream } from "@/lib/constants/navigation";
 import {
   parseValueStreamId,
   VALUE_STREAM_META,
@@ -52,6 +53,7 @@ export default async function ProcessPage({
         { label: "Process" },
       ]}
       engagementId={engagement.id}
+      loadedStream={firstLoadedStream(engagement)}
       currentStep="process"
       title={`Process · ${meta.label}`}
     >

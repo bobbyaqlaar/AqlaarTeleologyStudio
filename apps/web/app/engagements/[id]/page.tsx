@@ -4,6 +4,7 @@ import { ArrowRight, Gauge, GitBranch, Presentation, Rocket } from "lucide-react
 import { AgentSchedulePanel } from "@/components/engagements/agent-schedule-panel";
 import { EngagementConfigPanel } from "@/components/engagements/engagement-config-panel";
 import { AppShell } from "@/components/shell/app-shell";
+import { firstLoadedStream } from "@/lib/constants/navigation";
 import { EngagementExportsCard } from "@/components/engagements/engagement-exports-card";
 import { FunctionUnitLegend } from "@/components/functions/function-unit-legend";
 import { Badge } from "@/components/ui/badge";
@@ -48,6 +49,7 @@ export default async function EngagementDashboardPage({
         { label: engagement.client },
       ]}
       engagementId={engagement.id}
+      loadedStream={firstLoadedStream(engagement)}
       currentStep="streams"
       title={engagement.name}
       actions={
