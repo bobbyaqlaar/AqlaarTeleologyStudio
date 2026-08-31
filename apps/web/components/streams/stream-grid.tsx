@@ -34,10 +34,12 @@ export function StreamGrid({ engagement }: StreamGridProps): React.ReactNode {
   const [streams, setStreams] = useState(engagement.valueStreams);
   const [loadingType, setLoadingType] = useState<ValueStreamType | null>(null);
   const [trigger, setTrigger] = useState<ProcessTagsTriggerResult | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const handleLoadBaseline = async (streamType: ValueStreamType): Promise<void> => {
     setLoadingType(streamType);
     setTrigger(null);
+    setLoadError(null);
     try {
       const updated = await streamService.loadBaseline(engagement.id, streamType);
       if (updated) {
@@ -52,6 +54,10 @@ export function StreamGrid({ engagement }: StreamGridProps): React.ReactNode {
           }
         }
       }
+    } catch (error: unknown) {
+      setLoadError(
+        error instanceof Error ? error.message : "Could not load baseline.",
+      );
     } finally {
       setLoadingType(null);
     }
@@ -59,6 +65,9 @@ export function StreamGrid({ engagement }: StreamGridProps): React.ReactNode {
 
   return (
     <div className="space-y-4">
+      {loadError ? (
+        <p className="text-sm text-destructive">{loadError}</p>
+      ) : null}
       {trigger ? (
         <AgentTriggerBanner
           message={trigger.message}

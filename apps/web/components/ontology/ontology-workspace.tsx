@@ -11,7 +11,7 @@ import {
   OntologyApiError,
   ontologyService,
 } from "@/lib/api/ontology-service";
-import { runWorkspaceLoad, tolerateNonAuth, workspaceKindForPayload, type WorkspaceLoadKind } from "@/lib/api/workspace-load";
+import { runWorkspaceLoad, workspaceKindForPayload, type WorkspaceLoadKind } from "@/lib/api/workspace-load";
 import { WorkspaceLoadSwitch } from "@/components/engagements/workspace-load-switch";
 import {
   agentService,
@@ -117,15 +117,13 @@ export function OntologyWorkspace({
         const [graphData, taskData, teleologyData] = await Promise.all([
           ontologyService.getGraph(engagementId, streamType),
           processService.listTasks(engagementId, streamType),
-          tolerateNonAuth(() => teleologyService.getMatrix(engagementId), null),
+          teleologyService.getMatrix(engagementId),
         ]);
 
         setGraph(graphData);
         setTasks(taskData);
         setTeleologyRows(
-          teleologyData
-            ? teleologyData.rows.filter((row) => row.streamType === streamType)
-            : [],
+          teleologyData.rows.filter((row) => row.streamType === streamType),
         );
         setSelectedClass((current) => {
           if (!current) {

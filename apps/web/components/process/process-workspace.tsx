@@ -37,7 +37,6 @@ import {
 import { teleologyService } from "@/lib/services/teleology-service";
 import {
   runWorkspaceLoad,
-  tolerateNonAuth,
   workspaceKindForPayload,
   type WorkspaceLoadKind,
 } from "@/lib/api/workspace-load";
@@ -135,6 +134,10 @@ export function ProcessWorkspace({
         streamType,
       );
       setSuggestions(result);
+    } catch (error: unknown) {
+      setSaveMessage(
+        error instanceof Error ? error.message : "Could not analyze gaps.",
+      );
     } finally {
       setAnalyzing(false);
     }
@@ -148,14 +151,8 @@ export function ProcessWorkspace({
         streamType,
         industry,
       );
-      const matrix = await tolerateNonAuth(
-        () => teleologyService.getMatrix(engagementId),
-        null,
-      );
-      const suggestions = await tolerateNonAuth(
-        () => aiGapService.analyze(engagementId, streamType),
-        [],
-      );
+      const matrix = await teleologyService.getMatrix(engagementId);
+      const suggestions = await aiGapService.analyze(engagementId, streamType);
       setProcessState(state);
       setStructureProposals([]);
       setSelectedId(null);
@@ -352,8 +349,14 @@ export function ProcessWorkspace({
     setProcessState((current) =>
       current ? { ...current, bpmnXml: xml } : current,
     );
-    await processService.saveXml(engagementId, streamType, xml);
-    await runGapAnalysis();
+    try {
+      await processService.saveXml(engagementId, streamType, xml);
+      await runGapAnalysis();
+    } catch (error: unknown) {
+      setSaveMessage(
+        error instanceof Error ? error.message : "Could not save process map.",
+      );
+    }
   };
 
   const handleSave = async (): Promise<void> => {
@@ -376,6 +379,10 @@ export function ProcessWorkspace({
         processState.bpmnXml,
       );
       setSaveMessage("Process map saved.");
+    } catch (error: unknown) {
+      setSaveMessage(
+        error instanceof Error ? error.message : "Could not save process map.",
+      );
     } finally {
       setSaving(false);
     }

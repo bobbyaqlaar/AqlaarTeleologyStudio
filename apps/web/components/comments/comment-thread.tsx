@@ -93,6 +93,9 @@ export function CommentThread({
       });
       setComments((current) => [...current, comment]);
       setBody("");
+      setLoadError(false);
+    } catch {
+      setLoadError(true);
     } finally {
       setSubmitting(false);
     }

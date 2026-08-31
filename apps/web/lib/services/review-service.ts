@@ -1,20 +1,16 @@
 import { apiFetch } from "@/lib/api/backend";
 import { solutionsService } from "@/lib/api/solutions-service";
-import { withApiFallback } from "@/lib/api/with-api-fallback";
 import { FUNCTION_UNIT_MAP } from "@/lib/constants/function-units";
 import { VALUE_STREAM_META } from "@/lib/constants/value-streams";
-import { updateStreamApprovalStatus } from "@/lib/mock/store";
 import { commentService } from "@/lib/services/process-service";
 import { engagementService } from "@/lib/services/engagement-service";
 import { teleologyService } from "@/lib/services/teleology-service";
 import type {
   ApprovalStatus,
   Engagement,
-  Initiative,
   ReviewQueue,
   ReviewQueueItem,
   ReviewSummary,
-  SolutionOption,
   ValueStreamType,
 } from "@/lib/types";
 
@@ -41,13 +37,9 @@ async function setStreamApproval(
   streamType: ValueStreamType,
   approvalStatus: ApprovalStatus,
 ): Promise<Engagement | null> {
-  return withApiFallback(
-    () =>
-      apiFetch<Engagement>(
-        `/api/v1/engagements/${engagementId}/streams/${streamType}/approval`,
-        { method: "PATCH", body: JSON.stringify({ approvalStatus }) },
-      ),
-    () => updateStreamApprovalStatus(engagementId, streamType, approvalStatus) ?? null,
+  return apiFetch<Engagement>(
+    `/api/v1/engagements/${engagementId}/streams/${streamType}/approval`,
+    { method: "PATCH", body: JSON.stringify({ approvalStatus }) },
   );
 }
 
@@ -58,16 +50,9 @@ async function buildQueue(engagementId: string): Promise<ReviewQueue> {
     commentService.listOpen(engagementId),
   ]);
 
-  // API-only extras — absent in UI-only (mock) mode.
   const [allOptions, allInitiatives] = await Promise.all([
-    withApiFallback(
-      () => solutionsService.listOptions(engagementId),
-      () => [] as SolutionOption[],
-    ),
-    withApiFallback(
-      () => solutionsService.listInitiatives(engagementId),
-      () => [] as Initiative[],
-    ),
+    solutionsService.listOptions(engagementId),
+    solutionsService.listInitiatives(engagementId),
   ]);
   const acceptedOptions = allOptions.filter((o) => o.status === "accepted");
   const acceptedInitiatives = allInitiatives.filter(

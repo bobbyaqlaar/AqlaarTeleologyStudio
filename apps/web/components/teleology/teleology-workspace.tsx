@@ -135,13 +135,19 @@ export function TeleologyWorkspace({
     }
     setSaving(true);
     setStatusMessage(null);
-    const updated = await teleologyService.updateRow(
-      engagementId,
-      selectedRow.id,
-      draft,
-    );
-    refreshRow(updated);
-    setStatusMessage("Teleology row saved.");
+    try {
+      const updated = await teleologyService.updateRow(
+        engagementId,
+        selectedRow.id,
+        draft,
+      );
+      refreshRow(updated);
+      setStatusMessage("Teleology row saved.");
+    } catch (error: unknown) {
+      setStatusMessage(
+        error instanceof Error ? error.message : "Could not save.",
+      );
+    }
     setSaving(false);
   };
 
@@ -150,12 +156,19 @@ export function TeleologyWorkspace({
       return;
     }
     setSaving(true);
-    const updated = await teleologyService.submitForReview(
-      engagementId,
-      selectedRow.id,
-    );
-    refreshRow(updated);
-    setStatusMessage("Submitted for stakeholder review.");
+    setStatusMessage(null);
+    try {
+      const updated = await teleologyService.submitForReview(
+        engagementId,
+        selectedRow.id,
+      );
+      refreshRow(updated);
+      setStatusMessage("Submitted for stakeholder review.");
+    } catch (error: unknown) {
+      setStatusMessage(
+        error instanceof Error ? error.message : "Could not save.",
+      );
+    }
     setSaving(false);
   };
 
@@ -164,12 +177,19 @@ export function TeleologyWorkspace({
       return;
     }
     setSaving(true);
-    const updated = await teleologyService.approveRow(
-      engagementId,
-      selectedRow.id,
-    );
-    refreshRow(updated);
-    setStatusMessage("Row approved.");
+    setStatusMessage(null);
+    try {
+      const updated = await teleologyService.approveRow(
+        engagementId,
+        selectedRow.id,
+      );
+      refreshRow(updated);
+      setStatusMessage("Row approved.");
+    } catch (error: unknown) {
+      setStatusMessage(
+        error instanceof Error ? error.message : "Could not save.",
+      );
+    }
     setSaving(false);
   };
 
@@ -178,12 +198,19 @@ export function TeleologyWorkspace({
       return;
     }
     setSaving(true);
-    const updated = await teleologyService.rejectRow(
-      engagementId,
-      selectedRow.id,
-    );
-    refreshRow(updated);
-    setStatusMessage("Row rejected — consultant can revise.");
+    setStatusMessage(null);
+    try {
+      const updated = await teleologyService.rejectRow(
+        engagementId,
+        selectedRow.id,
+      );
+      refreshRow(updated);
+      setStatusMessage("Row rejected — consultant can revise.");
+    } catch (error: unknown) {
+      setStatusMessage(
+        error instanceof Error ? error.message : "Could not save.",
+      );
+    }
     setSaving(false);
   };
 
@@ -192,13 +219,20 @@ export function TeleologyWorkspace({
       return;
     }
     setSaving(true);
-    const updated = await teleologyService.setStatus(
-      engagementId,
-      selectedRow.id,
-      "draft",
-    );
-    refreshRow(updated);
-    setStatusMessage("Row reset to draft.");
+    setStatusMessage(null);
+    try {
+      const updated = await teleologyService.setStatus(
+        engagementId,
+        selectedRow.id,
+        "draft",
+      );
+      refreshRow(updated);
+      setStatusMessage("Row reset to draft.");
+    } catch (error: unknown) {
+      setStatusMessage(
+        error instanceof Error ? error.message : "Could not save.",
+      );
+    }
     setSaving(false);
   };
 
@@ -238,16 +272,27 @@ export function TeleologyWorkspace({
       return;
     }
     setSaving(true);
-    const created = await teleologyService.addFunctionRow(
-      engagementId,
-      activeStream,
-      addFunctionUnit,
-    );
-    if (created) {
+    setStatusMessage(null);
+    try {
+      const created = await teleologyService.addFunctionRow(
+        engagementId,
+        activeStream,
+        addFunctionUnit,
+      );
+      if (!created) {
+        setStatusMessage("Could not save.");
+        return;
+      }
       await loadMatrix();
       setSelectedRow(created);
-      setStatusMessage(`Added ${FUNCTION_UNITS.find((u) => u.id === addFunctionUnit)?.label} drill-down.`);
+      setStatusMessage(
+        `Added ${FUNCTION_UNITS.find((u) => u.id === addFunctionUnit)?.label} drill-down.`,
+      );
       setAddFunctionUnit("");
+    } catch (error: unknown) {
+      setStatusMessage(
+        error instanceof Error ? error.message : "Could not save.",
+      );
     }
     setSaving(false);
   };

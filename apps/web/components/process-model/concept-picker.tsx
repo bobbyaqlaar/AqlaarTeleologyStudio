@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { AuthRequiredState } from "@/components/engagements/auth-required-state";
+import { LoadFailedState } from "@/components/engagements/load-failed-state";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -31,6 +33,7 @@ export function ConceptPicker({
   const [results, setResults] = useState<ThesaurusConcept[]>([]);
   const [open, setOpen] = useState(false);
   const [authRequired, setAuthRequired] = useState(false);
+  const [loadError, setLoadError] = useState(false);
 
   const search = async (text: string): Promise<void> => {
     setQuery(text);
@@ -38,17 +41,20 @@ export function ConceptPicker({
       setResults([]);
       setOpen(false);
       setAuthRequired(false);
+      setLoadError(false);
       return;
     }
     try {
       const found = await ontologyService.searchThesaurus(framework, text, 8);
       setAuthRequired(false);
+      setLoadError(false);
       setResults(found);
-      setOpen(true);
+      setOpen(found.length > 0);
     } catch (error: unknown) {
       setResults([]);
       setOpen(false);
       setAuthRequired(isAuthRequiredError(error));
+      setLoadError(!isAuthRequiredError(error));
     }
   };
 
@@ -103,7 +109,16 @@ export function ConceptPicker({
       </div>
     </div>
       {authRequired ? (
-        <p className="text-xs text-muted-foreground">Sign in required</p>
+        <AuthRequiredState nested title="Sign in required" />
+      ) : null}
+      {loadError ? (
+        <LoadFailedState
+          nested
+          title="Couldn't load concepts"
+          onRetry={() => {
+            void search(query);
+          }}
+        />
       ) : null}
     </div>
   );

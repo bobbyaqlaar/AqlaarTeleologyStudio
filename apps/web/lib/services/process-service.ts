@@ -1,15 +1,5 @@
 import { apiFetch } from "@/lib/api/backend";
-import { withApiFallback } from "@/lib/api/with-api-fallback";
-import {
-  addProcessComment,
-  analyzeProcessGaps,
-  getTaskSummaries,
-  loadProcessState,
-  saveBpmnXml,
-  saveProcessState,
-  setElementFunctionUnit,
-  setElementSystems,
-} from "@/lib/mock/process-store";
+import { getTaskSummaries, saveProcessState } from "@/lib/mock/process-store";
 import type {
   AiGapSuggestion,
   AiTagSuggestion,
@@ -19,10 +9,9 @@ import type {
   ValueStreamType,
 } from "@/lib/types";
 
-/** Postgres-backed via FastAPI. `load` and comment list reads throw on
- * failed HTTP responses so named load states can fire. Other calls still
- * fall back to the in-memory store. Successful API responses are mirrored
- * into the mock store so sync helpers (task lists, gap analysis) see them. */
+/** Postgres-backed via FastAPI. Reads and writes throw on failed HTTP
+ * responses. Successful process bodies are mirrored into the local cache
+ * so task lists and gap helpers see them. */
 export const processService = {
   async load(
     engagementId: string,
@@ -40,16 +29,11 @@ export const processService = {
     streamType: ValueStreamType,
     bpmnXml: string,
   ): Promise<ProcessState> {
-    return withApiFallback(
-      async () => {
-        const state = await apiFetch<ProcessState>(
-          `/api/v1/process/${engagementId}/${streamType}`,
-          { method: "PUT", body: JSON.stringify({ bpmnXml }) },
-        );
-        return saveProcessState(state);
-      },
-      () => saveBpmnXml(engagementId, streamType, bpmnXml),
+    const state = await apiFetch<ProcessState>(
+      `/api/v1/process/${engagementId}/${streamType}`,
+      { method: "PUT", body: JSON.stringify({ bpmnXml }) },
     );
+    return saveProcessState(state);
   },
 
   async setFunctionUnit(
@@ -58,25 +42,14 @@ export const processService = {
     elementId: string,
     functionUnit: FunctionalUnit | undefined,
   ): Promise<ProcessState> {
-    return withApiFallback(
-      async () => {
-        const state = await apiFetch<ProcessState>(
-          `/api/v1/process/${engagementId}/${streamType}/elements/${elementId}`,
-          {
-            method: "PATCH",
-            body: JSON.stringify({ functionUnit: functionUnit ?? null }),
-          },
-        );
-        return saveProcessState(state);
+    const state = await apiFetch<ProcessState>(
+      `/api/v1/process/${engagementId}/${streamType}/elements/${elementId}`,
+      {
+        method: "PATCH",
+        body: JSON.stringify({ functionUnit: functionUnit ?? null }),
       },
-      () =>
-        setElementFunctionUnit(
-          engagementId,
-          streamType,
-          elementId,
-          functionUnit,
-        ),
     );
+    return saveProcessState(state);
   },
 
   async setSystems(
@@ -85,16 +58,11 @@ export const processService = {
     elementId: string,
     systems: string[],
   ): Promise<ProcessState> {
-    return withApiFallback(
-      async () => {
-        const state = await apiFetch<ProcessState>(
-          `/api/v1/process/${engagementId}/${streamType}/elements/${elementId}`,
-          { method: "PATCH", body: JSON.stringify({ systems }) },
-        );
-        return saveProcessState(state);
-      },
-      () => setElementSystems(engagementId, streamType, elementId, systems),
+    const state = await apiFetch<ProcessState>(
+      `/api/v1/process/${engagementId}/${streamType}/elements/${elementId}`,
+      { method: "PATCH", body: JSON.stringify({ systems }) },
     );
+    return saveProcessState(state);
   },
 
   async setLabel(
@@ -103,26 +71,11 @@ export const processService = {
     elementId: string,
     label: string | null,
   ): Promise<ProcessState> {
-    return withApiFallback(
-      async () => {
-        const state = await apiFetch<ProcessState>(
-          `/api/v1/process/${engagementId}/${streamType}/elements/${elementId}`,
-          { method: "PATCH", body: JSON.stringify({ label }) },
-        );
-        return saveProcessState(state);
-      },
-      async () => {
-        const state = await loadProcessState(engagementId, streamType);
-        const entry = { ...state.elementMeta[elementId] };
-        if (label) {
-          entry.label = label;
-        } else {
-          delete entry.label;
-        }
-        state.elementMeta[elementId] = entry;
-        return saveProcessState(state);
-      },
+    const state = await apiFetch<ProcessState>(
+      `/api/v1/process/${engagementId}/${streamType}/elements/${elementId}`,
+      { method: "PATCH", body: JSON.stringify({ label }) },
     );
+    return saveProcessState(state);
   },
 
   async applySuggestion(
@@ -131,33 +84,18 @@ export const processService = {
     elementId: string,
     suggestion: Pick<AiTagSuggestion, "functionUnit" | "systems">,
   ): Promise<ProcessState> {
-    return withApiFallback(
-      async () => {
-        const state = await apiFetch<ProcessState>(
-          `/api/v1/process/${engagementId}/${streamType}/elements/${elementId}`,
-          {
-            method: "PATCH",
-            body: JSON.stringify({
-              functionUnit: suggestion.functionUnit,
-              systems: suggestion.systems,
-              aiSuggestion: null,
-            }),
-          },
-        );
-        return saveProcessState(state);
-      },
-      async () => {
-        const state = await loadProcessState(engagementId, streamType);
-        state.elementMeta[elementId] = {
-          ...state.elementMeta[elementId],
+    const state = await apiFetch<ProcessState>(
+      `/api/v1/process/${engagementId}/${streamType}/elements/${elementId}`,
+      {
+        method: "PATCH",
+        body: JSON.stringify({
           functionUnit: suggestion.functionUnit,
-          systems:
-            suggestion.systems.length > 0 ? suggestion.systems : undefined,
-          aiSuggestion: undefined,
-        };
-        return saveProcessState(state);
+          systems: suggestion.systems,
+          aiSuggestion: null,
+        }),
       },
     );
+    return saveProcessState(state);
   },
 
   async dismissSuggestion(
@@ -165,25 +103,14 @@ export const processService = {
     streamType: ValueStreamType,
     elementId: string,
   ): Promise<ProcessState> {
-    return withApiFallback(
-      async () => {
-        const state = await apiFetch<ProcessState>(
-          `/api/v1/process/${engagementId}/${streamType}/elements/${elementId}`,
-          {
-            method: "PATCH",
-            body: JSON.stringify({ aiSuggestion: null }),
-          },
-        );
-        return saveProcessState(state);
-      },
-      async () => {
-        const state = await loadProcessState(engagementId, streamType);
-        const entry = { ...state.elementMeta[elementId] };
-        delete entry.aiSuggestion;
-        state.elementMeta[elementId] = entry;
-        return saveProcessState(state);
+    const state = await apiFetch<ProcessState>(
+      `/api/v1/process/${engagementId}/${streamType}/elements/${elementId}`,
+      {
+        method: "PATCH",
+        body: JSON.stringify({ aiSuggestion: null }),
       },
     );
+    return saveProcessState(state);
   },
 
   listTasks(engagementId: string, streamType: ValueStreamType) {
@@ -191,9 +118,8 @@ export const processService = {
   },
 };
 
-/** Postgres-backed via FastAPI. List reads throw on failed HTTP responses
- * so named load states can fire. Add/resolve still fall back to the
- * in-memory store. */
+/** Postgres-backed via FastAPI. List and write throw on failed HTTP
+ * responses so named load states and post errors can fire. */
 export const commentService = {
   async list(
     engagementId: string,
@@ -215,30 +141,16 @@ export const commentService = {
   async add(
     input: Omit<ProcessComment, "id" | "createdAt">,
   ): Promise<ProcessComment> {
-    return withApiFallback(
-      () =>
-        apiFetch<ProcessComment>("/api/v1/comments", {
-          method: "POST",
-          body: JSON.stringify(input),
-        }),
-      () => addProcessComment(input),
-    );
+    return apiFetch<ProcessComment>("/api/v1/comments", {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
   },
 
   async resolve(commentId: string): Promise<ProcessComment | null> {
-    return withApiFallback(
-      () =>
-        apiFetch<ProcessComment>(
-          `/api/v1/comments/${commentId}/resolve`,
-          { method: "POST" },
-        ),
-      async () => {
-        const { resolveProcessComment } = await import(
-          "@/lib/mock/process-store"
-        );
-        return resolveProcessComment(commentId) ?? null;
-      },
-    );
+    return apiFetch<ProcessComment>(`/api/v1/comments/${commentId}/resolve`, {
+      method: "POST",
+    });
   },
 };
 
@@ -246,21 +158,14 @@ async function analyzeGaps(
   engagementId: string,
   streamType: ValueStreamType,
 ): Promise<AiGapSuggestion[]> {
-  return withApiFallback(
-    async () => {
-      const result = await apiFetch<{ suggestions: AiGapSuggestion[] }>(
-        `/api/v1/gaps/${engagementId}/${streamType}/analyze`,
-        { method: "POST" },
-      );
-      return result.suggestions;
-    },
-    () => analyzeProcessGaps(engagementId, streamType),
+  const result = await apiFetch<{ suggestions: AiGapSuggestion[] }>(
+    `/api/v1/gaps/${engagementId}/${streamType}/analyze`,
+    { method: "POST" },
   );
+  return result.suggestions;
 }
 
-/** Live gap analysis via the API (Claude-backed when the server has
- * Anthropic credentials, heuristics otherwise); local heuristics fallback
- * when the API is unreachable. */
+/** Live gap analysis via the API. Throws on failed HTTP responses. */
 export const aiGapService = {
   analyzeDebounced: (() => {
     const timers = new Map<string, ReturnType<typeof setTimeout>>();
@@ -271,7 +176,7 @@ export const aiGapService = {
     ): Promise<AiGapSuggestion[]> => {
       const key = `${engagementId}:${streamType}`;
 
-      return new Promise((resolve) => {
+      return new Promise((resolve, reject) => {
         const existing = timers.get(key);
         if (existing) {
           clearTimeout(existing);
@@ -280,7 +185,7 @@ export const aiGapService = {
         timers.set(
           key,
           setTimeout(() => {
-            void analyzeGaps(engagementId, streamType).then(resolve);
+            void analyzeGaps(engagementId, streamType).then(resolve, reject);
             timers.delete(key);
           }, 600),
         );

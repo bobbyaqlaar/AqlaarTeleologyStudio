@@ -13,7 +13,6 @@ import { ontologyService } from "@/lib/api/ontology-service";
 import { realityService } from "@/lib/api/reality-service";
 import {
   runWorkspaceLoad,
-  tolerateNonAuth,
   type WorkspaceLoadKind,
 } from "@/lib/api/workspace-load";
 import { WorkspaceLoadSwitch } from "@/components/engagements/workspace-load-switch";
@@ -75,6 +74,7 @@ export function WorkshopWorkspace({
   const [slideIndex, setSlideIndex] = useState(0);
   const [showParkingLot, setShowParkingLot] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [persistError, setPersistError] = useState<string | null>(null);
 
   const loadedStreamTypes = useMemo(
     () =>
@@ -87,28 +87,16 @@ export function WorkshopWorkspace({
   const loadData = useCallback(async (): Promise<void> => {
     setLoading(true);
     await runWorkspaceLoad(async () => {
-      const teleology = await tolerateNonAuth(
-        () => teleologyService.getMatrix(engagement.id),
-        null,
-      );
+      const teleology = await teleologyService.getMatrix(engagement.id);
 
       const streamBundles = await Promise.all(
         loadedStreamTypes.map(async (streamType) => {
           const [state, graph, comments] = await Promise.all([
             processService.load(engagement.id, streamType, engagement.industry),
-            tolerateNonAuth(
-              () => ontologyService.getGraph(engagement.id, streamType),
-              null,
-            ),
-            tolerateNonAuth(
-              () => commentService.list(engagement.id, streamType),
-              [],
-            ),
+            ontologyService.getGraph(engagement.id, streamType),
+            commentService.list(engagement.id, streamType),
           ]);
-          const reality = await tolerateNonAuth(
-            () => realityService.getReport(engagement.id, streamType),
-            null,
-          );
+          const reality = await realityService.getReport(engagement.id, streamType);
           const changed = new Set(reality?.diff.changedStepIds ?? []);
           const added = new Set(reality?.diff.addedStepIds ?? []);
           const tasks = extractTasksFromXml(state.bpmnXml).map((task) => {
@@ -146,12 +134,7 @@ export function WorkshopWorkspace({
             .map((bundle) => [bundle.stream.streamType, bundle.reality]),
         ) as Partial<Record<ValueStreamType, RealityReport>>,
       );
-      setAlignment(
-        await tolerateNonAuth(
-          () => alignmentService.getReport(engagement.id),
-          null,
-        ),
-      );
+      setAlignment(await alignmentService.getReport(engagement.id));
     }, setLoadKind);
     setLoading(false);
   }, [engagement, loadedStreamTypes]);
@@ -226,6 +209,7 @@ export function WorkshopWorkspace({
       return;
     }
     setBusy(true);
+    setPersistError(null);
     try {
       const comment = await commentService.add({
         engagementId: engagement.id,
@@ -241,8 +225,10 @@ export function WorkshopWorkspace({
         resolved: false,
       });
       applyComment(comment);
-    } catch {
-      // note stays in the textarea if persistence failed
+    } catch (error: unknown) {
+      setPersistError(
+        error instanceof Error ? error.message : "Could not save.",
+      );
     }
     setBusy(false);
   };
@@ -256,6 +242,7 @@ export function WorkshopWorkspace({
       return;
     }
     setBusy(true);
+    setPersistError(null);
     try {
       const comment = await commentService.add({
         engagementId: engagement.id,
@@ -271,8 +258,10 @@ export function WorkshopWorkspace({
         resolved: false,
       });
       applyComment(comment);
-    } catch {
-      // surface silently; slide keeps prior comments
+    } catch (error: unknown) {
+      setPersistError(
+        error instanceof Error ? error.message : "Could not save.",
+      );
     }
     setBusy(false);
   };
@@ -294,6 +283,7 @@ export function WorkshopWorkspace({
       return;
     }
     setBusy(true);
+    setPersistError(null);
     try {
       await processService.setFunctionUnit(
         engagement.id,
@@ -315,8 +305,10 @@ export function WorkshopWorkspace({
             : stream,
         ),
       );
-    } catch {
-      // retag failed — keep previous tag
+    } catch (error: unknown) {
+      setPersistError(
+        error instanceof Error ? error.message : "Could not save.",
+      );
     }
     setBusy(false);
   };
@@ -335,6 +327,7 @@ export function WorkshopWorkspace({
       return;
     }
     setBusy(true);
+    setPersistError(null);
     try {
       await processService.setSystems(
         engagement.id,
@@ -356,8 +349,10 @@ export function WorkshopWorkspace({
             : stream,
         ),
       );
-    } catch {
-      // keep previous systems
+    } catch (error: unknown) {
+      setPersistError(
+        error instanceof Error ? error.message : "Could not save.",
+      );
     }
     setBusy(false);
   };
@@ -376,6 +371,7 @@ export function WorkshopWorkspace({
       return;
     }
     setBusy(true);
+    setPersistError(null);
     try {
       await processService.setLabel(
         engagement.id,
@@ -401,8 +397,10 @@ export function WorkshopWorkspace({
             : stream,
         ),
       );
-    } catch {
-      // keep previous label
+    } catch (error: unknown) {
+      setPersistError(
+        error instanceof Error ? error.message : "Could not save.",
+      );
     }
     setBusy(false);
   };
@@ -438,37 +436,45 @@ export function WorkshopWorkspace({
 
   const handleAskAnswer = useCallback(
     async (prompt: AskPrompt, answer: AskAnswer): Promise<void> => {
-      const authorId =
-        role === "stakeholder" ? "user-stakeholder-1" : "user-consultant-1";
-      const authorName =
-        role === "stakeholder" ? "Jordan Lee" : "Alex Morgan";
-      if (answer.freeText || prompt.answerKind === "free_text") {
-        const comment = await commentService.add({
-          engagementId: engagement.id,
-          streamType: askStreamType,
-          authorId,
-          authorName,
-          role,
-          targetType: "bpmn_element",
-          targetId: PARKING_LOT_TARGET,
-          targetLabel: "Workshop parking lot",
-          body: answer.freeText || `Parked: ${prompt.question}`,
-          resolved: false,
-        });
-        applyComment(comment);
-        return;
-      }
-      if (prompt.artefactType !== "bpmn_step") {
-        throw new Error("Answer applies to a process step");
-      }
-      if (answer.functionUnit !== undefined) {
-        await handleRetag(prompt.artefactId, answer.functionUnit ?? undefined);
-      }
-      if (answer.systems) {
-        await handleSetSystems(prompt.artefactId, answer.systems);
-      }
-      if (answer.label !== undefined && answer.label) {
-        await handleSetLabel(prompt.artefactId, answer.label);
+      setPersistError(null);
+      try {
+        const authorId =
+          role === "stakeholder" ? "user-stakeholder-1" : "user-consultant-1";
+        const authorName =
+          role === "stakeholder" ? "Jordan Lee" : "Alex Morgan";
+        if (answer.freeText || prompt.answerKind === "free_text") {
+          const comment = await commentService.add({
+            engagementId: engagement.id,
+            streamType: askStreamType,
+            authorId,
+            authorName,
+            role,
+            targetType: "bpmn_element",
+            targetId: PARKING_LOT_TARGET,
+            targetLabel: "Workshop parking lot",
+            body: answer.freeText || `Parked: ${prompt.question}`,
+            resolved: false,
+          });
+          applyComment(comment);
+          return;
+        }
+        if (prompt.artefactType !== "bpmn_step") {
+          throw new Error("Answer applies to a process step");
+        }
+        if (answer.functionUnit !== undefined) {
+          await handleRetag(prompt.artefactId, answer.functionUnit ?? undefined);
+        }
+        if (answer.systems) {
+          await handleSetSystems(prompt.artefactId, answer.systems);
+        }
+        if (answer.label !== undefined && answer.label) {
+          await handleSetLabel(prompt.artefactId, answer.label);
+        }
+      } catch (error: unknown) {
+        setPersistError(
+          error instanceof Error ? error.message : "Could not save.",
+        );
+        throw error;
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -477,20 +483,28 @@ export function WorkshopWorkspace({
 
   const handleAskPark = useCallback(
     async (prompt: AskPrompt, note: string): Promise<void> => {
-      const comment = await commentService.add({
-        engagementId: engagement.id,
-        streamType: askStreamType,
-        authorId:
-          role === "stakeholder" ? "user-stakeholder-1" : "user-consultant-1",
-        authorName: role === "stakeholder" ? "Jordan Lee" : "Alex Morgan",
-        role,
-        targetType: "bpmn_element",
-        targetId: PARKING_LOT_TARGET,
-        targetLabel: "Workshop parking lot",
-        body: note,
-        resolved: false,
-      });
-      applyComment(comment);
+      setPersistError(null);
+      try {
+        const comment = await commentService.add({
+          engagementId: engagement.id,
+          streamType: askStreamType,
+          authorId:
+            role === "stakeholder" ? "user-stakeholder-1" : "user-consultant-1",
+          authorName: role === "stakeholder" ? "Jordan Lee" : "Alex Morgan",
+          role,
+          targetType: "bpmn_element",
+          targetId: PARKING_LOT_TARGET,
+          targetLabel: "Workshop parking lot",
+          body: note,
+          resolved: false,
+        });
+        applyComment(comment);
+      } catch (error: unknown) {
+        setPersistError(
+          error instanceof Error ? error.message : "Could not save.",
+        );
+        throw error;
+      }
     },
     [askStreamType, engagement.id, role],
   );
@@ -576,6 +590,12 @@ export function WorkshopWorkspace({
           </Link>
         </div>
       </header>
+
+      {persistError ? (
+        <p className="border-b border-border px-4 py-2 text-sm text-muted-foreground">
+          {persistError}
+        </p>
+      ) : null}
 
       {/* Progress strip */}
       <div className="flex h-1 shrink-0">

@@ -25,7 +25,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { INDUSTRIES, industryLabel } from "@/lib/constants/industries";
 import { ontologyService } from "@/lib/api/ontology-service";
 import { isAuthRequiredError } from "@/lib/api/auth-required-error";
-import { tolerateNonAuth } from "@/lib/api/workspace-load";
+import { AuthRequiredState } from "@/components/engagements/auth-required-state";
+import { LoadFailedState } from "@/components/engagements/load-failed-state";
 import { engagementService } from "@/lib/services/engagement-service";
 import type { Engagement, Industry } from "@/lib/types";
 import { useRouter } from "next/navigation";
@@ -48,32 +49,38 @@ export function CreateEngagementDialog({
     Array<{ id: Industry; label: string }>
   >(INDUSTRIES.map((item) => ({ id: item.id, label: item.label })));
   const [submitting, setSubmitting] = useState(false);
+  const [catalogKind, setCatalogKind] = useState<"ok" | "auth" | "error">("ok");
+  const [createError, setCreateError] = useState<string | null>(null);
+  const [catalogTick, setCatalogTick] = useState(0);
 
-  // Discover available industry baselines from the API when the dialog opens;
-  // fall back to the static list (UI-only mode) if the API is unreachable.
   useEffect(() => {
     if (!open) {
       return;
     }
     let active = true;
-    void tolerateNonAuth(() => ontologyService.listBaselines(), null)
+    void ontologyService
+      .listBaselines()
       .then((catalog) => {
-        const slugs = catalog ? Object.keys(catalog.industries) : [];
+        const slugs = Object.keys(catalog.industries);
         if (active && slugs.length > 0) {
           setIndustryOptions(
             slugs.map((slug) => ({ id: slug, label: industryLabel(slug) })),
           );
         }
+        if (active) {
+          setCatalogKind("ok");
+        }
       })
       .catch((error: unknown) => {
-        if (isAuthRequiredError(error)) {
+        if (!active) {
           return;
         }
+        setCatalogKind(isAuthRequiredError(error) ? "auth" : "error");
       });
     return () => {
       active = false;
     };
-  }, [open]);
+  }, [open, catalogTick]);
 
   const handleSubmit = async (): Promise<void> => {
     if (!name.trim() || !client.trim()) {
@@ -81,6 +88,7 @@ export function CreateEngagementDialog({
     }
 
     setSubmitting(true);
+    setCreateError(null);
     try {
       const engagement = await engagementService.create({
         name: name.trim(),
@@ -95,6 +103,10 @@ export function CreateEngagementDialog({
       setDescription("");
       setIndustry("generic");
       router.push(`/engagements/${engagement.id}/streams`);
+    } catch (error: unknown) {
+      setCreateError(
+        error instanceof Error ? error.message : "Could not create engagement.",
+      );
     } finally {
       setSubmitting(false);
     }
@@ -115,6 +127,19 @@ export function CreateEngagementDialog({
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-4 py-2">
+          {catalogKind === "auth" ? (
+            <AuthRequiredState nested title="Sign in required" />
+          ) : null}
+          {catalogKind === "error" ? (
+            <LoadFailedState
+              nested
+              title="Couldn't load this workspace"
+              onRetry={() => {
+                setCatalogKind("ok");
+                setCatalogTick((value) => value + 1);
+              }}
+            />
+          ) : null}
           <div className="grid gap-2">
             <Label htmlFor="engagement-name">Engagement name</Label>
             <Input
@@ -167,6 +192,9 @@ export function CreateEngagementDialog({
           </div>
         </div>
         <DialogFooter>
+          {createError ? (
+            <p className="w-full text-sm text-destructive">{createError}</p>
+          ) : null}
           <Button
             onClick={() => void handleSubmit()}
             disabled={submitting || !name.trim() || !client.trim()}

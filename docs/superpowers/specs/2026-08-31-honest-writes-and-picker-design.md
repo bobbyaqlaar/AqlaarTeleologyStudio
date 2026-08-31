@@ -1,7 +1,7 @@
 # Honest writes and concept picker — Design Spec
 
 **Date:** 2026-08-31  
-**Status:** Draft for review (design approved in chat; this file is the written lock)  
+**Status:** Implemented  
 **Follows:** `docs/superpowers/specs/2026-08-30-honest-load-and-stream-owner-design.md`  
 **Does not start:** PB-001. Does not flip default `OTS_AUTH_MODE`.
 

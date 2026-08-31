@@ -18,8 +18,6 @@ import { ConceptPicker } from "@/components/process-model/concept-picker";
 import { processModelService } from "@/lib/api/process-model-service";
 import {
   runWorkspaceLoad,
-  tolerateNonAuth,
-  workspaceLoadKind,
   type WorkspaceLoadKind,
 } from "@/lib/api/workspace-load";
 import { WorkspaceLoadSwitch } from "@/components/engagements/workspace-load-switch";
@@ -67,21 +65,24 @@ export function ProcessModelWorkspace({
     warnings: number;
   } | null>(null);
 
-  const refreshBpmn = useCallback(() => {
-    void tolerateNonAuth(
-      () => processModelService.fetchGeneratedBpmn(engagementId, streamType),
-      "",
-    )
-      .then(setBpmnXml)
-      .catch((error: unknown) => {
-        setLoadKind(workspaceLoadKind(error));
-      });
+  const refreshBpmn = useCallback(async (): Promise<void> => {
+    const xml = await processModelService.fetchGeneratedBpmn(
+      engagementId,
+      streamType,
+    );
+    setBpmnXml(xml);
   }, [engagementId, streamType]);
 
   const apply = useCallback(
     (next: ProcessModel) => {
       setModel(next);
-      refreshBpmn();
+      void refreshBpmn().catch((error: unknown) => {
+        setError(
+          error instanceof Error
+            ? error.message
+            : "Couldn't load generated BPMN.",
+        );
+      });
     },
     [refreshBpmn],
   );
@@ -100,9 +101,9 @@ export function ProcessModelWorkspace({
     await runWorkspaceLoad(async () => {
       const m = await processModelService.get(engagementId, streamType);
       setModel(m);
-      const xml = await tolerateNonAuth(
-        () => processModelService.fetchGeneratedBpmn(engagementId, streamType),
-        "",
+      const xml = await processModelService.fetchGeneratedBpmn(
+        engagementId,
+        streamType,
       );
       setBpmnXml(xml);
       await loadLibrary();

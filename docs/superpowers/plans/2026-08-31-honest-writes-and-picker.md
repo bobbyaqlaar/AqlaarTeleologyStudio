@@ -1,6 +1,6 @@
 # Honest writes and concept picker — Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans (this session). Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans (this session). Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Remaining service writes and extras throw on a failed HTTP response. Concept picker shows nested Sign in / Couldn't load. The UI must not look saved, loaded, or empty-successful when the request failed.
 
@@ -43,7 +43,7 @@
 
 ### Task 1: Failing 5xx write tests
 
-- [ ] Extend `assertThrows503` coverage:
+- [x] Extend `assertThrows503` coverage:
 
 ```ts
 test("engagement create throws on 5xx instead of returning a sample engagement", async () => {
@@ -90,15 +90,15 @@ test("engagement config update throws on 5xx instead of returning sample config"
 
 Import `streamService` and `engagementConfigService`. Match `ProcessComment` / `UpdateTeleologyRowInput` / `UpdateEngagementConfigInput` fields from `lib/types`.
 
-- [ ] Run `cd apps/web && npx tsx --test lib/services/primary-read-5xx.test.ts` — new tests FAIL (no throw).
-- [ ] Strip `withApiFallback` on those methods (bare `apiFetch`; process `saveXml` still `saveProcessState` only after success).
-- [ ] Re-run — PASS.
+- [x] Run `cd apps/web && npx tsx --test lib/services/primary-read-5xx.test.ts` — new tests FAIL (no throw).
+- [x] Strip `withApiFallback` on those methods (bare `apiFetch`; process `saveXml` still `saveProcessState` only after success).
+- [x] Re-run — PASS.
 
 ---
 
 ### Task 2: Picker + no production tolerateNonAuth
 
-- [ ] In `nested-honesty.test.ts`:
+- [x] In `nested-honesty.test.ts`:
 
 ```ts
 test("concept picker 401 is AuthRequiredState; 5xx is LoadFailedState", () => {
@@ -123,18 +123,18 @@ test("production components do not call tolerateNonAuth", () => {
 });
 ```
 
-- [ ] Picker: `loadKind` or `authRequired` + `loadError`; nested cards; retry calls `search(query)` if `query.trim().length >= 2`.
-- [ ] Replace `tolerateNonAuth(...)` with the inner `apiFetch` call so parent `runWorkspaceLoad` sees the throw. Create dialog: `try { await ontologyService.listBaselines() } catch` → nested named state; keep default `INDUSTRIES` as the local catalog, not as a fake API body.
-- [ ] Stream grid: `catch` → `setLoadError` string; do not `setStreams`.
-- [ ] Create submit, comment add, process `handleSave` / `handleXmlChange`: `catch` → visible error; do not append comment / do not set “saved”.
-- [ ] Workshop mutation `catch {}`: set a visible error string (parking/step comment stays unsent).
+- [x] Picker: `loadKind` or `authRequired` + `loadError`; nested cards; retry calls `search(query)` if `query.trim().length >= 2`.
+- [x] Replace `tolerateNonAuth(...)` with the inner `apiFetch` call so parent `runWorkspaceLoad` sees the throw. Create dialog: `try { await ontologyService.listBaselines() } catch` → nested named state; keep default `INDUSTRIES` as the local catalog, not as a fake API body.
+- [x] Stream grid: `catch` → `setLoadError` string; do not `setStreams`.
+- [x] Create submit, comment add, process `handleSave` / `handleXmlChange`: `catch` → visible error; do not append comment / do not set “saved”.
+- [x] Workshop mutation `catch {}`: set a visible error string (parking/step comment stays unsent).
 
 ---
 
 ### Task 3: Docs + full unit gate
 
-- [ ] SPECS service boundary: leftover writes throw; picker named states.
-- [ ] Spec Status: Implemented.
-- [ ] `cd apps/web && npm test` — fail 0.
+- [x] SPECS service boundary: leftover writes throw; picker named states.
+- [x] Spec Status: Implemented.
+- [x] `cd apps/web && npm test` — fail 0.
 
 ---

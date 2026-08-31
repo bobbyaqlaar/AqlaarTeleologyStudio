@@ -43,6 +43,27 @@ test("thesaurus 401 is auth not No concepts found", () => {
   assert.doesNotMatch(picker, HEX_OR_OKLCH);
 });
 
+test("concept picker 401 is AuthRequiredState; 5xx is LoadFailedState", () => {
+  const body = src("components/process-model/concept-picker.tsx");
+  assert.match(body, /AuthRequiredState/);
+  assert.match(body, /LoadFailedState/);
+  assert.match(body, /Couldn't load/);
+  assert.doesNotMatch(body, HEX_OR_OKLCH);
+});
+
+test("production components do not call tolerateNonAuth", () => {
+  const files = [
+    "components/engagements/create-engagement-dialog.tsx",
+    "components/workshop/workshop-workspace.tsx",
+    "components/process-model/process-model-workspace.tsx",
+    "components/process/process-workspace.tsx",
+    "components/ontology/ontology-workspace.tsx",
+  ];
+  for (const file of files) {
+    assert.doesNotMatch(src(file), /tolerateNonAuth\(/);
+  }
+});
+
 test("workspace-load primary helpers stay in workspace-load.ts", () => {
   const load = src("lib/api/workspace-load.ts");
   assert.match(load, /export async function runWorkspaceLoad/);
