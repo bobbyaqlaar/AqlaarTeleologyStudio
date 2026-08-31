@@ -10,6 +10,14 @@ function src(rel: string): string {
   return readFileSync(join(root, rel), "utf8");
 }
 
+function fnBody(source: string, name: string): string {
+  const start = source.indexOf(`const ${name}`);
+  assert.ok(start >= 0, `missing ${name}`);
+  const next = source.indexOf("\n  const ", start + 1);
+  const end = next >= 0 ? next : source.length;
+  return source.slice(start, end);
+}
+
 const HEX_OR_OKLCH = /#[0-9a-fA-F]{3,8}|oklch\(/;
 
 test("comment thread uses readLoadResult; 401 is auth not empty-only", () => {
@@ -68,4 +76,53 @@ test("workspace-load primary helpers stay in workspace-load.ts", () => {
   const load = src("lib/api/workspace-load.ts");
   assert.match(load, /export async function runWorkspaceLoad/);
   assert.match(load, /export async function readLoadResult/);
+});
+
+test("review mutations catch and do not claim success without await completing", () => {
+  const body = src("components/review/review-workspace.tsx");
+  for (const name of [
+    "handleApprove",
+    "handleReject",
+    "handleResolve",
+    "handleSubmitStream",
+  ]) {
+    const fn = fnBody(body, name);
+    assert.match(fn, /catch/);
+    assert.match(fn, /finally/);
+  }
+  assert.doesNotMatch(body, HEX_OR_OKLCH);
+});
+
+test("process mutations catch; xml change restores previousXml", () => {
+  const body = src("components/process/process-workspace.tsx");
+  for (const name of [
+    "handleAcceptSuggestion",
+    "handleDismissSuggestion",
+    "handleSetSystems",
+    "handleAssignFunction",
+  ]) {
+    assert.match(fnBody(body, name), /catch/);
+  }
+  const xml = fnBody(body, "handleXmlChange");
+  assert.match(xml, /previousXml/);
+  assert.match(xml, /catch/);
+  assert.match(xml, /bpmnXml: previousXml/);
+  assert.doesNotMatch(body, HEX_OR_OKLCH);
+});
+
+test("comment submit catch does not setLoadError true", () => {
+  const body = src("components/comments/comment-thread.tsx");
+  const submit = fnBody(body, "handleSubmit");
+  assert.match(submit, /catch/);
+  assert.doesNotMatch(submit, /setLoadError\(true\)/);
+  assert.match(body, /saveError/);
+  assert.match(body, /Could not save/);
+  assert.doesNotMatch(body, HEX_OR_OKLCH);
+});
+
+test("connector disconnect and mapping update catch", () => {
+  const body = src("components/connectors/connectors-workspace.tsx");
+  assert.match(fnBody(body, "handleDisconnect"), /catch/);
+  assert.match(fnBody(body, "handleMappingUpdate"), /catch/);
+  assert.doesNotMatch(body, HEX_OR_OKLCH);
 });
