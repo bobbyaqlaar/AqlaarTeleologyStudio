@@ -39,7 +39,7 @@
 - Consumes: existing `src()` helper in that file
 - Produces: tests that fail until Task 2 lands
 
-- [ ] **Step 1: Add this helper and tests after the existing `src` function**
+- [x] **Step 1: Add this helper and tests after the existing `src` function**
 
 ```ts
 function fnBody(source: string, name: string): string {
@@ -102,13 +102,13 @@ test("connector disconnect and mapping update catch", () => {
 });
 ```
 
-- [ ] **Step 2: Run tests — expect FAIL**
+- [x] **Step 2: Run tests — expect FAIL**
 
 Run: `cd apps/web && npx tsx --test lib/nested-honesty.test.ts`
 
 Expected: new tests FAIL (`missing handleApprove` catch / no `previousXml` / `setLoadError(true)` still present).
 
-- [ ] **Step 3: Do not implement UI yet.** If any new test already PASSES, the lock is too weak — tighten it before Task 2.
+- [x] **Step 3: Do not implement UI yet.** If any new test already PASSES, the lock is too weak — tighten it before Task 2.
 
 ---
 
@@ -124,7 +124,7 @@ Expected: new tests FAIL (`missing handleApprove` catch / no `previousXml` / `se
 - Consumes: services already throw (`reviewService.approve`, `processService.saveXml`, `commentService.add`, `connectorService.disconnect`, …)
 - Produces: visible error strings; busy flags cleared; no success state on throw
 
-- [ ] **Step 1: Comment thread**
+- [x] **Step 1: Comment thread**
 
 Add `const [saveError, setSaveError] = useState<string | null>(null);`
 
@@ -158,7 +158,7 @@ In the composer block (still only when `view !== "auth" && view !== "error"`), a
           ) : null}
 ```
 
-- [ ] **Step 2: Review handlers**
+- [x] **Step 2: Review handlers**
 
 Wrap each of `handleApprove`, `handleReject`, `handleResolve`, `handleSubmitStream` like:
 
@@ -181,7 +181,7 @@ Wrap each of `handleApprove`, `handleReject`, `handleResolve`, `handleSubmitStre
 
 Same shape for reject / resolve / submitStream (keep their existing success messages). `handleResubmit` that only delegates to `handleSubmitStream` needs no extra catch.
 
-- [ ] **Step 3: Process mutations**
+- [x] **Step 3: Process mutations**
 
 Each of `handleAcceptSuggestion`, `handleDismissSuggestion`, `handleSetSystems`, `handleAssignFunction`:
 
@@ -234,7 +234,7 @@ Keep `await runGapAnalysis()` only on the success path of accept/assign (inside 
 
 The identifier `previousXml` and the property update `bpmnXml: previousXml` must appear so Task 1 tests pass.
 
-- [ ] **Step 4: Connector disconnect + mapping**
+- [x] **Step 4: Connector disconnect + mapping**
 
 `handleDisconnect` — match connect: try/catch, `setBusy(false)` in `finally` (today `setBusy(false)` is after await and is skipped on throw):
 
@@ -272,13 +272,13 @@ The identifier `previousXml` and the property update `bpmnXml: previousXml` must
 
 `handleMappingUpdate`: try/catch, `setSavingId(null)` in `finally`, on throw `setStatusMessage` (connectors already have `statusMessage`). Do not update `mappings` on throw.
 
-- [ ] **Step 5: Re-run Task 1 tests — expect PASS**
+- [x] **Step 5: Re-run Task 1 tests — expect PASS**
 
 Run: `cd apps/web && npx tsx --test lib/nested-honesty.test.ts`
 
 Expected: fail 0.
 
-- [ ] **Step 6: Sibling grep (bounded)**
+- [x] **Step 6: Sibling grep (bounded)**
 
 Run from repo root:
 
@@ -302,9 +302,9 @@ Do not grep ontology / Fuseki / `listTasks`.
 - Modify: `docs/superpowers/specs/2026-09-01-mutation-siblings-design.md` — Status: Implemented
 - Modify: this plan — checkboxes to `[x]` when done
 
-- [ ] **Step 1:** Set spec Status to `Implemented`.
-- [ ] **Step 2:** Run `cd apps/web && npm test` — expected: fail 0.
-- [ ] **Step 3:** Commit on the feature branch (not `main` unless the executor was told to work on main):
+- [x] **Step 1:** Set spec Status to `Implemented`.
+- [x] **Step 2:** Run `cd apps/web && npm test` — expected: fail 0.
+- [x] **Step 3:** Commit on the feature branch (not `main` unless the executor was told to work on main):
 
 ```bash
 git add apps/web/lib/nested-honesty.test.ts \

@@ -1,7 +1,7 @@
 # Mutation siblings — Design Spec
 
 **Date:** 2026-09-01  
-**Status:** Draft for review (design A approved in chat; this file is the written lock)  
+**Status:** Implemented  
 **Follows:** `docs/superpowers/specs/2026-08-31-honest-writes-and-picker-design.md`  
 **Does not start:** PB-001. Does not flip default `OTS_AUTH_MODE`. Does not start listTasks fixture or Fuseki empty-on-error.
 
