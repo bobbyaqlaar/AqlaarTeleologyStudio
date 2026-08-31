@@ -146,14 +146,20 @@ export function ReviewWorkspace({
     setStatusMessage(null);
     try {
       refreshQueue(await reviewService.submitStream(engagementId, streamType));
-      const refreshedEngagement = await engagementService.get(engagementId);
-      setEngagement(refreshedEngagement);
       setStatusMessage(
         `${VALUE_STREAM_META[streamType].shortLabel} submitted for review.`,
       );
-    } catch (error: unknown) {
+      try {
+        const refreshedEngagement = await engagementService.get(engagementId);
+        setEngagement(refreshedEngagement);
+      } catch (refreshError: unknown) {
+        setStatusMessage(
+          `${VALUE_STREAM_META[streamType].shortLabel} submitted for review.`,
+        );
+      }
+    } catch (submitError: unknown) {
       setStatusMessage(
-        error instanceof Error ? error.message : "Could not save.",
+        submitError instanceof Error ? submitError.message : "Could not save.",
       );
     } finally {
       setBusyId(null);

@@ -282,6 +282,7 @@ export function ProcessWorkspace({
       return;
     }
     try {
+      setSaveMessage(null);
       const next = await processService.applySuggestion(
         engagementId,
         streamType,
@@ -303,6 +304,7 @@ export function ProcessWorkspace({
       return;
     }
     try {
+      setSaveMessage(null);
       const next = await processService.dismissSuggestion(
         engagementId,
         streamType,
@@ -322,6 +324,7 @@ export function ProcessWorkspace({
     }
 
     try {
+      setSaveMessage(null);
       const next = await processService.setSystems(
         engagementId,
         streamType,
@@ -348,6 +351,7 @@ export function ProcessWorkspace({
     }
 
     try {
+      setSaveMessage(null);
       const next = await processService.setFunctionUnit(
         engagementId,
         streamType,

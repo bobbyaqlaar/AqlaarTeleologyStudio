@@ -235,6 +235,7 @@ export function ConnectorsWorkspace({
       return;
     }
     setBusy(true);
+    setStatusMessage(null);
     try {
       const result = await connectorService.applyPreview(
         engagementId,
@@ -250,7 +251,9 @@ export function ConnectorsWorkspace({
         setStatusMessage("Sign in with SSO to import.");
         return;
       }
-      throw error;
+      setStatusMessage(
+        error instanceof Error ? error.message : "Could not save.",
+      );
     } finally {
       setBusy(false);
     }

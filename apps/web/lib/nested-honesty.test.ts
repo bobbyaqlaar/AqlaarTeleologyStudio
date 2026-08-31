@@ -90,6 +90,15 @@ test("review mutations catch and do not claim success without await completing",
     assert.match(fn, /catch/);
     assert.match(fn, /finally/);
   }
+  const submit = fnBody(body, "handleSubmitStream");
+  assert.match(submit, /reviewService\.submitStream/);
+  assert.match(submit, /engagementService\.get/);
+  assert.match(
+    submit,
+    /setStatusMessage\(\s*`\$\{VALUE_STREAM_META\[streamType\]\.shortLabel\} submitted for review\.`/,
+  );
+  assert.match(submit, /catch\s*\(submitError: unknown\)/);
+  assert.match(submit, /catch\s*\(refreshError: unknown\)/);
   assert.doesNotMatch(body, HEX_OR_OKLCH);
 });
 
@@ -101,7 +110,9 @@ test("process mutations catch; xml change restores previousXml", () => {
     "handleSetSystems",
     "handleAssignFunction",
   ]) {
-    assert.match(fnBody(body, name), /catch/);
+    const fn = fnBody(body, name);
+    assert.match(fn, /catch/);
+    assert.match(fn, /setSaveMessage\(null\)/);
   }
   const xml = fnBody(body, "handleXmlChange");
   assert.match(xml, /previousXml/);
@@ -124,5 +135,11 @@ test("connector disconnect and mapping update catch", () => {
   const body = src("components/connectors/connectors-workspace.tsx");
   assert.match(fnBody(body, "handleDisconnect"), /catch/);
   assert.match(fnBody(body, "handleMappingUpdate"), /catch/);
+  const apply = fnBody(body, "handleApply");
+  assert.match(apply, /catch/);
+  assert.match(apply, /finally/);
+  assert.match(apply, /Sign in with SSO to import\./);
+  assert.match(apply, /error instanceof Error \? error\.message : "Could not save\."/);
+  assert.doesNotMatch(apply, /throw error/);
   assert.doesNotMatch(body, HEX_OR_OKLCH);
 });
