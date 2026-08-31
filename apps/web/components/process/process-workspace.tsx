@@ -281,27 +281,39 @@ export function ProcessWorkspace({
     if (!selectedId || !selectedEditable || !selectedAiSuggestion) {
       return;
     }
-    const next = await processService.applySuggestion(
-      engagementId,
-      streamType,
-      selectedId,
-      selectedAiSuggestion,
-    );
-    setProcessState(next);
-    await refreshTasks();
-    await runGapAnalysis();
+    try {
+      const next = await processService.applySuggestion(
+        engagementId,
+        streamType,
+        selectedId,
+        selectedAiSuggestion,
+      );
+      setProcessState(next);
+      await refreshTasks();
+      await runGapAnalysis();
+    } catch (error: unknown) {
+      setSaveMessage(
+        error instanceof Error ? error.message : "Could not save.",
+      );
+    }
   };
 
   const handleDismissSuggestion = async (): Promise<void> => {
     if (!selectedId || !selectedEditable) {
       return;
     }
-    const next = await processService.dismissSuggestion(
-      engagementId,
-      streamType,
-      selectedId,
-    );
-    setProcessState(next);
+    try {
+      const next = await processService.dismissSuggestion(
+        engagementId,
+        streamType,
+        selectedId,
+      );
+      setProcessState(next);
+    } catch (error: unknown) {
+      setSaveMessage(
+        error instanceof Error ? error.message : "Could not save.",
+      );
+    }
   };
 
   const handleSetSystems = async (systems: string[]): Promise<void> => {
@@ -309,14 +321,20 @@ export function ProcessWorkspace({
       return;
     }
 
-    const next = await processService.setSystems(
-      engagementId,
-      streamType,
-      selectedId,
-      systems,
-    );
-    setProcessState(next);
-    await refreshTasks();
+    try {
+      const next = await processService.setSystems(
+        engagementId,
+        streamType,
+        selectedId,
+        systems,
+      );
+      setProcessState(next);
+      await refreshTasks();
+    } catch (error: unknown) {
+      setSaveMessage(
+        error instanceof Error ? error.message : "Could not save.",
+      );
+    }
   };
 
   const handleAssignFunction = async (
@@ -329,15 +347,21 @@ export function ProcessWorkspace({
       return;
     }
 
-    const next = await processService.setFunctionUnit(
-      engagementId,
-      streamType,
-      selectedId,
-      functionUnit,
-    );
-    setProcessState(next);
-    await refreshTasks();
-    await runGapAnalysis();
+    try {
+      const next = await processService.setFunctionUnit(
+        engagementId,
+        streamType,
+        selectedId,
+        functionUnit,
+      );
+      setProcessState(next);
+      await refreshTasks();
+      await runGapAnalysis();
+    } catch (error: unknown) {
+      setSaveMessage(
+        error instanceof Error ? error.message : "Could not save.",
+      );
+    }
   };
 
   const handleXmlChange = async (xml: string): Promise<void> => {
@@ -345,6 +369,7 @@ export function ProcessWorkspace({
       return;
     }
 
+    const previousXml = processState?.bpmnXml;
     setStructureProposals([]);
     setProcessState((current) =>
       current ? { ...current, bpmnXml: xml } : current,
@@ -353,6 +378,11 @@ export function ProcessWorkspace({
       await processService.saveXml(engagementId, streamType, xml);
       await runGapAnalysis();
     } catch (error: unknown) {
+      if (previousXml !== undefined) {
+        setProcessState((current) =>
+          current ? { ...current, bpmnXml: previousXml } : current,
+        );
+      }
       setSaveMessage(
         error instanceof Error ? error.message : "Could not save process map.",
       );

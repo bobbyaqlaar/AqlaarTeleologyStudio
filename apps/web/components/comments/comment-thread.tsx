@@ -33,6 +33,7 @@ export function CommentThread({
   const [loadError, setLoadError] = useState(false);
   const [body, setBody] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const loadRequestId = useRef(0);
 
   const loadComments = (target: string): void => {
@@ -77,6 +78,7 @@ export function CommentThread({
     }
 
     setSubmitting(true);
+    setSaveError(null);
     try {
       const comment = await commentService.add({
         engagementId,
@@ -93,9 +95,10 @@ export function CommentThread({
       });
       setComments((current) => [...current, comment]);
       setBody("");
-      setLoadError(false);
-    } catch {
-      setLoadError(true);
+    } catch (error: unknown) {
+      setSaveError(
+        error instanceof Error ? error.message : "Could not save.",
+      );
     } finally {
       setSubmitting(false);
     }
@@ -161,6 +164,9 @@ export function CommentThread({
             placeholder="Add stakeholder feedback on this step..."
             rows={3}
           />
+          {saveError ? (
+            <p className="text-sm text-muted-foreground">{saveError}</p>
+          ) : null}
           <Button
             size="sm"
             className="gap-2"

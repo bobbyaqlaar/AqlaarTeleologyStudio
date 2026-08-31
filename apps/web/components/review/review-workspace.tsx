@@ -96,26 +96,47 @@ export function ReviewWorkspace({
   const handleApprove = async (item: ReviewQueueItem): Promise<void> => {
     setBusyId(item.id);
     setStatusMessage(null);
-    refreshQueue(await reviewService.approve(engagementId, item.id));
-    setStatusMessage(`${item.title} approved.`);
-    setBusyId(null);
+    try {
+      refreshQueue(await reviewService.approve(engagementId, item.id));
+      setStatusMessage(`${item.title} approved.`);
+    } catch (error: unknown) {
+      setStatusMessage(
+        error instanceof Error ? error.message : "Could not save.",
+      );
+    } finally {
+      setBusyId(null);
+    }
   };
 
   const handleReject = async (item: ReviewQueueItem): Promise<void> => {
     setBusyId(item.id);
     setStatusMessage(null);
-    refreshQueue(await reviewService.reject(engagementId, item.id));
-    setStatusMessage(`${item.title} rejected — consultant can revise.`);
-    setBusyId(null);
+    try {
+      refreshQueue(await reviewService.reject(engagementId, item.id));
+      setStatusMessage(`${item.title} rejected — consultant can revise.`);
+    } catch (error: unknown) {
+      setStatusMessage(
+        error instanceof Error ? error.message : "Could not save.",
+      );
+    } finally {
+      setBusyId(null);
+    }
   };
 
   const handleResolve = async (item: ReviewQueueItem): Promise<void> => {
     const commentId = item.id.replace("feedback:", "");
     setBusyId(item.id);
     setStatusMessage(null);
-    refreshQueue(await reviewService.resolveFeedback(engagementId, commentId));
-    setStatusMessage("Feedback marked resolved.");
-    setBusyId(null);
+    try {
+      refreshQueue(await reviewService.resolveFeedback(engagementId, commentId));
+      setStatusMessage("Feedback marked resolved.");
+    } catch (error: unknown) {
+      setStatusMessage(
+        error instanceof Error ? error.message : "Could not save.",
+      );
+    } finally {
+      setBusyId(null);
+    }
   };
 
   const handleSubmitStream = async (
@@ -123,13 +144,20 @@ export function ReviewWorkspace({
   ): Promise<void> => {
     setBusyId(`submit:${streamType}`);
     setStatusMessage(null);
-    refreshQueue(await reviewService.submitStream(engagementId, streamType));
-    const refreshedEngagement = await engagementService.get(engagementId);
-    setEngagement(refreshedEngagement);
-    setStatusMessage(
-      `${VALUE_STREAM_META[streamType].shortLabel} submitted for review.`,
-    );
-    setBusyId(null);
+    try {
+      refreshQueue(await reviewService.submitStream(engagementId, streamType));
+      const refreshedEngagement = await engagementService.get(engagementId);
+      setEngagement(refreshedEngagement);
+      setStatusMessage(
+        `${VALUE_STREAM_META[streamType].shortLabel} submitted for review.`,
+      );
+    } catch (error: unknown) {
+      setStatusMessage(
+        error instanceof Error ? error.message : "Could not save.",
+      );
+    } finally {
+      setBusyId(null);
+    }
   };
 
   const handleResubmit = async (item: ReviewQueueItem): Promise<void> => {

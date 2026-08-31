@@ -145,17 +145,30 @@ export function ConnectorsWorkspace({
     connectorType: ConnectorType,
   ): Promise<void> => {
     setBusy(true);
-    const updated = await connectorService.disconnect(engagementId, connectorType);
-    if (updated) {
-      setConnections((current) =>
-        current.map((item) =>
-          item.connectorType === connectorType ? updated : item,
-        ),
+    setStatusMessage(null);
+    try {
+      const updated = await connectorService.disconnect(
+        engagementId,
+        connectorType,
       );
-      setPreview(null);
-      setStatusMessage(`${CONNECTOR_FIXTURE_MAP[connectorType].label} disconnected.`);
+      if (updated) {
+        setConnections((current) =>
+          current.map((item) =>
+            item.connectorType === connectorType ? updated : item,
+          ),
+        );
+        setPreview(null);
+        setStatusMessage(
+          `${CONNECTOR_FIXTURE_MAP[connectorType].label} disconnected.`,
+        );
+      }
+    } catch (error: unknown) {
+      setStatusMessage(
+        error instanceof Error ? error.message : "Could not save.",
+      );
+    } finally {
+      setBusy(false);
     }
-    setBusy(false);
   };
 
   const handleMappingUpdate = async (
@@ -169,18 +182,26 @@ export function ConnectorsWorkspace({
       return;
     }
     setSavingId(mappingId);
-    const updated = await connectorService.updateMapping(engagementId, mappingId, {
-      sourceField: updates.sourceField,
-      targetField: updates.targetField,
-      targetLabel: updates.targetLabel,
-      targetType: updates.targetType,
-    });
-    if (updated) {
-      setMappings((current) =>
-        current.map((item) => (item.id === mappingId ? updated : item)),
+    setStatusMessage(null);
+    try {
+      const updated = await connectorService.updateMapping(engagementId, mappingId, {
+        sourceField: updates.sourceField,
+        targetField: updates.targetField,
+        targetLabel: updates.targetLabel,
+        targetType: updates.targetType,
+      });
+      if (updated) {
+        setMappings((current) =>
+          current.map((item) => (item.id === mappingId ? updated : item)),
+        );
+      }
+    } catch (error: unknown) {
+      setStatusMessage(
+        error instanceof Error ? error.message : "Could not save.",
       );
+    } finally {
+      setSavingId(null);
     }
-    setSavingId(null);
   };
 
   const handlePreview = async (): Promise<void> => {
