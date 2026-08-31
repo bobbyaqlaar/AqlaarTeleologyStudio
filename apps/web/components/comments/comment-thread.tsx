@@ -52,6 +52,7 @@ export function CommentThread({
   };
 
   useEffect(() => {
+    setSaveError(null);
     if (!targetId) {
       setComments([]);
       setAuthRequired(false);

@@ -98,7 +98,8 @@ test("review mutations catch and do not claim success without await completing",
     /setStatusMessage\(\s*`\$\{VALUE_STREAM_META\[streamType\]\.shortLabel\} submitted for review\.`/,
   );
   assert.match(submit, /catch\s*\(submitError: unknown\)/);
-  assert.match(submit, /catch\s*\(refreshError: unknown\)/);
+  assert.match(submit, /catch\s*(?:\(\s*\)|\{\s*\/\* submit already succeeded \*\/\s*\})?/);
+  assert.doesNotMatch(submit, /catch\s*\(refreshError: unknown\)/);
   assert.doesNotMatch(body, HEX_OR_OKLCH);
 });
 
@@ -124,6 +125,7 @@ test("process mutations catch; xml change restores previousXml", () => {
 
 test("comment submit catch does not setLoadError true", () => {
   const body = src("components/comments/comment-thread.tsx");
+  assert.match(body, /useEffect\(\(\) => \{\s*setSaveError\(null\);\s*if \(!targetId\)/);
   const submit = fnBody(body, "handleSubmit");
   assert.match(submit, /catch/);
   assert.doesNotMatch(submit, /setLoadError\(true\)/);
@@ -136,6 +138,12 @@ test("connector disconnect and mapping update catch", () => {
   const body = src("components/connectors/connectors-workspace.tsx");
   assert.match(fnBody(body, "handleDisconnect"), /catch/);
   assert.match(fnBody(body, "handleMappingUpdate"), /catch/);
+  const preview = fnBody(body, "handlePreview");
+  assert.match(preview, /catch/);
+  assert.match(preview, /finally/);
+  assert.match(preview, /Sign in with SSO to preview\./);
+  assert.match(preview, /error instanceof Error \? error\.message : "Could not save\."/);
+  assert.doesNotMatch(preview, /throw error/);
   const apply = fnBody(body, "handleApply");
   assert.match(apply, /catch/);
   assert.match(apply, /finally/);

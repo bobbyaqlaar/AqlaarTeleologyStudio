@@ -224,7 +224,9 @@ export function ConnectorsWorkspace({
         setStatusMessage("Sign in with SSO to preview.");
         return;
       }
-      throw error;
+      setStatusMessage(
+        error instanceof Error ? error.message : "Could not save.",
+      );
     } finally {
       setPreviewLoading(false);
     }

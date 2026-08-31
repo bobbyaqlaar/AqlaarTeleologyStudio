@@ -152,10 +152,8 @@ export function ReviewWorkspace({
       try {
         const refreshedEngagement = await engagementService.get(engagementId);
         setEngagement(refreshedEngagement);
-      } catch (refreshError: unknown) {
-        setStatusMessage(
-          `${VALUE_STREAM_META[streamType].shortLabel} submitted for review.`,
-        );
+      } catch {
+        /* submit already succeeded */
       }
     } catch (submitError: unknown) {
       setStatusMessage(
