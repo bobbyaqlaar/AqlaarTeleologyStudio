@@ -117,6 +117,7 @@ test("process mutations catch; xml change restores previousXml", () => {
   const xml = fnBody(body, "handleXmlChange");
   assert.match(xml, /previousXml/);
   assert.match(xml, /catch/);
+  assert.match(xml, /setSaveMessage\(null\)/);
   assert.match(xml, /bpmnXml: previousXml/);
   assert.doesNotMatch(body, HEX_OR_OKLCH);
 });

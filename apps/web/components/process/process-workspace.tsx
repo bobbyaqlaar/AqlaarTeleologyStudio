@@ -379,6 +379,7 @@ export function ProcessWorkspace({
       current ? { ...current, bpmnXml: xml } : current,
     );
     try {
+      setSaveMessage(null);
       await processService.saveXml(engagementId, streamType, xml);
       await runGapAnalysis();
     } catch (error: unknown) {
