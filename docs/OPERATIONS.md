@@ -360,7 +360,7 @@ docker compose down
 |---------|--------------|-----|
 | Ontology unavailable | Fuseki/API down | `docker compose up -d fuseki`; restart API |
 | Postgres port bind fails | Another stack published host `5434` | See §2.4 — stop other Postgres or remap OTS port + `OTS_DATABASE_URL` |
-| Changes vanish on reload | API offline → mock mode | Start API from repo root |
+| Changes vanish on reload | API offline → Couldn't load / write error | Start API from repo root |
 | Drafting buttons fail | Missing OpenRouter key | Set `.env`, restart API |
 | Initiatives 409 | &lt;2 streams loaded | Load second baseline |
 | E2E "Another next dev" | Two Next processes | Kill PID shown; re-run |
@@ -379,5 +379,6 @@ docker compose down
 | [OPERATIONS.md](./OPERATIONS.md) | This file — lifecycle procedures |
 | [PRODUCT_BACKLOG.md](./PRODUCT_BACKLOG.md) | Open backlog items |
 | [PRODUCT_ARCHIVE.md](./PRODUCT_ARCHIVE.md) | Completed backlog items |
+| [DemoScript.md](./DemoScript.md) | Consultant discovery demo (value stream, ontology, teleology) |
 
 **Backlog rule:** When an item in [PRODUCT_BACKLOG.md](./PRODUCT_BACKLOG.md) is finished, move it to [PRODUCT_ARCHIVE.md](./PRODUCT_ARCHIVE.md) (do not leave completed work in the open backlog).

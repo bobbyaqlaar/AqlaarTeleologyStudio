@@ -82,12 +82,12 @@ Note: PB-030 implemented ingest SHACL + class-field runtime gate; Fuseki-native 
 | Concern | Implementation |
 |---------|----------------|
 | **Persistence** | Postgres 17 (Alembic migrations); Fuseki 5.1 named graphs |
-| **Availability** | Fetch-first web services; named load reads throw on failed HTTP; mutations and secondary reads may mock-fallback when API offline |
+| **Availability** | Fetch-first web services. Named load **and** leftover writes throw on failed HTTP. The UI shows Sign in / Couldn't load / a write error — never sample records or a fake save. |
 | **Security** | OIDC PKCE (web) + RS256 JWT verification (API); `OTS_AUTH_MODE` off/optional/required |
 | **Observability** | Append-only `audit_events` on every mutation; CSV export |
 | **AI resilience** | `llm.py`: OpenRouter first, Claude fallback; heuristics always for gap analysis |
 | **Multi-tenancy** | Engagement-scoped rows and Fuseki graph URIs |
-| **UX** | Dark default + light; visual tokens in `apps/web/app/globals.css` `/* === GUI knobs`; named states in `NamedStateFrame` (`data-slot="named-state"`); page title `font-heading` on `AppHeader`; wordmark `data-slot="wordmark"`; dense tables; role-aware edit vs approve; guided stepper; unsigned role radio unlabeled Dev; SSO header name + sign out; Process/Ontology hrefs from first loaded baseline on `get()`; comment list and getProgress throw on failed HTTP so Couldn't load can fire |
+| **UX** | Dark default + light; visual tokens in `apps/web/app/globals.css` `/* === GUI knobs`; named states in `NamedStateFrame` (`data-slot="named-state"`); page title `font-heading` on `AppHeader`; wordmark `data-slot="wordmark"`; dense tables; role-aware edit vs approve; guided stepper; unsigned role radio unlabeled Dev; SSO header name + sign out; Process/Ontology hrefs from first loaded baseline on `get()`; failed list/get/progress/comments and leftover writes throw so Couldn't load or a write banner can fire |
 
 ---
 
@@ -385,7 +385,7 @@ Dev users: `alex/alex` (consultant), `jordan/jordan` (stakeholder).
 | [OPERATIONS.md](./OPERATIONS.md) | Lifecycle procedures (provision → retire) |
 | [PRODUCT_BACKLOG.md](./PRODUCT_BACKLOG.md) | Open product backlog |
 | [PRODUCT_ARCHIVE.md](./PRODUCT_ARCHIVE.md) | Completed backlog items |
-| [DemoScript.md](./DemoScript.md) | Recording script for demos; validated by E2E |
+| [DemoScript.md](./DemoScript.md) | Consultant discovery demo (value stream + ontology + teleology); E2E-validated |
 | [TODO-implementation-plan.md](./TODO-implementation-plan.md) | Legacy session log / implementation history |
 | [superpowers/specs/2026-06-11-ots-phase1-design.md](./superpowers/specs/2026-06-11-ots-phase1-design.md) | Phase 1 UX and workflow spec |
 | [superpowers/specs/2026-07-11-workshop-alignment-gap-bridge-design.md](./superpowers/specs/2026-07-11-workshop-alignment-gap-bridge-design.md) | Phase 2 alignment and workshop spec |

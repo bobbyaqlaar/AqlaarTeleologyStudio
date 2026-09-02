@@ -1,6 +1,6 @@
 /** Shared fetch helper for the FastAPI backend (isomorphic: server
- * components and client components both use it). Callers catch failures
- * and fall back to the in-memory mock stores so UI-only mode still works.
+ * components and client components both use it). Failed HTTP throws
+ * `BackendApiError` so named load states and write banners can fire.
  * Client-side calls carry the SSO Bearer token when signed in, otherwise
  * X-OTS-User-* demo identity headers. */
 

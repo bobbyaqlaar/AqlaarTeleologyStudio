@@ -2,10 +2,11 @@ import { test } from "@playwright/test";
 import { runDemoRecordingFlow } from "./lib/demo-recording-flow";
 
 /**
- * Validates docs/DemoScript.md (Scenes 2–11) against the live stack.
+ * Validates docs/DemoScript.md (consultant parallel discovery: value stream,
+ * ontology, teleology, then join / sign-off) against the live stack.
  * Run: npm run test:e2e -- e2e/demo-script.spec.ts
  */
-test("demo recording script: full consultant discovery → roadmap → approval → exports", async ({
+test("demo recording script: consultant discovers value stream, ontology, and teleology together", async ({
   page,
   request,
 }) => {

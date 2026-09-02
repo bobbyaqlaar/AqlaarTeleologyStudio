@@ -2,7 +2,7 @@
 
 **Audience:** Consultants running client workshops, stakeholders approving artefacts, and platform admins operating agents and infrastructure.
 
-**Prerequisites:** Full stack running (see §1). For UI-only exploration, `npm run dev` alone works with mock data — agents, alignment, ontology, and connectors require the API.
+**Prerequisites:** Full stack running (see §1). The web app talks to the API; a failed request shows **Couldn't load** or a write error, not sample records. Agents, alignment, ontology, and connectors need the API **and** Fuseki (and OpenRouter for AI drafts).
 
 ---
 
@@ -404,7 +404,7 @@ Requires `docker compose up -d postgres fuseki` (+ `keycloak` for SSO tests). St
 | Symptom | Fix |
 |---------|-----|
 | Ontology unavailable | Start Fuseki + API |
-| Changes lost on reload | API not running — web using mocks |
+| Changes lost on reload / Couldn't load | API or Fuseki down — start §1.2–1.3; do not expect sample data |
 | Drafting buttons fail | Set `OPENROUTER_API_KEY` in `.env`, restart API |
 | Fuseki UI spins | Log in admin/admin at :3030 |
 | SSO “Failed to fetch” | Use web token proxy (`/api/auth/token`) — already built in |
@@ -448,11 +448,12 @@ baseline catalog (`GET /api/v1/ontology/baselines`), so no web change is needed.
 
 ## 13. Quick reference — consultant day
 
+Those three artefacts are one discovery, not three sequential projects. See [DemoScript.md](./DemoScript.md).
+
 | Time | Activity | Where |
 |------|----------|-------|
-| Morning | Load baselines, review auto-drafted tags | Streams, Process |
-| Workshop AM | Walk process + ontology in Workshop mode | Workshop |
-| Workshop PM | Capture teleology goals, parking-lot items | Teleology, Workshop |
+| Morning | Load O2C (spine) + a second stream; hop process / ontology / teleology | Streams, Process, Ontology, Teleology |
+| Workshop | Same three notebooks on a facilitator screen | Workshop, Reality ↔ Objectives |
 | Analysis | Alignment heatmap, bridge gaps | Alignment |
 | Roadmap | Draft initiatives across streams | Initiatives |
 | Close | Submit for review; export PDF | Teleology, Review, Dashboard |
@@ -465,5 +466,5 @@ baseline catalog (`GET /api/v1/ontology/baselines`), so no web change is needed.
 - [OPERATIONS.md](./OPERATIONS.md) — lifecycle operations (start, maintain, verify)
 - [PRODUCT_BACKLOG.md](./PRODUCT_BACKLOG.md) — open work
 - [PRODUCT_ARCHIVE.md](./PRODUCT_ARCHIVE.md) — completed backlog
-- [DemoScript.md](./DemoScript.md) — recorded demo walkthrough
+- [DemoScript.md](./DemoScript.md) — consultant discovery demo (value stream, ontology, teleology)
 - [manual-test-script.md](./manual-test-script.md) — hands-on QA checklist

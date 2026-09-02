@@ -16,7 +16,7 @@ OTS holds industry-standard process and ontology baselines, supports enterprise 
 
 **Status (2026-07-18):** Phase 1–2 shipped (alignment, agents, workshop, SSO, multi-industry profiles, actor–method process model). **Docs:** [SPECS.md](docs/SPECS.md) · [UserManual.md](docs/UserManual.md) · [OPERATIONS.md](docs/OPERATIONS.md) · [PRODUCT_BACKLOG.md](docs/PRODUCT_BACKLOG.md) · [PRODUCT_ARCHIVE.md](docs/PRODUCT_ARCHIVE.md).
 
-Services are fetch-first against FastAPI/Postgres/Fuseki with in-memory mock fallback, so `npm run dev` alone still works for UI-only exploration.
+Services talk to FastAPI/Postgres/Fuseki. A down API shows **Sign in**, **Couldn't load**, or a write error — never sample records. Run the full stack ([UserManual §1](docs/UserManual.md#1-starting-the-system-admin)); `npm run dev` alone is not a working product.
 
 ### Streams vs processes
 
@@ -87,11 +87,11 @@ bodies (vs local PDFs) are deferred to post-v1 (PB-040 / PB-041).
 
 | Iter | Focus | Backend | Status |
 |------|-------|---------|--------|
-| A | Engagement shell, stream picker, baseline load | Mock | ✅ |
-| B | BPMN editor, function tags, comments, AI gap drawer | Mock | ✅ |
+| A | Engagement shell, stream picker, baseline load | API + Postgres | ✅ |
+| B | BPMN editor, function tags, comments, AI gap drawer | API + Postgres | ✅ |
 | C | OWL graph viewer, class editor, BPMN links | **Fuseki + FastAPI** | ✅ |
-| D | Teleology matrix + function drill-down | Mock | ✅ |
-| E | Connectors + Review approval queue | Mock | ✅ |
+| D | Teleology matrix + function drill-down | API + Postgres | ✅ |
+| E | Connectors + Review approval queue | API + Postgres | ✅ |
 | **F** | Alignment, gap-bridge + initiatives agents, Workshop mode, web SSO | **API + Fuseki + Postgres** | ✅ |
 
 **After E (done):** Postgres core, live LLM gap analysis, ingestion agent, industry baselines, thesaurus mapping, system tagging + coverage matrix, Alembic, audit trail, PDF export, real connectors, Playwright E2E, API OIDC. **Iteration F (2026-07-11):** alignment report, solution options, initiative candidates, workshop presenter, web login.
@@ -131,8 +131,8 @@ Next.js (apps/web)  →  FastAPI (services/api)  →  Fuseki (OWL/RDF)
         │                          state, comments, teleology, solution_options,
         │                          initiatives, audit) + OpenRouter primary /
         │                          Claude fallback LLM (gaps, drafting agents)
-        └── mock fallbacks for engagement/process/teleology when API offline;
-            agents, alignment, connectors are API-only
+        └── failed HTTP throws; UI shows Sign in / Couldn't load / write error
+            (no sample-record fallback)
 
 services/ingest (uv)  →  ReferenceDocs (APQC xlsx/PDF, TM Forum MODA crawl)
                           → data/baselines/{industry}/{stream}.{ttl,bpmn}
@@ -202,9 +202,9 @@ OTS/
 │   ├── app/auth/          # OIDC callback
 │   ├── components/        # shell, bpmn, ontology, teleology, alignment, initiatives, workshop, connectors, review, …
 │   └── lib/
-│       ├── api/           # ontology, alignment, solutions, agent + trigger services → FastAPI
+│       ├── api/           # FastAPI client (ontology, alignment, agents, …)
 │       ├── auth/          # OIDC PKCE + session headers
-│       └── mock/          # engagement, process, teleology, review stores (connectors API-only)
+│       └── services/      # engagement, process, teleology, review, connectors (apiFetch)
 ├── services/api/          # FastAPI + Fuseki client
 ├── data/baselines/        # Seed TTL per value stream (o2c, p2p, c2m, h2r, t2r)
 ├── docker-compose.yml     # Fuseki + API
@@ -215,23 +215,23 @@ OTS/
 
 ## Getting started
 
-### UI only (mock data, no Fuseki)
+Full stack (Postgres + Fuseki + API + web). See [UserManual §1](docs/UserManual.md#1-starting-the-system-admin). `npm run dev` alone shows **Couldn't load**, not sample cards.
 
 ```bash
+# Terminal 1 — infra
+docker compose up -d postgres fuseki keycloak
+
+# Terminal 2 — API from repo root
+OTS_DATABASE_URL=postgresql+psycopg://ots:ots@localhost:5434/ots \
+FUSEKI_URL=http://localhost:3030 \
+OTS_BASELINE_DIR=data/baselines OTS_THESAURUS_DIR=data/thesaurus \
+uv run --with fastapi --with "uvicorn[standard]" --with sqlmodel \
+  --with "psycopg[binary]" --with python-dotenv --with httpx \
+  --with alembic --with reportlab --with "pyjwt[crypto]" \
+  python -m uvicorn main:app --app-dir services/api --port 8000
+
+# Terminal 3 — UI
 cd apps/web && npm install && npm run dev
-```
-
-Open [http://localhost:3001](http://localhost:3001) — redirects to `/engagements`.
-
-### Full stack (ontology + Fuseki)
-
-```bash
-# Terminal 1 — semantic stack
-docker compose up fuseki api
-
-# Terminal 2 — UI
-cd apps/web && npm run dev
-# Optional: NEXT_PUBLIC_OTS_API_URL=http://localhost:8000
 ```
 
 | Service | URL |
@@ -262,24 +262,24 @@ Pre-seeded engagement `eng-acme-001` with O2C baseline loaded:
 
 ---
 
-## Mock service layer
+## Service layer
 
-UI imports services, not fixtures directly. Swap to FastAPI/Postgres post-E without rewrites.
+Production UI calls FastAPI. Failed HTTP throws `BackendApiError`. Remaining files under `lib/mock/` are fixtures/stores for tests, not a live fallback.
 
 | Service | Location | Responsibility |
 |---------|----------|----------------|
-| `engagementService` | `lib/mock/services/engagement-service.ts` | CRUD engagements |
-| `streamService` | `lib/mock/services/stream-service.ts` | Load baseline |
-| `processService` / `commentService` / `aiGapService` | `lib/mock/services/process-service.ts` | BPMN, comments, gap analysis |
+| `engagementService` | `lib/services/engagement-service.ts` | CRUD engagements |
+| `streamService` | `lib/services/stream-service.ts` | Load baseline |
+| `processService` / `commentService` / `aiGapService` | `lib/services/process-service.ts` | BPMN, comments, gap analysis |
 | `ontologyService` | `lib/api/ontology-service.ts` | Graph CRUD, goal links via FastAPI |
-| `alignmentService` | `lib/api/alignment-service.ts` | Current vs teleology report (API-only) |
-| `solutionsService` | `lib/api/solutions-service.ts` | Solution options + initiatives (API-only) |
+| `alignmentService` | `lib/api/alignment-service.ts` | Current vs teleology report |
+| `solutionsService` | `lib/api/solutions-service.ts` | Solution options + initiatives |
 | `agentService` | `lib/api/agent-service.ts` | Draft teleology, process tags, ontology links, bridge gaps, initiatives |
 | `auditService` | `lib/api/audit-service.ts` | Audit event list + CSV export |
 | `engagementExportService` | `lib/api/engagement-export-service.ts` | Watermarked PDF download |
-| `teleologyService` | `lib/mock/services/teleology-service.ts` | Matrix, drill-down, approvals |
-| `connectorService` | `lib/mock/services/connector-service.ts` | Connect, field map, preview, apply |
-| `reviewService` | `lib/mock/services/review-service.ts` | Approval queue (+ accepted options/initiatives) |
+| `teleologyService` | `lib/services/teleology-service.ts` | Matrix, drill-down, approvals |
+| `connectorService` | `lib/services/connector-service.ts` | Connect, field map, preview, apply |
+| `reviewService` | `lib/services/review-service.ts` | Approval queue (+ accepted options/initiatives) |
 
 ---
 
@@ -293,7 +293,7 @@ UI imports services, not fixtures directly. Swap to FastAPI/Postgres post-E with
 | [docs/OPERATIONS.md](docs/OPERATIONS.md) | **Operations** — provision → bootstrap → operate → maintain → verify → retire |
 | [docs/PRODUCT_BACKLOG.md](docs/PRODUCT_BACKLOG.md) | **Open backlog** — remaining product items |
 | [docs/PRODUCT_ARCHIVE.md](docs/PRODUCT_ARCHIVE.md) | **Archive** — completed backlog items |
-| [docs/DemoScript.md](docs/DemoScript.md) | Demo recording script (E2E-validated) |
+| [docs/DemoScript.md](docs/DemoScript.md) | Consultant demo: value stream, ontology, and teleology in one engagement |
 | [docs/manual-test-script.md](docs/manual-test-script.md) | Hands-on QA checklist |
 
 **Backlog rule:** When an item is finished, move it from [PRODUCT_BACKLOG.md](docs/PRODUCT_BACKLOG.md) → [PRODUCT_ARCHIVE.md](docs/PRODUCT_ARCHIVE.md).

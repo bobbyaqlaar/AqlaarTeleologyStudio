@@ -22,9 +22,6 @@ out/
 .env.*
 !.env.example
 
-# Demo narrative (local / recording only — not published in repo)
-docs/DemoScript.md
-
 # Architecture reference diagrams (local only)
 data/reference/
 

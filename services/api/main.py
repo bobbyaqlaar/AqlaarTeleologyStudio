@@ -42,8 +42,9 @@ async def lifespan(_: FastAPI):
     try:
         init_db()
     except Exception:
-        # Postgres optional in dev — engagement/process endpoints will 500,
-        # ontology endpoints still work; web app falls back to mock stores.
+        # Postgres optional in dev — engagement/process endpoints will 500;
+        # ontology endpoints still work. The web app does not fall back to
+        # sample records: it shows Sign in, Couldn't load, or a write error.
         pass
     yield
 

@@ -8,7 +8,7 @@
 | [OPERATIONS.md](./OPERATIONS.md) | App lifecycle procedures |
 | [PRODUCT_BACKLOG.md](./PRODUCT_BACKLOG.md) | Remaining product backlog |
 | [PRODUCT_ARCHIVE.md](./PRODUCT_ARCHIVE.md) | Completed backlog items |
-| [DemoScript.md](./DemoScript.md) | Demo recording script |
+| [DemoScript.md](./DemoScript.md) | Consultant demo: value stream, ontology, teleology in parallel |
 | [manual-test-script.md](./manual-test-script.md) | Manual QA checklist |
 | [TODO-implementation-plan.md](./TODO-implementation-plan.md) | Legacy session log (not the product queue) |
 | [CRITICAL_REVIEW_2026-08-16.md](./CRITICAL_REVIEW_2026-08-16.md) | Latest DRY / gaps / redundancy audit + action list |

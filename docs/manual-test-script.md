@@ -57,7 +57,9 @@ Port **3001** is the OTS default (`npm run dev` binds `-p 3001`). Port 3000 is u
 
 ## 4. Consultant flow (browser)
 
-Mirrors the automated Playwright E2E, so a manual pass covers the same ground.
+Mirrors the automated Playwright demo flow: a consultant loads a value stream,
+then discovers process, ontology, and teleology on that engagement (see
+[DemoScript.md](./DemoScript.md)).
 
 ### 4.1 Create an engagement
 - [ ] Open `/engagements`, click **New engagement**.
@@ -197,7 +199,7 @@ Reality + scope only: `npm run test:e2e -- e2e/reality-scoped-edit.spec.ts`
 | Symptom | Cause / fix |
 |---|---|
 | Ontology page: "Ontology service unavailable" | Fuseki or API down — `docker compose up -d fuseki` and restart step 2 |
-| Engagements page shows only mock data / changes don't survive reload | API not running (web falls back to in-memory mocks) — check step 2 |
+| Engagements page shows Sign in / Couldn't load / empty, not cards | API down, 401, or 5xx — check step 2; failed HTTP is not sample data |
 | Gap drawer shows only "missing function tag" lines | Both LLM paths failed — check `OPENROUTER_API_KEY` in root `.env` |
 | `npm run test:e2e` fails at startup: "Another next dev server is already running" | Kill the manual dev server (PID printed in the error) |
 | API 401 on every mutation | You started it with `OTS_AUTH_MODE=required` — send a Bearer token or restart without it |
