@@ -385,7 +385,7 @@ Dev users: `alex/alex` (consultant), `jordan/jordan` (stakeholder).
 | [OPERATIONS.md](./OPERATIONS.md) | Lifecycle procedures (provision → retire) |
 | [PRODUCT_BACKLOG.md](./PRODUCT_BACKLOG.md) | Open product backlog |
 | [PRODUCT_ARCHIVE.md](./PRODUCT_ARCHIVE.md) | Completed backlog items |
-| [DemoScript.md](./DemoScript.md) | Consultant discovery demo (value stream + ontology + teleology); E2E-validated |
+| Playwright `e2e/consultant-parallel-discovery.spec.ts` | Consultant discovery demo (value stream + ontology + teleology) |
 | [TODO-implementation-plan.md](./TODO-implementation-plan.md) | Legacy session log / implementation history |
 | [superpowers/specs/2026-06-11-ots-phase1-design.md](./superpowers/specs/2026-06-11-ots-phase1-design.md) | Phase 1 UX and workflow spec |
 | [superpowers/specs/2026-07-11-workshop-alignment-gap-bridge-design.md](./superpowers/specs/2026-07-11-workshop-alignment-gap-bridge-design.md) | Phase 2 alignment and workshop spec |

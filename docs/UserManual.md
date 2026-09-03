@@ -448,7 +448,7 @@ baseline catalog (`GET /api/v1/ontology/baselines`), so no web change is needed.
 
 ## 13. Quick reference — consultant day
 
-Those three artefacts are one discovery, not three sequential projects. See [DemoScript.md](./DemoScript.md).
+Those three artefacts are one discovery, not three sequential projects. The live path is `e2e/consultant-parallel-discovery.spec.ts`.
 
 | Time | Activity | Where |
 |------|----------|-------|
@@ -466,5 +466,5 @@ Those three artefacts are one discovery, not three sequential projects. See [Dem
 - [OPERATIONS.md](./OPERATIONS.md) — lifecycle operations (start, maintain, verify)
 - [PRODUCT_BACKLOG.md](./PRODUCT_BACKLOG.md) — open work
 - [PRODUCT_ARCHIVE.md](./PRODUCT_ARCHIVE.md) — completed backlog
-- [DemoScript.md](./DemoScript.md) — consultant discovery demo (value stream, ontology, teleology)
+- Playwright `e2e/consultant-parallel-discovery.spec.ts` — consultant discovery demo (value stream, ontology, teleology)
 - [manual-test-script.md](./manual-test-script.md) — hands-on QA checklist

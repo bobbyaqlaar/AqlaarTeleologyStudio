@@ -293,7 +293,7 @@ Production UI calls FastAPI. Failed HTTP throws `BackendApiError`. Remaining fil
 | [docs/OPERATIONS.md](docs/OPERATIONS.md) | **Operations** — provision → bootstrap → operate → maintain → verify → retire |
 | [docs/PRODUCT_BACKLOG.md](docs/PRODUCT_BACKLOG.md) | **Open backlog** — remaining product items |
 | [docs/PRODUCT_ARCHIVE.md](docs/PRODUCT_ARCHIVE.md) | **Archive** — completed backlog items |
-| [docs/DemoScript.md](docs/DemoScript.md) | Consultant demo: value stream, ontology, and teleology in one engagement |
+| Playwright `e2e/consultant-parallel-discovery.spec.ts` | Live consultant demo: value stream, ontology, and teleology in one engagement |
 | [docs/manual-test-script.md](docs/manual-test-script.md) | Hands-on QA checklist |
 
 **Backlog rule:** When an item is finished, move it from [PRODUCT_BACKLOG.md](docs/PRODUCT_BACKLOG.md) → [PRODUCT_ARCHIVE.md](docs/PRODUCT_ARCHIVE.md).

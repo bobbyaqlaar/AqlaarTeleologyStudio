@@ -319,7 +319,7 @@ See [manual-test-script.md](./manual-test-script.md).
 
 ### 6.3 Demo recording
 
-See [DemoScript.md](./DemoScript.md) — validated by `e2e/demo-script.spec.ts`.
+The recording narrative stays local (`docs/DemoScript.md`, gitignored). Automated coverage is `e2e/demo-script.spec.ts` and `e2e/consultant-parallel-discovery.spec.ts`.
 
 ### 6.4 Compliance artefacts
 
@@ -379,6 +379,6 @@ docker compose down
 | [OPERATIONS.md](./OPERATIONS.md) | This file — lifecycle procedures |
 | [PRODUCT_BACKLOG.md](./PRODUCT_BACKLOG.md) | Open backlog items |
 | [PRODUCT_ARCHIVE.md](./PRODUCT_ARCHIVE.md) | Completed backlog items |
-| [DemoScript.md](./DemoScript.md) | Consultant discovery demo (value stream, ontology, teleology) |
+| Playwright `e2e/consultant-parallel-discovery.spec.ts` | Consultant discovery demo (value stream, ontology, teleology) |
 
 **Backlog rule:** When an item in [PRODUCT_BACKLOG.md](./PRODUCT_BACKLOG.md) is finished, move it to [PRODUCT_ARCHIVE.md](./PRODUCT_ARCHIVE.md) (do not leave completed work in the open backlog).

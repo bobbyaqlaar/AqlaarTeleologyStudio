@@ -4,7 +4,7 @@ Step-by-step script to run the stack locally and verify every shipped
 feature by hand. Written 2026-07-12 (main @ latest). All paths are
 relative to the repo root.
 
-> **Documentation:** [SPECS.md](./SPECS.md) · [UserManual.md](./UserManual.md) · [OPERATIONS.md](./OPERATIONS.md) · [DemoScript.md](./DemoScript.md)
+> **Documentation:** [SPECS.md](./SPECS.md) · [UserManual.md](./UserManual.md) · [OPERATIONS.md](./OPERATIONS.md)
 
 > **TL;DR run order:** docker infra → API → web app → walk the consultant
 > flow → check PDF/audit/gaps endpoints → (optional) SSO → automated E2E.
@@ -58,8 +58,8 @@ Port **3001** is the OTS default (`npm run dev` binds `-p 3001`). Port 3000 is u
 ## 4. Consultant flow (browser)
 
 Mirrors the automated Playwright demo flow: a consultant loads a value stream,
-then discovers process, ontology, and teleology on that engagement (see
-[DemoScript.md](./DemoScript.md)).
+then discovers process, ontology, and teleology on that engagement
+(`e2e/consultant-parallel-discovery.spec.ts`).
 
 ### 4.1 Create an engagement
 - [ ] Open `/engagements`, click **New engagement**.
