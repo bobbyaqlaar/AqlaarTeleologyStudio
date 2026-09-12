@@ -38,3 +38,9 @@ test-results/
 # Superpowers / worktrees
 .worktrees/
 .superpowers/
+
+# AgentSmith runtime — local HITL blob storage, never meant to be committed
+# (mistakenly committed once in 85c0d1e via a blind `cp -r` from the
+# framework checkout, which had accumulated these from local test runs;
+# removed and ignored in the same follow-up commit)
+runtime/.hitl_blobs/
