@@ -1,137 +1,123 @@
 # Review levers
 
-Portable checklist for a review pass. Copy this file into a repo; fill **Repo gates** once. Do not fork the lever text per product.
+> **Inherited from AgentSmith's `docs/review-levers.md`** (framework v1.3.0,
+> synced 2026-09-12). This repo's own prior lever list — its own numbered
+> scheme, evolved independently before onboarding — is preserved verbatim at
+> [`review-levers-history.md`](./review-levers-history.md). Six of its levers
+> had no AgentSmith equivalent and were merged UPSTREAM into the framework in
+> the same sync, credited there as `(from AqlaarTeleologyStudio)`: `fixture-truth`
+> (Group 6) and all of Group 7 below. There is no winner and no loser here —
+> this is a merge, not a fork resolution: AgentSmith is the parent this repo's
+> copy inherits from and may extend locally (in **Repo gates** below, never in
+> the lever text itself), and a local addition backed by a real `Caught:` is a
+> candidate for merging back upstream the same way, not something to leave
+> drifting in a fork.
 
-**Add a lever only when a pass using the earlier list missed a real defect.** Keep a one-line *Caught:* (any repo). A lever with no scalp is decoration.
+The checklist a review pass works down. **The slug is the identifier** — order is
+for reading, so levers can be reordered or regrouped without breaking a citation.
 
-**Plan vs rubric:** if the spec or plan requires what this list calls a defect, stop and ask which governs. Do not silent-fix plan-mandated behavior.
+Why each one exists, and the defect it caught:
+[`review-lever-notes.md`](https://github.com/bobbyaqlaar/AgentSmith/blob/main/docs/review-lever-notes.md)
+in the AgentSmith framework repo (not copied locally — `single-source-of-truth`
+applied to this file's own upstream pointer). `(legacy)` marks the original
+standing list — kept for hygiene, exempt from needing evidence. Other marks date
+an item's arrival. `(unevidenced)` marks a lever added ahead of a caught
+defect, on purpose — unlike `(legacy)` it still needs a note saying why, and it
+drops the mark the day it catches something. Cite one from code as
+`review-levers: grep-for-siblings`.
 
 ---
 
-## How to run a pass
+## 1 · DRY & shared code
 
-1. Scope by **what the branch ships** and **what the repo’s gates run** (table below), not only the files you edited.
-2. Grep siblings when a fix lands at one call site.
-3. Run those gates locally on a tree that matches what CI will see (committed files, env, clock).
-4. Multi-pass when asked: repeats, gaps, redundancy, then signal integrity.
+- `no-redundant-artifacts` — **(legacy)** No redundant code, files or docs at the end of a slice — dead imports and unused exports included.
+- `no-copy-paste` — **(legacy)** No copy-paste functions, even renamed or in another file.
+- `search-before-writing` — **(legacy)** Search existing helpers before writing a new function.
+- `parameterize-dont-clone` — **(legacy)** One parameterised helper, not near-duplicates.
+- `one-verdict` — **(2026-08-28)** Pass the verdict, never the ingredients to re-derive it.
+- `one-catalog` — **(+)** A catalog belongs to one module; a second copy will drift.
+- `pin-unremovable-duplicates` — **(++)** A duplicate you cannot remove must be pinned by a test that PARSES the other side.
+- `merge-the-right-copy` — **(++++)** Merging N copies: keep the one already correct, and expect inputs none of them saw alone.
 
-### Instantiate (once per repo)
+## 2 · Quality / safety
+
+- `use-existing-apis` — **(legacy)** Prefer the repo's existing safe APIs; don't invent a parallel path.
+- `consistent-auth-gates` — **(legacy)** The same auth and scope gate on every mutating route.
+- `no-fake-offline-fallback` — **(legacy)** Don't hide an auth failure as "offline" or "mock".
+- `environment-parity` — **(+)** Same behaviour on a dev machine, in CI, in production — and across boundaries inside the app.
+- `guards-must-be-able-to-fail` — **(+)** Can this guard fail? What would it let through? Can a type checker follow it?
+- `out-of-order-and-repeated` — **(++)** Two writes can arrive twice, or reversed. What does the row look like then?
+- `when-the-fallback-fails` — **(2026-08-28)** When the recovery step itself fails, does control still reach the next rung?
+- `validate-on-the-receiving-side` — **(++)** Validate where the value is ACCEPTED — including where it enters an interpreter.
+
+## 3 · Architecture / product hygiene
+
+- `single-source-of-truth` — **(legacy)** One home for catalogs and constants. Same lever as `one-catalog`, asked in an architecture review.
+- `docs-match-behaviour` — **(legacy)** Docs match shipped behaviour; no stale contradictions.
+- `backlog-discipline` — **(legacy)** Open in the backlog, done in the archive, with a date and evidence.
+- `declared-vs-enforced` — **(+)** Every declared control needs something that reads it — including when the enforcer is a human.
+- `provenance-and-precedence` — **(+)** Where can this value come from, and which source wins when two disagree?
+- `minimal-host-dependency` — **(+)** What does this require of the machine beyond the package?
+- `implemented-not-invoked` — **(++++)** Who calls this? Grep the entrypoints a deployment actually starts.
+- `two-owners-two-cadences` — **(++++)** If both sides ship independently, the wire needs a version and a written compatibility window.
+
+## 4 · Process (how work is done)
+
+- `design-before-code` — **(legacy)** Brainstorm → design → spec → plan → build. No blind coding.
+- `expect-re-review` — **(legacy)** Expect a thorough re-review after build; multi-pass if asked.
+- `small-verified-slices` — **(legacy)** Ship small, testable slices. Verify before claiming done.
+- `review-the-branch` — **(+)** Scope the pass by what the branch ships and what CI checks, not by the files you edited.
+- `grep-for-siblings` — **(+)** When a fix lands, grep for its siblings — following the DATA, not the directory.
+- `run-the-gates-ci-lists` — **(+)** Run the gates CI lists, not the ones you remember, against the state CI will see.
+
+## 5 · Intuitive UI
+
+- `intuitive-journey` — **(legacy)** The journey stays intuitive and product-shippable; no auth-mode chrome.
+- `failure-is-not-a-result` — **(+)** Empty, zero and unavailable are three different things on a screen.
+- `irreversible-needs-confirmation` — **(2026-09-11, unevidenced)** An action that cannot be undone — discard, reject, revoke — says so before it fires, not after.
+- `no-double-submit` — **(2026-09-11, unevidenced)** A control that triggers a write is disabled, or its effect is idempotent, between click and response.
+- `denied-vs-missing` — **(2026-09-11, unevidenced)** "You cannot see this" and "this does not exist" are different screens.
+- `stale-data-is-labelled` — **(2026-09-11, unevidenced)** A number an operator could act on states when it was last measured.
+- `keyboard-and-screen-reader-operable` — **(2026-09-11, unevidenced)** Every control reachable and usable without a mouse, and every icon-only control carries a label something can read aloud.
+- `works-at-real-viewport-sizes` — **(2026-09-11, unevidenced)** No control clipped, overlapped or scroll-trapped at the sizes this screen's actual users run.
+- `matches-the-existing-component-language` — **(2026-09-11, unevidenced)** A new screen reuses this app's existing spacing, type and components rather than inventing a one-off pattern.
+
+## 6 · Signal integrity — does green mean green? **(+ new group)**
+
+- `ambiguous-signals` — One value must not mean two things. Name "measured zero" and "never measured" apart.
+- `gate-integrity` — Can this check fail? Does it verify its own output?
+- `failure-mode-visibility` — When this fails, will anyone know?
+- `test-the-contract` — Assert on the emitted artifact, not on the helper you just fed.
+- `test-that-cannot-fail` — A sweep matching nothing, a loop over an empty collection, a guard exempting itself.
+- `aggregates-name-their-scope` — **(++)** A count, a rate or a "nothing found" must state what it covered.
+- `early-exit-keeps-the-record` — **(+++)** A raise or return between recording and deciding skips the record.
+- `check-that-fires-on-everything` — **(2026-08-28)** A result too large to match the code is a broken query, not a discovery.
+- `test-that-pins-a-defect` — **(2026-08-28)** A docstring justifying behaviour by history rather than a requirement is a lock, not diligence.
+- `fixture-truth` — **(2026-09-12, from this repo)** Do not prove "not mock" by forbidding strings that real seed or shared fixtures also use — assert a unique created name, an auth header, or the signed-in chrome.
+
+## 7 · Auth & session integrity **(2026-09-12, from this repo)**
+
+For any cookie, bearer, or dual client/server session. Skip if the slice has no auth.
+
+- `channel-precedence` — List every identity channel (storage, httpOnly cookie, demo headers, forwarded internal headers). Which wins, and can a weaker channel impersonate a stronger one? Write it down if two exist.
+- `untrusted-headers-are-not-a-session` — Anything the browser can set is not equivalent to an httpOnly cookie. Internal headers used for same-request forwarding must be stripped on every continue path and set only after a successful server-side exchange.
+- `same-request-cookie-invisibility` — `Set-Cookie` in middleware or a route is not visible to `cookies()` / the app server in that same render. If a later step in the same request must see the new value, forward it explicitly.
+- `in-flight-must-not-undo-logout` — Cookie-clear and token refresh racing navigation or sign-out must not restore a session the user just ended. Use keepalive, await, or a generation/cancelled flag.
+- `retry-bounds` — At most one refresh-and-retry on 401. No retry storm. A failed refresh clears the session; do not treat 401 as offline (`no-fake-offline-fallback`).
+
+---
+
+## Repo gates (AqlaarTeleologyStudio)
+
+The only locally-owned section of this file — everything above is inherited.
+When re-syncing from AgentSmith, replace everything above this line; never
+edit lever wording here.
 
 | Gate | This checkout |
 |------|----------------|
 | Unit | `cd apps/web && npm test` |
 | API | `uv run --with-requirements services/api/requirements.txt --with pytest -- python -m pytest services/api/tests` (bare `pytest` / `uv run pytest` collection-fail: no `psycopg`) |
 | E2E | Playwright `chromium` and `sso-required` under `apps/web` |
-| CI | None in-repo (no `.github/`). Until CI exists, local gates **are** the list. |
+| CI | `.github/workflows/` (added 2026-09-12 via AgentSmith onboarding: `ci-python-fastapi.yml`, `cd-staging.yml`, `cd-production.yml`, `eval-scorecard.yml`, `eval-fairness.yml`, `eval-hallucination.yml`, `eval-ttft-live.yml`). `ci-python-fastapi.yml` covers the API surface only (Unit row above has no CI job yet — no Node/npm setup in-repo). Until that gap closes, local gates **remain the definitive list** for the frontend. |
 | Docs queue | Open: `docs/PRODUCT_BACKLOG.md`. Done: `docs/PRODUCT_ARCHIVE.md` with date + evidence. |
 | Product docs | `docs/SPECS.md`, `docs/OPERATIONS.md`, `docs/UserManual.md`, `docs/manual-test-script.md` |
-
-When copying to another repo, replace that table only. Keep lever wording and *Caught:* history.
-
----
-
-## 1 · DRY & shared code
-
-1. No redundant code, files, or docs at the end of a slice.
-2. No copy-paste functions (even under other names or files) — extract to a shared helper.
-3. Before a new function: search existing helpers; reuse or extend.
-4. Prefer one parameterized helper over near-duplicates (vary by args, not by cloning).
-5. Clean dead imports, unused exports, and obsolete docs when the slice finishes.
-6. **A catalog belongs to one module.** Valid ids, roles, event types, cookie names, file names — restated elsewhere is a second catalog that will drift.
-   *Caught:* result-file catalogs duplicated; `Role` unions in three places; audit events as a union plus two arrays; cookie name string besides the constant.
-
----
-
-## 2 · Quality / safety
-
-1. Prefer standard, optimized, safe APIs already in the repo — no parallel client or auth stacks.
-2. **Same gate on reads and writes** that expose tenant or user data. Mutations and list/get/progress-style reads. No “forgot ActorDep / scope” holes on GET. A GET must not `commit()` / auto-insert tenant rows.
-   *Caught:* engagement list/get/progress anonymous while PATCH required auth; teleology/process/connector GET `_ensure_state` writes without `ActorDep`.
-3. Do not hide auth failures as offline or mock. Network fallback only for unreachable / 5xx / status 0. Do not return empty/failed **result** payloads on 401/403.
-   *Caught:* `catch { return mockSnapshot }` on 401; combined `Promise.all` inside one fallback so a 5xx hid a sibling 401; connector `preview`/`applyPreview` return empty import on any `BackendApiError`.
-4. **Environment parity.** Same behavior on a developer machine, CI, and production? Name what differs: runtime, filesystem, clock, git state, secrets.
-   *Caught:* `node:crypto` green in `tsc` / unit tests, fail only on `next build`; runtime never loading `.env`; coverage depending on whether the file was committed; `actions/checkout` rewriting mtimes.
-5. **A guard must be able to fail.** Assertions inside the `try` they guard; conditions that can never be true; `except Exception` around the check itself.
-   *Caught:* `if span is None` on a value that is never None; drivers raising `AssertionError` inside a caught block.
-
----
-
-## 3 · Architecture / product hygiene
-
-1. Single source of truth for shared catalogs (streams, function units, cookie names) — do not re-home lists across apps.
-2. Keep the repo’s product docs aligned with shipped behavior; no stale contradictions.
-3. Backlog discipline: open items in the open queue; completed items move to the done record with date and evidence (names in **Repo gates**).
-4. **Declared vs enforced.** Every control a config or doc declares must be read. Declared-but-unenforced is worse than absent: it looks like a control in an audit and is not one.
-   *Caught:* budget cap declared at 5, enforced at 150; tenant/workflow keys declared and unread; Keycloak `use.refresh.tokens` in realm JSON unused until the realm is reimported.
-5. **Provenance and precedence.** Where can this value come from, and when two sources disagree, which wins — and is that written down? Distinguish operator-declared from ambient (shell profile, leftover cookies, demo headers).
-   *Caught:* shell profile outranking tenant owner; tenant id in six places; two budget keys (dashboard vs enforcement); sessionStorage vs httpOnly cookie vs demo `X-OTS-User-*` vs middleware request header.
-6. **Minimal host dependency** *(apply when the slice is operator-machine scripts, not default for app servers).* What does this require beyond the package: a shell profile, a specific shell, a writable `$HOME`, an OS?
-   *Caught:* dozens of lines in `~/.zshrc`, none testable, none portable.
-
----
-
-## 4 · Process
-
-1. Brainstorm → design approve → spec → plan → build (no blind coding).
-2. After build, thorough re-review for repeats / gaps / redundancy (multi-pass if asked).
-3. Ship small, testable slices; verify before claiming done.
-4. **Review the branch, not the diff.** Use **Repo gates**, not “files I touched”.
-   *Caught:* three clean pass reports while `main` was red for three commits, all failures outside the reviewed diff; pre-existing `tsc` errors outside the slice treated as this branch.
-5. **When a fix lands, grep for the siblings.** A fix at one call site and not its neighbours is the most repeated defect class.
-   *Caught:* loader fixed on 2 of 3 invocations; graceful-skip on 1 of 2; `withApiFallback` on some services, swallow-all `catch` left on others; workspace `runWorkspaceLoad` while agent-schedule 401 became default-disabled rows and ontology kept a private `try/catch`.
-6. **Run the gates locally before pushing**, on a tree CI would see.
-
----
-
-## 5 · Intuitive UI
-
-1. UI stays on the product journey. No extra chrome that exposes implementation flags (auth mode, env names). Reuse the normal sign-in → work path.
-2. **Do not present a failure as a result.** Empty, zero, and unavailable are different on a screen as in a metric.
-   *Caught:* failed query as “No failures in the last 24h”; 401 list as “No engagements yet” or mock cards; unsigned required-mode UI showing seed fixtures; 5xx list as seed cards while the screen named “Couldn't load”.
-3. **Named states must be reachable.** If the product distinguishes sign-in / error / empty / ready, a real input must be able to land on each. A 5xx or network fallback that returns seed or last-success data makes the error state a dead control. Lever 2.3 still allows mock-on-5xx when there is no distinct error UI; it does not excuse swallowing a named “couldn't load”.
-   *Caught:* list `loadError` never set because `withApiFallback` returned the in-memory snapshot; `runWorkspaceLoad` tests covered 401 and `ok` but not 5xx → `error`.
-
----
-
-## 6 · Signal integrity — does green mean green?
-
-If this check did not actually run, would anything look different?
-
-1. **Ambiguous signals.** One value must not mean two things. `0.0`, `[]`, `None`, skip — often used for both “measured, all good” and “never measured”. Name the states. Last-success payload still in memory is not proof the latest load succeeded.
-   *Caught:* rate `0.000` over zero cases; `passed: null` read as fail; `input_tokens=0` for “provider reported none”; teleology/review gated on `!matrix`/`!queue` so a later 401 kept stale data as ready.
-2. **Gate integrity.** Can this check fail? Does it verify its own output? Does a threshold still mean something after being moved?
-   *Caught:* regenerating an artifact then asserting on that write — green while the committed file was stale; mapper test fed flags it just constructed while the service never threw on 5xx.
-3. **Failure-mode visibility.** When this fails, will anyone know? Exit 0 plus a green check is how a gate stops grading.
-   *Caught:* suites reporting no verdict and exiting 0; ignored env override; skipped E2E (Keycloak down) treated as pass without reading the skip.
-4. **Test the contract, not the helper.** Assert on the artifact or emitted signal, not on the function given the input you just passed it.
-   *Caught:* `tenant.id == "acme"` on a call that passed `tenant_id="acme"` while real spans had no tenant; retry `deepEqual` copying `requests[1].authorization` back into the expected value; `engagementListView({ loadError: true })` with no test that `list()` actually throws on 5xx.
-5. **A test that cannot fail is a finding.** Sweeps that match nothing; loops over empty collections; guards that exempt themselves.
-   *Caught:* import walker resolving zero files, still passing.
-6. **Fixture-truth.** Do not prove “not mock / not fake” by forbidding strings that **real seed or shared fixtures** also use. Assert a unique created name, an auth header, or the signed-in chrome.
-   *Caught:* post-SSO `expect(Acme Corp).toHaveCount(0)` while the API seed *is* Acme; test passing on skeleton before cards render.
-
----
-
-## 7 · Auth & session integrity
-
-For any cookie, bearer, or dual client/server session. Skip if the slice has no auth.
-
-1. **Channel precedence.** List every identity channel (storage, httpOnly cookie, demo headers, middleware/internal headers). Which wins, and can a weaker channel impersonate a stronger one? Write it down if two exist.
-   *Caught:* RSC Bearer from a browser-settable header; client sessionStorage dying 30s before the access cookie.
-2. **Untrusted request headers are not a session.** Anything the browser can set is not equivalent to an httpOnly cookie. Internal headers used for same-request forwarding must be stripped on every continue path and set only after a successful server-side exchange.
-   *Caught:* `x-ots-refreshed-access` accepted from the client until strip-on-continue.
-3. **Same-request cookie invisibility.** `Set-Cookie` in middleware or a route is not visible to `cookies()` / the app server in that same render. If RSC must see the new access token on that request, copy it onto the forwarded request explicitly.
-   *Caught:* idle SSO deep link 401 until the new access token was forwarded as a request header.
-4. **In-flight must not undo logout or navigation.** Cookie-clear and token refresh racing `location.assign` or `setAuthSession(null)` must not restore a session the user ended. Use keepalive, await, or a generation/cancelled flag.
-   *Caught:* `void fetch(/logout)` aborted by Keycloak redirect; refresh `setAuthSession` after sign-out.
-5. **Retry bounds.** At most one refresh-and-retry on 401. No retry storm. Failed refresh clears session; do not treat 401 as mock-offline (see 2.3).
-   *Caught:* middleware failed refresh left access and refresh cookies until `clearTokenCookies`.
-
----
-
-## Maintaining this file
-
-- New defect a full pass missed → add or extend a numbered lever, with *Caught:*.
-- Do not delete another repo’s *Caught:* when copying; append.
-- Repo-specific commands live only in **Repo gates**, not in lever bodies (`self-test.yml`, `~/.zshrc` as *the* CI, product-only file names in the rule text).
-- `(+)` in older copies meant “imported from a later pass”; new items are just numbered.

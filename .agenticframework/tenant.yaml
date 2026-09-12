@@ -1,0 +1,19 @@
+tenant:
+  id: aqlaar-teleology-studio
+  name: aqlaar-teleology-studio
+  isolation: shared
+
+framework:
+  version: "1.3.0"
+  mode: developer
+
+environments:
+  development:
+    phoenix_namespace: aqlaar-teleology-studio-dev
+  staging:
+    phoenix_namespace: aqlaar-teleology-studio-staging
+    eval_fail_below: 0.75
+  production:
+    phoenix_namespace: aqlaar-teleology-studio-prod
+    eval_fail_below: 0.80
+    redaction_profile: production
