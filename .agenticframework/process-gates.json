@@ -27,5 +27,5 @@
     "**/node_modules/**"
   ],
   "levers_doc": "docs/review-levers.md",
-  "design_checklist": "@framework/docs/design-review-checklist.md"
+  "design_checklist": "provider"
 }
