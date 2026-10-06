@@ -13,22 +13,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Design before code, review before merge — AgentSmith's process gates
-  # (AgentSmith docs/process-gates.md; this repo's config:
-  # .agenticframework/process-gates.json). The same vendored script the local
-  # commit hook runs, over every pushed commit.
-  process-gates:
-    name: "Process gates (design + review)"
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: "Every gated commit has a design and a clean review"
-        env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: python3 scripts/process_gate.py ci --base "$BASE" --head "$HEAD_SHA"
+  # Design before code, review before merge is checked by
+  # .github/workflows/agentsmith-gates.yml, which asks the gate provider
+  # .agenticframework/providers.json declares, installed by its own setup step at
+  # the pinned release (AgentSmith contract/gate/v3/protocol.md) — not by the
+  # vendored script this job used to run. The same workflow checks the rule files
+  # against the declared rules provider, blocking, where the warn-only drift step
+  # below used to run the vendored generator.
 
   guardrails:
     name: "Guardrails — Python/FastAPI"
@@ -122,10 +113,6 @@ jobs:
             exit 1
           fi
           echo "✅ RFC gate: ${RFC_COUNT} RFC(s) found."
-
-      - name: "IDE config drift check (Pillar 6/7)"
-        run: python3 scripts/generate-ide-config.py --check-only
-        continue-on-error: true # warn only — blocking is a Phase 5 decision
 
       - name: "Framework health check (Pillar 3/5)"
         env:

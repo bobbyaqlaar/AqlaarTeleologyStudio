@@ -6,4 +6,4 @@ On session start and on repeated failures
 - (Operations and Self-Improvement) On every session start, read .agent-history.log to avoid repeating past mistakes. After two consecutive identical tool failures, log MAJOR, halt, and escalate.
 - (Multi-Agent Orchestration) Dev sessions may use LangGraph MemorySaver. Production workers must use Temporal or Celery — MemorySaver is prohibited.
 - OTel endpoint: http://localhost:6006/v1/traces
-- Owner: bobbyaqlaar@gmail.com | Project: AqlaarTeleologyStudio
+- Owner: bobbyaqlaar@gmail.com | Project: aqlaar-teleology-studio
