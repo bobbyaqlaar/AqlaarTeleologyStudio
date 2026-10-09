@@ -7,6 +7,7 @@ scope:
   - .github/workflows/agentsmith-gates.yml
   - .agenticframework/providers.json
   - .agenticframework/tenant.yaml
+  - .cursorrules
 ---
 # The evals by their declared provider (AgentSmith 2.2.2, contract/evals/v1)
 
