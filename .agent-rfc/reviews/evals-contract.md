@@ -28,7 +28,16 @@ Found while building, each checked against `main` before it was changed.
   its commit, as at 2.1.0 (AgentSmith backlog, open); the sync commit holds only the launcher, the
   declaration and the manifest.
 
-## Pass 2 — findings: 0
+## Pass 2 — findings: 2
+
+- **The pin move drifted a rule file**, found by this pull request's own CI: the rules check against
+  the 2.2.3 provider denied `.cursorrules`, whose header names the provider's version (v2.1.0 → v2.2.3).
+  Neither sync refreshed it. Rendered again with `agentsmith rules render --write` at 2.2.3 — one
+  line, its own commit — and the check reads 11 of 11 current.
+- **The design still named 2.2.2** from its first draft, before 2.2.3 was cut — its title, the setup
+  step and the release line. Corrected to the pins the change carries.
+
+## Pass 3 — findings: 0
 
 Each eval workflow parses, keeps its job id and name — so the check names the callers in
 `ci-python-fastapi.yml` produce are unchanged — and the fairness job keeps its inputs and opt-in
@@ -51,9 +60,9 @@ Group 7 · Auth & session integrity    [x] n/a — no cookie, bearer or session;
 
 Tests added/updated:      none — the launcher's mapping is held by AgentSmith's evals contract tests
 Mutation-checked:          n/a — configuration; AgentSmith's evals_contract suite 11/11 covers provider and launcher
-Fixtures re-pinned:        none
+Fixtures re-pinned:        .cursorrules, rendered by the 2.2.3 rules provider
 Gates run locally:         the three suites through the 2.2.3 launcher; declared-contract reads 3 with the
-                          maps; providers.json against both schemas;
+                          maps; agentsmith rules check (11 current); providers.json against both schemas;
                           workflow YAML parse; the gate's ci event over this branch before pushing
 Declared gaps:             no eval dataset of this repository's own yet (core frozen) — declared as
                           warnings in providers.json; eval-security.yml still calls vendored scripts (C7)
