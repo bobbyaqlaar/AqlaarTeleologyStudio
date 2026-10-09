@@ -9,7 +9,7 @@ scope:
   - .agenticframework/tenant.yaml
   - .cursorrules
 ---
-# The evals by their declared provider (AgentSmith 2.2.2, contract/evals/v1)
+# The evals by their declared provider (AgentSmith 2.2.3, contract/evals/v1)
 
 A governance-only change: how AgentSmith governs this repository, nothing of its core function,
 which stays frozen. AgentSmith publishes the evals contract (v2.2.0, 2026-10-07; adopt at 2.2.1 or
@@ -28,12 +28,12 @@ Measured on `main`, 2026-10-09, from CI run of 39e594c:
   is no fairness or hallucination dataset here at all, and those jobs judge AgentSmith's base
   fixtures. A green eval job here has never been evidence about this application.
 - **They run the vendored `run-evals.py` by path**, with bars set from environment variables.
-- The gates workflow's setup step is still `@v2.1.0`; the sync moved the declaration to `@v2.2.2`.
+- The gates workflow's setup step is still `@v2.1.0`; the syncs move the declaration's.
 
 ## Approach
 
 - **CI asks the declared provider.** Each eval workflow installs the provider through
-  `bobbyaqlaar/AgentSmith/.github/actions/setup-agentsmith@v2.2.2` — the step the gates workflow
+  `bobbyaqlaar/AgentSmith/.github/actions/setup-agentsmith@v2.2.3` — the step the gates workflow
   uses — and runs `bash .githooks/process-gate evals run --suite <suite>`. The launcher maps the
   scorecard: only a pass passes. The vendored script, its dependency install and the environment bars
   go; the bars are the provider's defaults (0.80, 0.05), the values the variables always held here.
@@ -45,7 +45,9 @@ Measured on `main`, 2026-10-09, from CI run of 39e594c:
   outputs is the application's work, for when its core unfreezes.
 - **The jobs' own knobs stay**: the fairness job's opt-in `continue-on-error`, the callers in
   `ci-python-fastapi.yml`, and the upload steps (now every suite's result file).
-- **One release**: the gates workflow's setup step moves to `@v2.2.2`; `tenant.yaml` says `2.2.2`.
+- **One release**: the gates workflow's setup step moves to `@v2.2.3`; `tenant.yaml` says `2.2.3`;
+  the rule files are rendered again by the 2.2.3 rules provider (`.cursorrules` carries the
+  provider's version in its header, so the pin move changes it).
 
 **Deliberately not done:** the vendored refresh both syncs staged (it leaves with C9's vendoring
 retirement, as last time); `eval-security.yml` and `eval-ttft-live.yml` (C7 and the ops records);
