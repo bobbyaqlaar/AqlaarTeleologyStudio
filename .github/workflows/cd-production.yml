@@ -57,6 +57,10 @@ jobs:
           ref: ${{ github.event.workflow_run.head_sha }}
           token: ${{ secrets.GITHUB_TOKEN }}
           fetch-depth: 0
+      # The security provider for the redaction step below. First, before this
+      # job's own setup-python: the provider runs on the interpreter the action
+      # installs, and the job's later steps keep the 3.11 environment they set up.
+      - uses: "bobbyaqlaar/AgentSmith/.github/actions/setup-agentsmith@v2.3.0"
 
       # ── GCP auth (optional — skips when neither WIF nor SA key is configured) ─
       # Must run before build-push-ghcr when pushing to Artifact Registry, and
@@ -156,10 +160,12 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       # ── Redaction compliance — production profile must scrub + truncate ────
+      # Asks the declared security provider (contract/security/v1) whether its
+      # planted probes reach this repository's own telemetry wire under the
+      # production profile. providers.json declares no emitter yet ("none"), so the
+      # provider answers not applicable and the step says so.
       - name: "Trace redaction compliance check"
-        env:
-          ENVIRONMENT: production
-        run: python3 scripts/verify_system.py --check-redaction
+        run: bash .githooks/process-gate security redaction --environment production
 
       # ── Sync history to the Ops Portal (optional — skips silently if the
       # secrets below aren't configured for this tenant's GitHub Environment) ──

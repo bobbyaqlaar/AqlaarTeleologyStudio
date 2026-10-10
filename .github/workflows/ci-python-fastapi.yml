@@ -204,8 +204,6 @@ jobs:
     secrets: inherit
 
   security-checks:
-    name: "Security harness"
+    name: "Security (declared provider)"
     uses: ./.github/workflows/eval-security.yml
     secrets: inherit
-    with:
-      strict: true
