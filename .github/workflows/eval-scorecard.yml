@@ -25,7 +25,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - uses: "bobbyaqlaar/AgentSmith/.github/actions/setup-agentsmith@v2.2.3"
+      - uses: "bobbyaqlaar/AgentSmith/.github/actions/setup-agentsmith@v2.3.0"
 
       - name: "Judge the golden suite (declared evals provider)"
         env:

@@ -44,3 +44,6 @@ test-results/
 # framework checkout, which had accumulated these from local test runs;
 # removed and ignored in the same follow-up commit)
 runtime/.hitl_blobs/
+
+# The security provider's evidence pack (process-gate security check --evidence-dir)
+security-evidence/
