@@ -19,7 +19,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - uses: "bobbyaqlaar/AgentSmith/.github/actions/setup-agentsmith@v2.3.0"
+      - uses: "bobbyaqlaar/AgentSmith/.github/actions/setup-agentsmith@v2.4.0"
       - name: "Security: the declared provider (contract/security/v1)"
         run: bash .githooks/process-gate security check --evidence-dir security-evidence
       - name: "Upload security evidence"
