@@ -25,7 +25,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - uses: "bobbyaqlaar/AgentSmith/.github/actions/setup-agentsmith@v2.3.0"
+      - uses: "bobbyaqlaar/AgentSmith/.github/actions/setup-agentsmith@v2.4.0"
 
       - name: "Judge the hallucination suite (declared evals provider)"
         env:

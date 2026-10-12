@@ -51,10 +51,10 @@ jobs:
           ref: ${{ github.event.workflow_run.head_sha }}
           token: ${{ secrets.GITHUB_TOKEN }}
           fetch-depth: 0
-      # The security provider for the redaction step below. First, before this
+      # The provider for the redaction and Ops settings steps below. First, before this
       # job's own setup-python: the provider runs on the interpreter the action
       # installs, and the job's later steps keep the 3.11 environment they set up.
-      - uses: "bobbyaqlaar/AgentSmith/.github/actions/setup-agentsmith@v2.3.0"
+      - uses: "bobbyaqlaar/AgentSmith/.github/actions/setup-agentsmith@v2.4.0"
 
       # ── GCP auth (optional — skips when neither WIF nor SA key is configured) ─
       # Must run before build-push-ghcr when pushing to Artifact Registry, and
@@ -125,14 +125,6 @@ jobs:
       - name: "Trace redaction compliance check"
         run: bash .githooks/process-gate security redaction --environment staging
 
-      # ── Sync history to the Ops Portal (optional — skips silently if the
-      # secrets below aren't configured for this tenant's GitHub Environment) ──
-      - name: "Sync history to Ops Portal"
-        env:
-          OPS_PORTAL_URL:        ${{ secrets.OPS_PORTAL_URL }}
-          OPS_PORTAL_SYNC_TOKEN: ${{ secrets.OPS_PORTAL_SYNC_TOKEN }}
-        run: python3 scripts/sync-portal-history.py
-
       # ── Post-deploy smoke: eval fail gate at 0.75 ──────────────────────────
       - name: "Post-deploy eval smoke test"
         env:
@@ -159,3 +151,17 @@ jobs:
           # Promotion to production is already blocked by this failure.
           environment_label: staging
           failure_context: "Staging smoke test failed below 0.75 — promotion to production is blocked"
+
+      # ── Settings to the Ops Portal (contract/ops/v1) ───────────────────────
+      # Sends what tenant.yaml declares the portal should know, under this app's
+      # own Ops token (Administration › Apps). Without the token it sends nothing
+      # and says so; with it, a refusal fails the job (configuration) and an
+      # outage only warns. No AgentSmith worker runs here, so CI sends them.
+      # Last, after the failure handling above: it runs only once the deploy and
+      # smoke test passed, and a refusal turns the job red without rolling back
+      # (or blaming the smoke test for) a deploy that was fine.
+      - name: "Settings to the Ops Portal"
+        env:
+          OPS_PORTAL_URL:   ${{ secrets.OPS_PORTAL_URL }}
+          OPS_PORTAL_TOKEN: ${{ secrets.OPS_PORTAL_TOKEN }}
+        run: agentsmith ops settings
