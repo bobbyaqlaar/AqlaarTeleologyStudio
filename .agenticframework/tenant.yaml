@@ -6,7 +6,7 @@ tenant:
   owner: bobbyaqlaar@gmail.com
 
 framework:
-  version: "2.4.0"
+  version: "3.0.0"
   mode: developer
 
 # Output moderation: no hook is declared, so a missing one is allowed. Declared here
