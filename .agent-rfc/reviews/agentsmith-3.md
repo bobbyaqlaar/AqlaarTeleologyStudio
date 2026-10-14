@@ -63,3 +63,43 @@ Tests added/updated:      none — the ports are held by AgentSmith's own tests 
 Mutation-checked:          n/a here — AgentSmith's evals_contract, gate_contract_v3 and vendoring_retired suites
 Gates run:                 rules check at 3.0.0 (11 current); kg check and the evals smoke run locally; every workflow and providers.json parse; every referenced action read at v3.0.0
 ```
+
+# Commit 3 — the copy goes
+
+## Pass 3 — findings: 0
+
+- **What leaves:** 108 files. They are the 104 `verify_system --governed` names (`scripts/` 43,
+  `runtime/` 50, `fixtures/` 7, `.github/actions/` 4) and the four leftovers the design names, so
+  each directory leaves whole.
+- **Nothing still refers to them**, read over the tracked tree after commit 2. No workflow, nor
+  `pyproject.toml`, `docker-compose.yml`, `main.py`, `infra/`, `services/`, `apps/`, `.claude/` or the
+  launcher, names them, outside comments and `process-gates.json`'s gated globs, which stay. No
+  application file imports `runtime`.
+- **After it, AgentSmith 3.0.0's `--governed` check finds no framework copy.** The five gaps it still
+  names (`.cursor/hooks.json`, a committed graph, `docs/DESIGN.md`, `docs/REVIEW_LOG.md`, a
+  `registry`) predate 3.0.0. The design leaves them out.
+- **Lint is unchanged.** Ruff 0.15.20, the version CI pins, over this branch and over an export of
+  `main` at `867dadd`:
+  - `ruff check` finds the same 69 errors (37 in `services/`, 32 in `ReferenceDocs/`), none in the
+    removed directories;
+  - `ruff format --check` lists 53 files on the branch against 56 on `main`, three of them the copy.
+
+  `main`'s CI already fails at that step (run 38303022611), so this branch's CI will too, before its
+  graph step. That predates this change, sits in the frozen core and reference documents, and is the
+  owner's.
+
+## Sign-off (validation-checklist Step 4)
+
+```
+Group 1 · DRY & shared code           [x] n/a — a deletion
+Group 2 · Quality / safety            [x] checked — no tracked file refers to the removed paths; nothing imports them; ruff 0.15.20 finds the same 69 errors as on main, none in them
+Group 3 · Architecture / hygiene      [x] checked — no copy of AgentSmith left (verify_system --governed, 3.0.0); the emptied paths stay gated
+Group 4 · Process                     [x] checked — removed in a change of its own, as `agentsmith sync` advises, after the workflows stopped running it
+Group 5 · Intuitive UI                [x] n/a — no screen or control
+Group 6 · Signal integrity            [x] checked — main's lint failure is named, with its count, as this repository's and not this change's
+Group 7 · Auth & session integrity    [x] n/a — no credential handling
+
+Tests added/updated:      none — nothing tested here imported the copy
+Mutation-checked:          n/a — a deletion
+Gates run:                 verify_system --governed (3.0.0): no framework copy; ruff 0.15.20 check and format, compared with main; rules check (11 current)
+```

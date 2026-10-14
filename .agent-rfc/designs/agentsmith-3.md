@@ -1,5 +1,5 @@
 ---
-status: active
+status: done
 scope:
   - .github/workflows/ci-python-fastapi.yml
   - .github/workflows/cd-staging.yml
