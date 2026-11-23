@@ -1,7 +1,15 @@
 "use client";
 
-import { FUNCTION_UNIT_MAP } from "@/lib/constants/function-units";
-import type { SolutionOption, SolutionOptionType } from "@/lib/types";
+import {
+  resolveEnterpriseFunctions,
+  dotClassForToken,
+} from "@/lib/constants/function-units";
+import type {
+  EnterpriseFunction,
+  FunctionalUnit,
+  SolutionOption,
+  SolutionOptionType,
+} from "@/lib/types";
 import { DraftActionCard } from "@/components/shared/draft-action-card";
 import { cn } from "@/lib/utils";
 
@@ -11,12 +19,12 @@ const OPTION_TYPE_META: Record<
 > = {
   quick_win: {
     label: "Quick win",
-    className: "bg-emerald-500/10 text-emerald-500",
+    className: "bg-status-success-surface text-status-success-foreground",
   },
   strategic: { label: "Strategic", className: "bg-primary/10 text-primary" },
   transformational: {
     label: "Transformational",
-    className: "bg-amber-500/10 text-amber-700",
+    className: "bg-status-warning-surface text-status-warning-foreground",
   },
 };
 
@@ -26,7 +34,7 @@ const CHANGE_KIND_LABEL: Record<string, string> = {
   tag_system: "Tag system",
   add_class: "Add class",
   link_class_goal: "Link class to goal",
-  update_teleology: "Update teleology",
+  update_teleology: "Update target outcomes",
   other: "Other",
 };
 
@@ -34,6 +42,8 @@ interface SolutionOptionCardProps {
   option: SolutionOption;
   canEdit: boolean;
   busy: boolean;
+  enterpriseFunctions?: EnterpriseFunction[];
+  functionUnits?: FunctionalUnit[];
   onAccept: (option: SolutionOption) => void;
   onDismiss: (option: SolutionOption) => void;
 }
@@ -42,12 +52,18 @@ export function SolutionOptionCard({
   option,
   canEdit,
   busy,
+  enterpriseFunctions,
+  functionUnits,
   onAccept,
   onDismiss,
 }: SolutionOptionCardProps): React.ReactNode {
   const typeMeta = OPTION_TYPE_META[option.optionType];
+  const directory = resolveEnterpriseFunctions(
+    enterpriseFunctions,
+    functionUnits,
+  );
   const functionMeta = option.functionUnit
-    ? FUNCTION_UNIT_MAP[option.functionUnit]
+    ? directory.find((fn) => fn.id === option.functionUnit)
     : null;
 
   return (
@@ -71,14 +87,17 @@ export function SolutionOptionCard({
           {functionMeta ? (
             <span className="flex items-center gap-1 rounded-full bg-muted/40 px-2 py-0.5 text-xs">
               <span
-                className={cn("size-1.5 rounded-full", functionMeta.dotClass)}
+                className={cn(
+                  "size-1.5 rounded-full",
+                  dotClassForToken(functionMeta.token),
+                )}
                 aria-hidden
               />
               {functionMeta.label}
             </span>
           ) : (
             <span className="rounded-full bg-muted/40 px-2 py-0.5 text-xs">
-              Stream-wide
+              Process-wide
             </span>
           )}
           <span className="text-xs text-muted-foreground">

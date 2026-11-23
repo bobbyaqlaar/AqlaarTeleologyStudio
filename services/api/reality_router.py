@@ -6,21 +6,48 @@ Joins disk baseline BPMN, current Postgres process state, Fuseki ontology
 
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, ConfigDict, Field
-from sqlmodel import select
-
-from audit import Actor, ActorDep
 from alignment_router import build_alignment_stream_slice
+from audit import Actor, ActorDep
 from bpmn_utils import extract_tasks
 from db import get_session
 from db_models import EngagementRow, ProcessStateRow, TeleologyRowDB, ValueStreamRow
+from fastapi import APIRouter, HTTPException
 from fuseki_client import FusekiClient
 from fuseki_safe import fetch_graph_or_empty
-from stream_ids import validate_stream
+from pydantic import BaseModel, ConfigDict, Field
+from sqlmodel import select
+from stream_ids import is_custom_stream_type, validate_stream_or_custom
 
 router = APIRouter(prefix="/api/v1/reality", tags=["reality"])
 fuseki = FusekiClient()
+
+
+def _reality_baseline_industry(engagement: EngagementRow, stream_type: str) -> str:
+    """Copied streams use sourceIndustry for disk baseline; else engagement.industry."""
+    cfg = next(
+        (
+            item
+            for item in (engagement.value_streams_config or [])
+            if isinstance(item, dict) and item.get("type") == stream_type
+        ),
+        None,
+    )
+    if cfg and cfg.get("origin") == "copied" and cfg.get("sourceIndustry"):
+        return str(cfg["sourceIndustry"])
+    return engagement.industry
+
+
+def _goals_from_teleology_row(row: TeleologyRowDB) -> list[str]:
+    goals = [g for g in (row.goals or []) if isinstance(g, str) and g.strip()]
+    if goals:
+        return goals
+    statements: list[str] = []
+    for item in row.objectives or []:
+        if isinstance(item, dict):
+            statement = str(item.get("statement") or "").strip()
+            if statement:
+                statements.append(statement)
+    return statements
 
 
 class RealityStepModel(BaseModel):
@@ -160,7 +187,7 @@ def _class_models(classes: list[dict]) -> list[RealityClassModel]:
 async def get_reality_report(
     engagement_id: str, stream_type: str, actor: Actor = ActorDep
 ) -> RealityReportModel:
-    validate_stream(stream_type)
+    validate_stream_or_custom(stream_type)
 
     with get_session() as session:
         engagement = session.get(EngagementRow, engagement_id)
@@ -179,7 +206,7 @@ async def get_reality_report(
                 detail="Load the stream baseline before opening Reality",
             )
 
-        industry = engagement.industry
+        industry = _reality_baseline_industry(engagement, stream_type)
         state = session.get(ProcessStateRow, (engagement_id, stream_type))
         teleology_rows = session.exec(
             select(TeleologyRowDB).where(
@@ -193,7 +220,12 @@ async def get_reality_report(
         bpmn_xml = state.bpmn_xml if state else ""
         element_meta = dict(state.element_meta or {}) if state else {}
 
-    baseline = _baseline_steps(industry, stream_type)
+    # Custom processes have no disk baseline template — empty baseline pane.
+    baseline = (
+        []
+        if is_custom_stream_type(stream_type)
+        else _baseline_steps(industry, stream_type)
+    )
     tasks = extract_tasks(bpmn_xml) if bpmn_xml else []
     classes_raw = await fetch_graph_or_empty(fuseki, engagement_id, stream_type)
 
@@ -222,7 +254,7 @@ async def get_reality_report(
             ObjectiveRowModel(
                 id=row.id,
                 function_unit=row.function_unit,
-                goals=list(row.goals or []),
+                goals=_goals_from_teleology_row(row),
                 gaps=list(row.gaps or []),
                 ambitions=list(row.ambitions or []),
                 approval_status=row.approval_status,
@@ -240,11 +272,12 @@ async def get_reality_report(
         b = baseline_by_id[step_id]
         r = reality_by_id[step_id]
         display_name = r.label_override or r.name
-        if display_name != b.name or bool(r.systems) or r.function_unit is not None:
-            if display_name != b.name or r.systems or (
-                r.function_unit is not None
-            ):
-                changed.append(step_id)
+        if (
+            display_name != b.name
+            or bool(r.systems)
+            or r.function_unit is not None
+        ):
+            changed.append(step_id)
     changed = sorted(set(changed))
 
     unlinked = sum(

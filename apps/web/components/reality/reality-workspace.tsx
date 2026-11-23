@@ -13,30 +13,32 @@ import type { AskPrompt } from "@/lib/ask/types";
 import { useAskProcessMutations } from "@/lib/ask/use-ask-process-mutations";
 import { useAskSession } from "@/lib/ask/use-ask-session";
 import { commentService } from "@/lib/services/process-service";
+import type { StreamDisplayInfo } from "@/lib/process/current-flow-model";
 import type {
   RealityObjectiveRow,
   RealityReport,
   RealityStep,
-  ValueStreamType,
 } from "@/lib/types";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 interface RealityWorkspaceProps {
   engagementId: string;
-  loadedStreams: ValueStreamType[];
-  initialStream?: ValueStreamType;
+  loadedStreams: string[];
+  initialStream?: string;
+  streamDisplays?: StreamDisplayInfo[];
 }
 
 export function RealityWorkspace({
   engagementId,
   loadedStreams,
   initialStream,
+  streamDisplays,
 }: RealityWorkspaceProps): React.ReactNode {
-  const [activeStream, setActiveStream] = useState<ValueStreamType>(
+  const [activeStream, setActiveStream] = useState<string>(
     initialStream && loadedStreams.includes(initialStream)
       ? initialStream
-      : (loadedStreams[0] ?? "o2c"),
+      : (loadedStreams[0] ?? ""),
   );
   const [report, setReport] = useState<RealityReport | null>(null);
   const [loading, setLoading] = useState(true);
@@ -65,13 +67,21 @@ export function RealityWorkspace({
   }, [engagementId, activeStream, loadedStreams.length]);
 
   useEffect(() => {
-    void load();
+    const timer = window.setTimeout(() => {
+      void load();
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [load]);
 
   useEffect(() => {
     if (!loadedStreams.includes(activeStream) && loadedStreams[0]) {
-      setActiveStream(loadedStreams[0]);
+      const next = loadedStreams[0];
+      const timer = window.setTimeout(() => {
+        setActiveStream(next);
+      }, 0);
+      return () => window.clearTimeout(timer);
     }
+    return undefined;
   }, [activeStream, loadedStreams]);
 
   const askSteps = useMemo(
@@ -217,6 +227,7 @@ export function RealityWorkspace({
         <StreamChipBar
           streams={loadedStreams}
           active={activeStream}
+          streamDisplays={streamDisplays}
           onSelect={setActiveStream}
         />
         <div className="flex flex-wrap gap-2">
@@ -269,7 +280,9 @@ export function RealityWorkspace({
             {report.diff.changedStepIds.length}
           </div>
           {flash ? (
-            <span className="font-medium text-emerald-600">{flash}</span>
+            <span className="font-medium text-status-success-foreground">
+              {flash}
+            </span>
           ) : null}
         </div>
       ) : null}

@@ -1,10 +1,18 @@
 "use client";
 
 import { ChevronRight } from "lucide-react";
-import { FUNCTION_UNIT_MAP } from "@/lib/constants/function-units";
+import {
+  resolveEnterpriseFunctions,
+  dotClassForToken,
+} from "@/lib/constants/function-units";
 import { ORG_THEMES } from "@/lib/constants/org-themes";
-import { VALUE_STREAM_META } from "@/lib/constants/value-streams";
-import type { AlignmentStream, AlignmentUnit } from "@/lib/types";
+import type { StreamDisplayInfo } from "@/lib/process/current-flow-model";
+import type {
+  AlignmentStream,
+  AlignmentUnit,
+  EnterpriseFunction,
+  FunctionalUnit,
+} from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
 import { ScoreBadge } from "@/components/alignment/score-badge";
 import { cn } from "@/lib/utils";
@@ -28,6 +36,9 @@ interface AlignmentHeatmapProps {
   stream: AlignmentStream;
   selectedUnit: AlignmentUnit | null;
   onSelect: (unit: AlignmentUnit) => void;
+  streamDisplay?: StreamDisplayInfo | null;
+  enterpriseFunctions?: EnterpriseFunction[];
+  functionUnits?: FunctionalUnit[];
 }
 
 function themeCell(count: number): React.ReactNode {
@@ -42,7 +53,9 @@ function themeCell(count: number): React.ReactNode {
     <span
       className={cn(
         "inline-flex size-6 items-center justify-center rounded-md text-xs font-medium tabular-nums",
-        count >= 2 ? "bg-primary/20 text-primary" : "bg-primary/10 text-primary/80",
+        count >= 2
+          ? "bg-primary/20 text-primary"
+          : "bg-primary/10 text-primary/80",
       )}
     >
       {count}
@@ -54,8 +67,16 @@ export function AlignmentHeatmap({
   stream,
   selectedUnit,
   onSelect,
+  streamDisplay,
+  enterpriseFunctions,
+  functionUnits,
 }: AlignmentHeatmapProps): React.ReactNode {
-  const streamMeta = VALUE_STREAM_META[stream.streamType];
+  const directory = resolveEnterpriseFunctions(
+    enterpriseFunctions,
+    functionUnits,
+  );
+  const streamShort =
+    streamDisplay?.shortLabel ?? streamDisplay?.label ?? stream.streamType;
 
   return (
     <div className="overflow-hidden rounded-lg border border-border">
@@ -64,11 +85,14 @@ export function AlignmentHeatmap({
           <thead className="border-b border-border bg-muted/30 text-xs uppercase tracking-wide text-muted-foreground">
             <tr>
               <th className="px-3 py-2 font-medium">Scope</th>
-              <th className="px-3 py-2 font-medium">Alignment</th>
+              <th className="px-3 py-2 font-medium">Gap score</th>
               <th className="px-3 py-2 font-medium">Target</th>
-              <th className="px-3 py-2 font-medium">Current evidence</th>
+              <th className="px-3 py-2 font-medium">Reality</th>
               {THEMES.map((theme) => (
-                <th key={theme.id} className="px-2 py-2 text-center font-medium">
+                <th
+                  key={theme.id}
+                  className="px-2 py-2 text-center font-medium"
+                >
                   {theme.label}
                 </th>
               ))}
@@ -79,7 +103,7 @@ export function AlignmentHeatmap({
           <tbody>
             {stream.units.map((unit) => {
               const functionMeta = unit.functionUnit
-                ? FUNCTION_UNIT_MAP[unit.functionUnit]
+                ? directory.find((fn) => fn.id === unit.functionUnit)
                 : null;
               const selected =
                 selectedUnit?.functionUnit === unit.functionUnit;
@@ -102,21 +126,19 @@ export function AlignmentHeatmap({
                       ) : null}
                       <div>
                         <p className="font-medium">
-                          {functionMeta
-                            ? functionMeta.label
-                            : streamMeta.shortLabel}
+                          {functionMeta ? functionMeta.label : streamShort}
                         </p>
                         <p className="text-xs text-muted-foreground">
                           {functionMeta
                             ? "function drill-down"
-                            : "stream-wide"}
+                            : "process-wide"}
                         </p>
                       </div>
                       {functionMeta ? (
                         <span
                           className={cn(
                             "size-2 shrink-0 rounded-full",
-                            functionMeta.dotClass,
+                            dotClassForToken(functionMeta.token),
                           )}
                           aria-hidden
                         />
@@ -127,18 +149,19 @@ export function AlignmentHeatmap({
                     <ScoreBadge score={unit.score} />
                   </td>
                   <td className="px-3 py-2.5 text-xs text-muted-foreground">
-                    {unit.goals.length} goals · {unit.ambitions.length} ambitions
+                    {unit.goals.length} objectives · {unit.ambitions.length}{" "}
+                    ambitions
                     {unit.gaps.length > 0 ? (
-                      <span className="ml-1 text-amber-500">
+                      <span className="ml-1 text-status-warning-foreground">
                         · {unit.gaps.length} gaps
                       </span>
                     ) : null}
                   </td>
                   <td className="px-3 py-2.5 text-xs text-muted-foreground">
                     {ev.stepCount} steps · {ev.stepsWithSystems} systemized ·{" "}
-                    {ev.ontologyClasses} classes
+                    {ev.ontologyClasses} concepts
                     {ev.openComments > 0 ? (
-                      <span className="ml-1 text-amber-500">
+                      <span className="ml-1 text-status-warning-foreground">
                         · {ev.openComments} open comments
                       </span>
                     ) : null}
@@ -150,7 +173,9 @@ export function AlignmentHeatmap({
                   ))}
                   <td className="px-3 py-2.5">
                     <Badge
-                      variant={STATUS_VARIANT[unit.approvalStatus] ?? "secondary"}
+                      variant={
+                        STATUS_VARIANT[unit.approvalStatus] ?? "secondary"
+                      }
                       className="capitalize"
                     >
                       {unit.approvalStatus.replace("_", " ")}

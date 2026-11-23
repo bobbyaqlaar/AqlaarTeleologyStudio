@@ -12,11 +12,7 @@ gap-bridge agent (solution options) and the initiative candidates agent.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-
-from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, ConfigDict, Field
-from sqlmodel import select
+from datetime import UTC, datetime
 
 from audit import Actor, ActorDep
 from bpmn_utils import extract_tasks
@@ -28,10 +24,13 @@ from db_models import (
     TeleologyRowDB,
     ValueStreamRow,
 )
+from fastapi import APIRouter, HTTPException
 from fuseki_client import FusekiClient
 from fuseki_safe import fetch_graph_or_empty
 from org_themes import EMPTY_ORG
-from stream_ids import validate_stream
+from pydantic import BaseModel, ConfigDict, Field
+from sqlmodel import select
+from stream_ids import validate_stream_or_custom
 
 router = APIRouter(prefix="/api/v1/alignment", tags=["alignment"])
 fuseki = FusekiClient()
@@ -223,6 +222,12 @@ async def _build_stream_alignment(
     for unit in unit_keys:
         row = rows_by_unit.get(unit)
         goals = list(row.goals or []) if row else []
+        if not goals and row and row.objectives:
+            goals = [
+                str(item.get("statement") or "").strip()
+                for item in row.objectives
+                if isinstance(item, dict) and str(item.get("statement") or "").strip()
+            ]
         gaps = list(row.gaps or []) if row else []
         ambitions = list(row.ambitions or []) if row else []
         org = {**EMPTY_ORG, **((row.org_ambitions or {}) if row else {})}
@@ -257,7 +262,7 @@ async def build_alignment_stream_slice(
     engagement_id: str, stream_type: str
 ) -> AlignmentStreamModel | None:
     """Alignment for one stream only (avoids re-fetching every stream)."""
-    validate_stream(stream_type)
+    validate_stream_or_custom(stream_type)
     with get_session() as session:
         engagement = session.get(EngagementRow, engagement_id)
         if not engagement:
@@ -267,7 +272,7 @@ async def build_alignment_stream_slice(
             select(ValueStreamRow).where(
                 ValueStreamRow.engagement_id == engagement_id,
                 ValueStreamRow.type == stream_type,
-                ValueStreamRow.baseline_loaded == True,  # noqa: E712
+                ValueStreamRow.baseline_loaded == True,
             )
         ).first()
         if not stream:
@@ -290,7 +295,7 @@ async def build_alignment_stream_slice(
             select(CommentRow).where(
                 CommentRow.engagement_id == engagement_id,
                 CommentRow.stream_type == stream_type,
-                CommentRow.resolved == False,  # noqa: E712
+                CommentRow.resolved == False,
             )
         ).all()
         for comment in open_comments:
@@ -319,7 +324,7 @@ async def build_alignment_report(engagement_id: str) -> AlignmentReportModel:
         streams = session.exec(
             select(ValueStreamRow).where(
                 ValueStreamRow.engagement_id == engagement_id,
-                ValueStreamRow.baseline_loaded == True,  # noqa: E712
+                ValueStreamRow.baseline_loaded == True,
             )
         ).all()
         stream_status = {s.type: s.approval_status for s in streams}
@@ -343,7 +348,7 @@ async def build_alignment_report(engagement_id: str) -> AlignmentReportModel:
                 select(CommentRow).where(
                     CommentRow.engagement_id == engagement_id,
                     CommentRow.stream_type == stream_type,
-                    CommentRow.resolved == False,  # noqa: E712
+                    CommentRow.resolved == False,
                 )
             ).all()
             for comment in open_comments:
@@ -371,7 +376,7 @@ async def build_alignment_report(engagement_id: str) -> AlignmentReportModel:
 
     return AlignmentReportModel(
         engagement_id=engagement_id,
-        generated_at=datetime.now(timezone.utc).isoformat(),
+        generated_at=datetime.now(UTC).isoformat(),
         streams=stream_models,
     )
 

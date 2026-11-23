@@ -9,19 +9,23 @@ export function scoreTone(score: number): {
 } {
   if (score >= 70) {
     return {
-      text: "text-emerald-500",
-      bar: "bg-emerald-500",
-      bg: "bg-emerald-500/10",
+      text: "text-status-success-foreground",
+      bar: "bg-status-success-border",
+      bg: "bg-status-success-surface",
     };
   }
   if (score >= 40) {
     return {
-      text: "text-amber-500",
-      bar: "bg-amber-500",
-      bg: "bg-amber-500/10",
+      text: "text-status-warning-foreground",
+      bar: "bg-status-warning-border",
+      bg: "bg-status-warning-surface",
     };
   }
-  return { text: "text-red-500", bar: "bg-red-500", bg: "bg-red-500/10" };
+  return {
+    text: "text-status-error-foreground",
+    bar: "bg-status-error-border",
+    bg: "bg-status-error-surface",
+  };
 }
 
 interface ScoreBadgeProps {
@@ -29,7 +33,10 @@ interface ScoreBadgeProps {
   className?: string;
 }
 
-export function ScoreBadge({ score, className }: ScoreBadgeProps): React.ReactNode {
+export function ScoreBadge({
+  score,
+  className,
+}: ScoreBadgeProps): React.ReactNode {
   const tone = scoreTone(score);
   return (
     <div className={cn("flex items-center gap-2", className)}>

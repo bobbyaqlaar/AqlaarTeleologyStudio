@@ -1,16 +1,15 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { RealityWorkspace } from "@/components/reality/reality-workspace";
 import { AppShell } from "@/components/shell/app-shell";
 import { firstLoadedStream } from "@/lib/constants/navigation";
-import { buttonVariants } from "@/components/ui/button";
+import { resolveStreamDisplay } from "@/lib/process/current-flow-model";
 import { engagementService } from "@/lib/services/engagement-service";
-import { cn } from "@/lib/utils";
 
 interface RealityPageProps {
   params: Promise<{ id: string }>;
 }
 
+/** Side compare tool (not a wizard step). Linked from Target State / Gap Analysis. */
 export default async function RealityPage({
   params,
 }: RealityPageProps): Promise<React.ReactNode> {
@@ -22,32 +21,39 @@ export default async function RealityPage({
   }
 
   const loadedStreams = engagement.valueStreams
-    .filter((stream) => stream.baselineLoaded)
+    .filter(
+      (stream) =>
+        (stream.enabled ?? true) &&
+        (stream.baselineLoaded || stream.origin === "custom"),
+    )
     .map((stream) => stream.type);
+  const streamDisplays = engagement.valueStreams.map((item) =>
+    resolveStreamDisplay(
+      item.type,
+      engagement.industry,
+      engagement.valueStreams,
+      engagement.valueStreamConfig,
+    ),
+  );
 
   return (
     <AppShell
       breadcrumbs={[
         { label: "Engagements", href: "/engagements" },
         { label: engagement.client, href: `/engagements/${id}` },
-        { label: "Reality ↔ Objectives" },
+        { label: "Gap Analysis", href: `/engagements/${id}/alignment` },
+        { label: "Reality compare" },
       ]}
       engagementId={engagement.id}
-      loadedStream={firstLoadedStream(engagement)}
-      currentStep="teleology"
-      title="Reality ↔ Objectives"
-      actions={
-        <Link
-          href={`/engagements/${engagement.id}/workshop`}
-          className={cn(buttonVariants({ size: "sm" }))}
-        >
-          Open workshop
-        </Link>
-      }
+      loadedStream={firstLoadedStream(engagement) ?? loadedStreams[0]}
+      enterpriseFunctions={engagement.enterpriseFunctions}
+      functionUnits={engagement.functionUnits}
+      title="Reality ↔ Target"
     >
       <RealityWorkspace
         engagementId={engagement.id}
         loadedStreams={loadedStreams}
+        streamDisplays={streamDisplays}
       />
     </AppShell>
   );

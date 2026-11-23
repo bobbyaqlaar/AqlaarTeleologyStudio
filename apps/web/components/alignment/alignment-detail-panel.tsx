@@ -1,15 +1,25 @@
 "use client";
 
 import { Target, Workflow } from "lucide-react";
-import { FUNCTION_UNIT_MAP } from "@/lib/constants/function-units";
-import { VALUE_STREAM_META } from "@/lib/constants/value-streams";
-import type { AlignmentUnit, ValueStreamType } from "@/lib/types";
+import {
+  resolveEnterpriseFunctions,
+  dotClassForToken,
+} from "@/lib/constants/function-units";
+import type { StreamDisplayInfo } from "@/lib/process/current-flow-model";
+import type {
+  AlignmentUnit,
+  EnterpriseFunction,
+  FunctionalUnit,
+} from "@/lib/types";
 import { ScoreBadge, scoreTone } from "@/components/alignment/score-badge";
 import { cn } from "@/lib/utils";
 
 interface AlignmentDetailPanelProps {
-  streamType: ValueStreamType;
+  streamType: string;
   unit: AlignmentUnit | null;
+  streamDisplay?: StreamDisplayInfo | null;
+  enterpriseFunctions?: EnterpriseFunction[];
+  functionUnits?: FunctionalUnit[];
 }
 
 const BREAKDOWN_ROWS: {
@@ -17,11 +27,11 @@ const BREAKDOWN_ROWS: {
   label: string;
   max: number;
 }[] = [
-  { key: "goalsDefined", label: "Goals & ambitions defined", max: 20 },
+  { key: "goalsDefined", label: "Outcomes defined", max: 20 },
   { key: "processEvidence", label: "Process steps mapped", max: 20 },
   { key: "systemCoverage", label: "Systems on steps", max: 20 },
-  { key: "ontologyCoverage", label: "Ontology coverage", max: 20 },
-  { key: "goalTraceability", label: "Ontology → goal links", max: 10 },
+  { key: "ontologyCoverage", label: "Data model coverage", max: 20 },
+  { key: "goalTraceability", label: "Concept → outcome links", max: 10 },
   { key: "feedbackClear", label: "Feedback resolved", max: 10 },
 ];
 
@@ -29,12 +39,12 @@ function ListBlock({
   title,
   items,
   emptyLabel,
-  tone,
+  warning,
 }: {
   title: string;
   items: string[];
   emptyLabel: string;
-  tone?: "amber";
+  warning?: boolean;
 }): React.ReactNode {
   return (
     <div>
@@ -50,7 +60,8 @@ function ListBlock({
               key={item}
               className={cn(
                 "rounded-md border border-border bg-muted/10 px-2.5 py-1.5 text-sm",
-                tone === "amber" && "border-amber-500/30 bg-amber-500/5",
+                warning &&
+                  "border-status-warning-border bg-status-warning-surface",
               )}
             >
               {item}
@@ -62,21 +73,40 @@ function ListBlock({
   );
 }
 
+function barClassForRatio(value: number, max: number): string {
+  const ratio = max <= 0 ? 0 : value / max;
+  if (ratio >= 0.7) {
+    return "bg-status-success-border";
+  }
+  if (ratio >= 0.4) {
+    return "bg-status-warning-border";
+  }
+  return "bg-status-error-border";
+}
+
 export function AlignmentDetailPanel({
   streamType,
   unit,
+  streamDisplay,
+  enterpriseFunctions,
+  functionUnits,
 }: AlignmentDetailPanelProps): React.ReactNode {
   if (!unit) {
     return (
       <div className="rounded-lg border border-dashed border-border bg-card p-6 text-sm text-muted-foreground">
-        Select a row to compare current state against the teleology.
+        Select a row to compare Reality against Target.
       </div>
     );
   }
 
-  const streamMeta = VALUE_STREAM_META[streamType];
+  const directory = resolveEnterpriseFunctions(
+    enterpriseFunctions,
+    functionUnits,
+  );
+  const streamShort =
+    streamDisplay?.shortLabel ?? streamDisplay?.label ?? streamType;
   const functionMeta = unit.functionUnit
-    ? FUNCTION_UNIT_MAP[unit.functionUnit]
+    ? directory.find((fn) => fn.id === unit.functionUnit)
     : null;
   const ev = unit.evidence;
   const tone = scoreTone(unit.score);
@@ -86,10 +116,12 @@ export function AlignmentDetailPanel({
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="font-medium">
-            {functionMeta ? functionMeta.label : `${streamMeta.shortLabel} stream-wide`}
+            {functionMeta
+              ? functionMeta.label
+              : `${streamShort} · process-wide`}
           </p>
           <p className="text-xs text-muted-foreground">
-            Current state vs teleology
+            Reality vs Target
           </p>
         </div>
         <div className={cn("rounded-lg px-3 py-1.5", tone.bg)}>
@@ -109,11 +141,7 @@ export function AlignmentDetailPanel({
                 <div
                   className={cn(
                     "h-full rounded-full",
-                    value >= row.max * 0.7
-                      ? "bg-emerald-500"
-                      : value >= row.max * 0.4
-                        ? "bg-amber-500"
-                        : "bg-red-500",
+                    barClassForRatio(value, row.max),
                   )}
                   style={{ width: `${(value / row.max) * 100}%` }}
                 />
@@ -130,13 +158,13 @@ export function AlignmentDetailPanel({
         <div className="space-y-3 rounded-lg border border-border/70 bg-muted/10 p-3">
           <div className="flex items-center gap-2 text-sm font-medium">
             <Workflow className="size-4 text-muted-foreground" />
-            Current state
+            Reality (current)
           </div>
           <p className="text-xs text-muted-foreground">
             {ev.stepCount} process steps · {ev.stepsWithSystems} with systems ·{" "}
-            {ev.ontologyClasses} ontology classes ({ev.bpmnLinkedClasses}{" "}
-            BPMN-linked, {ev.goalLinkedClasses} goal-linked) ·{" "}
-            {ev.openComments} open comments
+            {ev.ontologyClasses} concepts ({ev.bpmnLinkedClasses} step-linked,{" "}
+            {ev.goalLinkedClasses} outcome-linked) · {ev.openComments} open
+            comments
           </p>
           {ev.systems.length > 0 ? (
             <p className="text-xs text-muted-foreground">
@@ -164,18 +192,30 @@ export function AlignmentDetailPanel({
         <div className="space-y-3 rounded-lg border border-primary/20 bg-primary/[0.03] p-3">
           <div className="flex items-center gap-2 text-sm font-medium">
             <Target className="size-4 text-primary" />
-            Teleology (target)
+            Target
           </div>
+          {functionMeta ? (
+            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <span
+                className={cn(
+                  "size-1.5 rounded-full",
+                  dotClassForToken(functionMeta.token),
+                )}
+                aria-hidden
+              />
+              {functionMeta.label}
+            </p>
+          ) : null}
           <ListBlock
-            title="Goals"
+            title="Objectives"
             items={unit.goals}
-            emptyLabel="No goals captured yet."
+            emptyLabel="No target outcomes captured yet."
           />
           <ListBlock
             title="Stated gaps"
             items={unit.gaps}
             emptyLabel="No gaps captured."
-            tone="amber"
+            warning
           />
           <ListBlock
             title="Ambitions"

@@ -13,18 +13,17 @@ Response items match the web app's AiGapSuggestion type.
 
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, ConfigDict, Field
-
+from audit import Actor
 from bpmn_utils import extract_tasks
 from db import get_session
 from db_models import EngagementRow, ProcessStateRow
+from fastapi import APIRouter, HTTPException
 from fuseki_client import FusekiClient
 from fuseki_safe import fetch_graph_or_empty
 from llm import LlmUnavailable, generate_json
+from pydantic import BaseModel, ConfigDict, Field
 from scope import ConsultantDep
-from stream_ids import validate_stream
-from audit import Actor
+from stream_ids import validate_stream_or_custom
 
 router = APIRouter(prefix="/api/v1/gaps", tags=["gaps"])
 fuseki = FusekiClient()
@@ -156,7 +155,7 @@ def _build_user_prompt(
     return (
         f"Value stream: {stream_type.upper()} · Industry baseline: {industry}\n\n"
         f"Process steps as customized so far:\n" + "\n".join(task_lines) + "\n\n"
-        f"Ontology classes in this engagement's knowledge graph:\n"
+        "Ontology classes in this engagement's knowledge graph:\n"
         + ", ".join(ontology_labels[:60])
     )
 
@@ -183,7 +182,7 @@ async def analyze(
     actor: Actor = ConsultantDep,
 ) -> GapAnalysisResponse:
     del actor  # auth gate only
-    validate_stream(stream_type)
+    validate_stream_or_custom(stream_type)
 
     with get_session() as session:
         engagement = session.get(EngagementRow, engagement_id)
@@ -192,7 +191,21 @@ async def analyze(
         state = session.get(ProcessStateRow, (engagement_id, stream_type))
         if not state:
             raise HTTPException(status_code=404, detail="Process state not found")
-        industry = engagement.industry
+        stream_cfg = next(
+            (
+                item
+                for item in (engagement.value_streams_config or [])
+                if isinstance(item, dict) and item.get("type") == stream_type
+            ),
+            None,
+        )
+        industry = (
+            str(stream_cfg["sourceIndustry"])
+            if stream_cfg
+            and stream_cfg.get("origin") == "copied"
+            and stream_cfg.get("sourceIndustry")
+            else engagement.industry
+        )
         bpmn_xml = state.bpmn_xml
         element_meta = state.element_meta or {}
 
@@ -216,7 +229,7 @@ async def analyze(
                 if llm_source == "openrouter"
                 else "heuristic+llm(claude)"
             )
-    except LlmUnavailable:
-        pass  # degrade to heuristics-only per spec §13
+    except LlmUnavailable:  # fail-open: LLM down keeps the heuristic suggestions already built
+        pass
 
     return GapAnalysisResponse(suggestions=suggestions, source=source)

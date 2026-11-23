@@ -1,48 +1,71 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { Loader2, RefreshCw, Sparkles } from "lucide-react";
 import { agentService } from "@/lib/api/agent-service";
 import { alignmentService } from "@/lib/api/alignment-service";
 import { solutionsService } from "@/lib/api/solutions-service";
-import { runWorkspaceLoad, workspaceKindForPayload, type WorkspaceLoadKind } from "@/lib/api/workspace-load";
+import {
+  runWorkspaceLoad,
+  workspaceKindForPayload,
+  type WorkspaceLoadKind,
+} from "@/lib/api/workspace-load";
+import { prioritizeGapUnits } from "@/lib/alignment/gap-priority";
+import { notifyWizardProgressChanged } from "@/lib/constants/navigation";
 import { WorkspaceLoadSwitch } from "@/components/engagements/workspace-load-switch";
-import { VALUE_STREAM_META, VALUE_STREAM_ORDER } from "@/lib/constants/value-streams";
+import { StatusBanner } from "@/components/shared/status-banner";
 import { useRole } from "@/lib/context/role-context";
+import type { StreamDisplayInfo } from "@/lib/process/current-flow-model";
 import type {
   AlignmentReport,
   AlignmentUnit,
+  EnterpriseFunction,
+  FunctionalUnit,
   SolutionOption,
-  ValueStreamType,
 } from "@/lib/types";
 import { AlignmentDetailPanel } from "@/components/alignment/alignment-detail-panel";
 import { AlignmentHeatmap } from "@/components/alignment/alignment-heatmap";
 import { SolutionOptionCard } from "@/components/alignment/solution-option-card";
 import { NoBaselinesEmptyState } from "@/components/streams/no-baselines-empty-state";
 import { StreamChipBar } from "@/components/streams/stream-chip-bar";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+
+type BannerState = {
+  variant: "info" | "success" | "warning" | "error";
+  message: string;
+} | null;
 
 interface AlignmentWorkspaceProps {
   engagementId: string;
+  streamDisplays?: StreamDisplayInfo[];
+  enterpriseFunctions?: EnterpriseFunction[];
+  functionUnits?: FunctionalUnit[];
 }
 
 export function AlignmentWorkspace({
   engagementId,
+  streamDisplays,
+  enterpriseFunctions,
+  functionUnits,
 }: AlignmentWorkspaceProps): React.ReactNode {
   const { canEdit } = useRole();
   const [report, setReport] = useState<AlignmentReport | null>(null);
   const [options, setOptions] = useState<SolutionOption[]>([]);
-  const [activeStream, setActiveStream] = useState<ValueStreamType | null>(
-    null,
-  );
+  const [activeStream, setActiveStream] = useState<string | null>(null);
   const [selectedUnit, setSelectedUnit] = useState<AlignmentUnit | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadKind, setLoadKind] = useState<WorkspaceLoadKind>("ok");
   const [bridging, setBridging] = useState(false);
   const [busyOptionId, setBusyOptionId] = useState<string | null>(null);
-  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [banner, setBanner] = useState<BannerState>(null);
+
+  const displayById = useMemo(
+    () => new Map((streamDisplays ?? []).map((item) => [item.id, item])),
+    [streamDisplays],
+  );
+  const activeDisplay = activeStream
+    ? (displayById.get(activeStream) ?? null)
+    : null;
 
   const loadAll = useCallback(async (): Promise<void> => {
     setLoading(true);
@@ -67,30 +90,39 @@ export function AlignmentWorkspace({
   }, [engagementId]);
 
   useEffect(() => {
-    void loadAll();
+    const timer = window.setTimeout(() => {
+      void loadAll();
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [loadAll]);
 
-  const stream = useMemo(
-    () =>
-      report?.streams.find((s) => s.streamType === activeStream) ?? null,
-    [report, activeStream],
-  );
+  const stream = useMemo(() => {
+    const raw =
+      report?.streams.find((s) => s.streamType === activeStream) ?? null;
+    if (!raw) {
+      return null;
+    }
+    return { ...raw, units: prioritizeGapUnits(raw.units) };
+  }, [report, activeStream]);
 
   useEffect(() => {
-    setSelectedUnit((current) => {
-      if (!stream) {
-        return null;
-      }
-      if (current) {
-        const match = stream.units.find(
-          (u) => u.functionUnit === current.functionUnit,
-        );
-        if (match) {
-          return match;
+    const timer = window.setTimeout(() => {
+      setSelectedUnit((current) => {
+        if (!stream) {
+          return null;
         }
-      }
-      return stream.units[0] ?? null;
-    });
+        if (current) {
+          const match = stream.units.find(
+            (u) => u.functionUnit === current.functionUnit,
+          );
+          if (match) {
+            return match;
+          }
+        }
+        return stream.units[0] ?? null;
+      });
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [stream]);
 
   const streamOptions = useMemo(
@@ -98,12 +130,17 @@ export function AlignmentWorkspace({
     [options, activeStream],
   );
 
+  const chipStreams = useMemo(
+    () => (report ? report.streams.map((s) => s.streamType) : []),
+    [report],
+  );
+
   const handleBridgeGaps = async (): Promise<void> => {
     if (!activeStream || !canEdit) {
       return;
     }
     setBridging(true);
-    setStatusMessage(null);
+    setBanner(null);
     try {
       const result = await agentService.bridgeGaps(engagementId, activeStream);
       setOptions((current) => [
@@ -113,15 +150,19 @@ export function AlignmentWorkspace({
         ),
         ...result.options,
       ]);
-      setStatusMessage(
-        `AI drafted ${result.options.length} solution option(s) (${result.source}) — accept or dismiss below.`,
-      );
+      notifyWizardProgressChanged();
+      setBanner({
+        variant: "success",
+        message: `AI drafted ${result.options.length} solution option(s) (${result.source}) — accept or dismiss below.`,
+      });
     } catch (error) {
-      setStatusMessage(
-        error instanceof Error
-          ? `Gap bridging failed: ${error.message}`
-          : "Gap bridging failed.",
-      );
+      setBanner({
+        variant: "error",
+        message:
+          error instanceof Error
+            ? `Gap bridging failed: ${error.message}`
+            : "Gap bridging failed.",
+      });
     }
     setBridging(false);
   };
@@ -131,6 +172,7 @@ export function AlignmentWorkspace({
     status: "accepted" | "dismissed",
   ): Promise<void> => {
     setBusyOptionId(option.id);
+    setBanner(null);
     try {
       const updated = await solutionsService.setOptionStatus(
         engagementId,
@@ -140,15 +182,25 @@ export function AlignmentWorkspace({
       setOptions((current) =>
         current.map((item) => (item.id === updated.id ? updated : item)),
       );
+      notifyWizardProgressChanged();
       if (status === "accepted") {
-        setStatusMessage(
-          "Option accepted — added to the draft teleology ambitions where applicable.",
-        );
+        setBanner({
+          variant: "success",
+          message:
+            "Option accepted — folded into draft target outcomes where applicable.",
+        });
+      } else {
+        setBanner({
+          variant: "info",
+          message: "Option dismissed.",
+        });
       }
     } catch (error) {
-      setStatusMessage(
-        error instanceof Error ? error.message : "Status change failed.",
-      );
+      setBanner({
+        variant: "error",
+        message:
+          error instanceof Error ? error.message : "Status change failed.",
+      });
     }
     setBusyOptionId(null);
   };
@@ -159,7 +211,7 @@ export function AlignmentWorkspace({
         loading={loading}
         kind={workspaceKindForPayload(loadKind, report != null)}
         onRetry={() => void loadAll()}
-        loadingMessage="Computing alignment…"
+        loadingMessage="Computing gap analysis…"
       />
     );
   }
@@ -168,7 +220,7 @@ export function AlignmentWorkspace({
     return (
       <NoBaselinesEmptyState
         engagementId={engagementId}
-        description="Load at least one value stream to compare current state against the teleology."
+        description="Include at least one process to compare Reality against Target."
       />
     );
   }
@@ -177,12 +229,10 @@ export function AlignmentWorkspace({
     <div className="mx-auto flex max-w-[1600px] flex-col gap-4">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <StreamChipBar
-          streams={VALUE_STREAM_ORDER.filter((streamType) =>
-            report.streams.some((s) => s.streamType === streamType),
-          )}
-          active={activeStream}
+          streams={chipStreams}
+          active={activeStream ?? chipStreams[0] ?? ""}
+          streamDisplays={streamDisplays}
           onSelect={setActiveStream}
-          order={VALUE_STREAM_ORDER}
         />
         <div className="flex items-center gap-2">
           <Button
@@ -212,33 +262,47 @@ export function AlignmentWorkspace({
         </div>
       </div>
 
-      {statusMessage ? (
-        <p className="text-sm text-muted-foreground">{statusMessage}</p>
+      {banner ? (
+        <StatusBanner
+          variant={banner.variant}
+          message={banner.message}
+          onDismiss={() => setBanner(null)}
+        />
       ) : null}
 
       {stream ? (
         <div className="space-y-4">
+          <p className="text-sm text-muted-foreground">
+            Lowest alignment scores first — close the biggest Reality vs Target
+            gaps before continuing to Initiatives.
+          </p>
           <AlignmentHeatmap
             stream={stream}
             selectedUnit={selectedUnit}
             onSelect={setSelectedUnit}
+            streamDisplay={activeDisplay}
+            enterpriseFunctions={enterpriseFunctions}
+            functionUnits={functionUnits}
           />
 
           <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_480px]">
             <AlignmentDetailPanel
               streamType={stream.streamType}
               unit={selectedUnit}
+              streamDisplay={activeDisplay}
+              enterpriseFunctions={enterpriseFunctions}
+              functionUnits={functionUnits}
             />
 
             <div className="space-y-3">
               <div>
                 <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                  Solution options ·{" "}
-                  {VALUE_STREAM_META[stream.streamType].shortLabel}
+                  Solution options
+                  {activeDisplay ? ` · ${activeDisplay.shortLabel}` : ""}
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  AI-drafted moves that connect current state to the
-                  teleology. Accept to fold into draft artefacts.
+                  AI-drafted moves that close Reality → Target gaps. Accept to
+                  fold into draft artefacts.
                 </p>
               </div>
               {streamOptions.length === 0 ? (
@@ -252,6 +316,8 @@ export function AlignmentWorkspace({
                     option={option}
                     canEdit={canEdit}
                     busy={busyOptionId === option.id}
+                    enterpriseFunctions={enterpriseFunctions}
+                    functionUnits={functionUnits}
                     onAccept={(o) => void handleOptionStatus(o, "accepted")}
                     onDismiss={(o) => void handleOptionStatus(o, "dismissed")}
                   />
