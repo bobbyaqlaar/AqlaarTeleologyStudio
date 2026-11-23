@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { Target } from "lucide-react";
-import type { FunctionalUnit, TeleologyRow, ValueStreamType } from "@/lib/types";
+import type { TeleologyRow } from "@/lib/types";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 interface ObjectivesContextPanelProps {
   engagementId: string;
-  streamType: ValueStreamType;
-  functionUnit?: FunctionalUnit | null;
+  streamType: string;
+  functionUnit?: string | null;
   rows: TeleologyRow[];
   linkedGoalIds?: string[];
   classUri?: string | null;
@@ -53,12 +53,12 @@ export function ObjectivesContextPanel({
       </div>
       {relevant.length === 0 ? (
         <p className="text-xs text-muted-foreground">
-          No teleology rows for this scope.{" "}
+          No target outcomes for this scope.{" "}
           <Link
             href={`/engagements/${engagementId}/teleology`}
             className="underline"
           >
-            Capture goals
+            Open Target State
           </Link>
         </p>
       ) : (

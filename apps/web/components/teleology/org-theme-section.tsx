@@ -33,7 +33,7 @@ export function OrgThemeSection({
             key={theme.id}
             className={cn(
               "rounded-lg border border-border bg-card/50 p-3",
-              theme.badgeClass.split(" ")[0],
+              theme.surfaceClass,
             )}
           >
             <StringListField

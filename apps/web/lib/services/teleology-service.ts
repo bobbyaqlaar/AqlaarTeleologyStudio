@@ -1,11 +1,9 @@
 import { apiFetch } from "@/lib/api/backend";
 import type {
   ApprovalStatus,
-  FunctionalUnit,
   TeleologyMatrix,
   TeleologyRow,
   UpdateTeleologyRowInput,
-  ValueStreamType,
 } from "@/lib/types";
 
 async function setStatusApi(
@@ -46,8 +44,8 @@ export const teleologyService = {
 
   async addFunctionRow(
     engagementId: string,
-    streamType: ValueStreamType,
-    functionUnit: FunctionalUnit,
+    streamType: string,
+    functionUnit: string,
   ): Promise<TeleologyRow | null> {
     return apiFetch<TeleologyRow>(`/api/v1/teleology/${engagementId}/rows`, {
       method: "POST",

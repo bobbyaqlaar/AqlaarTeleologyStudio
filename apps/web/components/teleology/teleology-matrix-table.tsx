@@ -1,9 +1,14 @@
 "use client";
 
 import { ChevronRight } from "lucide-react";
-import { FUNCTION_UNIT_MAP } from "@/lib/constants/function-units";
-import { VALUE_STREAM_META } from "@/lib/constants/value-streams";
-import type { TeleologyRow } from "@/lib/types";
+import { resolveEnterpriseFunctions } from "@/lib/constants/function-units";
+import { dotClassForToken } from "@/lib/constants/function-units";
+import type { StreamDisplayInfo } from "@/lib/process/current-flow-model";
+import type {
+  EnterpriseFunction,
+  FunctionalUnit,
+  TeleologyRow,
+} from "@/lib/types";
 import { OrgThemeSummary } from "@/components/teleology/org-theme-section";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -12,6 +17,9 @@ interface TeleologyMatrixTableProps {
   rows: TeleologyRow[];
   selectedRowId: string | null;
   onSelect: (row: TeleologyRow) => void;
+  streamDisplay?: StreamDisplayInfo | null;
+  enterpriseFunctions?: EnterpriseFunction[];
+  functionUnits?: FunctionalUnit[];
 }
 
 const STATUS_VARIANT: Record<
@@ -24,15 +32,34 @@ const STATUS_VARIANT: Record<
   rejected: "destructive",
 };
 
+function objectiveCount(row: TeleologyRow): number {
+  if (row.objectives && row.objectives.length > 0) {
+    return row.objectives.length;
+  }
+  return row.goals.length;
+}
+
 export function TeleologyMatrixTable({
   rows,
   selectedRowId,
   onSelect,
+  streamDisplay,
+  enterpriseFunctions,
+  functionUnits,
 }: TeleologyMatrixTableProps): React.ReactNode {
+  const directory = resolveEnterpriseFunctions(
+    enterpriseFunctions,
+    functionUnits,
+  );
+  const streamShort =
+    streamDisplay?.shortLabel ?? streamDisplay?.label ?? "Process";
+  const streamLabel = streamDisplay?.label ?? streamShort;
+
   if (rows.length === 0) {
     return (
       <div className="rounded-lg border border-dashed border-border p-6 text-sm text-muted-foreground">
-        No teleology rows for this stream. Load a value stream baseline first.
+        No target-state rows for this process yet. Outcomes appear when the
+        process is in scope, or add a function drill-down.
       </div>
     );
   }
@@ -44,7 +71,7 @@ export function TeleologyMatrixTable({
           <thead className="border-b border-border bg-muted/30 text-xs uppercase tracking-wide text-muted-foreground">
             <tr>
               <th className="px-3 py-2 font-medium">Scope</th>
-              <th className="px-3 py-2 font-medium">Goals</th>
+              <th className="px-3 py-2 font-medium">Objectives</th>
               <th className="px-3 py-2 font-medium">Gaps</th>
               <th className="px-3 py-2 font-medium">Ambitions</th>
               <th className="px-3 py-2 font-medium">Org themes</th>
@@ -54,9 +81,8 @@ export function TeleologyMatrixTable({
           </thead>
           <tbody>
             {rows.map((row) => {
-              const streamMeta = VALUE_STREAM_META[row.streamType];
               const functionMeta = row.functionUnit
-                ? FUNCTION_UNIT_MAP[row.functionUnit]
+                ? directory.find((fn) => fn.id === row.functionUnit)
                 : null;
               const selected = row.id === selectedRowId;
 
@@ -77,19 +103,19 @@ export function TeleologyMatrixTable({
                       ) : null}
                       <div>
                         <p className="font-medium">
-                          {functionMeta ? functionMeta.label : streamMeta.shortLabel}
+                          {functionMeta ? functionMeta.label : streamShort}
                         </p>
                         <p className="text-xs text-muted-foreground">
                           {functionMeta
-                            ? `${streamMeta.shortLabel} · function drill-down`
-                            : streamMeta.label}
+                            ? `${streamShort} · function drill-down`
+                            : streamLabel}
                         </p>
                       </div>
                       {functionMeta ? (
                         <span
                           className={cn(
                             "size-2 shrink-0 rounded-full",
-                            functionMeta.dotClass,
+                            dotClassForToken(functionMeta.token),
                           )}
                           aria-hidden
                         />
@@ -97,7 +123,7 @@ export function TeleologyMatrixTable({
                     </div>
                   </td>
                   <td className="px-3 py-2.5 text-muted-foreground">
-                    {row.goals.length}
+                    {objectiveCount(row)}
                   </td>
                   <td className="px-3 py-2.5 text-muted-foreground">
                     {row.gaps.length}

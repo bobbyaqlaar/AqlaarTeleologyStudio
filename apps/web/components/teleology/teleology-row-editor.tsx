@@ -2,9 +2,16 @@
 
 import { useEffect, useState } from "react";
 import { Check, RotateCcw, Send, X } from "lucide-react";
-import { FUNCTION_UNIT_MAP } from "@/lib/constants/function-units";
-import { VALUE_STREAM_META } from "@/lib/constants/value-streams";
-import type { FunctionalUnit, TeleologyRow } from "@/lib/types";
+import { resolveEnterpriseFunctions } from "@/lib/constants/function-units";
+import type { StreamDisplayInfo } from "@/lib/process/current-flow-model";
+import type {
+  EnterpriseFunction,
+  FunctionalUnit,
+  OrgAmbitions,
+  TeleologyObjective,
+  TeleologyRow,
+} from "@/lib/types";
+import { ObjectivesEditor } from "@/components/teleology/objectives-editor";
 import { OrgThemeSection } from "@/components/teleology/org-theme-section";
 import { StringListField } from "@/components/teleology/string-list-field";
 import { Badge } from "@/components/ui/badge";
@@ -17,11 +24,34 @@ interface TeleologyRowEditorProps {
   canApprove: boolean;
   canApproveRow: boolean;
   saving: boolean;
-  onSave: (draft: Pick<TeleologyRow, "goals" | "gaps" | "ambitions" | "orgAmbitions">) => void;
+  streamDisplay?: StreamDisplayInfo | null;
+  enterpriseFunctions?: EnterpriseFunction[];
+  functionUnits?: FunctionalUnit[];
+  onSave: (
+    draft: Pick<
+      TeleologyRow,
+      "objectives" | "gaps" | "ambitions" | "orgAmbitions"
+    >,
+  ) => void;
   onSubmit: () => void;
   onApprove: () => void;
   onReject: () => void;
   onResetToDraft: () => void;
+}
+
+function objectivesFromRow(row: TeleologyRow): TeleologyObjective[] {
+  if (row.objectives && row.objectives.length > 0) {
+    return row.objectives;
+  }
+  return (row.goals ?? []).map((statement, index) => ({
+    id: `syn-${index}`,
+    statement,
+    kpi: "",
+    currentValue: "",
+    targetValue: "",
+    horizon: "",
+    ownerFunctionId: null,
+  }));
 }
 
 export function TeleologyRowEditor({
@@ -30,16 +60,23 @@ export function TeleologyRowEditor({
   canApprove,
   canApproveRow,
   saving,
+  streamDisplay,
+  enterpriseFunctions,
+  functionUnits,
   onSave,
   onSubmit,
   onApprove,
   onReject,
   onResetToDraft,
 }: TeleologyRowEditorProps): React.ReactNode {
-  const [goals, setGoals] = useState<string[]>([]);
+  const directory = resolveEnterpriseFunctions(
+    enterpriseFunctions,
+    functionUnits,
+  );
+  const [objectives, setObjectives] = useState<TeleologyObjective[]>([]);
   const [gaps, setGaps] = useState<string[]>([]);
   const [ambitions, setAmbitions] = useState<string[]>([]);
-  const [orgAmbitions, setOrgAmbitions] = useState(row?.orgAmbitions ?? {
+  const [orgAmbitions, setOrgAmbitions] = useState<OrgAmbitions>({
     revenue: [],
     cost: [],
     cx: [],
@@ -50,24 +87,30 @@ export function TeleologyRowEditor({
     if (!row) {
       return;
     }
-    setGoals(row.goals);
-    setGaps(row.gaps);
-    setAmbitions(row.ambitions);
-    setOrgAmbitions(row.orgAmbitions);
+    const timer = window.setTimeout(() => {
+      setObjectives(objectivesFromRow(row));
+      setGaps(row.gaps);
+      setAmbitions(row.ambitions);
+      setOrgAmbitions(row.orgAmbitions);
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [row]);
 
   if (!row) {
     return (
       <div className="rounded-lg border border-dashed border-border p-6 text-sm text-muted-foreground">
-        Select a matrix row to edit goals, gaps, and ambitions.
+        Select a matrix row to edit target outcomes.
       </div>
     );
   }
 
-  const streamMeta = VALUE_STREAM_META[row.streamType];
   const functionMeta = row.functionUnit
-    ? FUNCTION_UNIT_MAP[row.functionUnit as FunctionalUnit]
+    ? directory.find((fn) => fn.id === row.functionUnit)
     : null;
+  const streamLabel =
+    streamDisplay?.label ?? streamDisplay?.shortLabel ?? row.streamType;
+  const streamShort =
+    streamDisplay?.shortLabel ?? streamDisplay?.label ?? row.streamType;
   const readOnly = !canEdit || row.approvalStatus === "approved";
 
   return (
@@ -75,34 +118,33 @@ export function TeleologyRowEditor({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-xs uppercase tracking-wide text-muted-foreground">
-            {functionMeta ? "Function drill-down" : "Stream teleology"}
+            {functionMeta ? "Function drill-down" : "Process target state"}
           </p>
           <h3 className="mt-1 text-lg font-semibold">
-            {functionMeta ? functionMeta.label : streamMeta.label}
+            {functionMeta ? functionMeta.label : streamLabel}
           </h3>
           <p className="text-xs text-muted-foreground">
             {functionMeta
-              ? `${streamMeta.shortLabel} · scoped to ${functionMeta.label}`
-              : `${streamMeta.shortLabel} · stream-wide goals and gaps`}
+              ? `${streamShort} · scoped to ${functionMeta.label}`
+              : `${streamShort} · process-wide outcomes`}
           </p>
         </div>
-        <Badge className="capitalize">{row.approvalStatus.replace("_", " ")}</Badge>
+        <Badge className="capitalize">
+          {row.approvalStatus.replace("_", " ")}
+        </Badge>
       </div>
 
-      <StringListField
-        id="goals"
-        label="Goals"
-        description="Desired outcomes for this scope."
-        items={goals}
+      <ObjectivesEditor
+        objectives={objectives}
+        enterpriseFunctions={directory}
         disabled={readOnly}
-        placeholder="Add goal…"
-        onChange={setGoals}
+        onChange={setObjectives}
       />
 
       <StringListField
         id="gaps"
         label="Gaps"
-        description="Current pain points and blockers."
+        description="Current blockers preventing the target."
         items={gaps}
         disabled={readOnly}
         placeholder="Add gap…"
@@ -112,7 +154,7 @@ export function TeleologyRowEditor({
       <StringListField
         id="ambitions"
         label="Ambitions"
-        description="Target improvements to pursue."
+        description="Aspirational improvements beyond the committed targets."
         items={ambitions}
         disabled={readOnly}
         placeholder="Add ambition…"
@@ -132,10 +174,17 @@ export function TeleologyRowEditor({
               size="sm"
               disabled={saving}
               onClick={() =>
-                onSave({ goals, gaps, ambitions, orgAmbitions })
+                onSave({
+                  objectives: objectives.filter((item) =>
+                    item.statement.trim(),
+                  ),
+                  gaps,
+                  ambitions,
+                  orgAmbitions,
+                })
               }
             >
-              Save row
+              Save outcomes
             </Button>
             {(row.approvalStatus === "draft" ||
               row.approvalStatus === "rejected") && (

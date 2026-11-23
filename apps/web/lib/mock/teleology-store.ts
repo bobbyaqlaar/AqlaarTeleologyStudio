@@ -193,11 +193,18 @@ export function updateTeleologyRow(
   }
 
   const current = rows[index];
+  const nextObjectives =
+    input.objectives !== undefined ? input.objectives : current.objectives;
+  const nextGoals =
+    input.objectives !== undefined
+      ? input.objectives.map((item) => item.statement)
+      : (input.goals ?? current.goals);
   rows[index] = {
     ...current,
-    goals: input.goals ?? current.goals,
+    goals: nextGoals,
     gaps: input.gaps ?? current.gaps,
     ambitions: input.ambitions ?? current.ambitions,
+    objectives: nextObjectives,
     orgAmbitions: {
       ...current.orgAmbitions,
       ...(input.orgAmbitions ?? {}),

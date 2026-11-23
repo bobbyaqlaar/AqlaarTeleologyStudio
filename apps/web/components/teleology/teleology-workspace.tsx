@@ -1,28 +1,32 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
-import { ArrowRight, Loader2, Plus, Sparkles } from "lucide-react";
+import { Loader2, Plus, Sparkles } from "lucide-react";
 import { agentService } from "@/lib/api/agent-service";
-import { FUNCTION_UNITS } from "@/lib/constants/function-units";
-import { VALUE_STREAM_META, VALUE_STREAM_ORDER } from "@/lib/constants/value-streams";
+import { resolveEnterpriseFunctions } from "@/lib/constants/function-units";
+import { notifyWizardProgressChanged } from "@/lib/constants/navigation";
 import { NoBaselinesEmptyState } from "@/components/streams/no-baselines-empty-state";
 import { StreamChipBar } from "@/components/streams/stream-chip-bar";
 import { DenseSurfaceChrome } from "@/components/engagements/dense-surface";
 import { WorkspaceLoadSwitch } from "@/components/engagements/workspace-load-switch";
+import { StatusBanner } from "@/components/shared/status-banner";
 import { teleologyService } from "@/lib/services/teleology-service";
-import { runWorkspaceLoad, workspaceKindForPayload, type WorkspaceLoadKind } from "@/lib/api/workspace-load";
+import {
+  runWorkspaceLoad,
+  workspaceKindForPayload,
+  type WorkspaceLoadKind,
+} from "@/lib/api/workspace-load";
 import { useRole } from "@/lib/context/role-context";
+import type { StreamDisplayInfo } from "@/lib/process/current-flow-model";
 import type {
+  EnterpriseFunction,
   FunctionalUnit,
   TeleologyMatrix,
   TeleologyRow,
-  ValueStreamType,
 } from "@/lib/types";
 import { TeleologyMatrixTable } from "@/components/teleology/teleology-matrix-table";
 import { TeleologyRowEditor } from "@/components/teleology/teleology-row-editor";
-import { FunctionUnitLegend } from "@/components/functions/function-unit-legend";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
@@ -30,11 +34,18 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { cn } from "@/lib/utils";
+
+type BannerState = {
+  variant: "info" | "success" | "warning" | "error";
+  message: string;
+} | null;
 
 interface TeleologyWorkspaceProps {
   engagementId: string;
-  loadedStreams: ValueStreamType[];
+  loadedStreams: string[];
+  streamDisplays?: StreamDisplayInfo[];
+  enterpriseFunctions?: EnterpriseFunction[];
+  functionUnits?: FunctionalUnit[];
 }
 
 function canStakeholderApproveRow(
@@ -44,28 +55,45 @@ function canStakeholderApproveRow(
   if (!row.functionUnit) {
     return true;
   }
-  return functionUnits.includes(row.functionUnit);
+  return functionUnits.includes(row.functionUnit as FunctionalUnit);
 }
 
 export function TeleologyWorkspace({
   engagementId,
   loadedStreams,
+  streamDisplays,
+  enterpriseFunctions,
+  functionUnits: engagementFunctionUnits,
 }: TeleologyWorkspaceProps): React.ReactNode {
-  const { canEdit, canEditAll, canEditUnit, canApprove, functionUnits } =
-    useRole();
+  const { canEditAll, canEditUnit, canApprove, functionUnits } = useRole();
+  const directory = resolveEnterpriseFunctions(
+    enterpriseFunctions,
+    engagementFunctionUnits,
+  );
   const [matrix, setMatrix] = useState<TeleologyMatrix | null>(null);
-  const [activeStream, setActiveStream] = useState<ValueStreamType>(
-    loadedStreams[0] ?? "o2c",
+  const [activeStream, setActiveStream] = useState<string>(
+    loadedStreams[0] ?? "",
   );
   const [selectedRow, setSelectedRow] = useState<TeleologyRow | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadKind, setLoadKind] = useState<WorkspaceLoadKind>("ok");
   const [saving, setSaving] = useState(false);
-  const [statusMessage, setStatusMessage] = useState<string | null>(null);
-  const [addFunctionUnit, setAddFunctionUnit] = useState<FunctionalUnit | "">(
-    "",
-  );
+  const [banner, setBanner] = useState<BannerState>(null);
+  const [addFunctionUnit, setAddFunctionUnit] = useState<string>("");
   const [drafting, setDrafting] = useState(false);
+
+  const displayById = useMemo(
+    () => new Map((streamDisplays ?? []).map((item) => [item.id, item])),
+    [streamDisplays],
+  );
+  const activeDisplay = displayById.get(activeStream) ?? null;
+
+  const showBanner = (
+    variant: BannerState extends null ? never : NonNullable<BannerState>["variant"],
+    message: string,
+  ): void => {
+    setBanner({ variant, message });
+  };
 
   const loadMatrix = useCallback(async (): Promise<void> => {
     setLoading(true);
@@ -76,20 +104,30 @@ export function TeleologyWorkspace({
         if (!current) {
           return data.rows[0] ?? null;
         }
-        return data.rows.find((row) => row.id === current.id) ?? data.rows[0] ?? null;
+        return (
+          data.rows.find((row) => row.id === current.id) ?? data.rows[0] ?? null
+        );
       });
     }, setLoadKind);
     setLoading(false);
-  }, [engagementId]);
+  }, [engagementId, setSelectedRow]);
 
   useEffect(() => {
-    void loadMatrix();
+    const timer = window.setTimeout(() => {
+      void loadMatrix();
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [loadMatrix]);
 
   useEffect(() => {
     if (!loadedStreams.includes(activeStream) && loadedStreams[0]) {
-      setActiveStream(loadedStreams[0]);
+      const next = loadedStreams[0];
+      const timer = window.setTimeout(() => {
+        setActiveStream(next);
+      }, 0);
+      return () => window.clearTimeout(timer);
     }
+    return undefined;
   }, [activeStream, loadedStreams]);
 
   const streamRows = useMemo(() => {
@@ -104,12 +142,12 @@ export function TeleologyWorkspace({
       new Set(
         streamRows
           .map((row) => row.functionUnit)
-          .filter((unit): unit is FunctionalUnit => Boolean(unit)),
+          .filter((unit): unit is string => Boolean(unit)),
       ),
     [streamRows],
   );
 
-  const availableFunctionUnits = FUNCTION_UNITS.filter(
+  const availableFunctionUnits = directory.filter(
     (unit) => !existingFunctionUnits.has(unit.id),
   );
 
@@ -128,13 +166,16 @@ export function TeleologyWorkspace({
     selectedRow != null && canEditUnit(selectedRow.functionUnit);
 
   const handleSave = async (
-    draft: Pick<TeleologyRow, "goals" | "gaps" | "ambitions" | "orgAmbitions">,
+    draft: Pick<
+      TeleologyRow,
+      "objectives" | "gaps" | "ambitions" | "orgAmbitions"
+    >,
   ): Promise<void> => {
     if (!selectedRow || !selectedRowEditable) {
       return;
     }
     setSaving(true);
-    setStatusMessage(null);
+    setBanner(null);
     try {
       const updated = await teleologyService.updateRow(
         engagementId,
@@ -142,9 +183,11 @@ export function TeleologyWorkspace({
         draft,
       );
       refreshRow(updated);
-      setStatusMessage("Teleology row saved.");
+      notifyWizardProgressChanged();
+      showBanner("success", "Target outcomes saved.");
     } catch (error: unknown) {
-      setStatusMessage(
+      showBanner(
+        "error",
         error instanceof Error ? error.message : "Could not save.",
       );
     }
@@ -156,16 +199,18 @@ export function TeleologyWorkspace({
       return;
     }
     setSaving(true);
-    setStatusMessage(null);
+    setBanner(null);
     try {
       const updated = await teleologyService.submitForReview(
         engagementId,
         selectedRow.id,
       );
       refreshRow(updated);
-      setStatusMessage("Submitted for stakeholder review.");
+      notifyWizardProgressChanged();
+      showBanner("success", "Submitted for stakeholder review.");
     } catch (error: unknown) {
-      setStatusMessage(
+      showBanner(
+        "error",
         error instanceof Error ? error.message : "Could not save.",
       );
     }
@@ -177,16 +222,18 @@ export function TeleologyWorkspace({
       return;
     }
     setSaving(true);
-    setStatusMessage(null);
+    setBanner(null);
     try {
       const updated = await teleologyService.approveRow(
         engagementId,
         selectedRow.id,
       );
       refreshRow(updated);
-      setStatusMessage("Row approved.");
+      notifyWizardProgressChanged();
+      showBanner("success", "Row approved.");
     } catch (error: unknown) {
-      setStatusMessage(
+      showBanner(
+        "error",
         error instanceof Error ? error.message : "Could not save.",
       );
     }
@@ -198,16 +245,17 @@ export function TeleologyWorkspace({
       return;
     }
     setSaving(true);
-    setStatusMessage(null);
+    setBanner(null);
     try {
       const updated = await teleologyService.rejectRow(
         engagementId,
         selectedRow.id,
       );
       refreshRow(updated);
-      setStatusMessage("Row rejected — consultant can revise.");
+      showBanner("warning", "Row rejected — consultant can revise.");
     } catch (error: unknown) {
-      setStatusMessage(
+      showBanner(
+        "error",
         error instanceof Error ? error.message : "Could not save.",
       );
     }
@@ -219,7 +267,7 @@ export function TeleologyWorkspace({
       return;
     }
     setSaving(true);
-    setStatusMessage(null);
+    setBanner(null);
     try {
       const updated = await teleologyService.setStatus(
         engagementId,
@@ -227,9 +275,10 @@ export function TeleologyWorkspace({
         "draft",
       );
       refreshRow(updated);
-      setStatusMessage("Row reset to draft.");
+      showBanner("info", "Row reset to draft.");
     } catch (error: unknown) {
-      setStatusMessage(
+      showBanner(
+        "error",
         error instanceof Error ? error.message : "Could not save.",
       );
     }
@@ -237,28 +286,33 @@ export function TeleologyWorkspace({
   };
 
   const handleDraftWithAi = async (): Promise<void> => {
-    if (!canEditAll) {
+    if (!canEditAll || !activeStream) {
       return;
     }
     setDrafting(true);
-    setStatusMessage(null);
+    setBanner(null);
     try {
       const result = await agentService.draftTeleology(
         engagementId,
         activeStream,
       );
       await loadMatrix();
+      notifyWizardProgressChanged();
       const touched = result.rows.filter(
         (row) => row.action !== "skipped_not_draft",
       ).length;
       const skipped = result.rows.length - touched;
-      setStatusMessage(
+      showBanner(
+        "success",
         `AI drafted ${touched} row(s)` +
-          (skipped > 0 ? ` (${skipped} kept — already in review/approved)` : "") +
-          " — review and edit before submitting.",
+          (skipped > 0
+            ? ` (${skipped} kept — already in review/approved)`
+            : "") +
+          " — review measures before submitting.",
       );
     } catch (error) {
-      setStatusMessage(
+      showBanner(
+        "error",
         error instanceof Error
           ? `Drafting failed: ${error.message}`
           : "Drafting failed.",
@@ -268,11 +322,11 @@ export function TeleologyWorkspace({
   };
 
   const handleAddFunctionRow = async (): Promise<void> => {
-    if (!addFunctionUnit || !canEditUnit(addFunctionUnit)) {
+    if (!addFunctionUnit || !canEditUnit(addFunctionUnit) || !activeStream) {
       return;
     }
     setSaving(true);
-    setStatusMessage(null);
+    setBanner(null);
     try {
       const created = await teleologyService.addFunctionRow(
         engagementId,
@@ -280,17 +334,20 @@ export function TeleologyWorkspace({
         addFunctionUnit,
       );
       if (!created) {
-        setStatusMessage("Could not save.");
+        showBanner("error", "Could not save.");
         return;
       }
       await loadMatrix();
       setSelectedRow(created);
-      setStatusMessage(
-        `Added ${FUNCTION_UNITS.find((u) => u.id === addFunctionUnit)?.label} drill-down.`,
-      );
+      notifyWizardProgressChanged();
+      const label =
+        directory.find((unit) => unit.id === addFunctionUnit)?.label ??
+        addFunctionUnit;
+      showBanner("success", `Added ${label} drill-down.`);
       setAddFunctionUnit("");
     } catch (error: unknown) {
-      setStatusMessage(
+      showBanner(
+        "error",
         error instanceof Error ? error.message : "Could not save.",
       );
     }
@@ -303,7 +360,7 @@ export function TeleologyWorkspace({
         loading={loading}
         kind={workspaceKindForPayload(loadKind, matrix != null)}
         onRetry={() => void loadMatrix()}
-        loadingMessage="Loading teleology matrix…"
+        loadingMessage="Loading target outcomes…"
       />
     );
   }
@@ -312,7 +369,7 @@ export function TeleologyWorkspace({
     return (
       <NoBaselinesEmptyState
         engagementId={engagementId}
-        description="Load at least one value stream before capturing teleology."
+        description="Include at least one process in Scope before capturing Target State."
       />
     );
   }
@@ -321,43 +378,29 @@ export function TeleologyWorkspace({
     <div className="mx-auto flex max-w-[1600px] flex-col gap-4">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <StreamChipBar
-          streams={VALUE_STREAM_ORDER.filter((streamType) =>
-            loadedStreams.includes(streamType),
-          )}
+          streams={loadedStreams}
           active={activeStream}
+          streamDisplays={streamDisplays}
           onSelect={(streamType) => {
             setActiveStream(streamType);
             const nextRow = matrix.rows.find(
-              (row) =>
-                row.streamType === streamType && !row.functionUnit,
+              (row) => row.streamType === streamType && !row.functionUnit,
             );
             setSelectedRow(nextRow ?? null);
           }}
-          order={VALUE_STREAM_ORDER}
         />
-        <div className="flex items-center gap-3">
-          <p className="text-xs text-muted-foreground">
-            {streamRows.length} row{streamRows.length === 1 ? "" : "s"} ·{" "}
-            {VALUE_STREAM_META[activeStream].label}
-          </p>
-          <Link
-            href={`/engagements/${engagementId}/alignment`}
-            className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
-          >
-            View alignment
-          </Link>
-          <Link
-            href={`/engagements/${engagementId}/review`}
-            className={cn(buttonVariants({ size: "sm" }), "gap-2")}
-          >
-            Continue to review
-            <ArrowRight className="size-4" />
-          </Link>
-        </div>
+        <p className="text-xs text-muted-foreground">
+          {streamRows.length} row{streamRows.length === 1 ? "" : "s"}
+          {activeDisplay ? ` · ${activeDisplay.label}` : ""}
+        </p>
       </div>
 
-      {statusMessage ? (
-        <p className="text-sm text-muted-foreground">{statusMessage}</p>
+      {banner ? (
+        <StatusBanner
+          variant={banner.variant}
+          message={banner.message}
+          onDismiss={() => setBanner(null)}
+        />
       ) : null}
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_420px]">
@@ -366,20 +409,22 @@ export function TeleologyWorkspace({
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                  Teleology matrix
+                  Target outcomes
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  Stream row plus optional function drill-down per loaded baseline.
+                  Measurable objectives for this process, with optional function
+                  drill-downs.
                 </p>
               </div>
-              {canEditAll || availableFunctionUnits.some((u) => canEditUnit(u.id)) ? (
+              {canEditAll ||
+              availableFunctionUnits.some((u) => canEditUnit(u.id)) ? (
                 <div className="flex flex-wrap items-center gap-2">
                   {canEditAll ? (
                     <Button
                       size="sm"
                       variant="outline"
                       className="gap-1.5"
-                      disabled={drafting || saving}
+                      disabled={drafting || saving || !activeStream}
                       onClick={() => void handleDraftWithAi()}
                     >
                       {drafting ? (
@@ -390,13 +435,13 @@ export function TeleologyWorkspace({
                       Draft with AI
                     </Button>
                   ) : null}
-                  {availableFunctionUnits.filter((u) => canEditUnit(u.id)).length >
-                  0 ? (
+                  {availableFunctionUnits.filter((u) => canEditUnit(u.id))
+                    .length > 0 ? (
                     <>
                       <Select
-                        value={addFunctionUnit}
+                        value={addFunctionUnit || null}
                         onValueChange={(value) =>
-                          setAddFunctionUnit(value as FunctionalUnit)
+                          setAddFunctionUnit(value ?? "")
                         }
                       >
                         <SelectTrigger className="w-[200px]" size="sm">
@@ -433,8 +478,10 @@ export function TeleologyWorkspace({
             rows={streamRows}
             selectedRowId={selectedRow?.id ?? null}
             onSelect={setSelectedRow}
+            streamDisplay={activeDisplay}
+            enterpriseFunctions={enterpriseFunctions}
+            functionUnits={engagementFunctionUnits}
           />
-          <FunctionUnitLegend compact />
         </DenseSurfaceChrome>
 
         <TeleologyRowEditor
@@ -447,6 +494,13 @@ export function TeleologyWorkspace({
               : false
           }
           saving={saving}
+          streamDisplay={
+            selectedRow
+              ? (displayById.get(selectedRow.streamType) ?? activeDisplay)
+              : activeDisplay
+          }
+          enterpriseFunctions={enterpriseFunctions}
+          functionUnits={engagementFunctionUnits}
           onSave={(draft) => void handleSave(draft)}
           onSubmit={() => void handleSubmit()}
           onApprove={() => void handleApprove()}
