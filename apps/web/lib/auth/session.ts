@@ -20,9 +20,13 @@ export function defaultIdentityForRole(role: UserRole): {
   name: string;
   role: UserRole;
 } {
-  return role === "stakeholder"
-    ? { id: "user-stakeholder", name: "Stakeholder", role }
-    : { id: "user-consultant", name: "Consultant", role };
+  if (role === "stakeholder") {
+    return { id: "user-stakeholder", name: "Stakeholder", role };
+  }
+  if (role === "administrator") {
+    return { id: "user-administrator", name: "Administrator", role };
+  }
+  return { id: "user-consultant", name: "Consultant", role };
 }
 
 export function actorIdentityFromSession(

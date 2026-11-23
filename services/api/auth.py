@@ -13,7 +13,8 @@ the docker-compose Keycloak dev realm). Modes via OTS_AUTH_MODE:
   without a valid token.
 
 Tokens are RS256-verified against the issuer's JWKS (cached by PyJWKClient).
-Role comes from the realm roles (consultant/stakeholder).
+The audience defaults to ots-web. Realm roles that count are administrator,
+stakeholder, and consultant. A token with none of those is rejected.
 """
 
 from __future__ import annotations
@@ -69,6 +70,15 @@ def _jwks_client() -> jwt.PyJWKClient:
     )
 
 
+_OTS_ROLES = ("administrator", "stakeholder", "consultant")
+
+
+def expected_audience() -> str:
+    """Client this API accepts. An empty setting still means ots-web."""
+    audience = os.getenv("OTS_OIDC_AUDIENCE", "ots-web").strip()
+    return audience or "ots-web"
+
+
 def decode_bearer(authorization: str) -> dict:
     """Verify a `Bearer <jwt>` header value and return its claims."""
     token = authorization.removeprefix("Bearer ").strip()
@@ -78,16 +88,22 @@ def decode_bearer(authorization: str) -> dict:
         signing_key.key,
         algorithms=["RS256"],
         issuer=OIDC_ISSUER,
-        # Keycloak's default audience is "account"; we pin identity to the
-        # issuer + signature. Tighten with an audience mapper later.
-        options={"verify_aud": False},
+        audience=expected_audience(),
+        options={"verify_aud": True},
     )
 
 
 def claims_to_identity(claims: dict) -> tuple[str, str, str]:
-    """(id, name, role) from OIDC claims; realm roles decide the OTS role."""
-    roles = claims.get("realm_access", {}).get("roles", [])
-    role = "stakeholder" if "stakeholder" in roles else "consultant"
+    """(id, name, role) from OIDC claims.
+
+    Administrator wins when it is present, then stakeholder, then consultant.
+    Any other realm role is not an OTS role.
+    """
+    raw_roles = claims.get("realm_access", {}).get("roles", [])
+    roles = raw_roles if isinstance(raw_roles, list) else []
+    role = next((candidate for candidate in _OTS_ROLES if candidate in roles), None)
+    if role is None:
+        raise unauthorized("Token has no OTS role")
     name = (
         claims.get("name")
         or claims.get("preferred_username")

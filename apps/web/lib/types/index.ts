@@ -13,7 +13,7 @@ export type FunctionalUnit =
 
 export type ValueStreamType = "o2c" | "p2p" | "c2m" | "h2r" | "t2r";
 
-export type UserRole = "consultant" | "stakeholder";
+export type UserRole = "administrator" | "consultant" | "stakeholder";
 
 export type ApprovalStatus = "draft" | "in_review" | "approved" | "rejected";
 

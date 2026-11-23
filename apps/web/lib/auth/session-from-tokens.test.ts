@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { AuthSession } from "./session";
-import { sessionFromTokenResponse } from "./session-from-tokens";
+import { otsRoleFromRealmRoles, sessionFromTokenResponse } from "./session-from-tokens";
 
 function base64UrlEncode(value: string): string {
   return Buffer.from(value, "utf8")
@@ -79,4 +79,16 @@ test("sessionFromTokenResponse keeps prior id token and stakeholder role", () =>
   } finally {
     Date.now = originalNow;
   }
+});
+
+test("otsRoleFromRealmRoles refuses a token with no OTS role", () => {
+  assert.equal(otsRoleFromRealmRoles(["administrator"]), "administrator");
+  assert.equal(
+    otsRoleFromRealmRoles(["consultant", "stakeholder"]),
+    "stakeholder",
+  );
+  assert.throws(
+    () => otsRoleFromRealmRoles(["offline_access", "default-roles-ots"]),
+    /no OTS role/,
+  );
 });

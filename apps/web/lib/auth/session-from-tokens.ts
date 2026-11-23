@@ -1,6 +1,16 @@
 import type { UserRole } from "@/lib/types";
 import type { AuthSession } from "@/lib/auth/session";
 
+const OTS_ROLES = ["administrator", "stakeholder", "consultant"] as const;
+
+export function otsRoleFromRealmRoles(roles: readonly string[]): UserRole {
+  const role = OTS_ROLES.find((candidate) => roles.includes(candidate));
+  if (!role) {
+    throw new Error("Token has no OTS role");
+  }
+  return role;
+}
+
 function decodeJwtPayload(token: string): Record<string, unknown> {
   const payload = token.split(".")[1];
   if (!payload) {
@@ -23,9 +33,7 @@ export function sessionFromTokenResponse(
   const claims = decodeJwtPayload(tokens.access_token);
   const realmRoles =
     ((claims.realm_access as { roles?: string[] } | undefined)?.roles ?? []);
-  const role: UserRole = realmRoles.includes("stakeholder")
-    ? "stakeholder"
-    : "consultant";
+  const role = otsRoleFromRealmRoles(realmRoles);
 
   return {
     accessToken: tokens.access_token,

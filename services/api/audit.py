@@ -57,8 +57,8 @@ def get_actor(
         except Exception as exc:
             raise unauthorized(f"Invalid bearer token: {exc}") from exc
         sub, name, role = claims_to_identity(claims)
-        # Scope still comes from the client header (dev switcher / profile);
-        # JWT realm roles do not carry function units today.
+        # A missing OTS role raises 401 from claims_to_identity. Scope still
+        # comes from the client header (PB-048). Realm roles do not carry it.
         return Actor(id=sub, name=name, role=role, function_units=units)
 
     if AUTH_MODE == "required":
