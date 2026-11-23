@@ -15,21 +15,32 @@ import {
 } from "@/components/ui/select";
 import { BpmnEditor } from "@/components/bpmn/bpmn-editor";
 import { ConceptPicker } from "@/components/process-model/concept-picker";
+import { StatusBanner } from "@/components/shared/status-banner";
 import { processModelService } from "@/lib/api/process-model-service";
 import {
   runWorkspaceLoad,
   type WorkspaceLoadKind,
 } from "@/lib/api/workspace-load";
 import { WorkspaceLoadSwitch } from "@/components/engagements/workspace-load-switch";
-import { FUNCTION_UNIT_MAP, functionUnitsFor } from "@/lib/constants/function-units";
+import {
+  resolveEnterpriseFunctions,
+} from "@/lib/constants/function-units";
+import { notifyWizardProgressChanged } from "@/lib/constants/navigation";
+import {
+  deriveParticipatingFunctions,
+  resolveFunctionDisplay,
+  type ParticipatingFunctionsBreakdown,
+} from "@/lib/process/current-flow-model";
 import { useRole } from "@/lib/context/role-context";
 import { cn } from "@/lib/utils";
 import type {
+  EnterpriseFunction,
   FunctionalUnit,
   ProcessActor,
   ProcessMethod,
   ProcessMethodParam,
   ProcessModel,
+  ProcessOrigin,
   ProcessStep,
 } from "@/lib/types";
 
@@ -37,15 +48,21 @@ interface ProcessModelWorkspaceProps {
   engagementId: string;
   streamType: string;
   functionUnits?: FunctionalUnit[];
+  enterpriseFunctions?: EnterpriseFunction[];
+  streamOrigin?: ProcessOrigin;
   /** When true, only Steps UI (parent owns Steps|BPMN tabs). */
   hideDiagramToggle?: boolean;
+  onParticipatingChange?: (breakdown: ParticipatingFunctionsBreakdown) => void;
 }
 
 export function ProcessModelWorkspace({
   engagementId,
   streamType,
   functionUnits,
+  enterpriseFunctions,
+  streamOrigin = "native",
   hideDiagramToggle = false,
+  onParticipatingChange,
 }: ProcessModelWorkspaceProps): React.ReactNode {
   const { canEdit } = useRole();
   const [model, setModel] = useState<ProcessModel | null>(null);
@@ -73,9 +90,31 @@ export function ProcessModelWorkspace({
     setBpmnXml(xml);
   }, [engagementId, streamType]);
 
+  const publishParticipating = useCallback(
+    (nextModel: ProcessModel | null, nextActors: ProcessActor[]) => {
+      const items = (nextModel?.steps ?? []).map((step) => {
+        const method = step.method;
+        const unit = method
+          ? nextActors.find((actor) => actor.id === method.actorId)?.functionUnit
+          : undefined;
+        return { functionUnit: unit };
+      });
+      onParticipatingChange?.(
+        deriveParticipatingFunctions(
+          items,
+          enterpriseFunctions,
+          functionUnits,
+        ),
+      );
+    },
+    [enterpriseFunctions, functionUnits, onParticipatingChange],
+  );
+
   const apply = useCallback(
     (next: ProcessModel) => {
       setModel(next);
+      publishParticipating(next, actors);
+      notifyWizardProgressChanged();
       void refreshBpmn().catch((error: unknown) => {
         setError(
           error instanceof Error
@@ -84,7 +123,7 @@ export function ProcessModelWorkspace({
         );
       });
     },
-    [refreshBpmn],
+    [refreshBpmn, publishParticipating, actors],
   );
 
   const loadLibrary = useCallback(async () => {
@@ -94,6 +133,7 @@ export function ProcessModelWorkspace({
     ]);
     setMethods(meths);
     setActors(acts);
+    return acts;
   }, [engagementId]);
 
   const refresh = useCallback(async () => {
@@ -106,13 +146,17 @@ export function ProcessModelWorkspace({
         streamType,
       );
       setBpmnXml(xml);
-      await loadLibrary();
+      const acts = await loadLibrary();
+      publishParticipating(m, acts);
     }, setLoadKind);
     setLoading(false);
-  }, [engagementId, streamType, loadLibrary]);
+  }, [engagementId, streamType, loadLibrary, publishParticipating]);
 
   useEffect(() => {
-    void refresh();
+    const timer = window.setTimeout(() => {
+      void refresh();
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [refresh]);
 
   const run = useCallback(
@@ -122,15 +166,24 @@ export function ProcessModelWorkspace({
       try {
         const result = await op();
         if (result) apply(result);
-        await loadLibrary();
+        const acts = await loadLibrary();
+        if (result) {
+          publishParticipating(result, acts);
+        }
       } catch (err) {
         setError(err instanceof Error ? err.message : String(err));
       } finally {
         setBusy(false);
       }
     },
-    [apply, loadLibrary],
+    [apply, loadLibrary, publishParticipating],
   );
+
+  const directory = resolveEnterpriseFunctions(
+    enterpriseFunctions,
+    functionUnits,
+  );
+  const isCustomOrigin = streamOrigin === "custom";
 
   const problemsByStep = useMemo(() => {
     const map = new Map<string, ProcessModel["problems"]>();
@@ -255,12 +308,20 @@ export function ProcessModelWorkspace({
                 {errorCount} issue{errorCount === 1 ? "" : "s"}
               </Badge>
             ) : warnCount > 0 ? (
-              <Badge className="gap-1 bg-amber-500 text-amber-950">
+              <Badge
+                variant="outline"
+                className="gap-1 border-status-warning-border bg-status-warning-surface text-status-warning-foreground"
+              >
                 <AlertTriangle className="size-3" />
                 {warnCount} warning{warnCount === 1 ? "" : "s"}
               </Badge>
             ) : (
-              <Badge variant="default" className="bg-emerald-600">Consistent</Badge>
+              <Badge
+                variant="outline"
+                className="border-status-success-border bg-status-success-surface text-status-success-foreground"
+              >
+                Consistent
+              </Badge>
             )
           ) : null}
         </div>
@@ -293,45 +354,48 @@ export function ProcessModelWorkspace({
             {busy ? <Loader2 className="size-4 animate-spin" /> : <CheckCircle2 className="size-4" />}
             Apply &amp; check
           </Button>
-          {canEdit ? (
+          {canEdit && !isCustomOrigin ? (
             <Button size="sm" variant="outline" disabled={busy} onClick={seed} className="gap-2">
               <Sparkles className="size-4" />
               Seed from baseline
             </Button>
           ) : null}
+          {canEdit && isCustomOrigin ? (
+            <p className="text-xs text-muted-foreground">
+              Custom process — build steps here or switch to BPMN diagram.
+            </p>
+          ) : null}
         </div>
       </div>
 
       {checkResult ? (
-        <p
-          className={cn(
-            "flex items-center gap-2 rounded-md border p-3 text-sm",
+        <StatusBanner
+          variant={
             checkResult.errors > 0
-              ? "border-red-500/40 bg-red-500/5 text-red-500"
+              ? "error"
               : checkResult.warnings > 0
-                ? "border-amber-500/40 bg-amber-500/5 text-amber-600 dark:text-amber-400"
-                : "border-emerald-500/40 bg-emerald-500/5 text-emerald-600 dark:text-emerald-400",
-          )}
-        >
-          {checkResult.errors > 0 || checkResult.warnings > 0 ? (
-            <AlertTriangle className="size-4" />
-          ) : (
-            <CheckCircle2 className="size-4" />
-          )}
-          {checkResult.errors > 0
-            ? `${checkResult.errors} issue${checkResult.errors === 1 ? "" : "s"} found`
-              + (checkResult.warnings > 0 ? ` and ${checkResult.warnings} warning${checkResult.warnings === 1 ? "" : "s"}` : "")
-              + " — see the flagged steps below."
-            : checkResult.warnings > 0
-              ? `Input and output variables check out, with ${checkResult.warnings} warning${checkResult.warnings === 1 ? "" : "s"} — see the flagged steps below.`
-              : "All input and output variables check out — the process is consistent."}
-        </p>
+                ? "warning"
+                : "success"
+          }
+          message={
+            checkResult.errors > 0
+              ? `${checkResult.errors} issue${checkResult.errors === 1 ? "" : "s"} found`
+                + (checkResult.warnings > 0 ? ` and ${checkResult.warnings} warning${checkResult.warnings === 1 ? "" : "s"}` : "")
+                + " — see the flagged steps below."
+              : checkResult.warnings > 0
+                ? `Input and output variables check out, with ${checkResult.warnings} warning${checkResult.warnings === 1 ? "" : "s"} — see the flagged steps below.`
+                : "All input and output variables check out — the process is consistent."
+          }
+          onDismiss={() => setCheckResult(null)}
+        />
       ) : null}
 
       {error ? (
-        <p className="rounded-md border border-red-500/40 bg-red-500/5 p-3 text-sm text-red-500">
-          {error}
-        </p>
+        <StatusBanner
+          variant="error"
+          message={error}
+          onDismiss={() => setError(null)}
+        />
       ) : null}
 
       <div className={cn("grid gap-4 lg:grid-cols-[1fr_20rem]", view === "bpmn" && "hidden")}>
@@ -340,7 +404,7 @@ export function ProcessModelWorkspace({
           {(model?.steps ?? []).map((step, index) => {
             const method = step.method;
             const unit = actorUnit(actors, method);
-            const meta = unit ? FUNCTION_UNIT_MAP[unit] : undefined;
+            const meta = resolveFunctionDisplay(unit, directory);
             const stepProblems = problemsByStep.get(step.id) ?? [];
             const inputs = method?.params.filter((p) => p.direction === "input") ?? [];
             const outputs = method?.params.filter((p) => p.direction === "output") ?? [];
@@ -350,9 +414,9 @@ export function ProcessModelWorkspace({
                 className={cn(
                   "rounded-lg border bg-card p-3",
                   stepProblems.some((p) => p.severity !== "warning")
-                    ? "border-red-500/40"
+                    ? "border-status-error-border"
                     : stepProblems.length
-                      ? "border-amber-500/40"
+                      ? "border-status-warning-border"
                       : "border-border",
                 )}
               >
@@ -364,7 +428,7 @@ export function ProcessModelWorkspace({
                       {meta ? (
                         <span className="inline-flex items-center gap-1 text-xs">
                           <span className={cn("size-2 rounded-full", meta.dotClass)} aria-hidden />
-                          <span className={meta.colorClass}>{meta.label}</span>
+                          <span>{meta.label}</span>
                         </span>
                       ) : null}
                     </div>
@@ -383,7 +447,7 @@ export function ProcessModelWorkspace({
                       <Button size="icon" variant="ghost" disabled={busy}
                         onClick={() => run(() => processModelService.deleteStep(engagementId, streamType, step.id))}
                         aria-label="Remove step">
-                        <Trash2 className="size-4 text-red-500" />
+                        <Trash2 className="size-4 text-destructive" />
                       </Button>
                     </div>
                   ) : null}
@@ -456,10 +520,19 @@ export function ProcessModelWorkspace({
                       key={i}
                       className={cn(
                         "mt-2 rounded-md border p-2 text-xs",
-                        warn ? "border-amber-500/40 bg-amber-500/5" : "border-red-500/40 bg-red-500/5",
+                        warn
+                          ? "border-status-warning-border bg-status-warning-surface"
+                          : "border-status-error-border bg-status-error-surface",
                       )}
                     >
-                      <p className={cn("font-medium", warn ? "text-amber-600 dark:text-amber-400" : "text-red-500")}>
+                      <p
+                        className={cn(
+                          "font-medium",
+                          warn
+                            ? "text-status-warning-foreground"
+                            : "text-status-error-foreground",
+                        )}
+                      >
                         {warn ? "warning: " : ""}{p.kind.replace(/_/g, " ")}
                       </p>
                       <p>{p.message}</p>
@@ -549,6 +622,7 @@ export function ProcessModelWorkspace({
                 });
               }}
               functionUnits={functionUnits}
+              enterpriseFunctions={directory}
             />
           ) : null}
         </div>
@@ -595,7 +669,7 @@ export function ProcessModelWorkspace({
 function actorUnit(
   actors: ProcessActor[],
   method?: ProcessMethod | null,
-): FunctionalUnit | undefined {
+): string | undefined {
   if (!method) return undefined;
   return actors.find((a) => a.id === method.actorId)?.functionUnit;
 }
@@ -616,6 +690,7 @@ function AddStepForm({
   onAddStep,
   onCreateMethod,
   functionUnits,
+  enterpriseFunctions,
 }: {
   methods: ProcessMethod[];
   actors: ProcessActor[];
@@ -623,6 +698,7 @@ function AddStepForm({
   onAddStep: (methodId: string, label?: string) => void;
   onCreateMethod: (input: NewMethodInput) => Promise<void>;
   functionUnits?: FunctionalUnit[];
+  enterpriseFunctions?: EnterpriseFunction[];
 }): React.ReactNode {
   const [methodId, setMethodId] = useState("");
   const [label, setLabel] = useState("");
@@ -661,6 +737,7 @@ function AddStepForm({
           actors={actors}
           busy={busy}
           functionUnits={functionUnits}
+          enterpriseFunctions={enterpriseFunctions}
           onCreate={async (input) => { await onCreateMethod(input); setCreating(false); }}
         />
       ) : null}
@@ -672,11 +749,13 @@ function CreateMethodForm({
   actors,
   busy,
   functionUnits,
+  enterpriseFunctions,
   onCreate,
 }: {
   actors: ProcessActor[];
   busy: boolean;
   functionUnits?: FunctionalUnit[];
+  enterpriseFunctions?: EnterpriseFunction[];
   onCreate: (input: NewMethodInput) => Promise<void>;
 }): React.ReactNode {
   const [name, setName] = useState("");
@@ -684,7 +763,7 @@ function CreateMethodForm({
   const [newActorName, setNewActorName] = useState("");
   const [newActorUnit, setNewActorUnit] = useState<string>("");
   const [params, setParams] = useState<ProcessMethodParam[]>([]);
-  const units = functionUnitsFor(functionUnits);
+  const units = resolveEnterpriseFunctions(enterpriseFunctions, functionUnits);
 
   const addParam = (direction: "input" | "output") =>
     setParams((p) => [...p, { direction, name: "", conceptUri: "", conceptLabel: "", required: true, seq: p.length }]);
@@ -797,7 +876,7 @@ function GlobalsPanel({
             </span>
             {canEdit ? (
               <Button size="icon" variant="ghost" disabled={busy} onClick={() => onRemove(g.id)} aria-label="Remove global">
-                <Trash2 className="size-4 text-red-500" />
+                <Trash2 className="size-4 text-destructive" />
               </Button>
             ) : null}
           </div>

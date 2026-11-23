@@ -3,20 +3,21 @@
 import { useMemo, useState } from "react";
 import { ChevronDown, ChevronRight, Grid3x3 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { FUNCTION_UNIT_MAP } from "@/lib/constants/function-units";
 import { SYSTEM_MAP } from "@/lib/constants/systems";
-import type { FunctionalUnit } from "@/lib/types";
+import { resolveFunctionDisplay } from "@/lib/process/current-flow-model";
+import type { EnterpriseFunction } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 interface CoverageTask {
   id: string;
   name: string;
-  functionUnit?: FunctionalUnit;
+  functionUnit?: string;
   systems?: string[];
 }
 
 interface SystemCoverageMatrixProps {
   tasks: CoverageTask[];
+  enterpriseFunctions?: EnterpriseFunction[];
   onSelectTask: (taskId: string) => void;
 }
 
@@ -27,6 +28,7 @@ interface SystemCoverageMatrixProps {
  */
 export function SystemCoverageMatrix({
   tasks,
+  enterpriseFunctions,
   onSelectTask,
 }: SystemCoverageMatrixProps): React.ReactNode {
   const [open, setOpen] = useState(false);
@@ -63,8 +65,11 @@ export function SystemCoverageMatrix({
         <span className="ml-auto flex items-center gap-2 text-xs text-muted-foreground">
           {systems.length} system{systems.length === 1 ? "" : "s"}
           <Badge
-            variant={unmappedCount > 0 ? "secondary" : "default"}
-            className={cn(unmappedCount > 0 && "text-amber-500")}
+            variant={unmappedCount > 0 ? "outline" : "default"}
+            className={cn(
+              unmappedCount > 0 &&
+                "border-status-warning-border bg-status-warning-surface text-status-warning-foreground",
+            )}
           >
             {unmappedCount > 0
               ? `${unmappedCount} unmapped`
@@ -97,9 +102,10 @@ export function SystemCoverageMatrix({
               </thead>
               <tbody>
                 {tasks.map((task) => {
-                  const unitMeta = task.functionUnit
-                    ? FUNCTION_UNIT_MAP[task.functionUnit]
-                    : undefined;
+                  const unitMeta = resolveFunctionDisplay(
+                    task.functionUnit,
+                    enterpriseFunctions,
+                  );
                   const taskSystems = task.systems ?? [];
                   const unmapped = taskSystems.length === 0;
                   return (
@@ -121,7 +127,7 @@ export function SystemCoverageMatrix({
                           ) : null}
                           <span className="truncate">{task.name}</span>
                           {unmapped ? (
-                            <span className="shrink-0 text-xs text-amber-500">
+                            <span className="shrink-0 text-xs text-status-warning-foreground">
                               · no system
                             </span>
                           ) : null}

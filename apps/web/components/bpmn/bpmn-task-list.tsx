@@ -1,14 +1,15 @@
 "use client";
 
-import { FUNCTION_UNIT_MAP } from "@/lib/constants/function-units";
-import type { FunctionalUnit } from "@/lib/types";
+import { resolveFunctionDisplay } from "@/lib/process/current-flow-model";
+import type { EnterpriseFunction } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 
 interface BpmnTaskListProps {
-  tasks: Array<{ id: string; name: string; functionUnit?: FunctionalUnit }>;
+  tasks: Array<{ id: string; name: string; functionUnit?: string }>;
   selectedId: string | null;
-  filterFunction?: FunctionalUnit | "all";
+  filterFunction?: string | "all";
+  enterpriseFunctions?: EnterpriseFunction[];
   onSelect: (taskId: string) => void;
 }
 
@@ -16,6 +17,7 @@ export function BpmnTaskList({
   tasks,
   selectedId,
   filterFunction = "all",
+  enterpriseFunctions,
   onSelect,
 }: BpmnTaskListProps): React.ReactNode {
   const filtered =
@@ -33,9 +35,10 @@ export function BpmnTaskList({
           <p className="text-xs text-muted-foreground">No steps for this filter.</p>
         ) : (
           filtered.map((task) => {
-            const unit = task.functionUnit
-              ? FUNCTION_UNIT_MAP[task.functionUnit]
-              : undefined;
+            const unit = resolveFunctionDisplay(
+              task.functionUnit,
+              enterpriseFunctions,
+            );
 
             return (
               <button
@@ -51,7 +54,7 @@ export function BpmnTaskList({
               >
                 <span className="truncate">{task.name}</span>
                 {unit ? (
-                  <span className="flex items-center gap-1.5 shrink-0">
+                  <span className="flex shrink-0 items-center gap-1.5">
                     <span
                       className={cn("size-2 rounded-full", unit.dotClass)}
                       aria-hidden

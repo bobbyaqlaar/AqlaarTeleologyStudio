@@ -54,7 +54,9 @@ function getProposalMeta(proposal: BpmnEditProposal): string | null {
   }
 }
 
-function getBadgeVariant(proposal: BpmnEditProposal): "default" | "destructive" | "outline" | "secondary" {
+function getBadgeVariant(
+  proposal: BpmnEditProposal,
+): "default" | "destructive" | "outline" | "secondary" {
   switch (proposal.op) {
     case "add":
       return "default";
@@ -103,7 +105,7 @@ export function BpmnEditProposalsPanel({
             return (
               <div
                 key={proposalKey}
-                className="space-y-3 rounded-md border border-violet-500/20 bg-violet-500/5 p-3"
+                className="space-y-3 rounded-md border border-primary/20 bg-primary/5 p-3"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="space-y-1">
@@ -115,7 +117,10 @@ export function BpmnEditProposalsPanel({
                         {proposal.op}
                       </Badge>
                       {meta ? (
-                        <Badge variant="outline" className="font-mono text-[10px]">
+                        <Badge
+                          variant="outline"
+                          className="font-mono text-[10px]"
+                        >
                           {meta}
                         </Badge>
                       ) : null}

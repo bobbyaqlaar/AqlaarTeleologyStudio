@@ -72,7 +72,7 @@ export function SystemTagPanel({
           })}
         </div>
       ) : (
-        <p className="text-xs text-amber-500">
+        <p className="text-xs text-status-warning-foreground">
           No system mapped — capture this in the workshop.
         </p>
       )}

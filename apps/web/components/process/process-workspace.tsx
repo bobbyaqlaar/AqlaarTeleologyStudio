@@ -1,20 +1,21 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Filter, Loader2, Save, Sparkles } from "lucide-react";
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import type { BpmnEditorHandle } from "@/components/bpmn/bpmn-editor";
-import { BpmnEditProposalsPanel, getProposalKey } from "@/components/process/bpmn-edit-proposals-panel";
+import {
+  BpmnEditProposalsPanel,
+  getProposalKey,
+} from "@/components/process/bpmn-edit-proposals-panel";
 import { FunctionTagPanel } from "@/components/bpmn/function-tag-panel";
 import { SystemTagPanel } from "@/components/bpmn/system-tag-panel";
 import { BpmnTaskList } from "@/components/bpmn/bpmn-task-list";
 import { CommentThread } from "@/components/comments/comment-thread";
 import { GapSuggestionsDrawer } from "@/components/ai/gap-suggestions-drawer";
 import { SystemCoverageMatrix } from "@/components/process/system-coverage-matrix";
-import { FunctionUnitLegend } from "@/components/functions/function-unit-legend";
 import { StreamTabs } from "@/components/streams/stream-tabs";
-import { ObjectivesContextPanel } from "@/components/teleology/objectives-context-panel";
+import { StatusBanner } from "@/components/shared/status-banner";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
@@ -24,17 +25,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { FUNCTION_UNITS } from "@/lib/constants/function-units";
-import { VALUE_STREAM_META } from "@/lib/constants/value-streams";
+import { notifyWizardProgressChanged } from "@/lib/constants/navigation";
+import { resolveEnterpriseFunctions } from "@/lib/constants/function-units";
 import { useRole } from "@/lib/context/role-context";
 import type { BpmnEditProposal } from "@/lib/api/agent-service";
 import { agentService } from "@/lib/api/agent-service";
-import { processModelService } from "@/lib/api/process-model-service";
 import {
   aiGapService,
   processService,
 } from "@/lib/services/process-service";
-import { teleologyService } from "@/lib/services/teleology-service";
+import { processModelService } from "@/lib/api/process-model-service";
 import {
   runWorkspaceLoad,
   workspaceKindForPayload,
@@ -42,18 +42,17 @@ import {
 } from "@/lib/api/workspace-load";
 import { WorkspaceLoadSwitch } from "@/components/engagements/workspace-load-switch";
 import type {
+  ParticipatingFunctionsBreakdown,
+  StreamDisplayInfo,
+} from "@/lib/process/current-flow-model";
+import { deriveParticipatingFunctions } from "@/lib/process/current-flow-model";
+import type {
   AiGapSuggestion,
+  EnterpriseFunction,
   FunctionalUnit,
   ProcessState,
-  TeleologyRow,
-  ValueStreamType,
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { buttonVariants } from "@/components/ui/button";
-
-function isFunctionalUnit(value: string | null): value is FunctionalUnit {
-  return value !== null && FUNCTION_UNITS.some((unit) => unit.id === value);
-}
 
 const BpmnEditor = dynamic(
   () =>
@@ -68,27 +67,40 @@ const BpmnEditor = dynamic(
   },
 );
 
+type InspectorTab = "tag" | "steps" | "notes";
+type BannerState = {
+  variant: "info" | "success" | "warning" | "error";
+  message: string;
+} | null;
+
 interface ProcessWorkspaceProps {
   engagementId: string;
-  streamType: ValueStreamType;
-  loadedStreams: ValueStreamType[];
+  streamType: string;
+  loadedStreams: string[];
+  streamDisplays?: StreamDisplayInfo[];
   industry?: string;
   functionUnits?: FunctionalUnit[];
+  enterpriseFunctions?: EnterpriseFunction[];
   /** Show control to re-seed Actor–Method steps from stored BPMN. */
   showRefreshSteps?: boolean;
   /** Hide legacy link to /process-model (unified Process owns navigation). */
   hideProcessModelLink?: boolean;
+  onParticipatingChange?: (breakdown: ParticipatingFunctionsBreakdown) => void;
 }
 
 export function ProcessWorkspace({
   engagementId,
   streamType,
   loadedStreams,
+  streamDisplays,
   industry = "generic",
   functionUnits,
+  enterpriseFunctions,
   showRefreshSteps = false,
   hideProcessModelLink = false,
+  onParticipatingChange,
 }: ProcessWorkspaceProps): React.ReactNode {
+  void hideProcessModelLink;
   const { canEdit, canEditAll, canEditElement } = useRole();
   const editorRef = useRef<BpmnEditorHandle>(null);
   const [processState, setProcessState] = useState<ProcessState | null>(null);
@@ -96,35 +108,56 @@ export function ProcessWorkspace({
     Array<{
       id: string;
       name: string;
-      functionUnit?: FunctionalUnit;
+      functionUnit?: string;
       systems?: string[];
     }>
   >([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [selectedName, setSelectedName] = useState<string | null>(null);
   const [selectedType, setSelectedType] = useState<string | null>(null);
-  const [filterFunction, setFilterFunction] = useState<FunctionalUnit | "all">(
-    "all",
-  );
+  const [filterFunction, setFilterFunction] = useState<string | "all">("all");
   const [suggestions, setSuggestions] = useState<AiGapSuggestion[]>([]);
   const [analyzing, setAnalyzing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [draftingTags, setDraftingTags] = useState(false);
   const [draftingStructure, setDraftingStructure] = useState(false);
-  const [structureProposals, setStructureProposals] = useState<BpmnEditProposal[]>(
-    [],
-  );
+  const [structureProposals, setStructureProposals] = useState<
+    BpmnEditProposal[]
+  >([]);
   const [applyingStructureProposalKey, setApplyingStructureProposalKey] =
     useState<string | null>(null);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
-  const [teleologyRows, setTeleologyRows] = useState<TeleologyRow[]>([]);
+  const [banner, setBanner] = useState<BannerState>(null);
+  const [inspectorTab, setInspectorTab] = useState<InspectorTab>("tag");
   const [loading, setLoading] = useState(true);
   const [loadKind, setLoadKind] = useState<WorkspaceLoadKind>("ok");
+
+  const directory = useMemo(
+    () => resolveEnterpriseFunctions(enterpriseFunctions, functionUnits),
+    [enterpriseFunctions, functionUnits],
+  );
+
+  const publishParticipating = useCallback(
+    (
+      nextTasks: Array<{
+        id: string;
+        name: string;
+        functionUnit?: string;
+        systems?: string[];
+      }>,
+    ): void => {
+      onParticipatingChange?.(
+        deriveParticipatingFunctions(nextTasks, enterpriseFunctions, functionUnits),
+      );
+    },
+    [enterpriseFunctions, functionUnits, onParticipatingChange],
+  );
 
   const refreshTasks = useCallback(async (): Promise<void> => {
     const nextTasks = await processService.listTasks(engagementId, streamType);
     setTasks(nextTasks);
-  }, [engagementId, streamType]);
+    publishParticipating(nextTasks);
+  }, [engagementId, streamType, publishParticipating]);
 
   const runGapAnalysis = useCallback(async (): Promise<void> => {
     setAnalyzing(true);
@@ -135,9 +168,10 @@ export function ProcessWorkspace({
       );
       setSuggestions(result);
     } catch (error: unknown) {
-      setSaveMessage(
-        error instanceof Error ? error.message : "Could not analyze gaps.",
-      );
+      const message =
+        error instanceof Error ? error.message : "Could not analyze gaps.";
+      setSaveMessage(message);
+      setBanner({ variant: "error", message });
     } finally {
       setAnalyzing(false);
     }
@@ -151,18 +185,12 @@ export function ProcessWorkspace({
         streamType,
         industry,
       );
-      const matrix = await teleologyService.getMatrix(engagementId);
       const suggestions = await aiGapService.analyze(engagementId, streamType);
       setProcessState(state);
       setStructureProposals([]);
       setSelectedId(null);
       setSelectedName(null);
       setSelectedType(null);
-      setTeleologyRows(
-        matrix
-          ? matrix.rows.filter((row) => row.streamType === streamType)
-          : [],
-      );
       setSuggestions(suggestions);
       await refreshTasks();
     }, setLoadKind);
@@ -170,7 +198,10 @@ export function ProcessWorkspace({
   }, [engagementId, streamType, industry, refreshTasks]);
 
   useEffect(() => {
-    void load();
+    const timer = window.setTimeout(() => {
+      void load();
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [load]);
 
   const selectedFunctionUnit = selectedId
@@ -189,22 +220,32 @@ export function ProcessWorkspace({
     }
     setDraftingTags(true);
     setSaveMessage(null);
+    setBanner(null);
     try {
-      const result = await agentService.draftProcessTags(engagementId, streamType);
+      const result = await agentService.draftProcessTags(
+        engagementId,
+        streamType,
+      );
       const next = await processService.load(engagementId, streamType, industry);
       setProcessState(next);
       await refreshTasks();
-      setSaveMessage(
+      const message =
         result.suggestions.length > 0
           ? `AI proposed tags for ${result.suggestions.length} step(s) (source: ${result.source}) — review each suggestion.`
-          : `No untagged steps to draft (source: ${result.source}).`,
-      );
+          : `No untagged steps to draft (source: ${result.source}).`;
+      setSaveMessage(message);
+      setBanner({
+        variant: result.suggestions.length > 0 ? "info" : "success",
+        message,
+      });
+      setInspectorTab("tag");
     } catch (error) {
-      setSaveMessage(
+      const message =
         error instanceof Error
           ? `Tag drafting failed: ${error.message}`
-          : "Tag drafting failed.",
-      );
+          : "Tag drafting failed.";
+      setSaveMessage(message);
+      setBanner({ variant: "error", message });
     }
     setDraftingTags(false);
   };
@@ -216,20 +257,29 @@ export function ProcessWorkspace({
 
     setDraftingStructure(true);
     setSaveMessage(null);
+    setBanner(null);
     try {
       const result = await agentService.draftBpmnEdits(engagementId, streamType);
       setStructureProposals(result.proposals);
-      setSaveMessage(
+      const message =
         result.proposals.length > 0
           ? `AI drafted ${result.proposals.length} BPMN structure proposal(s) (source: ${result.source}).`
-          : `No BPMN structure proposals drafted (source: ${result.source}).`,
-      );
+          : `No BPMN structure proposals drafted (source: ${result.source}).`;
+      setSaveMessage(message);
+      setBanner({
+        variant: result.proposals.length > 0 ? "info" : "success",
+        message,
+      });
+      if (result.proposals.length > 0) {
+        setInspectorTab("steps");
+      }
     } catch (error) {
-      setSaveMessage(
+      const message =
         error instanceof Error
           ? `Structure drafting failed: ${error.message}`
-          : "Structure drafting failed.",
-      );
+          : "Structure drafting failed.";
+      setSaveMessage(message);
+      setBanner({ variant: "error", message });
     } finally {
       setDraftingStructure(false);
     }
@@ -246,23 +296,32 @@ export function ProcessWorkspace({
 
     setApplyingStructureProposalKey(proposalKey);
     setSaveMessage(null);
+    setBanner(null);
     try {
       await agentService.applyBpmnEdit(engagementId, streamType, proposal);
       const next = await processService.load(engagementId, streamType, industry);
       setProcessState(next);
-      setStructureProposals((current) => current.filter((item) => item !== proposal));
+      setStructureProposals((current) =>
+        current.filter((item) => item !== proposal),
+      );
       setSelectedId(null);
       setSelectedName(null);
       setSelectedType(null);
       await refreshTasks();
       await runGapAnalysis();
+      notifyWizardProgressChanged();
       setSaveMessage("BPMN structure proposal applied.");
+      setBanner({
+        variant: "success",
+        message: "BPMN structure proposal applied.",
+      });
     } catch (error) {
-      setSaveMessage(
+      const message =
         error instanceof Error
           ? `Could not apply BPMN structure proposal: ${error.message}`
-          : "Could not apply BPMN structure proposal.",
-      );
+          : "Could not apply BPMN structure proposal.";
+      setSaveMessage(message);
+      setBanner({ variant: "error", message });
     } finally {
       setApplyingStructureProposalKey(null);
     }
@@ -271,8 +330,14 @@ export function ProcessWorkspace({
   const handleDismissStructureProposal = (
     proposal: BpmnEditProposal,
   ): void => {
-    setStructureProposals((current) => current.filter((item) => item !== proposal));
+    setStructureProposals((current) =>
+      current.filter((item) => item !== proposal),
+    );
     setSaveMessage("BPMN structure proposal dismissed.");
+    setBanner({
+      variant: "info",
+      message: "BPMN structure proposal dismissed.",
+    });
   };
 
   const selectedEditable = canEditElement(selectedFunctionUnit);
@@ -292,10 +357,12 @@ export function ProcessWorkspace({
       setProcessState(next);
       await refreshTasks();
       await runGapAnalysis();
+      notifyWizardProgressChanged();
     } catch (error: unknown) {
-      setSaveMessage(
-        error instanceof Error ? error.message : "Could not save.",
-      );
+      const message =
+        error instanceof Error ? error.message : "Could not save.";
+      setSaveMessage(message);
+      setBanner({ variant: "error", message });
     }
   };
 
@@ -312,9 +379,10 @@ export function ProcessWorkspace({
       );
       setProcessState(next);
     } catch (error: unknown) {
-      setSaveMessage(
-        error instanceof Error ? error.message : "Could not save.",
-      );
+      const message =
+        error instanceof Error ? error.message : "Could not save.";
+      setSaveMessage(message);
+      setBanner({ variant: "error", message });
     }
   };
 
@@ -333,15 +401,17 @@ export function ProcessWorkspace({
       );
       setProcessState(next);
       await refreshTasks();
+      notifyWizardProgressChanged();
     } catch (error: unknown) {
-      setSaveMessage(
-        error instanceof Error ? error.message : "Could not save.",
-      );
+      const message =
+        error instanceof Error ? error.message : "Could not save.";
+      setSaveMessage(message);
+      setBanner({ variant: "error", message });
     }
   };
 
   const handleAssignFunction = async (
-    functionUnit: FunctionalUnit | undefined,
+    functionUnit: string | undefined,
   ): Promise<void> => {
     if (!selectedId || !canEditElement(selectedFunctionUnit)) {
       return;
@@ -361,10 +431,12 @@ export function ProcessWorkspace({
       setProcessState(next);
       await refreshTasks();
       await runGapAnalysis();
+      notifyWizardProgressChanged();
     } catch (error: unknown) {
-      setSaveMessage(
-        error instanceof Error ? error.message : "Could not save.",
-      );
+      const message =
+        error instanceof Error ? error.message : "Could not save.";
+      setSaveMessage(message);
+      setBanner({ variant: "error", message });
     }
   };
 
@@ -382,15 +454,17 @@ export function ProcessWorkspace({
       setSaveMessage(null);
       await processService.saveXml(engagementId, streamType, xml);
       await runGapAnalysis();
+      notifyWizardProgressChanged();
     } catch (error: unknown) {
       if (previousXml !== undefined) {
         setProcessState((current) =>
           current ? { ...current, bpmnXml: previousXml } : current,
         );
       }
-      setSaveMessage(
-        error instanceof Error ? error.message : "Could not save process map.",
-      );
+      const message =
+        error instanceof Error ? error.message : "Could not save process map.";
+      setSaveMessage(message);
+      setBanner({ variant: "error", message });
     }
   };
 
@@ -401,23 +475,29 @@ export function ProcessWorkspace({
 
     const untagged = tasks.filter((task) => !task.functionUnit);
     if (untagged.length > 0) {
-      setSaveMessage(`${untagged.length} step(s) still missing function tags.`);
+      const message = `${untagged.length} step(s) still missing function tags.`;
+      setSaveMessage(message);
+      setBanner({ variant: "warning", message });
       return;
     }
 
     setSaving(true);
     setSaveMessage(null);
+    setBanner(null);
     try {
       await processService.saveXml(
         engagementId,
         streamType,
         processState.bpmnXml,
       );
+      notifyWizardProgressChanged();
       setSaveMessage("Process map saved.");
+      setBanner({ variant: "success", message: "Process map saved." });
     } catch (error: unknown) {
-      setSaveMessage(
-        error instanceof Error ? error.message : "Could not save process map.",
-      );
+      const message =
+        error instanceof Error ? error.message : "Could not save process map.";
+      setSaveMessage(message);
+      setBanner({ variant: "error", message });
     } finally {
       setSaving(false);
     }
@@ -425,6 +505,7 @@ export function ProcessWorkspace({
 
   const handleSelectTask = (taskId: string): void => {
     editorRef.current?.selectElement(taskId);
+    setInspectorTab("tag");
   };
 
   if (loading || loadKind !== "ok" || !processState) {
@@ -438,7 +519,11 @@ export function ProcessWorkspace({
     );
   }
 
-  const meta = VALUE_STREAM_META[streamType];
+  const busy =
+    saving ||
+    draftingTags ||
+    draftingStructure ||
+    applyingStructureProposalKey !== null;
 
   return (
     <div className="mx-auto flex max-w-[1600px] flex-col gap-4">
@@ -447,8 +532,9 @@ export function ProcessWorkspace({
           engagementId={engagementId}
           loadedStreams={loadedStreams}
           activeStream={streamType}
+          streamDisplays={streamDisplays}
         />
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {canEditAll ? (
             <>
               {showRefreshSteps ? (
@@ -456,12 +542,7 @@ export function ProcessWorkspace({
                   size="sm"
                   variant="outline"
                   className="gap-2"
-                  disabled={
-                    saving ||
-                    draftingTags ||
-                    draftingStructure ||
-                    applyingStructureProposalKey !== null
-                  }
+                  disabled={busy}
                   onClick={() => {
                     void (async () => {
                       setSaving(true);
@@ -470,9 +551,18 @@ export function ProcessWorkspace({
                           engagementId,
                           streamType,
                         );
+                        notifyWizardProgressChanged();
                         setSaveMessage("Steps refreshed from diagram.");
+                        setBanner({
+                          variant: "success",
+                          message: "Steps refreshed from diagram.",
+                        });
                       } catch {
                         setSaveMessage("Could not refresh steps from diagram.");
+                        setBanner({
+                          variant: "error",
+                          message: "Could not refresh steps from diagram.",
+                        });
                       } finally {
                         setSaving(false);
                       }
@@ -486,12 +576,7 @@ export function ProcessWorkspace({
                 size="sm"
                 variant="outline"
                 className="gap-2"
-                disabled={
-                  draftingTags ||
-                  draftingStructure ||
-                  saving ||
-                  applyingStructureProposalKey !== null
-                }
+                disabled={busy}
                 onClick={() => void handleDraftTagsWithAi()}
               >
                 {draftingTags ? (
@@ -505,12 +590,7 @@ export function ProcessWorkspace({
                 size="sm"
                 variant="outline"
                 className="gap-2"
-                disabled={
-                  draftingTags ||
-                  draftingStructure ||
-                  saving ||
-                  applyingStructureProposalKey !== null
-                }
+                disabled={busy}
                 onClick={() => void handleDraftStructureWithAi()}
               >
                 {draftingStructure ? (
@@ -523,12 +603,7 @@ export function ProcessWorkspace({
               <Button
                 size="sm"
                 className="gap-2"
-                disabled={
-                  saving ||
-                  draftingTags ||
-                  draftingStructure ||
-                  applyingStructureProposalKey !== null
-                }
+                disabled={busy}
                 onClick={() => void handleSave()}
               >
                 <Save className="size-4" />
@@ -536,39 +611,22 @@ export function ProcessWorkspace({
               </Button>
             </>
           ) : null}
-          {!hideProcessModelLink ? (
-            <Link
-              href={`/engagements/${engagementId}/streams/${streamType}/process-model`}
-              className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
-            >
-              Process model (steps)
-            </Link>
-          ) : null}
-          <Link
-            href={`/engagements/${engagementId}/streams/${streamType}/ontology`}
-            className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
-          >
-            Ontology
-          </Link>
         </div>
       </div>
 
-      {saveMessage ? (
-        <p className="text-sm text-muted-foreground">{saveMessage}</p>
+      {banner || saveMessage ? (
+        <StatusBanner
+          variant={banner?.variant ?? "info"}
+          message={banner?.message ?? saveMessage ?? ""}
+          onDismiss={() => {
+            setBanner(null);
+            setSaveMessage(null);
+          }}
+        />
       ) : null}
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-4">
-          <div className="rounded-lg border border-border bg-card p-3">
-            <p className="text-sm font-medium">
-              {meta.shortLabel} · {meta.label}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              Customize the BPMN map. Tag every task with an enterprise function
-              unit.
-            </p>
-          </div>
-
           <div className="h-[520px]">
             <BpmnEditor
               ref={editorRef}
@@ -579,6 +637,9 @@ export function ProcessWorkspace({
                 setSelectedId(selection?.id ?? null);
                 setSelectedName(selection?.name ?? null);
                 setSelectedType(selection?.type ?? null);
+                if (selection) {
+                  setInspectorTab("tag");
+                }
               }}
               onXmlChange={(xml) => void handleXmlChange(xml)}
             />
@@ -588,93 +649,138 @@ export function ProcessWorkspace({
             suggestions={suggestions}
             loading={analyzing}
             onSelectElement={handleSelectTask}
+            collapsible
           />
 
-          <SystemCoverageMatrix tasks={tasks} onSelectTask={handleSelectTask} />
+          <SystemCoverageMatrix
+            tasks={tasks}
+            enterpriseFunctions={enterpriseFunctions}
+            onSelectTask={handleSelectTask}
+          />
         </div>
 
-        <div className="flex flex-col gap-4">
-          <BpmnEditProposalsPanel
-            proposals={structureProposals}
-            canEdit={canEditAll}
-            drafting={draftingStructure}
-            applyingProposalKey={applyingStructureProposalKey}
-            onAccept={(proposal) => void handleAcceptStructureProposal(proposal)}
-            onDismiss={handleDismissStructureProposal}
-          />
+        <div className="flex flex-col gap-3">
+          <div
+            role="tablist"
+            aria-label="Current Flow inspector"
+            className="inline-flex overflow-hidden rounded-md border border-border"
+          >
+            {(
+              [
+                { id: "tag", label: "Tag step" },
+                {
+                  id: "steps",
+                  label:
+                    structureProposals.length > 0
+                      ? `Steps (${structureProposals.length})`
+                      : "Steps",
+                },
+                { id: "notes", label: "Notes" },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={inspectorTab === tab.id}
+                className={cn(
+                  "flex-1 px-3 py-2 text-sm transition-colors",
+                  inspectorTab === tab.id
+                    ? "bg-accent text-accent-foreground"
+                    : "text-muted-foreground hover:bg-muted/40",
+                )}
+                onClick={() => setInspectorTab(tab.id)}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
 
-          <FunctionTagPanel
-            elementId={selectedId}
-            elementName={selectedName}
-            elementType={selectedType}
-            functionUnit={selectedFunctionUnit}
-            availableUnits={functionUnits}
-            aiSuggestion={selectedAiSuggestion}
-            canEdit={selectedEditable}
-            onAssign={(unit) => void handleAssignFunction(unit)}
-            onAcceptSuggestion={() => void handleAcceptSuggestion()}
-            onDismissSuggestion={() => void handleDismissSuggestion()}
-          />
+          {inspectorTab === "tag" ? (
+            <div className="flex flex-col gap-4" role="tabpanel">
+              <FunctionTagPanel
+                elementId={selectedId}
+                elementName={selectedName}
+                elementType={selectedType}
+                functionUnit={selectedFunctionUnit}
+                enterpriseFunctions={directory}
+                aiSuggestion={selectedAiSuggestion}
+                canEdit={selectedEditable}
+                onAssign={(unit) => void handleAssignFunction(unit)}
+                onAcceptSuggestion={() => void handleAcceptSuggestion()}
+                onDismissSuggestion={() => void handleDismissSuggestion()}
+              />
 
-          <SystemTagPanel
-            elementId={selectedId}
-            elementType={selectedType}
-            systems={selectedSystems}
-            canEdit={selectedEditable}
-            onChange={(systems) => void handleSetSystems(systems)}
-          />
-
-          <ObjectivesContextPanel
-            engagementId={engagementId}
-            streamType={streamType}
-            functionUnit={selectedFunctionUnit}
-            rows={teleologyRows}
-          />
-
-          <div className="space-y-2 rounded-lg border border-border bg-card p-4">
-            <div className="flex items-center gap-2">
-              <Filter className="size-4 text-muted-foreground" />
-              <Label htmlFor="task-filter">Filter steps</Label>
+              <SystemTagPanel
+                elementId={selectedId}
+                elementType={selectedType}
+                systems={selectedSystems}
+                canEdit={selectedEditable}
+                onChange={(systems) => void handleSetSystems(systems)}
+              />
             </div>
-            <Select
-              value={filterFunction}
-              onValueChange={(value) =>
-                setFilterFunction(
-                  value === "all" ? "all" : isFunctionalUnit(value) ? value : "all",
-                )
-              }
-            >
-              <SelectTrigger id="task-filter">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All functions</SelectItem>
-                {FUNCTION_UNITS.map((unit) => (
-                  <SelectItem key={unit.id} value={unit.id}>
-                    {unit.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <BpmnTaskList
-              tasks={tasks}
-              selectedId={selectedId}
-              filterFunction={filterFunction}
-              onSelect={handleSelectTask}
-            />
-          </div>
+          ) : null}
 
-          <div className="min-h-[280px]">
-            <CommentThread
-              engagementId={engagementId}
-              streamType={streamType}
-              targetId={selectedId}
-              targetLabel={selectedName}
-              targetFunctionUnit={selectedFunctionUnit}
-            />
-          </div>
+          {inspectorTab === "steps" ? (
+            <div className="flex flex-col gap-4" role="tabpanel">
+              <BpmnEditProposalsPanel
+                proposals={structureProposals}
+                canEdit={canEditAll}
+                drafting={draftingStructure}
+                applyingProposalKey={applyingStructureProposalKey}
+                onAccept={(proposal) =>
+                  void handleAcceptStructureProposal(proposal)
+                }
+                onDismiss={handleDismissStructureProposal}
+              />
 
-          <FunctionUnitLegend compact units={functionUnits} />
+              <div className="space-y-2 rounded-lg border border-border bg-card p-4">
+                <div className="flex items-center gap-2">
+                  <Filter className="size-4 text-muted-foreground" />
+                  <Label htmlFor="task-filter">Filter steps</Label>
+                </div>
+                <Select
+                  value={filterFunction}
+                  onValueChange={(value) =>
+                    setFilterFunction(
+                      !value || value === "all" ? "all" : value,
+                    )
+                  }
+                >
+                  <SelectTrigger id="task-filter">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All functions</SelectItem>
+                    {directory.map((unit) => (
+                      <SelectItem key={unit.id} value={unit.id}>
+                        {unit.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <BpmnTaskList
+                  tasks={tasks}
+                  selectedId={selectedId}
+                  filterFunction={filterFunction}
+                  enterpriseFunctions={directory}
+                  onSelect={handleSelectTask}
+                />
+              </div>
+            </div>
+          ) : null}
+
+          {inspectorTab === "notes" ? (
+            <div className="min-h-[280px]" role="tabpanel">
+              <CommentThread
+                engagementId={engagementId}
+                streamType={streamType}
+                targetId={selectedId}
+                targetLabel={selectedName}
+                targetFunctionUnit={selectedFunctionUnit}
+              />
+            </div>
+          ) : null}
         </div>
       </div>
     </div>

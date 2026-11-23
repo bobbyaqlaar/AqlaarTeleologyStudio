@@ -8,11 +8,8 @@ docs/superpowers/specs/2026-07-13-actor-method-process-model-design.md.
 
 from __future__ import annotations
 
+import asyncio
 import uuid
-
-from fastapi import APIRouter, HTTPException, Query, Response
-from pydantic import BaseModel, ConfigDict, Field
-from sqlmodel import select
 
 from audit import Actor, ActorDep
 from bpmn_utils import extract_baseline_task_units
@@ -26,11 +23,15 @@ from db_models import (
     ProcessStateRow,
     ProcessStepRow,
 )
+from fastapi import APIRouter, HTTPException, Query, Response
 from fuseki_client import FusekiClient
 from process_model_bpmn import generate_bpmn
 from process_validation import validate_process
 from profiles import FUNCTION_UNIT_LIBRARY
+from pydantic import BaseModel, ConfigDict, Field
 from scope import require_consultant
+from sqlmodel import select
+from stream_ids import is_custom_stream_type, validate_stream_or_custom
 
 router = APIRouter(prefix="/api/v1/process-model", tags=["process-model"])
 fuseki = FusekiClient()
@@ -224,31 +225,61 @@ def list_actors(
         ]
 
 
+def _allowed_function_units(session, engagement_id: str | None) -> set[str]:
+    allowed = set(FUNCTION_UNIT_LIBRARY)
+    if engagement_id:
+        engagement = session.get(EngagementRow, engagement_id)
+        if engagement and isinstance(engagement.enterprise_functions, list):
+            for entry in engagement.enterprise_functions:
+                if isinstance(entry, dict) and isinstance(entry.get("id"), str):
+                    allowed.add(entry["id"])
+    return allowed
+
+
+def _resolve_baseline_industry(engagement: EngagementRow, stream_type: str) -> str:
+    cfg = next(
+        (
+            item
+            for item in (engagement.value_streams_config or [])
+            if isinstance(item, dict) and item.get("type") == stream_type
+        ),
+        None,
+    )
+    if cfg and cfg.get("origin") == "copied" and cfg.get("sourceIndustry"):
+        return str(cfg["sourceIndustry"])
+    return engagement.industry
+
+
 @router.post("/actors", response_model=ActorModel)
-def create_actor(payload: CreateActorRequest, actor: Actor = ActorDep):
+async def create_actor(payload: CreateActorRequest, actor: Actor = ActorDep):
     require_consultant(actor, "Only consultants may manage process-model actors")
-    if payload.function_unit not in FUNCTION_UNIT_LIBRARY:
-        raise HTTPException(
-            status_code=400,
-            detail=f"functionUnit must be one of the {len(FUNCTION_UNIT_LIBRARY)} units",
-        )
-    with get_session() as session:
-        row = ActorRow(
-            id=f"actor-{uuid.uuid4().hex[:8]}",
-            engagement_id=payload.engagement_id,
-            name=payload.name,
-            kind=payload.kind,
-            function_unit=payload.function_unit,
-            description=payload.description,
-            created_at=now_iso(),
-        )
-        session.add(row)
-        session.commit()
-        session.refresh(row)
-        return ActorModel(
-            id=row.id, engagement_id=row.engagement_id, name=row.name, kind=row.kind,
-            function_unit=row.function_unit, description=row.description,
-        )
+
+    def _create() -> ActorModel:
+        with get_session() as session:
+            allowed = _allowed_function_units(session, payload.engagement_id)
+            if payload.function_unit not in allowed:
+                raise HTTPException(
+                    status_code=400,
+                    detail="functionUnit must be a standard unit or a custom Enterprise Function declared on this engagement",
+                )
+            row = ActorRow(
+                id=f"actor-{uuid.uuid4().hex[:8]}",
+                engagement_id=payload.engagement_id,
+                name=payload.name,
+                kind=payload.kind,
+                function_unit=payload.function_unit,
+                description=payload.description,
+                created_at=now_iso(),
+            )
+            session.add(row)
+            session.commit()
+            session.refresh(row)
+            return ActorModel(
+                id=row.id, engagement_id=row.engagement_id, name=row.name, kind=row.kind,
+                function_unit=row.function_unit, description=row.description,
+            )
+
+    return await asyncio.to_thread(_create)
 
 
 @router.delete("/actors/{actor_id}", status_code=204)
@@ -411,6 +442,7 @@ async def _build_response(
 async def get_process_model(
     engagement_id: str, stream_type: str, actor: Actor = ActorDep
 ) -> ProcessModelResponse:
+    validate_stream_or_custom(stream_type)
     with get_session() as session:
         return await _build_response(session, engagement_id, stream_type)
 
@@ -419,6 +451,7 @@ async def get_process_model(
 async def validate(
     engagement_id: str, stream_type: str, actor: Actor = ActorDep
 ) -> dict:
+    validate_stream_or_custom(stream_type)
     with get_session() as session:
         response = await _build_response(session, engagement_id, stream_type)
         errors = [p for p in response.problems if p.get("severity") != "warning"]
@@ -432,14 +465,20 @@ async def validate(
 
 
 @router.get("/{engagement_id}/{stream_type}/bpmn")
-def get_generated_bpmn(
+async def get_generated_bpmn(
     engagement_id: str, stream_type: str, actor: Actor = ActorDep
 ) -> Response:
-    with get_session() as session:
-        xml = generate_bpmn(
-            stream_type, _step_dicts_for_bpmn(session, engagement_id, stream_type)
-        )
-        return Response(content=xml, media_type="application/xml")
+    del actor  # auth gate only
+    validate_stream_or_custom(stream_type)
+
+    def _run() -> str:
+        with get_session() as session:
+            return generate_bpmn(
+                stream_type, _step_dicts_for_bpmn(session, engagement_id, stream_type)
+            )
+
+    xml = await asyncio.to_thread(_run)
+    return Response(content=xml, media_type="application/xml")
 
 
 @router.post("/{engagement_id}/{stream_type}/steps", response_model=ProcessModelResponse)
@@ -450,6 +489,7 @@ async def add_step(
     actor: Actor = ActorDep,
 ) -> ProcessModelResponse:
     require_consultant(actor, "Only consultants may edit the process model")
+    validate_stream_or_custom(stream_type)
     with get_session() as session:
         if not session.get(EngagementRow, engagement_id):
             raise HTTPException(status_code=404, detail="Engagement not found")
@@ -489,6 +529,7 @@ async def update_step(
     actor: Actor = ActorDep,
 ) -> ProcessModelResponse:
     require_consultant(actor, "Only consultants may edit the process model")
+    validate_stream_or_custom(stream_type)
     with get_session() as session:
         row = session.get(ProcessStepRow, step_id)
         if not row:
@@ -519,6 +560,7 @@ async def delete_step(
     actor: Actor = ActorDep,
 ) -> ProcessModelResponse:
     require_consultant(actor, "Only consultants may edit the process model")
+    validate_stream_or_custom(stream_type)
     with get_session() as session:
         row = session.get(ProcessStepRow, step_id)
         if row:
@@ -537,6 +579,7 @@ async def add_global(
     actor: Actor = ActorDep,
 ) -> ProcessModelResponse:
     require_consultant(actor, "Only consultants may edit the process model")
+    validate_stream_or_custom(stream_type)
     with get_session() as session:
         session.add(
             ProcessGlobalRow(
@@ -564,6 +607,7 @@ async def delete_global(
     actor: Actor = ActorDep,
 ) -> ProcessModelResponse:
     require_consultant(actor, "Only consultants may edit the process model")
+    validate_stream_or_custom(stream_type)
     with get_session() as session:
         row = session.get(ProcessGlobalRow, global_id)
         if row:
@@ -696,17 +740,34 @@ async def seed_from_baseline(
 ) -> ProcessModelResponse:
     """Bootstrap from industry baseline BPMN file. Idempotent replace for stream."""
     require_consultant(actor, "Only consultants may seed the process model")
+    validate_stream_or_custom(stream_type)
     with get_session() as session:
         engagement = session.get(EngagementRow, engagement_id)
         if not engagement:
             raise HTTPException(status_code=404, detail="Engagement not found")
-        bpmn_path = fuseki.baseline_path(stream_type, engagement.industry).with_suffix(
+        stream_cfg = next(
+            (
+                item
+                for item in (engagement.value_streams_config or [])
+                if isinstance(item, dict) and item.get("type") == stream_type
+            ),
+            None,
+        )
+        if is_custom_stream_type(stream_type) or (
+            stream_cfg and stream_cfg.get("origin") == "custom"
+        ):
+            raise HTTPException(
+                status_code=400,
+                detail="Custom processes have no baseline template — add steps directly or build the BPMN diagram first.",
+            )
+        baseline_industry = _resolve_baseline_industry(engagement, stream_type)
+        bpmn_path = fuseki.baseline_path(stream_type, baseline_industry).with_suffix(
             ".bpmn"
         )
         if not bpmn_path.exists():
             raise HTTPException(
                 status_code=404,
-                detail=f"Baseline BPMN not found for {engagement.industry}/{stream_type}",
+                detail=f"Baseline BPMN not found for {baseline_industry}/{stream_type}",
             )
         tasks = extract_baseline_task_units(bpmn_path.read_text(encoding="utf-8"))
         _seed_from_tasks(session, engagement_id, stream_type, tasks)
@@ -723,6 +784,7 @@ async def seed_from_process(
 ) -> ProcessModelResponse:
     """Re-seed steps from the engagement's stored process BPMN (file of record)."""
     require_consultant(actor, "Only consultants may seed the process model")
+    validate_stream_or_custom(stream_type)
     with get_session() as session:
         if not session.get(EngagementRow, engagement_id):
             raise HTTPException(status_code=404, detail="Engagement not found")

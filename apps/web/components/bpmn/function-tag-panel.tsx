@@ -1,9 +1,16 @@
 "use client";
 
 import { Sparkles } from "lucide-react";
-import { FUNCTION_UNIT_MAP, functionUnitsFor } from "@/lib/constants/function-units";
+import {
+  resolveEnterpriseFunctions,
+} from "@/lib/constants/function-units";
 import { SYSTEM_MAP } from "@/lib/constants/systems";
-import type { AiTagSuggestion, FunctionalUnit } from "@/lib/types";
+import { resolveFunctionDisplay } from "@/lib/process/current-flow-model";
+import type {
+  AiTagSuggestion,
+  EnterpriseFunction,
+  FunctionalUnit,
+} from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -20,11 +27,12 @@ interface FunctionTagPanelProps {
   elementId: string | null;
   elementName: string | null;
   elementType: string | null;
-  functionUnit?: FunctionalUnit;
+  functionUnit?: string;
   availableUnits?: FunctionalUnit[];
+  enterpriseFunctions?: EnterpriseFunction[];
   aiSuggestion?: AiTagSuggestion | null;
   canEdit: boolean;
-  onAssign: (functionUnit: FunctionalUnit | undefined) => void;
+  onAssign: (functionUnit: string | undefined) => void;
   onAcceptSuggestion?: () => void;
   onDismissSuggestion?: () => void;
 }
@@ -35,13 +43,17 @@ export function FunctionTagPanel({
   elementType,
   functionUnit,
   availableUnits,
+  enterpriseFunctions,
   aiSuggestion,
   canEdit,
   onAssign,
   onAcceptSuggestion,
   onDismissSuggestion,
 }: FunctionTagPanelProps): React.ReactNode {
-  const unitOptions = functionUnitsFor(availableUnits);
+  const unitOptions = resolveEnterpriseFunctions(
+    enterpriseFunctions,
+    availableUnits,
+  );
   if (!elementId) {
     return (
       <div className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">
@@ -51,10 +63,11 @@ export function FunctionTagPanel({
   }
 
   const isTask = elementType?.includes("Task");
-  const unitMeta = functionUnit ? FUNCTION_UNIT_MAP[functionUnit] : undefined;
-  const suggestedUnit = aiSuggestion
-    ? FUNCTION_UNIT_MAP[aiSuggestion.functionUnit]
-    : undefined;
+  const unitMeta = resolveFunctionDisplay(functionUnit, unitOptions);
+  const suggestedUnit = resolveFunctionDisplay(
+    aiSuggestion?.functionUnit,
+    unitOptions,
+  );
 
   return (
     <div className="space-y-4 rounded-lg border border-border bg-card p-4">
@@ -67,8 +80,8 @@ export function FunctionTagPanel({
       </div>
 
       {isTask && aiSuggestion && canEdit ? (
-        <div className="space-y-3 rounded-md border border-violet-500/30 bg-violet-500/5 p-3">
-          <div className="flex items-center gap-2 text-xs font-medium text-violet-600 dark:text-violet-400">
+        <div className="space-y-3 rounded-md border border-primary/30 bg-primary/5 p-3">
+          <div className="flex items-center gap-2 text-xs font-medium text-primary">
             <Sparkles className="size-3.5" />
             AI tag suggestion
           </div>
@@ -113,7 +126,9 @@ export function FunctionTagPanel({
             <Select
               value={functionUnit ?? "unset"}
               onValueChange={(value) =>
-                onAssign(value === "unset" ? undefined : (value as FunctionalUnit))
+                onAssign(
+                  !value || value === "unset" ? undefined : value,
+                )
               }
             >
               <SelectTrigger id="function-unit" className="w-full">
@@ -139,10 +154,15 @@ export function FunctionTagPanel({
                 className={cn("size-2.5 rounded-full", unitMeta.dotClass)}
                 aria-hidden
               />
-              <span className={unitMeta.colorClass}>{unitMeta.label}</span>
+              <span>{unitMeta.label}</span>
+              {unitMeta.standardLabel ? (
+                <span className="text-muted-foreground">
+                  · was {unitMeta.standardLabel}
+                </span>
+              ) : null}
             </div>
           ) : (
-            <p className="text-xs text-amber-500">
+            <p className="text-xs text-status-warning-foreground">
               Required before save and stakeholder review.
             </p>
           )}
