@@ -85,8 +85,9 @@ Note: PB-030 implemented ingest SHACL + class-field runtime gate; Fuseki-native 
 | **Availability** | Fetch-first web services. Named load **and** leftover writes throw on failed HTTP. The UI shows Sign in / Couldn't load / a write error — never sample records or a fake save. |
 | **Security** | OIDC PKCE (web) + RS256 JWT verification (API); `OTS_AUTH_MODE` off/optional/required |
 | **Observability** | Append-only `audit_events` on every mutation; CSV export |
-| **AI resilience** | `llm.py`: OpenRouter first, Claude fallback; heuristics always for gap analysis |
-| **Multi-tenancy** | Engagement-scoped rows and Fuseki graph URIs |
+| **AI resilience** | `llm.py`: OpenRouter first, Claude fallback; heuristics for gap analysis and initiative draft. Other drafting endpoints return an error when the LLM is down |
+| **Tenant identity** | `.agenticframework/tenant.yaml` only: `tenant.id`, `tenant.name`, `tenant.owner`. A missing name or owner raises. `TENANT_ID` and `AGENT_OWNER_ID` are not read. `ENVIRONMENT` stays in `.env` |
+| **Multi-tenancy** | One GitHub project per tenant. Engagement-scoped rows and Fuseki graph URIs inside that deployment |
 | **UX** | Dark default + light; visual tokens in `apps/web/app/globals.css` `/* === GUI knobs`; named states in `NamedStateFrame` (`data-slot="named-state"`); page title `font-heading` on `AppHeader`; wordmark `data-slot="wordmark"`; dense tables; role-aware edit vs approve; guided stepper; unsigned role radio unlabeled Dev; SSO header name + sign out; Process/Ontology hrefs from first loaded baseline on `get()`; failed list/get/progress/comments and leftover writes throw so Couldn't load or a write banner can fire |
 
 ---
@@ -97,8 +98,8 @@ Note: PB-030 implemented ingest SHACL + class-field runtime gate; Fuseki-native 
 
 | Area | Route | Key components | Backend dependency |
 |------|-------|----------------|-------------------|
-| Shell | All except workshop | `app-shell`, `app-sidebar`, `engagement-stepper`, `role-switcher` | `engagements/progress` |
-| Streams | `/engagements/[id]/streams` | `stream-grid`, `agent-trigger-banner` | `engagements/load-baseline` |
+| Shell | All except workshop | `app-shell`, `wizard-footer`, `engagement-stepper`. No sidebar. Seven steps: Scope, Current Flow, Data Model, Target State, Gap Analysis, Initiatives, Sign-Off & Handoff. Step 7 is not built | `engagements/progress` |
+| Scope | `/engagements/[id]` | scope directory workspace | `engagements`, profiles |
 | Process | `…/streams/[stream]/process` | `process-unified-workspace` (Steps default + BPMN tab), `process-model-workspace`, `bpmn-editor`, `function-tag-panel` | `process`, `process-model`, `gaps` |
 | Ontology | `…/streams/[stream]/ontology` | `owl-graph-viewer`, `thesaurus-panel`, `ai-link-suggestions-panel` | `ontology` (Fuseki) |
 | Teleology | `/engagements/[id]/teleology` | `teleology-workspace`, matrix + drill-down | `teleology` |
@@ -155,7 +156,38 @@ pinned to that industry's numbering), and also emits a per-industry SKOS thesaur
 **Industry-standards agent** (`services/ingest/industry_agent`, CLI `ots-industry-agent`)
 wraps this pipeline to keep the reference baselines current — see §5.1.
 
-### 3.4 Infrastructure (`docker-compose.yml`, `infra/`)
+### 3.4 Template component model (`services/templates`) — S1, not yet wired into the app
+
+Template packs are typed components stored in Postgres: capabilities, activities, roles, systems, entity types, KPIs and goals, plus attributes, edges and axioms. Every component is an instance of an OTTR pattern from the single catalog `services/templates/patterns/ots.stottr`. The projector expands a pack to RDF/OWL with maplib and checks the result with SHACL (`patterns/shapes.ttl`), naming the offending element ids on failure. OWL the tables don't model is stored as axioms, either as OTTR axiom-pattern instances or as opaque Turtle with `{{ref:<id>}}` placeholders. Component IRIs are `http://ots.local/c/<id>`.
+
+| Piece | Role |
+|-------|------|
+| `catalog.py`, `patterns/ots.stottr`, `metamodel.ttl`, `shapes.ttl` | Pattern catalog, `otsm:` vocabulary, projection shapes |
+| `validate.py` | `validate_pack` — the one structural verdict (store, projector, CLI) |
+| `projector.py` | Pack → RDF graph (maplib) → SHACL |
+| `services/api/template_store.py` | The only writer of `template_*` tables (validated, versioned, audited) |
+| `ots-templates` CLI | `validate`, `project` (file or `--pack`), `load` |
+
+**S2 (APQC capability maps):**
+- `ots-templates import-apqc` re-parses `ReferenceDocs` (no ingest cache) into packs `apqc-{slug}`:
+  - generic + 11 industry PCFs + the APQC Telecom PCF;
+  - levels 1–3 become Capability, levels 4–5 Activity;
+  - `PartOf` hierarchy with no fake flow, plus `ValueStream` nodes and `Includes` scope edges carrying the stream's default function unit.
+- `ots-templates verify-baselines` proves every stream of generic + 11 industries equals its committed `data/baselines` TTL. Telecom is reported not comparable, since its baselines are eTOM.
+- `services/templates/scope.py` is the one stream-scope resolver.
+- The telecom stream mapping (`services/ingest/mapping/streams_telecom_pcf.yaml`) is an agent draft awaiting consultant review.
+
+**Conformance (2026-09-15):**
+- Template model data types are Pydantic V2 models.
+- Every template step emits an OpenTelemetry span `agent.template.<step>` through the vendored `runtime/tracing.py`: `cli.<command>`, `project`, `import_apqc`, `verify_baselines`, `save_pack`, `delete_component`.
+  - Span attributes: `tenant.id`, `agent.role`, `agent.name=ots-templates`, plus ids and counts only.
+  - Resource: `project.name`, `environment`, `agent.owner_id` (from `.agenticframework/tenant.yaml`).
+- Export goes to `OTEL_EXPORTER_OTLP_ENDPOINT`; the CLI prints whether spans are exported.
+- `llm.model_name` is not stamped: these paths call no LLM.
+
+Not yet: MIT pattern packs (S3), entity/KPI/flow packs (S4–S6), engagement cloning **and Fuseki/app wiring** (S7), API/UI (S8) — see `docs/superpowers/specs/2026-09-15-template-component-model-design.md`.
+
+### 3.5 Infrastructure (`docker-compose.yml`, `infra/`)
 
 | Service | Port | Role |
 |---------|------|------|
@@ -181,6 +213,7 @@ Host Postgres publishes **`5434`**. If another local stack already binds that po
 | `solution_options` / `initiatives` | Bridge-gaps / draft-initiatives agents | Alignment, initiatives, review |
 | `connector_*` | Connect, mapping PATCH, apply | Connectors workspace |
 | `audit_events` | All mutating routers | Audit UI, compliance export |
+| `template_packs`, `template_pack_dependencies`, `template_components`, `template_attributes`, `template_edges`, `template_axioms`, `template_axiom_refs` | `template_store.save_pack` / `delete_component` (via `ots-templates load`) | `ots-templates project --pack`; later S2+ projections |
 
 ### 4.2 Fuseki (semantic truth)
 
@@ -266,7 +299,7 @@ All drafting agents share `services/api/llm.py`:
 
 1. **Primary:** OpenRouter (`OPENROUTER_API_KEY`, model `OTS_LLM_MODEL` default `openrouter/auto`)
 2. **Fallback:** Anthropic Claude (`ANTHROPIC_API_KEY`, `OTS_LLM_FALLBACK_MODEL`)
-3. **Failure:** `LlmUnavailable` — gap analysis degrades to heuristics; drafting endpoints return error to UI
+3. **Failure:** `LlmUnavailable` — gap analysis and initiative draft degrade to heuristics; other drafting endpoints return an error to the UI
 
 | Agent | Trigger | Endpoint | Output |
 |-------|---------|----------|--------|
@@ -275,7 +308,7 @@ All drafting agents share `services/api/llm.py`:
 | Draft process tags | Button **or** baseline load event | `POST /agents/.../draft-process-tags` | `element_meta.aiSuggestion` |
 | Draft ontology links | Button **or** graph ready event | `POST /agents/.../draft-ontology-links` | Stateless proposals in UI |
 | Bridge gaps | Button on alignment | `POST /agents/.../bridge-gaps` | `solution_options` |
-| Draft initiatives | Button (≥2 streams loaded) | `POST /agents/{eng}/draft-initiatives` | `initiatives` |
+| Draft initiatives | Button (≥2 streams loaded) | `POST /agents/{eng}/draft-initiatives` | `initiatives` (alignment-score rows first, `source=heuristic`; AI rows appended when the model responds) |
 | BPMN Structure Drafting | Button (Process BPMN tab) | `POST /api/v1/agents/{engagement_id}/{stream_type}/draft-bpmn-edits` → proposals; `POST /api/v1/agents/{engagement_id}/{stream_type}/apply-bpmn-edit` → apply | Stateless proposals (draft); Accept persists `process_states.bpmn_xml` on apply; audit events (`agent.bpmn_edits_drafted` / `agent.bpmn_edit_applied`) |
 
 Scheduling note:

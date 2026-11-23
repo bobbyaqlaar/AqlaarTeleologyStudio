@@ -199,6 +199,22 @@ uv run ots-industry-agent sync-seeds          # refresh schema.ttl + dc.ttl + .s
 
 See `services/ingest/industry_agent/README.md`.
 
+**Template packs (template component model — not yet read by the running app; wiring lands in S7):**
+
+The packs are re-parsed from committed `ReferenceDocs`, with no ingest cache: generic PCF Excel, 11 industry PCF PDFs, and the APQC Telecom PCF PDF.
+
+```bash
+uv run ots-templates verify-baselines --all             # every generic/industry stream must equal data/baselines; telecom = not comparable; exit 1 on DIFF/missing
+uv run ots-templates import-apqc --all --out-dir /tmp/packs   # write pack JSON (no DB)
+uv run ots-templates import-apqc --all --load           # save to Postgres (schema must be migrated); identical re-runs report "unchanged"
+uv run ots-templates import-apqc --industry retail --load --update   # replace a changed stored pack at its current version
+uv run ots-templates draft-streams --industry telecom   # (re)draft the telecom APQC mapping; never overwrites a curated file
+```
+
+**Tracing:** set `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:6006/v1/traces` (the local Phoenix) and `ENVIRONMENT=development`. Every `ots-templates` command then exports `agent.template.*` spans. Without an endpoint the CLI prints `tracing: no OTLP endpoint configured — spans are NOT exported`. An unset `ENVIRONMENT` is treated as production by the runtime, which applies the strictest redaction.
+
+Repairs of PCF rows whose parent the PDF parser missed are printed as warnings and recorded on the `PartOf` edge. All packs are `draft`, and the telecom stream mapping is an agent draft awaiting consultant review (PB-099/PB-100).
+
 ### Refresh eTOM/SID thesaurus in Fuseki
 
 `ensure_thesaurus_loaded` only PUTs when the named graph is empty. After

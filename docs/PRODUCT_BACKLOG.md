@@ -27,11 +27,38 @@
 
 ---
 
+## Working tree — 2026-11-23
+
+Landed on local `main` after `2a84204` (AgentSmith 3.0.0: no vendored `runtime/` or `scripts/`). Stash `pre-ff wizard tenant tree` still holds the pre-fast-forward copy. `.claude/launch.json` stays uncommitted (this machine's absolute path). `.agent-rfc/designs/agentsmith-2-0-upgrade.md` stays untracked: its pillars are still TODO, so it is not a design the gate can use.
+
+Wizard steps 1–6 each have a design and a review whose last pass is findings 0. Step 6 pass 4 checked the two leftovers from pass 3: a new heuristic sentence uses the client label, and Accept sits in the scrolling main, clear of the footer. An accepted row keeps the sentence it was stored with. `test_tenant_id.py` reads `services.templates.tracing`. It does not import `runtime`. Missing `tenant.id` still returns None (PB-107). Delete logs a Fuseki clear failure and still does not clear seed or custom graphs (PB-064).
+
+**Wizard.** Steps 1–6 are implemented in this tree. Designs: `.agent-rfc/designs/wizard-step1-scope-directory.md` through `wizard-step6-initiatives.md`. The shell is a 7-step stepper plus `WizardFooter`. `app-sidebar.tsx` and `stream-grid.tsx` are deleted here. Step 7 is not built (`PB-105`). Continue on Step 6 opens `/engagements/[id]/review` ("Review and approve").
+
+**Step 6 browser, 2026-11-23.** Opened on `eng-66d8348d` (six processes, including custom Claims Intake) and `eng-494121e3` (one process). The first load crashed: `InitiativesWorkspace` read `visible` before that value existed. That order is fixed. Later the same day: a new draft's sentence says Claims Intake, and Accept is inside the scrolling main. Pass 4 findings 0. The accepted row from before that fix still shows the raw id. Web unit tests: 112 passed. Step API tests 1–6: 30 passed.
+
+**Tenant.** `.agenticframework/tenant.yaml` has `tenant.id` `aqlaar-teleology-studio`, `tenant.name` the same string, `tenant.owner` `bobbyaqlaar@gmail.com`. A missing name or owner raises. `ENVIRONMENT` stays in `.env`. `AGENT_OWNER_ID` is removed from the five workflows that set it. `test_tenant_id.py` imports `services.templates.tracing`.
+
+**Commit gate.** Steps 1–6 were committed with their designs and reviews. Pass 3 of the Step 6 review is not the voucher. Pass 4 is.
+
+**Do not treat as closed without a re-check.** `PB-052`, `PB-053`, and `PB-071` were written against the sidebar. The sidebar is gone. They were not part of the Step 6 browser pass.
+
+**Publish order, accepted 2026-11-23.** Track A, in order: land the tree; `PB-070` stop the false deploy together with `PB-050` and `PB-101`; `PB-049`, then `PB-047`, then `PB-048`; `PB-100`; `PB-070` one-tenant runbook, including `/health` not reporting ok when Postgres is down; `PB-104` T3 only. `PB-001` is not in this gate. Multi-tenant hosting stays `PB-043`.
+
+The 2026-09-15 "Historical order" below is not this plan.
+
+---
+
 ## P0 — Environment & connectors
 
 | ID | Item | Status | Notes |
 |----|------|--------|-------|
 | PB-001 | Set live Salesforce / Jira credentials in `.env` | Open | Operator action when accounts exist — see `.env.example` + OPERATIONS §2.2; connect returns 503 until set |
+| PB-047 | Per-engagement access control + participant management | Open | Review 2026-09-15 (R-01). Any signed-in user lists/opens every client's engagement; participants hard-coded. v1 blocker (PO decision 2026-09-15); split out of PB-043 |
+| PB-048 | Stakeholder function-unit scope comes from a client header, even under SSO; no UI to set it | Open | Review 2026-09-15 (R-02, confirmed in UI). Scope bypass; stakeholders outside finance/operations cannot co-edit or approve. PO decision 2026-09-15: IdP proves identity + coarse role only; function-unit scope lives in the per-engagement participant record (PB-047) |
+| PB-049 | SSO role mapping fails open (no OTS role → consultant); JWT audience unchecked | Open | Review 2026-09-15 (R-03). Mapping must cover consultant / stakeholder / administrator (PB-080) and deny when none is present |
+| PB-050 | CI red on `main`: ruff, security harness, API tests pinned to the local compose DB | Open | Review 2026-09-15 (R-04). Every push since 2026-09-12 onboarding fails; API tests never reach CI |
+| PB-082 | Template artefacts don't represent what stakeholders review: "process" is a linear APQC activity list, "ontology"/knowledge graph are the same activities | In progress — S2 built 2026-09-15 (13 APQC packs re-parsed from `ReferenceDocs`, 60/60 streams equal committed baselines; review `.agent-rfc/reviews/template-component-model-s2.md`). S1 built 2026-09-15 (tables, OTTR pattern catalog, axioms, projector, `ots-templates` CLI; review `.agent-rfc/reviews/template-component-model-s1.md`) | Design review 2026-09-15 (D-01). Blocks credible stakeholder demos: P2P opens with "Define manufacturing goals" and chains 95 activities with no decisions or handoffs; the ontology has 115 activity classes and one property (`precedes`), no business entities. PO 2026-09-15: build templates first as Postgres components (OTTR patterns, clone with lineage), re-using APQC capability maps + MIT patterns (VDI 3682, ISO 22400-2, DIN EN 62264-2, IOF). Approach note accepted 2026-09-15 (curator = Administrator + named template-curator consultants; IOF alignment in v1; APQC order becomes a sequence hint, linear chain dropped): `docs/superpowers/specs/2026-09-15-template-component-model-design.md`. Next: S1 design doc |
 
 ---
 
@@ -39,7 +66,33 @@
 
 | ID | Item | Status | Notes |
 |----|------|--------|-------|
-| — | *(none open)* | — | Core P1 slices shipped; see archive |
+| PB-051 | Fixture BPMN task ids used where the engagement's real process belongs (Ontology link panel, connector default mappings) | Open | Review 2026-09-15 (R-05 + R-29, both confirmed in UI). Links and connector Apply target element ids that don't exist in the stored/baseline BPMN |
+| PB-052 | Stream context lost when moving between Process ↔ Ontology ↔ stepper | Open | Review 2026-09-15 (R-06, confirmed in UI against the old sidebar). From P2P process, "Ontology" opens O2C. 2026-11-22: `app-sidebar.tsx` is deleted in the uncommitted wizard. Re-verify on the stepper before scheduling. Not closed |
+| PB-053 | Stepper `currentStep` wrong on engagement pages | Open | Review 2026-09-15 (R-07, confirmed in UI: 4 sidebar items current at once on Streams). 2026-11-22: the sidebar is deleted in the uncommitted wizard. Re-verify the stepper. Not closed |
+| PB-054 | Two-gate review journey: Gate 1 after current-state discovery, Gate 2 after initiatives | Open | Review 2026-09-15 (R-08). PO decision 2026-09-15: review is two-fold. Nav, stepper, submit actions and review queue restructure around the two gates. PO round 4: consultant self-approves each gate (incl. cross-stream initiatives), recording per-stream "who approved" attestation + remarks |
+| PB-055 | Stream `enabled` / custom `label` config is declared but not enforced | Open | Review 2026-09-15 (R-09) |
+| PB-056 | Versioned approvals: snapshot on approve; later edits open a new draft version | Open | Review 2026-09-15 (R-10). PO decision 2026-09-15. Also: approval status accepts any string / transition. Who-approves rules unchanged |
+| PB-057 | Fabricated numbers and demo controls still on product screens | Open | Review 2026-09-15 (R-11, confirmed in UI: stream-card counts, "Simulate preview error", acme instance URLs) |
+| PB-058 | Missing vs denied vs failed engagement render the same "Could not load" screen | Open | Review 2026-09-15 (R-12, confirmed in UI: unknown id → "Try again when the service is up", no shell) |
+| PB-059 | Engagement contract records + status, updated by the consultant | Open | Review 2026-09-15 (R-13). PO decisions 2026-09-15: status = contract with customer/department; consultant-editable; completed/cancelled are read-only until set to "Re-draft"; contract start/end dates + reference captured; a restart from draft starts a new contract record |
+| PB-060 | Stepper checkmarks overstate completion | Open | Review 2026-09-15 (R-14) |
+| PB-071 | Shell (stepper, header count) goes stale after a client-side write; needs a reload | Open | Walkthrough 2026-09-15 (R-25). After loading O2C+P2P, Process/Ontology stayed disabled. 2026-11-22: wizard saves call `notifyWizardProgressChanged`. Not re-verified in a browser. Not closed |
+| PB-072 | AI calls gate primary views: Ontology awaits the link draft; Process BPMN awaits gap analysis | Open | Walkthrough 2026-09-15 (R-26) + design review (D-14). Ontology stuck >2 min; Process BPMN tab stuck >40 s on `aiGapService.analyze` inside `load()` — and a gap-analysis failure fails the whole process map |
+| PB-073 | Unopened stream reads as "every step REMOVED"; Steps tab empty after baseline load | Open | Walkthrough 2026-09-15 (R-27). Reality showed −140 steps on an untouched O2C baseline |
+| PB-074 | Alignment score is non-zero on an empty engagement ("feedback resolved 10/10" with no feedback) | Open | Walkthrough 2026-09-15 (R-28). Also feeds the LLM gap-bridge/initiative agents — see PB-077 |
+| PB-075 | Workshop mode is unscoped: 243 slides for two streams | Open | Walkthrough 2026-09-15 (R-30). One slide per APQC step; no agenda selection by sub-process, function unit or change |
+| PB-080 | Administrator (super-user) role: platform-level, can update anything | Open | PO decision 2026-09-15 (round 4). Also curates template + binding packs, alongside named template-curator consultants (PB-082). Third IdP role; may edit read-only (completed/cancelled) engagements, participants, contracts, approvals; every action audit-logged (PB-081); never a role-mapping default (PB-049) |
+| PB-081 | Audit coverage for governance actions | Open | PO decision 2026-09-15 (round 4). Log: approval attestations (consultant actor + named per-stream approver + remarks), administrator actions, contract status changes + new contract records, participant/scope changes, version creation, failed agent runs, graph initialisation (R-32). Show in audit UI, CSV and PDF |
+| PB-083 | Enterprise-system validation: separate the adapter layer from a validation layer (semantic matching) and a triage ground | Open | Design review 2026-09-15 (D-15). Today one router mixes adapter calls, exact-id matching and apply; no semantic match, no triage, raw sample values written into process metadata. Target architecture in the design review section. PO 2026-09-15: v1 covers schema, event logs (process checks) and KPIs (goals), with redacted sample records; system APIs are **optional** — see PB-096 |
+| PB-084 | Connector writes trust the browser and lack role gates | Open | Design review 2026-09-15 (D-16). Apply writes whatever preview the client posts; connect/preview/apply/disconnect have no consultant gate; SOQL is built from mapping strings |
+| PB-085 | Session preparation: scope a workshop by sub-process, function unit and attendees | Open | Design review 2026-09-15 (D-02). No "prepare" stage — Workshop shows every step (PB-075) |
+| PB-086 | Structured stakeholder corrections on any artefact, attributed, with a triage → change loop | Open | Design review 2026-09-15 (D-05, D-06). Today: free-text comments on BPMN steps only (`targetType: "bpmn_element"` everywhere); "resolve" doesn't link to a change |
+| PB-087 | Provenance + template-vs-enterprise status on every element (template / confirmed / changed / added / not applicable / system-evidenced / AI-suggested) | Open | Design review 2026-09-15 (D-07) |
+| PB-088 | Presenter mode: overview → zoom, diagram context, capture on every slide, Ask follows the slide | Open | Design review 2026-09-15 (D-04, D-12) |
+| PB-089 | Two vocabularies: business language on stakeholder-facing screens, technical terms only in consultant authoring | Open | Design review 2026-09-15 (D-03). Absorbs PB-079 jargon list |
+| PB-090 | Teleology as objectives → measures → targets, capturable in the workshop | Open | Design review 2026-09-15 (D-11). Today goals/gaps/ambitions are free-text lists; the workshop teleology slide is read-only |
+| PB-091 | Process authoring defaults: readable diagram/outline first, named lanes, Actor–Method as an advanced view | Open | Design review 2026-09-15 (D-09) |
+| PB-105 | Wizard Step 7: Sign-Off & Handoff | Open | Deferred in `.agent-rfc/designs/wizard-step1-scope-directory.md` as `wizard-step7-handoff`. Steps 1–6 are in the uncommitted tree. Step 6 browser pass 2026-11-23: Continue opens `/engagements/[id]/review` ("Review and approve"). Canonical id `handoff`, route not built |
 
 ---
 
@@ -47,7 +100,35 @@
 
 | ID | Item | Status | Notes |
 |----|------|--------|-------|
-| — | *(none open)* | — | PB-046 archived; see PRODUCT_ARCHIVE |
+| PB-061 | Mandatory rejection reason; confirmation on Reject / Dismiss / Demote / Apply-edit; AI drafts not pre-gated | Open | Review 2026-09-15 (R-15). PO decision 2026-09-15: reason mandatory. Proposed form: required category + required free text — confirm |
+| PB-062 | Review queue labels consultant-accepted AI output as "Approved" | Open | Review 2026-09-15 (R-16) |
+| PB-063 | Workshop global key handler hijacks Space/Arrow on buttons, selects, comboboxes | Open | Review 2026-09-15 (R-17) |
+| PB-064 | Engagement delete leaves Fuseki seeds + non-default stream graphs; errors swallowed | Open | Review 2026-09-15 (R-18) |
+| PB-065 | API startup + `/health` hide Postgres/Fuseki failures | Open | Review 2026-09-15 (R-19) |
+| PB-066 | Docs drift (SPECS, UserManual, README, CD workflow pointers) | Open | Review 2026-09-15 (R-20). Includes UserManual approval wording (PO: current approval behaviour intended) |
+| PB-067 | Backlog/archive discipline: shipped UI slices + open critical-review items untracked | Open | Review 2026-09-15 (R-21) |
+| PB-068 | Redundant artefacts (unused deps, dead branches, mock module in prod path) | Open | Review 2026-09-15 (R-22) |
+| PB-069 | Web unit tests assert source text instead of behaviour; no rendered nav tests | Open | Review 2026-09-15 (R-23) |
+| PB-070 | Production CD is scaffolding but auto-runs; startup allows auth `off` anywhere | Open | Review 2026-09-15 (R-24). 2026-11-23: AgentSmith 3.0 runs `.github/workflows/cd-production.yml` after CI succeeds on `main` and deploys through `bobbyaqlaar/AgentSmith/.github/actions/deploy-placeholder@v3.0.0` when `DEPLOY_COMMAND` is unset. `OTS_AUTH_MODE` still defaults to `off` when no issuer is set. Re-verify this row against that workflow before closing it |
+| PB-076 | Connectors page fails on first visit (concurrent GETs race to seed rows) | Open | Walkthrough 2026-09-15 (R-29). "Couldn't load this workspace" first time, fine on reload |
+| PB-077 | OTS-specific evals for the gap-bridge and initiative agents (replace generic AgentSmith fixtures) | Open | Walkthrough 2026-09-15 (R-33). PO decision 2026-09-15: evals only for LLM agents that find teleology↔current-state gaps and recommend AI initiatives. Today's green eval jobs run 3 generic coding cases. PO: all LLM agents route via tenant-editable `runtime/models.yaml`; `llm.py` chain retired — decisions rounds 3–4 |
+| PB-078 | Engagement list: no search/filter/archive; E2E runs leave engagements behind | Open | Walkthrough 2026-09-15 (R-31). 61 engagements locally, most "Demo Globex parallel …" |
+| PB-079 | Internal jargon on user screens | Open | Walkthrough 2026-09-15 (R-32). "Loading ontology from Fuseki", "template from disk", `urn:ots:…`, raw `generic` slug. Audit gaps moved to PB-081. Fold into PB-089 |
+| PB-092 | Knowledge-graph view unreadable at template scale; needs focus + context | Open | Design review 2026-09-15 (D-10). 115 nodes render with overlapping labels |
+| PB-093 | Presenter visual design for shared screens: projector-safe theme, large type, labelled controls | Open | Design review 2026-09-15 (D-13). PO 2026-09-15: both in-room projector and remote screen-share |
+| PB-094 | Async stakeholder review pack (scoped read + correct, outside the live session) | Open | Design review 2026-09-15 (D-08). PO 2026-09-15: in v1 |
+| PB-095 | ServiceNow and SAP adapters on the canonical evidence contract | Open | Design review 2026-09-15 (D-15). After PB-083; Salesforce + Jira exist today |
+| PB-096 | Evidence without system APIs: file-based evidence adapters (event-log CSV/XES, KPI spreadsheets, schema/data-dictionary exports, redacted record samples) feeding the same validation + triage | Open | PO 2026-09-15: integration is optional because many consulting engagements get no API access. The validation layer and triage ground must work end-to-end from uploaded files alone |
+| PB-097 | maplib (template projector) pulls `fastapi[standard]` incl. `fastapi-cloud-cli` and `sentry-sdk` into the lock | Open | Conformance slice 2026-09-15 also added (PO-approved) `opentelemetry-sdk`, `opentelemetry-exporter-otlp-proto-http` with transitive `opentelemetry-api`, `-proto`, `-exporter-otlp-proto-common`, `-semantic-conventions`, `googleapis-common-protos`, `protobuf`, `requests`. S1 review 2026-09-15 (`minimal-host-dependency`). Not imported or started by OTS. Options: ask upstream for a slim extra, vendor only the maplib wheel without extras, or accept with a lock audit on each maplib bump |
+| PB-098 | Pre-existing schema and container drift | Open | S1 review 2026-09-15 (`environment-parity`). `alembic check` on a fresh DB reports model/migration drift on `agent_schedules` FK (no `ondelete` in the model), `engagements.function_units` / `value_streams_config` and `process_steps.*_bindings` nullability. The API `Dockerfile` installs only `requirements.txt` (no `rdflib`, `pyshacl`, `maplib`) and copies only `services/api`, yet the API imports `services.ingest` |
+| PB-099 | Ingest caches are git-ignored: S2 capability-map import can't run from a clean clone or CI | Decided 2026-09-15 | PO: S2 **re-parses `ReferenceDocs`** (cross-industry PCF Excel 0.1 s; each industry PDF ~3 s). Telecom: the committed MODA dump has only 83 of ~17k pages, so eTOM can't be rebuilt from committed files — PO chose the committed **APQC Telecom PCF 5.0.2 PDF** (1,649 elements, 13 L1 incl. "Manage and Plan Network"), which needs a new APQC-prefix `streams_telecom` mapping (draft, consultant-reviewed). eTOM may return later as a separate pack if the full MODA export is committed. PO 2026-09-15: Fuseki wiring **moved to S7** (option A — no disruption to live workshop screens). Built in S2. Content follow-up: the telecom draft mapping takes whole L1 categories 3 and 4 for O2C and overlaps P2P/T2R on category 4 — consultant review required before the pack is published |
+| PB-100 | Publishing gate for template packs: enforce `draft` status, the per-source licence check, and draft stream mappings | Open | S2 review 2026-09-15 (`declared-vs-enforced`). Packs carry `status: draft`, a licence note ("verify IBM co-developed terms before publishing"), and telecom's `AGENT-GENERATED DRAFT` mapping marker, but nothing reads them yet. **Trigger: before S7** clones any pack into an engagement — cloning must refuse (or visibly flag) draft packs, packs without a recorded licence verification, and packs built from a draft mapping |
+| PB-101 | Security harness `--strict` fails on tenant placeholders and vendored runtime tests | Open | Conformance audit 2026-09-15 (`gate-integrity`). Not caused by the template model; reproduced locally with `pytest` + `jsonschema` installed. **Policy/config failures:** SEC-RISK-001 (`.agent-rfc/security/risk_register.yaml` still has `RISK-EXAMPLE-001`), SEC-AGENCY-001 (agency manifest placeholder), SEC-MOD-001 (`MODERATION_HOOK` unset). **Vendored `runtime/test` failures:** SEC-BUDGET-001, SEC-SELF-001 (SEC-DLQ-001 fails only without `pytest`). The CI Security harness job is red on `main` alongside PB-050. Needs owner-authored risks and agency entries plus a moderation decision — not placeholders edited to pass |
+| PB-102 | Pydantic V2 rule — pre-existing dataclass models outside the template model | Open | Conformance audit 2026-09-15 (`grep-for-siblings`). `services/api/audit.py` `Actor`, `services/ingest/shacl_validate.py` `ShaclViolation`, `services/ingest/industry_agent/agent.py` `IndustryResult`, `services/ingest/thesaurus_dedup.py`. **Trigger:** the next change touching each module converts it, and extends `test_template_models.py`'s AST scan to that path |
+| PB-103 | OpenTelemetry for the rest of OTS, and LLM calls through `runtime/llm_gateway.py` | Open | Conformance audit 2026-09-15. Only the template model emits spans; API routers, drafting agents, gap analysis, ingest and the industry agent emit none. `services/api/llm.py` calls OpenRouter/Anthropic directly, bypassing `runtime/llm_gateway.py` (`.cursorrules` §10) and therefore `llm.model_name` / cost spans (connects to PB-077 `models.yaml` routing). Also observed: exported spans land in Phoenix's `default` project, not `tenant.yaml`'s `phoenix_namespace`, because the runtime does not route by namespace — raise upstream |
+| PB-104 | Governance enforcement, OTS side (R1–R5): T1–T7 | In progress 2026-09-15 | Decisions and items in § PB-104 scope below. AgentSmith-side mechanisms are tracked only in AgentSmith `FIXES_AND_CLEANUP.md` |
+| PB-106 | One home per setting: remove the `.env` / `tenant.yaml` / shell ladder | Open | 2026-11-22. Identity no longer uses the ladder. These still do, and `.env` beats `tenant.yaml` when both are set: `budget.monthly_usd_cap` / `AGENT_MONTHLY_USD_CAP` (default 150), `security.prompt_guard` / `PROMPT_GUARD`, `security.input_guardrail` / `INPUT_GUARDRAIL`, `moderation.mode` / `MODERATION_HOOK`, `security.tool_allowlist_strict` / `TOOL_ALLOWLIST_STRICT`, `security.trace_tool_payloads` / `TRACE_TOOL_PAYLOADS`, `security.ip_redaction` / `ENABLE_IP_REDACTION`, `workflow.engine` / `WORKER_BACKEND`. This `tenant.yaml` declares none of them. Policy rows belong in the file. `WORKER_BACKEND` and `ENVIRONMENT` belong in `.env` or the pod env. `WORKER_BACKEND` is in both `.env` and the ConfigMap |
+| PB-107 | Template spans omit `tenant.id` when the key is missing | Open | 2026-11-22. `services/templates/tracing.py` `_tenant_id` warns and returns None. `tenant.name` and `tenant.owner` already raise. `resolve_tenant_id` already raises |
 
 ---
 
@@ -58,13 +139,612 @@
 | PB-040 | Live crawl of standards bodies (vs local PCF PDFs) | Open | Industry agent today syncs local `ReferenceDocs` |
 | PB-041 | Additional vertical frameworks (BIAN, Microsoft CDM, …) | Open | Beyond APQC + eTOM/SID seed |
 | PB-042 | Unsupervised autonomous agents (non draft-then-verify) | Open | Explicitly out of current scope |
-| PB-043 | Multi-tenant hosted deployment + hardened auth | Open | Dev Keycloak only today |
+| PB-043 | Multi-tenant hosted deployment + hardened auth | Open | Dev Keycloak only today. Per-engagement access within one deployment split out to PB-047 (P0) |
 
 ---
 
-## Suggested next slice
+## PB-104 scope — OTS side (decisions final 2026-09-15)
 
-1. **PB-001** — SF/Jira creds (ops only when accounts exist).
+**Owner decision 2026-09-17: AgentSmith work stops after G1.** G1 (rules registry, design-time pillars and deviations, terminal-only approvals, parsed sign-off, the gate running with Pydantic and spooled spans) is built and vendored here. G2–G7 are paused, so the OTS steps below keep only what the vendored gate can do, each with its declared gap. The paused framework mechanisms remain tracked **only** in AgentSmith: `FIXES_AND_CLEANUP.md` § "Governance enforcement (G1–G7)", design `.agent-rfc/designs/governance-enforcement.md`. OTS keeps only its own side. Tenant design: `.agent-rfc/designs/governance-enforcement-tenant.md`.
+
+PO requirements:
+- **R1:** design, review, gating and CI rules are followed without exception.
+- **R2:** the knowledge graph is built from the start, and reviews use it.
+- **R3:** at design start, in any IDE, the owner is asked for permission to deviate.
+- **R4:** one artifact per type.
+- **R5:** enforcement lives in the IDE and on the machine, with no GitHub-plan dependency.
+
+PO decisions (2026-09-15):
+- **Documents:**
+  - **Design document:** one living `docs/DESIGN.md`, current state only.
+  - **Review log:** one append-only `docs/REVIEW_LOG.md`.
+  - **`SPECS.md`** merges into DESIGN.
+  - **User manual:** is the operations manual.
+  - **`OPERATIONS.md`** splits three ways: high-level view → README; Administrator/Operator procedures → UserManual; deployment architecture and runbooks → DESIGN.
+  - **`DemoScript.md`:** git-ignored, for the launch video.
+  - **`manual-test-script.md`:** kept, and must cover the whole platform.
+  - **`review-levers-history.md`:** moves into AgentSmith's review log.
+- **Enforcement:**
+  - Layers: rule files + IDE hooks + git hooks + bypass sweep. The local file lock stays a future extension.
+  - The sweep replaces the trailer stamp (D3).
+  - Gate hooks run in the framework environment with Pydantic and OTel (option B, no deviation).
+  - Approvals are recorded by a terminal-only `agentsmith approve`.
+  - The legacy records format stays for KYC Sentinel (D4).
+  - OTS existing dataclasses and uninstrumented code are allowlisted, shrink-only, against PB-102 and PB-103 (T-D1).
+
+| # | OTS item | Lands with |
+|---|----------|------------|
+| T1 | Vendor `templates/agent-rules.yaml` + `.agenticframework/governance.json`; move tenant-specific CLAUDE.md text into `extends`; regenerate every rule file with drift blocking; add `## Pillars / ## Deviations / ## Dependencies` to active designs | G1 |
+| T2 | Hook configs for Cursor, Antigravity, VS Code Copilot, Gemini CLI and Codex: session-start context and the turn-end review check. Edit blocking stays Claude-only — per-IDE payload adapters were G2 | Partial, no G2 |
+| T3 | Remove `continue-on-error` / `\|\| true` from the governance CI steps, once PB-050 and PB-101 close. The bypass sweep and `pre-commit`/`pre-push` were G3: a `--no-verify` commit is caught by CI after the push, not refused before it | Partial, no G3 |
+| T4 | Commit the knowledge graph and fail CI when it is stale; scope reviews with it by hand. The impact query and the verified `KG query:` hash were G4 | Partial, no G4 |
+| T5 | **Deferred (owner, 2026-09-17)** — single-artifact consolidation waits until one design file and one review log are enforceable, rather than adopted by convention while the gate enforces per-slice records | Deferred |
+| T6 | `services/api/tests/test_repo_pillars.py`: no new dataclass models, async route handlers, every write entrypoint traced, no direct provider SDK call — each with a shrink-only allowlist against PB-102 / PB-103. Folds in the existing AST scan so there is one scanner | OTS tests, no G6 |
+| T7 | `manual-test-script.md` rewritten for the full platform, with a check mapping all 16 `apps/web/app` routes to steps. `verify_system --governed` was G7 | Partial, no G7 |
+| Future | Local file lock on gated paths until approval (option D); and the paused G2–G7 mechanisms, if AgentSmith work resumes | — |
+
+## Historical order (2026-09-15)
+
+Superseded for planning. The owner sets the order from the working-tree note above. Kept so the September reasoning is not lost.
+
+1. **PB-050** — get CI green first; nothing after it has a trustworthy gate.
+2. **PB-047 → PB-048 → PB-049** — one auth/scope design (who sees which engagement, where scope comes from, role mapping).
+3. **PB-082 + PB-083 (design only)** — decide the template content model and the adapter / validation / triage architecture before building more UI on today's shapes; PB-086 and PB-087 follow from both.
+4. **PB-051, PB-052, PB-072, PB-073** — flow bugs a consultant hits in the first workshop. Re-check PB-052 against the zero-sidebar shell first.
+5. **PB-074 → PB-077** — fix the alignment input before building evals on top of it.
+6. **PB-054 + PB-056 + PB-081** — two gates, per-stream attestations, and versioned approvals share one data model, and each step writes an audit event.
+7. **PB-001** — SF/Jira creds (ops only when accounts exist).
+
+Not in that list, and open since 2026-11-22: **PB-105** (wizard step 7), **PB-106** (config ladder), **PB-107** (template `tenant.id` raises).
+
+---
+
+## Review 2026-09-15 — solution architecture + business analysis
+
+**Method:** Levers in [review-levers.md](./review-levers.md), applied to the docs set, every route under `apps/web/app`, the shell/navigation components, the core workspaces, the API auth/scope/approval paths, and CI. No code changed. Evidence was checked in code; **R-xx** ids are this review's finding ids, cited from the PB rows above.
+
+**Gates at review time:**
+- Web unit: 98/98 pass.
+- API: 27 passed, 27 errored locally, because Postgres was not running.
+- CI `main` run 34815952237: fails at *Lint (ruff)*, so the API tests never ran. `ruff check .` finds 69 errors, and `ruff format --check` would reformat 53 files. The *Security harness* job also fails.
+
+**PO decisions taken during the review (2026-09-15):**
+1. The approval rules stay as they are: consultants may approve, and any stakeholder may approve a stream. Fix the docs, not the code.
+2. Per-engagement access control is a v1 blocker (P0).
+3. Production CD is scaffolding for now.
+
+### P0
+
+- **R-01 → PB-047** · `consistent-auth-gates`, `declared-vs-enforced`
+  - `engagements_router.list_engagements` returns every row with no actor filter, and `get_engagement` has no membership check. The same holds for every tenant router that takes an `engagement_id`.
+  - `create_engagement` hard-codes participant "Alex Morgan" whoever the actor is (`engagements_router.py` ~L294).
+  - SPECS §2.2 promises "engagement-scoped rows". The scoping is only a naming convention; nothing enforces it.
+  - A stakeholder at client A can open client B's engagement, and its audit trail and PDF.
+- **R-02 → PB-048** · `untrusted-headers-are-not-a-session`, `channel-precedence`
+  - `audit.get_actor` validates the Bearer token, then takes `function_units` from the browser-set `X-OTS-Function-Units` header. A signed-in stakeholder can widen their own scope.
+  - In the web app, `RoleProvider` defaults scope to `["finance","operations"]`, and `setFunctionUnits` is never called by any UI. No real stakeholder can get any other scope.
+  - The Review hint "Switch stakeholder scope to …" and UserManual §2/§8.3 ("Role radio sets role + function units") point to a control that doesn't exist.
+  - Decide where scope lives: an IdP claim or group, or a participant record (PB-047).
+- **R-03 → PB-049** · `guards-must-be-able-to-fail`
+  - `auth.claims_to_identity` returns `consultant` for any token without the `stakeholder` realm role. Any realm user, including an unrelated client app's user, gets full consultant rights.
+  - `verify_aud=False`, so tokens minted for other clients in the realm are accepted.
+- **R-04 → PB-050** · `run-the-gates-ci-lists`, `environment-parity`, `gate-integrity`
+  - The API tests hard-code `postgresql://ots:ots@localhost:5434/postgres` (`test_get_write_auth.py`, `test_engagement_config.py`). CI provides `postgres:16-alpine` on 5432 as `test:test`, and SPECS says Postgres 17.
+  - Once ruff passes, 27 of the 54 API tests will error in CI.
+  - There is no web unit job (known; noted in Repo gates).
+  - Every push since onboarding (2026-09-12) is red, so the process gates currently certify nothing.
+
+### P1 — business flow and UI
+
+- **R-05 → PB-051** · `failure-is-not-a-result`, `no-fake-offline-fallback`
+  - `OntologyWorkspace` loads its task list through `processService.listTasks`, which reads `lib/mock/process-store`'s in-memory cache.
+  - On a fresh page load (a deep link, the stepper, or sidebar Ontology before Process was opened in this tab), `ensureProcessState` seeds the **fixture** baseline (`Task_credit`, …).
+  - The BPMN-link panel then offers tasks that aren't in the engagement's stored BPMN. Links and alignment evidence can point at ids that don't exist.
+- **R-06 → PB-052** · `intuitive-journey`, `no-copy-paste`, `test-the-contract`
+  - The Process and Ontology pages pass `firstLoadedStream(engagement)` to the shell, so stepper and sidebar links always target the first loaded stream, not the one on screen.
+  - Breadcrumbs disagree: Ontology's stream crumb goes to `/process`, while Process's stream crumb goes to the stream detail page.
+  - `ENGAGEMENT_NAV` re-implements `workflowStepHref` inline. `nav-truth.test.ts` only checks that the sidebar source contains the token `loadedStream`.
+- **R-07 → PB-053** · `intuitive-journey`, `keyboard-and-screen-reader-operable`
+  - `SidebarNavItem` uses prefix matching, so "Overview" (`/engagements/{id}`) carries `aria-current="page"` on every engagement page, and "Value streams" is active on every stream page.
+  - With no stream loaded, Streams, Process and Ontology are all active at once.
+  - `currentStep` is mislabelled:
+    - Dashboard: `streams`
+    - Reality: `teleology`
+    - Audit: `review`
+    - Connectors: `connectors`, which isn't in `WORKFLOW_STEPS`, so no step lights up
+    - Alignment and Initiatives: no stepper at all
+- **R-08 → PB-054** · `intuitive-journey`, `docs-match-behaviour`
+  - SPECS §6.1 orders the journey Teleology → Reality → Alignment → Initiatives → Workshop → Review.
+  - The sidebar "Journey" goes Teleology → Review and files Reality, Alignment, Initiatives and Workshop under "More". The 1–5 stepper omits them.
+  - The dashboard "Consultant toolkit" omits Reality, although UserManual §3.3 lists it, and the toolkit is hidden until a baseline loads.
+  - "Submit stream for review" exists only at the bottom of **Review** ("Ready to submit"), not on Streams or Process where the work is done.
+- **R-09 → PB-055** · `declared-vs-enforced`, `single-source-of-truth`
+  - `valueStreams[].enabled` is only read by the config panel and dashboard. The streams grid, the process and ontology routes, `firstLoadedStream`, workshop, review, alignment and `/progress` all ignore it.
+  - UserManual says turning a stream off "hides it from workshop"; it doesn't.
+  - A custom stream `label` shows only on the dashboard.
+  - The Streams page hard-codes `{n}/5 loaded`, and the engagement card falls back to `|| 5`.
+- **R-10 → PB-056** · `validate-on-the-receiving-side`, `out-of-order-and-repeated`
+  - `teleology_router.update_row` edits rows in any status, and process/BPMN/ontology writes never touch stream approval. A sign-off can describe content that has since changed.
+  - `ApprovalRequest.approval_status` is a bare `str` (`engagements_router.py` ~L100): any value and any transition is accepted, e.g. `draft → approved`, or an arbitrary string.
+  - Decide the policy: lock after approval, reset to draft on edit, or snapshot what was approved.
+- **R-11 → PB-057** · `failure-is-not-a-result`, `intuitive-journey`
+  - Stream cards show "Processes 12/15/18…" and "OWL classes 28/33/…". These are computed from list position (`value-streams.ts` L55–56), not from the baseline.
+  - `processService` mirrors every load into `lib/mock/process-store`, and `tasksForState` falls back to fixture tasks.
+  - Connectors ship a **"simulate error"** toggle and a pre-filled `https://acme.my.salesforce.com` instance URL.
+- **R-12 → PB-058** · `denied-vs-missing`
+  - `apiFetch` throws on 404 and 403, so every page's `if (!engagement) notFound()` is unreachable. An unknown id shows "Could not load engagement" with **Retry**.
+  - The stream detail page calls `notFound()` ("does not exist") for a stream that exists but isn't loaded, while the Process page doesn't gate on it.
+- **R-13 → PB-059** · `declared-vs-enforced`, `ambiguous-signals`
+  - `create_engagement` always writes `status="draft"`. No endpoint or UI changes it (only the seed sets `active`), yet the list and dashboard both show the status as a badge.
+  - The "Participants" card counts the hard-coded consultant.
+- **R-14 → PB-060** · `aggregates-name-their-scope`
+  - `/progress` marks the steps complete on thin evidence:
+    - `process`: any single tagged element in any stream
+    - `teleology`: any non-empty row
+    - `ontology`: any mapped class in any stream
+  - It also ignores `enabled`. One tag on O2C checks "Process" for a five-stream engagement.
+
+### P2 — quality and platform
+
+- **R-15 → PB-061** · `irreversible-needs-confirmation`, `no-double-submit`
+  - Reject (in Review and Teleology), Dismiss (initiative or solution option), Demote seed and Apply BPMN edit all fire on click. Only engagement delete and the config panel confirm.
+  - Reject records no reason, so the consultant gets no feedback to act on.
+  - "Draft initiatives with AI" stays enabled with fewer than 2 loaded streams and returns 409; UserManual §12.4 documents that symptom instead of preventing it.
+- **R-16 → PB-062** · `ambiguous-signals`
+  - `review-service` lists consultant-accepted solution options and initiatives as `approved`, and counts them in the "Approved" summary, alongside real stakeholder approvals.
+  - Resubmit for teleology only shows text, with no link.
+  - Status messages have no `aria-live`.
+  - Every action rebuilds the queue from 5 endpoints.
+- **R-17 → PB-063** · `keyboard-and-screen-reader-operable`
+  - `WorkshopWorkspace` listens for keys on `window` and only ignores `INPUT` and `TEXTAREA`.
+  - Pressing Space on a focused button, select, combobox or contenteditable advances the slide, and `preventDefault` swallows the button's own activation.
+- **R-18 → PB-064** · `when-the-fallback-fails`, `failure-mode-visibility`
+  - `delete_engagement` clears Fuseki graphs only for the 5 `STREAM_TYPES`. It never clears `urn:ots:engagement:{id}:seeds`, and `except Exception: pass` hides failures.
+  - `AgentScheduleRow` has no `ondelete` in `db_models`; only the migration adds CASCADE. That is a parity risk for `create_all` databases.
+- **R-19 → PB-065** · `failure-mode-visibility`, `ambiguous-signals`
+  - `main.lifespan` swallows both the `init_db` and the Fuseki errors.
+  - `/health` returns `status: "ok"` without checking Postgres.
+- **R-20 → PB-066** · `docs-match-behaviour`
+  - SPECS:
+    - §7 says tokens go to `sessionStorage`; they now live in httpOnly cookies (PB-037/038).
+    - §1 lists "SHACL enforcement" as out of scope, then says PB-030 shipped it.
+    - The header version and README status still read 2026-07-18.
+  - UserManual:
+    - §2 says consultants "Cannot approve own submissions" (PO: current behaviour intended, so fix the doc).
+    - §2 and §8.3 describe a function-unit picker that doesn't exist.
+    - §3.1's "Config" hides streams from workshop (it doesn't).
+    - §3.3 lists a Reality card.
+  - README:
+    - The repo layout shows flat per-stream baselines (they are per industry now).
+    - It describes `docker-compose.yml` as "Fuseki + API".
+  - Other pointers:
+    - The `ontology/page.tsx` comment still mentions a "client-side mock store".
+    - `cd-production.yml` cites "OPERATIONS.md §4 (GCP deployment specifics)", but §4 is *Operate*.
+- **R-21 → PB-067** · `backlog-discipline`
+  - These shipped with no PB id and no archive entry:
+    - U1–U9 UI productization
+    - honest-load / stream-owner (2026-08-30)
+    - honest-writes / picker (2026-08-31)
+    - mutation-siblings (2026-09-01)
+    - AgentSmith onboarding (2026-09-12)
+  - CRITICAL_REVIEW_2026-08-16 leftovers are neither tracked nor closed: R5 (`StreamTabs` vs `StreamChipBar`), R8 (systems catalog / OpenAPI mirror) and R14 (a `FusekiClient()` per router).
+- **R-22 → PB-068** · `no-redundant-artifacts`
+  - `apps/web/package.json` has 5 `@radix-ui/*` dependencies that nothing imports (the UI uses `@base-ui`).
+  - The stepper's `connectors` branch is dead.
+  - `engagementService.get` is typed `| null` but never returns null.
+  - `lib/mock/*` mixes test fixtures with production-path code (`process-service`, `workshop-workspace`, `connectors-workspace`).
+- **R-23 → PB-069** · `test-the-contract`, `test-that-cannot-fail`
+  - 10 of the 23 web test files `readFileSync` component source and regex-match it.
+  - Nothing renders navigation or checks the resulting hrefs or active state, which is how R-06 and R-07 got past a green suite.
+- **R-24 → PB-070** · `declared-vs-enforced`, `environment-parity`
+  - `cd-production.yml` runs automatically when CI succeeds and "deploys" through `deploy-placeholder`.
+  - CORS is limited to a localhost regex.
+  - `OTS_AUTH_MODE` defaults to `off` (the demo consultant) when no issuer is set, with no guard against that outside dev.
+  - Label the pipeline as scaffolding and refuse to start with auth `off` outside a dev profile.
+
+### Live walkthrough 2026-09-15 (browser, local stack)
+
+Walked the consultant flow on a new engagement, `eng-1b3bd9c5` ("BA review walkthrough 2026-09-15", generic industry): create → load O2C and P2P → Process → Ontology → Teleology → Reality → Alignment → Initiatives → Review → Connectors → Workshop → Audit, plus the Stakeholder role on Teleology. LLM keys were set, but OpenRouter failed and the Claude fallback had no credits, so every agent call returned 502.
+
+**Confirmed in the UI:**
+- **R-02:** the role menu has no function-unit scope control.
+- **R-05:** Ontology "BPMN links" lists "Create requisition / Approve spend / Issue purchase order". None of these exist in the stored P2P BPMN, which has 95 APQC tasks such as `Task_4_1_1_1`.
+- **R-06:** on the P2P process page, the stepper's Ontology and the sidebar's Process/Ontology all go to O2C.
+- **R-07:** four sidebar items are marked current at once on the Streams page.
+- **R-11:** stream cards show 12/28, 15/33… before loading. Connectors show "Simulate preview error" and acme instance URLs.
+- **R-12:** an unknown engagement id shows "Could not load engagement… Try again when the service is up", with no shell and no way back.
+
+**New findings:**
+- **R-25 → PB-071** · `stale-data-is-labelled`, `intuitive-journey`
+  - Loading baselines on Streams updates the cards only. The stepper keeps Process/Ontology/Teleology disabled and the sidebar Process link still points to `/streams`, until a full reload.
+  - The shell gets `loadedStream` from the server render, and the stepper refetches only when `engagementId` or `currentStep` changes.
+- **R-26 → PB-072** · `failure-mode-visibility`, `when-the-fallback-fails`
+  - `OntologyWorkspace.loadData` awaits `agentTriggerService.onOntologyGraphReady`, an LLM call, before clearing its loading state. The page stayed on "Loading ontology from Fuseki…" for over 2 minutes while the provider was slow (`llm.py` timeout is 120 s per provider).
+  - When the call returns 502, `catch { return null }` drops it with no message.
+  - The 60 s debounce lives in module memory, so every new tab or reload re-fires the LLM call.
+  - The draft should run in the background, after the graph renders.
+- **R-27 → PB-073** · `ambiguous-signals`, `failure-is-not-a-result`
+  - Reality on an untouched, freshly loaded O2C shows "Enterprise reality · 0", marks all 140 baseline steps REMOVED, and reports the diff as +0 / −140.
+  - The process state is only created when someone opens Process for that stream. "Not yet customised" is reported as "removed", which is misleading in a stakeholder interview.
+  - Likewise, the default Steps tab says "No steps yet" right after a baseline load.
+- **R-28 → PB-074** · `ambiguous-signals`
+  - Alignment for O2C scores **10/100** with no goals, no tags and no classes. All 10 points come from "Feedback resolved 10/10" when zero feedback exists.
+  - Reality shows the same score, and "Steps with weak teleology link 0" while no teleology exists.
+  - "Bridge gaps with AI" is enabled with 0 goals, so the LLM agents get an empty or misleading input.
+- **R-29 → PB-051 / PB-076** · `grep-for-siblings`, `out-of-order-and-repeated`
+  - The default Salesforce field mappings target `Task_validate/credit/fulfil/invoice/collect`. None exist in `data/baselines/generic/o2c.bpmn` (whose ids look like `Task_3_4_1_1`), so Apply writes into nothing. This is a sibling of R-05.
+  - The Connectors page shows "Couldn't load this workspace" on first visit:
+    - The list and mappings GETs run concurrently, and both call `_ensure_state`, which inserts connection rows keyed on (engagement, type).
+    - One request fails (browser status 0: the unhandled error response carries no CORS header).
+    - A reload works.
+- **R-30 → PB-075** · `intuitive-journey`
+  - Workshop mode builds **243 slides** for two generic streams, one per APQC level-4 step. The agenda and the Ask rail ("Who owns …?") walk every step, with no way to scope by sub-process, function unit, or "changed vs baseline".
+  - A stakeholder session can't realistically use this.
+- **R-31 → PB-078** · `intuitive-journey`, `fixture-truth`
+  - The engagement list holds 61 rows with no search, filter, sort or archive; most are E2E leftovers ("Demo Globex parallel …", "E2E Telecom …").
+  - Because of that data, the README demo seed `eng-acme-001` doesn't exist locally (the seed only runs on an empty DB). This belongs in the PB-066 docs item.
+- **R-32 → PB-079** · `intuitive-journey`, `failure-mode-visibility`
+  - User-facing jargon:
+    - "Loading ontology from Fuseki…"
+    - "Industry template from disk"
+    - `urn:ots:engagement:…` in the Ontology toolbar
+    - the raw `generic` slug in the industry picker
+    - raw `baselineId: … · streamType: …` in audit details
+  - Audit recorded create and baseline-load events, but neither the two failed `draft-ontology-links` runs nor the Fuseki graph initialisation.
+- **R-33 → PB-077** · `gate-integrity`, `test-that-cannot-fail`
+  - `eval-scorecard.yml` and `eval-hallucination.yml` run `scripts/run-evals.py` against `.agent-rfc/fixtures/golden_evals.json`, which holds 3 generic AgentSmith coding cases ("validate an email address", …). Green evals say nothing about OTS.
+
+**Also observed (content, for the BA):** the generic P2P baseline opens with "Define manufacturing goals / labor and materials policies / outsourcing policies" (APQC 4.1 supply-chain planning) rather than requisition-to-payment. The Streams page also claims "function unit tags on every step", but the loaded P2P process has 0 tagged elements. Curate the baseline or correct the copy.
+
+### PO decisions — round 2 (2026-09-15)
+
+1. **Edits after approval → PB-056.** Approving snapshots what was approved; later edits start a new draft version. Design points to settle:
+   - A "stream bundle" spans Postgres (BPMN XML, element meta, Actor–Method steps) and Fuseki (the stream graph). The snapshot must capture both together, e.g. a TTL export stored with the version.
+   - Cross-references are versioned too. Goal links (`ots:supportsGoal`) point at teleology rows, and initiatives are drafted from alignment. Record the versions each artefact was built from.
+   - Define which version each reader sees. Suggested:
+     - Workshop, editing, Reality: the working draft.
+     - PDF export, Review "approved" view, Gate-2 inputs: the last approved version.
+   - Automated writers must not fork an approved version silently. That covers scheduled agents (`run-due`), connector Apply and AI Accept: they should either create a draft or be refused.
+   - A rejected version is not approved, so edits continue on it; no new version is needed.
+   - Comments anchor to element ids plus a version.
+   - Review shows a diff against the last approved version, so the approver signs off on the change.
+2. **Two review gates → PB-054.**
+   - **Gate 1, current state:** process, ontology **and teleology**. Alignment measures current state against teleology, so approving only one side leaves Gate 2 reasoning over unapproved goals.
+   - **Gate 2, recommendations:** solution options and initiatives.
+   - Design points:
+     - Gate 2 can be drafted at any time, but can only be approved once the Gate-1 versions it cites are approved.
+     - A new Gate-1 version marks dependent Gate-2 items "based on superseded version".
+     - Workshop mode is a presentation mode usable in either phase, not a step.
+     - A cross-stream initiative has no single function unit, so **who approves Gate 2 is open** (see questions).
+   - This also resolves PB-062: consultant-accepted AI output becomes a Gate-2 submission, not "approved".
+3. **Rejection reason mandatory → PB-061.**
+   - Proposed form: a required **category** from a short, gate-specific list **plus** required free text (a minimum length, not just "no").
+   - The rejection becomes a feedback comment the consultant must resolve before resubmitting.
+   - The category list has one home: an API-owned catalog, per `one-catalog`.
+4. **Engagement status = customer/department contract status, updated by the consultant → PB-059.**
+   - Proposed states: `proposed` → `active` → `on_hold` ↔ `active` → `completed` | `cancelled`.
+   - Every change is audit-logged.
+   - Display it as "Contract status" so it can't be confused with artefact approval status.
+5. **Evals scope → PB-077.** Only the LLM agents that find gaps between teleology and the current state and recommend AI initiatives get evals: `bridge-gaps` (solution options) and `draft-initiatives`.
+   - The alignment scoring they consume is deterministic, so it belongs in unit tests rather than evals. PB-074 must be fixed first, or the evals grade against a wrong input.
+   - Proposed checks, on a fixed golden engagement:
+     - Grounding: every option or initiative cites an existing gap, goal, function unit and stream.
+     - No invented systems or streams.
+     - Cross-stream initiatives only span loaded streams.
+     - Schema validity.
+     - Behaviour when the LLM is unavailable: an error, never an empty "success".
+
+### PO decisions — round 3 (2026-09-15)
+
+1. **Scope source → PB-047 / PB-048.** Decided:
+   - The IdP (Keycloak) proves identity and coarse role (consultant or stakeholder) only.
+   - Function-unit scope and engagement membership live in a per-engagement participant record, maintained by the consultant.
+   - The `X-OTS-Function-Units` header stops being an input.
+2. **Versioned approvals → PB-056.** Accepted as written in round 2.
+3. **Cross-stream initiative approval → PB-054.** *Superseded by round 4, item 1* (parallel multi-approver plus forced approval was dropped as too heavy for a consultant-run tool).
+4. **Rejection reason → PB-061.** Confirmed: required category plus required free text, using the gate-specific lists:
+   - Gate 1: inaccurate current state, wrong function unit/system tag, out of scope, terminology mismatch, objective missing or wrong, needs more detail, other.
+   - Gate 2: not aligned to objectives, effort/cost not credible, impact not credible, risk/compliance concern, duplicates another item, not feasible with current systems, other.
+5. **Contract status → PB-059.**
+   - States: `draft` → `active` ⇄ `on_hold` → `completed` | `cancelled`.
+   - `completed` and `cancelled` make the engagement read-only.
+   - The consultant may set **Re-draft**, which re-opens editing.
+   - Each contract record captures start date, end date and contract reference.
+   - A restart from draft opens a **new contract record** under the same engagement. The previous record stays as history, with its dates, reference and final status.
+   - Artefacts carry over; edits to anything approved start new versions (PB-056).
+   - Every status change and every new contract record is audit-logged.
+6. **Model routing for evals → PB-077.** Decided: re-use AgentSmith's `runtime/models.yaml` (catalog + profiles). Design points:
+   - **One routing path.** `services/api/llm.py` hard-codes OpenRouter `openrouter/auto` → Anthropic `claude-opus-4-8`, while evals would route through `models.yaml`. Give the two evaluated agents an OTS role in `models.yaml` (e.g. `ots_drafter`), bound per profile, and route `bridge-gaps` and `draft-initiatives` through it. Evals then grade the model production actually runs (`environment-parity`).
+   - **Judge ≠ model under test.** In the `hybrid` profile the judge is `openrouter-gemini-pro` (`fail_below` golden 0.80); keep the drafter on a different model family so it isn't grading itself.
+   - **Default profile is `local`** (small Ollama models; the judge is `falcon3:3b`), and CI has no Ollama. Run OTS evals with `AGENT_MODEL_PROFILE=hybrid` and an `OPENROUTER_API_KEY` secret.
+   - **Unreachable judge ≠ pass.** The `models.yaml` header itself records that a judge 404 makes `run-evals` report NO VERDICT and exit 0. That is the same "green without grading" trap as R-33. The OTS eval job must fail on no verdict.
+   - **Vendored copy and tenant edits.** *Superseded by round 4, item 3.*
+   - **Keys.** The Anthropic key in `.env` had no credits on 2026-09-15, and OpenRouter calls also failed. Both need a working key before any eval can grade.
+
+### PO decisions — round 4 (2026-09-15)
+
+1. **Approvals are consultant-led → PB-054, PB-062.** OTS is predominantly a consultant's tool for running workshops and finalising the ontology (OWL), knowledge graphs, process BPMNs and gap-bridging initiatives. Approval stays light:
+   - **The consultant self-approves** each gate (Gate 1 current state, Gate 2 initiatives), including cross-stream initiatives.
+   - **An approval attestation is required per stream** the item covers: who approved for that stream (name and role or title), the date given, and remarks. Pick the name from the engagement's participant record (PB-047) or enter free text for someone outside OTS.
+   - An item can't be marked approved until every stream it spans has an attestation.
+   - No multi-approver workflow, forced approval, evidence upload, or notifications.
+   - **In-app stakeholder approval stays available but optional.** A stakeholder with scope may still approve directly, which counts as that stream's attestation.
+   - **Records:**
+     - Attestations are part of the approved snapshot (PB-056).
+     - They appear in Review and the PDF export.
+     - Every attestation is audit-logged with the consultant as actor and the named approver in the detail (PB-081).
+   - *Trade-off accepted:* an attestation is the consultant's statement, not a verified sign-off. The audit trail makes the consultant accountable for it.
+2. **Administrator (super-user) role → PB-080.**
+   - A platform-level administrator can update anything, including engagements that `completed` / `cancelled` would otherwise make read-only, participant records, contract records and approvals.
+   - Every administrator action is audit-logged (PB-081).
+   - The role comes from the IdP (a third coarse role next to consultant and stakeholder). PB-049's role mapping must never default anyone to administrator.
+3. **Model routing → PB-077.**
+   - **All** LLM-calling agents route through `models.yaml`: gap analysis, draft teleology, draft process tags, draft ontology links, draft BPMN edits, bridge gaps, draft initiatives, and the industry agent's `--llm-refine`. `llm.py`'s hard-coded OpenRouter → Claude chain is retired.
+   - Eval scope stays `bridge-gaps` and `draft-initiatives`.
+   - The tenant **owns and may edit** its `models.yaml`.
+   - *Comment for AgentSmith (upstream, not this repo):* the vendoring/onboarding step should copy `runtime/models.yaml` into the tenant along with `scripts/` and `runtime/`. A later re-sync must not overwrite tenant edits to it. Either merge new catalog entries and leave the tenant's `profiles` alone, or report the diff for the tenant to apply. Today the vendored OTS copy already differs from `~/.agent-framework/runtime/models.yaml`, so this rule is needed before the next sync.
+4. **Contract restart → PB-059.** Confirmed: "new record" is a new **contract record** under the same engagement. History is kept and artefacts carry over.
+
+### Open questions for the PO / BA
+
+*(none open as of round 4 — see the design review below for new ones)*
+
+---
+
+## Design review 2026-09-15 — stakeholder journey + enterprise validation
+
+**Purpose tested:** a consultant presents template processes, ontology, knowledge graph and teleology (industry or generic) to an enterprise's stakeholders, and the stakeholders correct each one until it is realistic for their enterprise. Enterprise systems (Salesforce, ServiceNow, SAP, …) then validate and/or enrich the result, through a validation layer (semantic matching + triage) kept separate from the integration/adapter layer.
+
+**Method:**
+- Design-thinking pass over personas, jobs-to-be-done, journey stages and mental models.
+- Browser walk of the stakeholder-facing screens on `eng-1b3bd9c5` (Workshop step, ontology and teleology slides; Reality; Process; Ontology; Teleology; Connectors).
+- Reading the baseline artefacts (`data/baselines/generic/p2p.{bpmn,ttl}`, `telecom/o2c.ttl`) and the connector code (`connector_clients.py`, `connectors_router.py`).
+
+No code changed. **D-xx** are this review's finding ids.
+
+### Who is in the room, and what they need
+
+| Persona | Job to be done | How they think about it |
+|---------|----------------|-------------------------|
+| **Consultant** (facilitator, author) | Prepare a credible starting point, run the session, capture every correction, turn it into finished artefacts and initiatives | Artefacts, coverage, what is still unconfirmed |
+| **Business stakeholder** (process owner, function head) | Recognise "how we work", say what is wrong or missing, agree goals | Flows with decisions and handoffs; roles; *their* terms for things; outcomes and numbers |
+| **System owner / architect** (IT, CRM/ERP/ITSM owner) | Confirm which system does what and which data is authoritative | Systems, objects, fields, statuses, integrations |
+| **Sponsor** | Trust that the result is real before funding initiatives | Evidence, confidence, what changed from the template |
+
+**Journey the product has to carry:** Prepare (pick template + scope) → Present (overview, then zoom) → Capture (corrections, in context, attributed) → Reconcile (triage input into changes) → Validate/enrich (system evidence, triaged) → Confirm (gates, attestations, PB-054) → Hand over (export).
+
+**What works today:**
+- The Workshop's plain-language framing ("Where Order to Cash should go", "The language of Order to Cash").
+- The Ask rail's Skip / Park pattern, and the parking lot.
+- Function-unit colour coding.
+- The three-pane Reality idea: template | enterprise | goals.
+
+The findings below are about what stops the journey from closing.
+
+### Findings
+
+- **D-01 → PB-082 · The artefacts don't model what stakeholders are asked to correct (P0).** This is the root cause: the UI can't help stakeholders recognise their business when the templates don't depict one.
+  - **Process.** `generic/p2p.bpmn` holds 95 tasks in one straight line (96 sequence flows, 0 gateways, 0 sub-processes, 0 events besides start/end).
+    - It is laid out about 19,000 px wide, in 2 lanes named `procurement_scm` and `finance`.
+    - It starts "Define manufacturing goals" (APQC 4.1) and ends in corporate-card cancellation (9.6.3).
+    - APQC PCF is a *classification of activities*, not a flow. Drawn as BPMN it shows a sequence nobody follows, so stakeholders spend the session correcting the drawing instead of their process.
+  - **Ontology / knowledge graph.** `p2p.ttl` has 115 `owl:Class` entries: the same 95 activities plus 20 parent groups, with one `owl:ObjectProperty` (`precedes`). Telecom eTOM is the same shape (25 activity classes).
+    - There are no business entities (Supplier, Purchase Order, Invoice, Contract), no attributes, and no relationships between them.
+    - The Workshop's "language" slide therefore lists verbs ("Accept and validate sales orders") as "concepts".
+    - Stakeholders review an ontology by checking their **nouns**: what a "customer" or "order" is here, and which system masters it.
+  - **Teleology.** Free-text lists (see D-11).
+  - **Direction:**
+    - Keep APQC/eTOM as a **capability map** (L1→L3) used for scoping and coverage.
+    - Present **reference flows** for the chosen L3 processes, with decisions, handoffs and system touchpoints.
+    - Ship **entity ontologies** (e.g. TM Forum SID for telecom; a small cross-industry core such as party / product / order / invoice / case / asset, aligned to schema.org, which is already in the thesaurus).
+    - Link activities to the entities they create or change: that link *is* the knowledge graph stakeholders can reason about.
+    - Source of realistic templates is an open question below.
+- **D-02 → PB-085 · There is no "prepare" stage.** A consultant can't choose which sub-processes (L2/L3), function units or attendees a session covers.
+  - Result: 243 slides for two streams (PB-075), and an Ask rail with 141 open questions.
+  - Add a **session plan**: scope, agenda, attendees and their function units (from the participant record, PB-047). Workshop, Ask and capture all read from it.
+- **D-03 → PB-089 · One vocabulary is used for two audiences.**
+  - Stakeholder-facing screens use "Teleology", "Ontology (OWL)", "Reality ↔ Objectives", "MATCHES BASELINE", "Actor–Method", "baseline", "Industry template from disk", "Loading ontology from Fuseki…", and unlabelled drop-downs showing `unset` / `none`.
+  - Keep the technical terms in consultant authoring views. Presenter and stakeholder views use business language, for example:
+    - "How the work flows"
+    - "Business terms & data"
+    - "Goals & measures"
+    - "Owner"
+    - "System used"
+    - "Same as template / changed / new"
+- **D-04 → PB-088 · The presenter shows detail without context.**
+  - A step slide shows one activity ("O2C · Step 1 of 140") with no preceding/following step, no parent sub-process, no lane and no diagram. People understand a step by its neighbours and handoffs.
+  - The ontology and teleology slides are read-only summaries with nothing to capture.
+  - Follow *overview first, zoom and filter, details on demand*:
+    - capability map → flow diagram of the selected process → step detail, with the path always visible;
+    - capture available on every slide, including concepts, relationships, goals and measures.
+- **D-05 → PB-086 · Feedback is too thin to be actionable.**
+  - Every capture path writes free text with `targetType: "bpmn_element"` (`comment-thread`, `workshop-workspace`, `reality-workspace`). Stakeholders cannot comment on a concept, a relationship, a goal, a measure, or the flow as a whole.
+  - Nothing records *which* stakeholder said it (the author is whoever is signed in, i.e. the consultant).
+  - Replace comments-as-feedback with a **Correction**:
+    - **target:** any artefact element, or a gap between two elements;
+    - **type:**
+      - rename / use our term
+      - not applicable here
+      - missing step or concept
+      - wrong order
+      - split / merge
+      - wrong owner
+      - wrong system
+      - done differently (with description)
+      - goal or measure change
+    - **said by:** a participant, or a free-text name;
+    - **priority**, and an optional **proposed change**.
+  - Free-text notes stay, as one type among the others.
+- **D-06 → PB-086 · No reconciliation loop.** "Resolve" in Review just closes a comment. Nothing shows which change it produced, or why it was declined.
+  - Add a **triage → decision → change** loop: each correction is accepted (becomes a draft change, PB-056), declined (with reason, PB-061) or merged.
+  - Add a "What changed and why" view for the sponsor and the export.
+  - Human input and system findings (D-15) should share this loop.
+- **D-07 → PB-087 · Nobody can see what is still template versus confirmed.**
+  - Reality tries (and misreports: R-27), but the Process, Ontology and Workshop views show no per-element status.
+  - Give every element a visible provenance/status: template · confirmed by (who) · changed · added · not applicable · system-evidenced (which system) · AI-suggested (pending).
+  - Add a coverage bar per process: "38 of 52 steps confirmed". This is how a consultant knows when a session is done.
+- **D-08 → PB-094 · The stakeholder only takes part through the consultant's screen.**
+  - Participation today means the in-room role switcher. The round-4 decision keeps approvals consultant-led; capture can still be wider.
+  - An optional **review pack**: a scoped, simplified page per stakeholder (their function units, their steps and terms), for reading and proposing corrections before or after the session. It reduces live-session load and gives quieter stakeholders a voice.
+- **D-09 → PB-091 · The Process screen defaults to the most technical view.**
+  - The default Steps (Actor–Method) tab shows methods, typed parameters, globals and dataflow validation, and is empty after a baseline load (R-27).
+  - The BPMN tab is blocked on AI gap analysis (PB-072). The diagram is a 19,000 px single line, with lanes titled by slug.
+  - Default to a readable outline or diagram; make Actor–Method an advanced view for consultants.
+- **D-10 → PB-092 · The knowledge graph is unreadable at template scale.** The React Flow view of 115 nodes overlaps labels, and a large grey box covers part of the canvas.
+  - Show the neighbourhood of a selected concept (focus + context).
+  - Group by capability or entity type, with search, and an entity-relationship style once D-01 adds entities.
+- **D-11 → PB-090 · Teleology can't hold what stakeholders commit to.** A row is `goals` / `gaps` / `ambitions` (string lists) plus four fixed org themes.
+  - Stakeholders commit to **objectives with measures**: KPI, current value, target, horizon, owner.
+  - Link each to the processes/steps and concepts that move it, visibly, on the same screen.
+  - The Workshop teleology slide should capture these live; it is read-only today.
+- **D-12 → PB-088 · The Ask rail interrogates instead of facilitating.**
+  - It asks "Who owns X?" and "Which system runs X?" for each of 140 steps, which is survey fatigue.
+  - It stays on step 1 while the ontology and teleology slides are shown.
+  - It duplicates the step's own owner/system drop-downs.
+  - Ask at sub-process level, allow batch answers ("all of these are Finance"), and keep gap-driven questions for what is actually unknown.
+- **D-13 → PB-093 · Presenter visual design isn't made for shared screens.**
+  - A dark, low-contrast editorial theme with small secondary text washes out on projectors and compressed screen-share.
+  - Controls are unlabelled (`unset` / `none`), and the Next button sits under the Next.js dev badge.
+  - Add a presenter theme: light/high-contrast, larger type, one focal element per slide.
+- **D-14 → PB-072 · AI gates the primary views.**
+  - Ontology waits for the link draft, and the Process BPMN tab waits for gap analysis (stuck >40 s on the walkthrough).
+  - AI output should arrive *beside* the artefact as suggestions with a reason and provenance, never before it.
+- **D-15 → PB-083 / PB-095 · Enterprise-system validation isn't separated into layers.**
+  - **Today** `connectors_router.py` does all of it in one handler:
+    - connection management;
+    - adapter calls (`connector_clients.SAMPLERS`);
+    - matching;
+    - triage statuses;
+    - applying results.
+  - **Evidence is one value per field.** Salesforce: the latest non-empty value from `SELECT {field} FROM {obj} … LIMIT 5`; Jira: the latest of 10 issues. That shows a field exists, not how the process runs, its variants, volumes or entities.
+  - **Matching is syntactic.** `target_field in task_ids or target_label.lower() in task_names`. No synonyms, SKOS thesaurus, embeddings or LLM.
+  - **Mappings are conceptually misplaced.** A source field maps to a *BPMN task*. In reality, fields and objects map to **entities and attributes** (ontology), status values and transitions to **process steps and sequence**, and aggregates to **measures** (teleology). The seeded mappings also target fixture ids that don't exist (R-29).
+  - **There is no triage.** Items are `ready` / `conflict` / `unmapped`, and Apply takes every `ready` item. Nothing can be accepted, rejected with a reason, deferred or merged per item.
+  - **Apply writes raw values** into `element_meta.connectorData`, with no source record, timestamp or version, and never touches ontology or teleology.
+  - **Coverage:** Salesforce and Jira only; no ServiceNow or SAP.
+  - **Target architecture:**
+
+```mermaid
+flowchart LR
+  subgraph A["Integration / adapter layer (per system)"]
+    SF[Salesforce] --- SN[ServiceNow] --- SAP[SAP] --- JI[Jira]
+  end
+  A -->|"canonical Evidence v1<br/>(schema, status values & transitions,<br/>event logs, metrics, redacted samples)"| E[(Evidence store<br/>provenance + retention)]
+  E --> V["Validation layer<br/>semantic matchers (labels, SKOS synonyms,<br/>embeddings, LLM via models.yaml),<br/>conformance checks, metric checks"]
+  V -->|"Findings: confirms / contradicts /<br/>missing in template / missing in system /<br/>new candidate + confidence + explanation"| T["Triage ground<br/>accept · reject (reason) · defer · merge · bulk"]
+  T -->|"accepted = draft change<br/>(same path as human edits, PB-056, audit PB-081)"| R[Process · Ontology · Knowledge graph · Teleology]
+  R -. "artefacts to match against (read-only)" .-> V
+```
+
+  - **Adapter layer:**
+    - Knows the external system only: auth, pagination, rate limits, schema discovery, PII redaction.
+    - Emits a **versioned, system-neutral Evidence contract**: objects/fields/relationships; picklist and status values; status-transition or event-log rows (case, activity, timestamp); counts and cycle times; optional redacted samples.
+    - Imports nothing from OTS artefact models. Adding ServiceNow or SAP (PB-095) means adding an adapter only.
+    - Adapters and the matcher ship independently, so the contract needs a version and a compatibility window (`two-owners-two-cadences`).
+  - **Evidence store:**
+    - Snapshots with provenance: system, instance, query/extract id, extracted_at, extracted_by.
+    - A retention and PII policy.
+    - Re-running validation doesn't re-call the system.
+  - **Validation layer:**
+    - Reads evidence plus artefacts, and never calls a system.
+    - Pluggable matchers:
+      - entity/attribute ↔ ontology class/property (labels, SKOS thesaurus, embeddings, LLM judge routed through `models.yaml`);
+      - status transitions and event logs ↔ process steps and order (conformance: missing, extra, reordered steps);
+      - metrics ↔ teleology measures.
+    - Emits **Findings**: type, confidence, explanation, links to evidence and artefact.
+    - Deterministic rules run first; semantic matching adds candidates with confidence.
+  - **Triage ground:**
+    - A queue grouped by artefact.
+    - Filters by type, confidence, stream, function unit and system.
+    - Template vs system evidence side by side.
+    - Per-finding accept / reject (PB-061 reasons) / defer / merge, plus bulk accept above a confidence threshold.
+    - An accepted finding becomes a draft change marked *system-evidenced* (D-07), through the same change path as human corrections (D-06), versioned (PB-056) and audited (PB-081).
+    - Declined matches feed back into the matchers as learned non-synonyms.
+- **D-16 → PB-084 · Connector writes trust the browser.**
+  - `ApplyRequest` carries the full `PreviewResultModel` from the client, and `apply_preview` writes its `source_value`s. A crafted request can write any value to any task (`validate-on-the-receiving-side`).
+  - `connect`, `disconnect`, `preview` and `apply_preview` take `ActorDep` with no consultant check (only `update_mapping` has one), although the UserManual says stakeholders can't run connectors (`consistent-auth-gates`).
+  - Salesforce SOQL is built by string formatting from mapping `source_field` values that a PATCH can edit. Allowlist object and field names from schema discovery.
+  - In the target architecture, triage decisions reference server-held findings by id, never a client-posted payload.
+
+### Open questions for the PO / BA (design)
+
+1. **Realistic templates (PB-082).** Where should reference flows and entity ontologies come from? Options:
+   - licensed reference models (e.g. SAP Signavio, TM Forum SID/ODA, ACORD, HL7 FHIR, ISA-95);
+   - a curated OTS core authored by consultants;
+   - process mining of a pilot client;
+   - LLM-drafted from APQC, verified by consultants.
+2. ~~Evidence scope~~ — **answered 2026-09-15:** schema + event logs (process checks) + KPIs (goals); system integration optional (PB-096).
+3. ~~Personal data~~ — **answered:** redacted sample records are stored too (retention + redaction policy in the evidence store).
+4. ~~Presentation setting~~ — **answered:** both in-room projector and remote screen-share (PB-093).
+5. ~~Review pack~~ — **answered:** in v1 (PB-094).
+1. *(Templates — answered with sources; evaluation and options follow in the next section.)*
+
+---
+
+## Template sources evaluation 2026-09-15 → PB-082
+
+**Brief (PO):** evaluate APQC, Microsoft Fabric IQ ontology, OTTR (ottr.xyz, UiO SIRIUS), OntoCommons and the hsu-aut Industrial-Standard ODPs, alongside the models already named (SID, ISA-95, FHIR, ACORD, …). Build the templates **first** as components in the DB (nodes, edges/classes, attributes, functions). Discuss options before building.
+
+### What each source actually gives us
+
+| Source | What it is | Components it supplies | Licence | Fit for OTS |
+|--------|-----------|------------------------|---------|-------------|
+| **APQC PCF** (cross-industry + industry PCFs) | Hierarchical classification of activities, L1 category → L4/L5 activity, with definitions and PCF ids | **Capabilities / activities** (functions) and hierarchy edges. No flows, entities or KPIs | Royalty-free use, modify and redistribute *with the prescribed attribution*. Some industry PCFs were co-developed with IBM under **separate terms**, so each ingested industry PDF must be checked | **Capability map** for scoping and coverage (keep). Not a flow, and not an ontology |
+| **Microsoft Fabric IQ ontology** (preview) | Product feature: entity types, properties (typed, identifiers), relationships (directional, cardinality, attributes), data bindings to OneLake, instance graph, NL query | **Entity / property / relationship metamodel**. Content is limited to the MIT-licensed [Ontology-Playground](https://github.com/microsoft/Ontology-Playground) samples: 6 tiny domains (retail, e-commerce, healthcare, banking, manufacturing, education) of 5–6 entities each, RDF/XML round-trip | Playground MIT. Fabric itself is a commercial service | **Metamodel reference + interoperability target.** Export OTS entity ontologies in the Fabric IQ-compatible RDF/XML shape. The samples work as seeds only, not as industry templates |
+| **OTTR** ([ottr.xyz](https://ottr.xyz), [UiO SIRIUS](https://www.mn.uio.no/sirius/english/research/ontology-engineering/ottr/)) | Templating language: parameterised RDF/OWL patterns, instances, bulk instantiation from tables (tabOTTR) and queryable sources (bOTTR) | **The pattern layer itself.** The public library ([tpl.ottr.xyz](https://tpl.ottr.xyz)) has generic OWL/RDF/RDFS patterns plus asset-maintenance templates (ISO 14224, FMEA); no business-process or business-entity packs | Lutra reference tool LGPL (Java). [maplib](https://github.com/DataTreehouse/maplib) (Python bindings over Rust, Apache-2.0) expands stOTTR over DataFrames. **The library's templates carry no licence statement — confirm before redistributing** | **How templates are defined and instantiated.** Makes every "component" an instance of a named pattern, with round-trip to RDF |
+| **OntoCommons** ([ontocommons.eu](https://ontocommons.eu/tools)) | EU H2020 CSA (materials and manufacturing data documentation): the OCES toolkit, IndustryPortal ontology repository, bridge-concept templates, OCEANS editor; top/mid/domain-level ontology architecture | **Alignment approach and a repository to source domain ontologies**, not ready-made business templates | Per artefact (not stated on the tools page) | **Governance/alignment reference**, and IndustryPortal as a source catalogue. Low direct content value for sales/finance/HR-style processes |
+| **IOF** (Industrial Ontologies Foundry, [spec](https://spec.industrialontologies.org/iof/)) | BFO-based Core mid-level ontology plus domain ontologies (release 202603: ~999 classes, 158 properties across 7 domains), incl. supply chain and maintenance; formal *planned/business process* semantics | **Entities, relationships and process semantics** for manufacturing, supply chain and maintenance | **MIT** | **Mid-level alignment + manufacturing / supply-chain entity packs.** Heavy BFO formality, so present stakeholders a simplified view |
+| **hsu-aut Industrial-Standard ODPs** | OWL design patterns per standard. Umbrella repo **archived Dec 2021**; each pattern now lives in its own repo: VDI 3682 (formalised process description, v4.0.1), ISO 22400-2 (manufacturing KPIs, v1.4.2), DIN EN 62264-2 (ISA-95 MOM), ISA 88, DIN 8580, VDI 2860, VDI 2206, DIN EN 61360, OPC UA, WADL | **VDI 3682:** process, process operator, technical resource, product/energy/information inputs/outputs, predecessor/successor, decomposition — a **function I/O pattern**. **ISO 22400-2:** KPI, formula, elements, units — a **measure pattern**. **62264-2:** equipment / material / personnel / operations entities | **MIT** | **Strong patterns:** VDI 3682 matches OTS's existing Actor–Method model (actor ≈ technical resource/operator, method params ≈ typed inputs/outputs). ISO 22400 is a ready KPI pattern for manufacturing. Content skews to automation and manufacturing |
+
+**Gaps no listed source fills:**
+- **Reference business-process flows** (decisions, handoffs, system touchpoints) for cross-industry processes such as O2C, P2P and H2R. APQC gives the hierarchy; VDI 3682 gives the I/O and predecessor pattern; neither gives the flow. The options are consultant-authored reference flows, or AI-drafted flows built on the VDI 3682 pattern and verified by consultants (licensed models such as Signavio remain possible).
+- **Cross-industry business entity core** (Party/Customer, Supplier, Product, Order, Invoice, Payment, Contract, Case, Asset, Employee). This can be seeded from schema.org (already in the thesaurus), the Fabric IQ samples and IOF Core terms, then curated.
+- **Non-manufacturing KPIs** (DSO, perfect-order rate, cost per invoice, first-contact resolution, time-to-hire). ISO 22400-2 covers manufacturing only, so a generic KPI pattern with an OTS-curated catalogue is needed; the APQC Open Standards Benchmarking measures could be a source (licence to check).
+
+### Proposed layering (for discussion)
+
+| Layer | Content | Candidate sources |
+|-------|---------|-------------------|
+| **Metamodel / patterns** | Node kinds (capability, activity/function, entity, property, role/actor, system, KPI, goal) and edge kinds (part-of, precedes/next, decision, input, output, performed-by, uses-system, measures, supports-goal, subtype-of, related-to with cardinality) | OTTR patterns authored by OTS on top of tpl.ottr.xyz OWL/RDFS templates; VDI 3682 for function I/O; Fabric IQ for entity/property/relationship; ISO 22400-2 for KPI |
+| **Mid-level alignment** (optional, hidden from stakeholders) | Upper-level typing for interoperability | IOF Core (MIT) |
+| **Cross-industry core pack** | APQC capability map, reference flows for the 5 value streams, business entity core, generic KPI catalogue, goal patterns | APQC + OTS-curated flows/entities/KPIs (schema.org / Fabric IQ samples as seeds) |
+| **Industry packs** | Industry capability maps, entities, KPIs | APQC industry PCFs; manufacturing: IOF domains + DIN EN 62264-2 + ISO 22400-2; asset maintenance: OTTR ISO 14224; telecom: TM Forum eTOM/SID (membership); healthcare: FHIR; insurance: ACORD (membership) |
+
+### Options to decide
+
+1. **System of record for template components**
+   - **A. Postgres component catalog** — tables for packs, patterns, nodes, attributes, edges, functions. RDF/OWL (Fuseki), BPMN and SKOS become **generated projections**.
+     - Per-element versioning, provenance, corrections, attestation, triage and audit are all relational and consistent with PB-054/056/081/086/087.
+     - Needs an "axioms" escape hatch for OWL constructs the tables don't model, and SHACL checks on the projection.
+   - **B. RDF-native** — Fuseki named graphs / OTTR instances are the record; Postgres only indexes.
+     - Standards-native reasoning and direct OWL import.
+     - Per-element versioning, comments and provenance need RDF-star or reification, the app logic becomes hard, and today's two-store drift persists.
+   - **C. Dual-write both** — not recommended (drift).
+2. **Authoring / import format**
+   - **A. OTTR-first.** Each component is an instance of an OTTR pattern, stored as `(pattern, arguments)` plus typed columns.
+     - Sources import through tabOTTR/bOTTR-style mappings: APQC Excel → Capability/Activity instances; Fabric IQ RDF/XML → EntityType/Property/Relationship instances; VDI 3682 / ISO 22400 / IOF OWL → pattern instances.
+     - Expansion to RDF via **maplib** (Python/Rust, Apache-2.0) keeps the uv/Python stack; Lutra would add a Java runtime.
+   - **B. Per-source Python importers** straight into tables. Faster to start, but there's no uniform pattern layer and each source is ad hoc.
+3. **Engagement instantiation**
+   - **A. Clone with lineage.** Copy pack components into the engagement with `derived_from` + template version. Simple edits; diff by comparing to the source; template upgrades are an explicit "compare with newer pack" action.
+   - **B. Overlay / delta.** The engagement stores only changes against a pinned pack version. Gives a native "template vs enterprise" view and easier upgrades, but every read must compose the effective model and merge conflicts arise on upgrade.
+4. **First packs to build**
+   - **A.** Cross-industry core first (capability map, 5 reference flows, entity core, generic KPIs, goals), then one industry pack.
+   - **B.** Manufacturing first, where the MIT patterns (VDI 3682, ISO 22400-2, 62264-2, IOF) are richest, then cross-industry.
+   - **C.** Re-platform the existing 13 industries' APQC capability maps into the new model first, adding entities/flows/KPIs pack by pack.
+
+**PO decisions 2026-09-15:**
+- 1-A: Postgres catalog, with the OWL-axiom escape hatch specified.
+- 2-A: OTTR patterns.
+- 3-A: clone with lineage.
+- First pack: **re-use the existing capability maps and weave the MIT patterns into the same model.**
+
+Approach note: [`superpowers/specs/2026-09-15-template-component-model-design.md`](./superpowers/specs/2026-09-15-template-component-model-design.md) — **accepted 2026-09-15**. Its open questions are resolved: curator = both; IOF in v1; linear chain dropped. *Original recommendation below, kept for the record:*
+
+**Recommendation:** 1-A, 2-A (maplib), 3-A, 4-A.
+- The Actor–Method tables (`actors`, `methods`, `method_params`, `process_steps`) become the function/activity part of the component model, extended with decisions (gateways) and links from each function to capabilities and entities.
+- The current Fuseki stream graphs are rebuilt as projections.
+- Build starts only after these choices are confirmed, with a design doc under `.agent-rfc/designs/` (process gates).
 
 ---
 
