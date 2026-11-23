@@ -8,7 +8,7 @@ export interface ScopedEditActor {
 /** Stream-level / null unit: any scoped actor; else must include unit. */
 export function canEditUnit(
   actor: ScopedEditActor,
-  functionUnit: FunctionalUnit | null | undefined,
+  functionUnit: string | null | undefined,
 ): boolean {
   if (actor.canEditAll) {
     return true;
@@ -16,13 +16,13 @@ export function canEditUnit(
   if (functionUnit == null) {
     return true;
   }
-  return actor.functionUnits.includes(functionUnit);
+  return actor.functionUnits.includes(functionUnit as FunctionalUnit);
 }
 
 /** Untagged elements: consultant only. */
 export function canEditElement(
   actor: ScopedEditActor,
-  functionUnit: FunctionalUnit | null | undefined,
+  functionUnit: string | null | undefined,
 ): boolean {
   if (actor.canEditAll) {
     return true;
@@ -30,5 +30,5 @@ export function canEditElement(
   if (functionUnit == null) {
     return false;
   }
-  return actor.functionUnits.includes(functionUnit);
+  return actor.functionUnits.includes(functionUnit as FunctionalUnit);
 }

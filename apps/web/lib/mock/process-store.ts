@@ -1,3 +1,4 @@
+import { parseValueStreamId } from "@/lib/constants/value-streams";
 import {
   getBaselineBpmnXml,
   getBaselineTasks,
@@ -5,18 +6,15 @@ import {
 } from "@/lib/mock/fixtures/bpmn-baselines";
 import type {
   AiGapSuggestion,
-  BpmnElementMeta,
-  FunctionalUnit,
   ProcessComment,
   ProcessState,
-  ValueStreamType,
 } from "@/lib/types";
 
-function stateKey(engagementId: string, streamType: ValueStreamType): string {
+function stateKey(engagementId: string, streamType: string): string {
   return `${engagementId}:${streamType}`;
 }
 
-const TASK_TAG_RE = /<bpmn:task\s+([^>]*?)\/?>/g;
+const TASK_TAG_RE = /<bpmn:(?:task|userTask|serviceTask|manualTask|scriptTask|businessRuleTask|sendTask|receiveTask)\s+([^>]*?)\/?>/g;
 
 function attr(attrs: string, name: string): string | undefined {
   const match = attrs.match(new RegExp(`${name}="([^"]*)"`));
@@ -41,7 +39,17 @@ function tasksForState(
   state: ProcessState,
 ): Array<{ id: string; name: string }> {
   const parsed = extractTasksFromXml(state.bpmnXml);
-  return parsed.length > 0 ? parsed : getBaselineTasks(state.streamType);
+  if (parsed.length > 0) {
+    return parsed;
+  }
+  const canonical = parseValueStreamId(state.streamType);
+  if (!canonical) {
+    return [];
+  }
+  if (state.bpmnXml.trim().length > 0) {
+    return [];
+  }
+  return getBaselineTasks(canonical);
 }
 
 const processStates = new Map<string, ProcessState>();
@@ -73,7 +81,7 @@ for (const comment of seedComments) {
 
 export function ensureProcessState(
   engagementId: string,
-  streamType: ValueStreamType,
+  streamType: string,
 ): ProcessState {
   const key = stateKey(engagementId, streamType);
   const existing = processStates.get(key);
@@ -82,11 +90,12 @@ export function ensureProcessState(
     return structuredClone(existing);
   }
 
+  const canonical = parseValueStreamId(streamType);
   const state: ProcessState = {
     engagementId,
     streamType,
-    bpmnXml: getBaselineBpmnXml(streamType),
-    elementMeta: getDefaultElementMeta(streamType),
+    bpmnXml: canonical ? getBaselineBpmnXml(canonical) : "",
+    elementMeta: canonical ? getDefaultElementMeta(canonical) : {},
   };
 
   processStates.set(key, state);
@@ -104,7 +113,7 @@ const API_BASE =
  */
 export async function loadProcessState(
   engagementId: string,
-  streamType: ValueStreamType,
+  streamType: string,
   industry: string = "generic",
 ): Promise<ProcessState> {
   const key = stateKey(engagementId, streamType);
@@ -142,7 +151,7 @@ export function saveProcessState(state: ProcessState): ProcessState {
 
 export function saveBpmnXml(
   engagementId: string,
-  streamType: ValueStreamType,
+  streamType: string,
   bpmnXml: string,
 ): ProcessState {
   const state = ensureProcessState(engagementId, streamType);
@@ -151,9 +160,9 @@ export function saveBpmnXml(
 
 export function setElementFunctionUnit(
   engagementId: string,
-  streamType: ValueStreamType,
+  streamType: string,
   elementId: string,
-  functionUnit: FunctionalUnit | undefined,
+  functionUnit: string | undefined,
 ): ProcessState {
   const state = ensureProcessState(engagementId, streamType);
   state.elementMeta[elementId] = {
@@ -165,7 +174,7 @@ export function setElementFunctionUnit(
 
 export function setElementSystems(
   engagementId: string,
-  streamType: ValueStreamType,
+  streamType: string,
   elementId: string,
   systems: string[],
 ): ProcessState {
@@ -179,7 +188,7 @@ export function setElementSystems(
 
 export function listProcessComments(
   engagementId: string,
-  streamType: ValueStreamType,
+  streamType: string,
   targetId?: string,
 ): ProcessComment[] {
   const key = stateKey(engagementId, streamType);
@@ -255,7 +264,7 @@ export function resolveProcessComment(commentId: string): ProcessComment | undef
 
 export function analyzeProcessGaps(
   engagementId: string,
-  streamType: ValueStreamType,
+  streamType: string,
 ): AiGapSuggestion[] {
   const state = ensureProcessState(engagementId, streamType);
   const tasks = tasksForState(state);
@@ -308,11 +317,11 @@ export function analyzeProcessGaps(
 
 export function getTaskSummaries(
   engagementId: string,
-  streamType: ValueStreamType,
+  streamType: string,
 ): Array<{
   id: string;
   name: string;
-  functionUnit?: FunctionalUnit;
+  functionUnit?: string;
   systems?: string[];
 }> {
   const state = ensureProcessState(engagementId, streamType);

@@ -20,6 +20,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { StatusBanner } from "@/components/shared/status-banner";
 import { engagementConfigService } from "@/lib/api/engagement-config-service";
 import { FUNCTION_UNITS, FUNCTION_UNIT_MAP } from "@/lib/constants/function-units";
 import {
@@ -471,7 +472,7 @@ export function EngagementConfigPanel({
                       Enabled
                     </label>
                     {stream.baselineLoaded ? (
-                      <p className="text-[11px] text-amber-700 dark:text-amber-400">
+                      <p className="text-[11px] text-status-warning-foreground">
                         Disable keeps loaded artefacts.
                       </p>
                     ) : (
@@ -618,7 +619,7 @@ export function EngagementConfigPanel({
                     </Button>
                   </div>
                   {stream.baselineLoaded ? (
-                    <p className="mt-3 text-xs text-amber-700 dark:text-amber-400">
+                    <p className="mt-3 text-xs text-status-warning-foreground">
                       Archived only. Loaded artefacts stay until re-enabled.
                     </p>
                   ) : null}
@@ -628,14 +629,21 @@ export function EngagementConfigPanel({
           </section>
         ) : null}
 
+        {statusMessage ? (
+          <StatusBanner
+            variant={statusMessage === "Config saved." ? "success" : "error"}
+            message={statusMessage}
+            onDismiss={() => setStatusMessage(null)}
+          />
+        ) : null}
+
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="text-sm text-muted-foreground">
             {!canEditAll
               ? "Read-only for stakeholders."
-              : statusMessage ??
-                (invalidLabel
-                  ? "Each stream needs a label."
-                  : "Consultants control saved engagement scope.")}
+              : invalidLabel
+                ? "Each stream needs a label."
+                : "Consultants control saved engagement scope."}
           </div>
           {canEditAll ? (
             <Button

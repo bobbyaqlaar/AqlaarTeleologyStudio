@@ -122,8 +122,8 @@ export function CreateEngagementDialog({
         <DialogHeader>
           <DialogTitle>Create engagement</DialogTitle>
           <DialogDescription>
-            Start a new client transformation workspace with five value stream
-            baselines.
+            Start a new client transformation workspace. Selecting a vertical
+            auto-loads its native process templates in Step 1.
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-4 py-2">
@@ -199,7 +199,7 @@ export function CreateEngagementDialog({
             onClick={() => void handleSubmit()}
             disabled={submitting || !name.trim() || !client.trim()}
           >
-            Create and open streams
+            Create and open Step 1
           </Button>
         </DialogFooter>
       </DialogContent>

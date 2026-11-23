@@ -23,11 +23,13 @@ export default async function AuditPage({
       breadcrumbs={[
         { label: "Engagements", href: "/engagements" },
         { label: engagement.client, href: `/engagements/${id}` },
+        { label: "Settings", href: `/engagements/${id}/settings` },
         { label: "Audit trail" },
       ]}
       engagementId={engagement.id}
       loadedStream={firstLoadedStream(engagement)}
-      currentStep="review"
+      enterpriseFunctions={engagement.enterpriseFunctions}
+      functionUnits={engagement.functionUnits}
       title="Audit trail"
     >
       <AuditTrailWorkspace engagementId={engagement.id} />

@@ -19,6 +19,7 @@ import type {
 import { ConnectorCard } from "@/components/connectors/connector-card";
 import { FieldMapTable } from "@/components/connectors/field-map-table";
 import { ImportPreviewPanel } from "@/components/connectors/import-preview-panel";
+import { StatusBanner } from "@/components/shared/status-banner";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
@@ -48,7 +49,6 @@ export function ConnectorsWorkspace({
     jira: CONNECTOR_FIXTURE_MAP.jira.defaultInstanceUrl,
   });
   const [preview, setPreview] = useState<ImportPreviewResult | null>(null);
-  const [simulateError, setSimulateError] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadKind, setLoadKind] = useState<WorkspaceLoadKind>("ok");
   const [busy, setBusy] = useState(false);
@@ -212,7 +212,7 @@ export function ConnectorsWorkspace({
         engagementId,
         activeConnector,
         activeStream,
-        simulateError,
+        false,
       );
       setPreview(result);
       if (!result.error) {
@@ -275,7 +275,11 @@ export function ConnectorsWorkspace({
       </p>
 
       {statusMessage ? (
-        <p className="text-sm text-muted-foreground">{statusMessage}</p>
+        <StatusBanner
+          variant="info"
+          message={statusMessage}
+          onDismiss={() => setStatusMessage(null)}
+        />
       ) : null}
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -323,23 +327,11 @@ export function ConnectorsWorkspace({
                 </SelectContent>
               </Select>
               {supportedStreams.length === 0 ? (
-                <p className="text-xs text-amber-500">
+                <p className="text-xs text-status-warning-foreground">
                   Load a supported baseline for {CONNECTOR_FIXTURE_MAP[activeConnector].label}.
                 </p>
               ) : null}
             </div>
-
-            {canEdit ? (
-              <label className="flex items-center gap-2 text-sm text-muted-foreground">
-                <input
-                  type="checkbox"
-                  checked={simulateError}
-                  onChange={(event) => setSimulateError(event.target.checked)}
-                  className="rounded border-border"
-                />
-                Simulate preview error
-              </label>
-            ) : null}
           </div>
 
           <div className="flex flex-wrap gap-2">

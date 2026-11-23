@@ -1,0 +1,110 @@
+"use client";
+
+import Link from "next/link";
+import { ArrowRight, Cable, History, Shield } from "lucide-react";
+import { AgentSchedulePanel } from "@/components/engagements/agent-schedule-panel";
+import { EngagementConfigPanel } from "@/components/engagements/engagement-config-panel";
+import { EngagementExportsCard } from "@/components/engagements/engagement-exports-card";
+import { buttonVariants } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import type { Engagement } from "@/lib/types";
+import { cn } from "@/lib/utils";
+
+interface SettingsGovernanceWorkspaceProps {
+  engagement: Engagement;
+}
+
+/** Quiet operational & governance surface moved off Overview and out of the 7-step wizard. */
+export function SettingsGovernanceWorkspace({
+  engagement,
+}: SettingsGovernanceWorkspaceProps): React.ReactNode {
+  const activeStreams = engagement.valueStreams.filter(
+    (stream) => stream.enabled ?? true,
+  );
+
+  return (
+    <div className="mx-auto max-w-7xl space-y-6">
+      <div className="grid gap-4 md:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Cable className="size-4 text-primary" aria-hidden />
+              Enterprise connectors
+            </CardTitle>
+            <CardDescription>
+              Connect Salesforce or Jira, map fields, and preview enterprise data imports.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Link
+              href={`/engagements/${engagement.id}/connectors`}
+              className={cn(
+                buttonVariants({ variant: "outline", size: "sm" }),
+                "gap-2",
+              )}
+            >
+              Manage connectors
+              <ArrowRight className="size-4" aria-hidden />
+            </Link>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <History className="size-4 text-primary" aria-hidden />
+              Audit trail & governance log
+            </CardTitle>
+            <CardDescription>
+              Review every recorded scope, process, ontology, approval, and schedule event.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Link
+              href={`/engagements/${engagement.id}/audit`}
+              className={cn(
+                buttonVariants({ variant: "outline", size: "sm" }),
+                "gap-2",
+              )}
+            >
+              Open audit trail
+              <ArrowRight className="size-4" aria-hidden />
+            </Link>
+          </CardContent>
+        </Card>
+      </div>
+
+      <EngagementExportsCard
+        engagementId={engagement.id}
+        engagementName={engagement.name}
+      />
+
+      <div className="grid gap-6 xl:grid-cols-2">
+        <EngagementConfigPanel engagement={engagement} />
+        <AgentSchedulePanel
+          engagementId={engagement.id}
+          valueStreams={activeStreams}
+        />
+      </div>
+
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="flex items-center gap-2 text-sm">
+            <Shield className="size-4 text-primary" aria-hidden />
+            Governance boundary
+          </CardTitle>
+          <CardDescription>
+            Settings and operational automation stay separate from the 7-step client
+            discovery wizard so workshops stay focused on one decision per screen.
+          </CardDescription>
+        </CardHeader>
+      </Card>
+    </div>
+  );
+}

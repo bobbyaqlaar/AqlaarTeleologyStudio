@@ -1,6 +1,5 @@
 import { AppShell } from "@/components/shell/app-shell";
 import { EngagementList } from "@/components/engagements/engagement-list";
-import { FunctionUnitLegend } from "@/components/functions/function-unit-legend";
 
 export default function EngagementsPage(): React.ReactNode {
   return (
@@ -13,7 +12,6 @@ export default function EngagementsPage(): React.ReactNode {
           Create, open, and manage client workspaces.
         </p>
         <EngagementList />
-        <FunctionUnitLegend />
       </div>
     </AppShell>
   );

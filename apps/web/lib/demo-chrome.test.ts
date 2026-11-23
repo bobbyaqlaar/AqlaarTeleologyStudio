@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
@@ -23,11 +23,45 @@ test("RoleSwitcher SSO is name and sign out; no Dev label; setRole kept; require
   assert.doesNotMatch(body, /text-emerald-500/);
 });
 
-test("sidebar is not iteration-gated", () => {
-  const sidebar = src("components/shell/app-sidebar.tsx");
-  assert.doesNotMatch(sidebar, /CURRENT_ITERATION/);
-  assert.doesNotMatch(sidebar, /Available in iteration/);
-  assert.match(sidebar, /ENGAGEMENT_NAV/);
+test("dev Simulate preview error checkbox and hardcoded demo names removed from runtime UI", () => {
+  const connectors = src("components/connectors/connectors-workspace.tsx");
+  assert.doesNotMatch(connectors, /Simulate preview error/);
+  assert.doesNotMatch(connectors, /simulateError/);
+
+  for (const rel of [
+    "lib/auth/session.ts",
+    "lib/context/role-context.tsx",
+    "components/comments/comment-thread.tsx",
+    "components/workshop/workshop-workspace.tsx",
+  ]) {
+    const file = src(rel);
+    assert.doesNotMatch(file, /Alex Morgan/, `${rel} should not hardcode Alex Morgan`);
+    assert.doesNotMatch(file, /Jordan Lee/, `${rel} should not hardcode Jordan Lee`);
+  }
+});
+
+test("inline FunctionUnitLegend cards replaced by single header popover", () => {
+  assert.equal(
+    existsSync(join(root, "components/functions/function-unit-legend.tsx")),
+    false,
+  );
+  const header = src("components/shell/app-header.tsx");
+  assert.match(header, /FunctionDirectoryPopover/);
+
+  for (const rel of [
+    "app/engagements/page.tsx",
+    "app/engagements/[id]/page.tsx",
+    "app/engagements/[id]/streams/page.tsx",
+    "components/process/process-workspace.tsx",
+    "components/ontology/ontology-workspace.tsx",
+    "components/teleology/teleology-workspace.tsx",
+  ]) {
+    assert.doesNotMatch(
+      src(rel),
+      /FunctionUnitLegend/,
+      `${rel} should not render inline FunctionUnitLegend`,
+    );
+  }
 });
 
 test("list page has no Consultant workspace README banner", () => {
@@ -35,4 +69,3 @@ test("list page has no Consultant workspace README banner", () => {
   assert.doesNotMatch(page, /Consultant workspace/);
   assert.match(page, /EngagementList/);
 });
-

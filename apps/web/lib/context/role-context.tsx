@@ -14,6 +14,7 @@ import {
   refreshSession,
 } from "@/lib/auth/refresh-session";
 import {
+  defaultIdentityForRole,
   getAuthSession,
   setDemoFunctionUnits,
   setDemoIdentity,
@@ -34,8 +35,8 @@ interface RoleContextValue {
   canEdit: boolean;
   canEditAll: boolean;
   canApprove: boolean;
-  canEditUnit: (unit: FunctionalUnit | null | undefined) => boolean;
-  canEditElement: (unit: FunctionalUnit | null | undefined) => boolean;
+  canEditUnit: (unit: string | null | undefined) => boolean;
+  canEditElement: (unit: string | null | undefined) => boolean;
   /** SSO session when signed in via Keycloak; null in dev-switcher mode. */
   session: AuthSession | null;
   signIn: () => void;
@@ -93,11 +94,7 @@ export function RoleProvider({ children }: { children: ReactNode }): ReactNode {
       setDemoFunctionUnits(functionUnits);
       return;
     }
-    setDemoIdentity(
-      role === "stakeholder"
-        ? { id: "user-stakeholder-1", name: "Jordan Lee", role }
-        : { id: "user-consultant-1", name: "Alex Morgan", role },
-    );
+    setDemoIdentity(defaultIdentityForRole(role));
     setDemoFunctionUnits(functionUnits);
   }, [role, session, functionUnits]);
 

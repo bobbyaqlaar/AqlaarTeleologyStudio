@@ -46,6 +46,15 @@ export function parseValueStreamId(id: string): ValueStreamType | null {
   return STREAM_ID_SET.has(id) ? (id as ValueStreamType) : null;
 }
 
+/** Chip label for a canonical stream or a custom process id. */
+export function streamShortLabel(id: string): string {
+  const known = parseValueStreamId(id);
+  if (known) {
+    return VALUE_STREAM_META[known].shortLabel;
+  }
+  return id;
+}
+
 export const BASELINE_TEMPLATES: BaselineTemplate[] = VALUE_STREAM_ORDER.map(
   (type) => ({
     id: `baseline-${type}`,

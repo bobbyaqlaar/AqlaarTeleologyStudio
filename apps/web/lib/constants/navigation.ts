@@ -1,172 +1,201 @@
-import type { Engagement, ValueStreamType, WorkflowStep } from "@/lib/types";
-import {
-  Cable,
-  ClipboardCheck,
-  Gauge,
-  GitBranch,
-  History,
-  LayoutDashboard,
-  Network,
-  Presentation,
-  Rocket,
-  Split,
-  Target,
-  type LucideIcon,
-} from "lucide-react";
+import type {
+  Engagement,
+  EngagementProgress,
+  WizardStep,
+  WorkflowStep,
+} from "@/lib/types";
 
-export type NavGroup = "journey" | "more";
-
-export interface NavItem {
-  id: string;
+export interface WizardStepMeta {
+  step: WizardStep;
+  number: number;
   label: string;
-  href: (engagementId: string, loadedStream?: string) => string;
-  icon: LucideIcon;
-  step?: WorkflowStep;
-  group: NavGroup;
+  shortLabel: string;
+  continueLabel: string;
+  progressKey: keyof Pick<
+    EngagementProgress,
+    | "scope"
+    | "currentFlow"
+    | "dataModel"
+    | "targetState"
+    | "gapAnalysis"
+    | "initiatives"
+    | "handoff"
+  >;
+  legacyProgressKey: keyof Pick<
+    EngagementProgress,
+    "streams" | "process" | "ontology" | "teleology" | "review"
+  >;
 }
 
-/** First baseline-loaded stream in engagement order. Null if none loaded. */
-export function firstLoadedStream(
-  engagement: Engagement,
-): ValueStreamType | null {
+/** Single source of truth for the 7-step linear Consultant Discovery Wizard. */
+export const WORKFLOW_STEPS: WizardStepMeta[] = [
+  {
+    step: "scope",
+    number: 1,
+    label: "Scope & Directory",
+    shortLabel: "Scope",
+    continueLabel: "Continue to Current Flow",
+    progressKey: "scope",
+    legacyProgressKey: "streams",
+  },
+  {
+    step: "current-flow",
+    number: 2,
+    label: "Current Flow",
+    shortLabel: "Current Flow",
+    continueLabel: "Continue to Data Model",
+    progressKey: "currentFlow",
+    legacyProgressKey: "process",
+  },
+  {
+    step: "data-model",
+    number: 3,
+    label: "Data Model & Graph",
+    shortLabel: "Data Model",
+    continueLabel: "Continue to Target State",
+    progressKey: "dataModel",
+    legacyProgressKey: "ontology",
+  },
+  {
+    step: "target-state",
+    number: 4,
+    label: "Target State",
+    shortLabel: "Target State",
+    continueLabel: "Continue to Gap Analysis",
+    progressKey: "targetState",
+    legacyProgressKey: "teleology",
+  },
+  {
+    step: "gap-analysis",
+    number: 5,
+    label: "Gap Analysis",
+    shortLabel: "Gap Analysis",
+    continueLabel: "Continue to Initiatives",
+    progressKey: "gapAnalysis",
+    legacyProgressKey: "teleology",
+  },
+  {
+    step: "initiatives",
+    number: 6,
+    label: "Initiatives",
+    shortLabel: "Initiatives",
+    continueLabel: "Continue to Sign-Off",
+    progressKey: "initiatives",
+    legacyProgressKey: "review",
+  },
+  {
+    step: "handoff",
+    number: 7,
+    label: "Sign-Off & Handoff",
+    shortLabel: "Sign-Off",
+    continueLabel: "Finish",
+    progressKey: "handoff",
+    legacyProgressKey: "review",
+  },
+];
+
+export const WIZARD_PROGRESS_EVENT = "ots:wizard-progress-changed";
+
+/** Notify the header stepper to re-fetch progress after a client write. */
+export function notifyWizardProgressChanged(): void {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(WIZARD_PROGRESS_EVENT));
+  }
+}
+
+/** Normalize legacy WorkflowStep identifiers onto the 7-step WizardStep union. */
+export function normalizeWizardStep(step: WorkflowStep): WizardStep {
+  switch (step) {
+    case "scope":
+    case "streams":
+      return "scope";
+    case "current-flow":
+    case "process":
+      return "current-flow";
+    case "data-model":
+    case "ontology":
+      return "data-model";
+    case "target-state":
+    case "teleology":
+      return "target-state";
+    case "gap-analysis":
+      return "gap-analysis";
+    case "initiatives":
+      return "initiatives";
+    case "handoff":
+    case "review":
+    case "connectors":
+      return "handoff";
+  }
+}
+
+/** First enabled & baseline-loaded stream in engagement order. Null if none loaded. */
+export function firstLoadedStream(engagement: Engagement): string | null {
+  const active = engagement.valueStreams.find(
+    (stream) => (stream.enabled ?? true) && stream.baselineLoaded,
+  );
+  if (active) {
+    return active.type;
+  }
   return (
     engagement.valueStreams.find((stream) => stream.baselineLoaded)?.type ??
     null
   );
 }
 
+/** Canonical route for any of the 7 wizard steps (and legacy step aliases). */
 export function workflowStepHref(
   engagementId: string,
   step: WorkflowStep,
   loadedStream: string | null,
 ): string {
-  switch (step) {
-    case "streams":
+  if (step === "connectors") {
+    return `/engagements/${engagementId}/connectors`;
+  }
+  const normalized = normalizeWizardStep(step);
+  switch (normalized) {
+    case "scope":
       return `/engagements/${engagementId}/streams`;
-    case "process":
+    case "current-flow":
       return loadedStream
         ? `/engagements/${engagementId}/streams/${loadedStream}/process`
         : `/engagements/${engagementId}/streams`;
-    case "ontology":
+    case "data-model":
       return loadedStream
         ? `/engagements/${engagementId}/streams/${loadedStream}/ontology`
         : `/engagements/${engagementId}/streams`;
-    case "teleology":
+    case "target-state":
       return `/engagements/${engagementId}/teleology`;
-    case "connectors":
-      return `/engagements/${engagementId}/connectors`;
-    case "review":
+    case "gap-analysis":
+      return `/engagements/${engagementId}/alignment`;
+    case "initiatives":
+      return `/engagements/${engagementId}/initiatives`;
+    case "handoff":
       return `/engagements/${engagementId}/review`;
   }
 }
 
-export const ENGAGEMENT_NAV: NavItem[] = [
-  {
-    id: "overview",
-    label: "Overview",
-    href: (id) => `/engagements/${id}`,
-    icon: LayoutDashboard,
-    group: "journey",
-  },
-  {
-    id: "streams",
-    label: "Value streams",
-    href: (id) => `/engagements/${id}/streams`,
-    icon: GitBranch,
-    step: "streams",
-    group: "journey",
-  },
-  {
-    id: "process",
-    label: "Process",
-    href: (id, stream) =>
-      stream
-        ? `/engagements/${id}/streams/${stream}/process`
-        : `/engagements/${id}/streams`,
-    icon: Network,
-    step: "process",
-    group: "journey",
-  },
-  {
-    id: "ontology",
-    label: "Ontology (OWL)",
-    href: (id, stream) =>
-      stream
-        ? `/engagements/${id}/streams/${stream}/ontology`
-        : `/engagements/${id}/streams`,
-    icon: Network,
-    step: "ontology",
-    group: "journey",
-  },
-  {
-    id: "teleology",
-    label: "Teleology",
-    href: (id) => `/engagements/${id}/teleology`,
-    icon: Target,
-    step: "teleology",
-    group: "journey",
-  },
-  {
-    id: "reality",
-    label: "Reality ↔ Objectives",
-    href: (id) => `/engagements/${id}/reality`,
-    icon: Split,
-    group: "more",
-  },
-  {
-    id: "alignment",
-    label: "Alignment",
-    href: (id) => `/engagements/${id}/alignment`,
-    icon: Gauge,
-    group: "more",
-  },
-  {
-    id: "initiatives",
-    label: "Initiatives",
-    href: (id) => `/engagements/${id}/initiatives`,
-    icon: Rocket,
-    group: "more",
-  },
-  {
-    id: "workshop",
-    label: "Workshop mode",
-    href: (id) => `/engagements/${id}/workshop`,
-    icon: Presentation,
-    group: "more",
-  },
-  {
-    id: "connectors",
-    label: "Connectors",
-    href: (id) => `/engagements/${id}/connectors`,
-    icon: Cable,
-    step: "connectors",
-    group: "more",
-  },
-  {
-    id: "review",
-    label: "Review",
-    href: (id) => `/engagements/${id}/review`,
-    icon: ClipboardCheck,
-    step: "review",
-    group: "journey",
-  },
-  {
-    id: "audit",
-    label: "Audit trail",
-    href: (id) => `/engagements/${id}/audit`,
-    icon: History,
-    group: "more",
-  },
-];
+export function isWizardStepComplete(
+  step: WizardStepMeta,
+  progress: EngagementProgress,
+): boolean {
+  const value = progress[step.progressKey];
+  if (typeof value === "boolean") {
+    return value;
+  }
+  return progress[step.legacyProgressKey];
+}
 
-export const WORKFLOW_STEPS: {
-  step: WorkflowStep;
-  label: string;
-  number: number;
-}[] = [
-  { step: "streams", label: "Streams", number: 1 },
-  { step: "process", label: "Process", number: 2 },
-  { step: "ontology", label: "Ontology", number: 3 },
-  { step: "teleology", label: "Teleology", number: 4 },
-  { step: "review", label: "Review", number: 5 },
-];
+export function adjacentWizardSteps(
+  current: WorkflowStep,
+): { prev: WizardStepMeta | null; next: WizardStepMeta | null } {
+  const normalized = normalizeWizardStep(current);
+  const index = WORKFLOW_STEPS.findIndex((item) => item.step === normalized);
+  if (index === -1) {
+    return { prev: null, next: null };
+  }
+  return {
+    prev: index > 0 ? WORKFLOW_STEPS[index - 1] : null,
+    next: index < WORKFLOW_STEPS.length - 1 ? WORKFLOW_STEPS[index + 1] : null,
+  };
+}

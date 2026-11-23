@@ -1,12 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, Gauge, GitBranch, Presentation, Rocket } from "lucide-react";
-import { AgentSchedulePanel } from "@/components/engagements/agent-schedule-panel";
-import { EngagementConfigPanel } from "@/components/engagements/engagement-config-panel";
+import { ArrowRight, Building2, Compass, Layers } from "lucide-react";
 import { AppShell } from "@/components/shell/app-shell";
-import { firstLoadedStream } from "@/lib/constants/navigation";
-import { EngagementExportsCard } from "@/components/engagements/engagement-exports-card";
-import { FunctionUnitLegend } from "@/components/functions/function-unit-legend";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -16,8 +11,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { resolveEnterpriseFunctions } from "@/lib/constants/function-units";
+import { industryLabel } from "@/lib/constants/industries";
+import { WORKFLOW_STEPS, firstLoadedStream } from "@/lib/constants/navigation";
+import { VALUE_STREAM_META, parseValueStreamId } from "@/lib/constants/value-streams";
 import { engagementService } from "@/lib/services/engagement-service";
-import { VALUE_STREAM_META } from "@/lib/constants/value-streams";
 import { cn } from "@/lib/utils";
 
 interface EngagementDashboardPageProps {
@@ -34,13 +32,13 @@ export default async function EngagementDashboardPage({
     notFound();
   }
 
-  const activeValueStreams = engagement.valueStreams.filter(
+  const activeProcesses = engagement.valueStreams.filter(
     (stream) => stream.enabled ?? true,
   );
-  const archivedCount = engagement.valueStreams.length - activeValueStreams.length;
-  const loadedCount = activeValueStreams.filter(
-    (stream) => stream.baselineLoaded,
-  ).length;
+  const functions = resolveEnterpriseFunctions(
+    engagement.enterpriseFunctions,
+    engagement.functionUnits,
+  );
 
   return (
     <AppShell
@@ -50,50 +48,58 @@ export default async function EngagementDashboardPage({
       ]}
       engagementId={engagement.id}
       loadedStream={firstLoadedStream(engagement)}
-      currentStep="streams"
+      enterpriseFunctions={engagement.enterpriseFunctions}
+      functionUnits={engagement.functionUnits}
       title={engagement.name}
-      actions={
-        <Link
-          href={`/engagements/${engagement.id}/streams`}
-          className={cn(buttonVariants({ size: "sm" }), "gap-2")}
-        >
-          Continue to streams
-          <ArrowRight className="size-4" />
-        </Link>
-      }
     >
-      <div className="mx-auto max-w-7xl space-y-6">
+      <div className="mx-auto max-w-5xl space-y-6">
         <div className="grid gap-4 md:grid-cols-3">
           <Card>
             <CardHeader className="pb-2">
-              <CardDescription>Client</CardDescription>
+              <CardDescription>Client & vertical</CardDescription>
               <CardTitle className="text-lg">{engagement.client}</CardTitle>
             </CardHeader>
-            <CardContent>
+            <CardContent className="flex flex-wrap items-center gap-2">
+              <Badge variant="secondary">{industryLabel(engagement.industry)}</Badge>
               <Badge className="capitalize">{engagement.status}</Badge>
             </CardContent>
           </Card>
+
           <Card>
             <CardHeader className="pb-2">
-              <CardDescription>Baselines loaded</CardDescription>
-              <CardTitle className="text-lg">
-                {loadedCount} / {activeValueStreams.length}
+              <CardDescription>Processes in scope</CardDescription>
+              <CardTitle className="flex items-center gap-2 text-lg">
+                <Layers className="size-4 text-primary" aria-hidden />
+                {activeProcesses.length}
               </CardTitle>
             </CardHeader>
             <CardContent className="text-sm text-muted-foreground">
-              Step 1 — load generic templates for each active value stream.
-              {archivedCount > 0 ? ` ${archivedCount} archived.` : ""}
+              {activeProcesses
+                .slice(0, 3)
+                .map((stream) => {
+                  const known = parseValueStreamId(stream.type);
+                  return (
+                    stream.label ??
+                    (known ? VALUE_STREAM_META[known].shortLabel : stream.type)
+                  );
+                })
+                .join(", ")}
+              {activeProcesses.length > 3
+                ? ` +${activeProcesses.length - 3} more`
+                : ""}
             </CardContent>
           </Card>
+
           <Card>
             <CardHeader className="pb-2">
-              <CardDescription>Participants</CardDescription>
-              <CardTitle className="text-lg">
-                {engagement.participants.length}
+              <CardDescription>Enterprise functions</CardDescription>
+              <CardTitle className="flex items-center gap-2 text-lg">
+                <Building2 className="size-4 text-primary" aria-hidden />
+                {functions.length}
               </CardTitle>
             </CardHeader>
             <CardContent className="text-sm text-muted-foreground">
-              Consultant-led edits with stakeholder review in later steps.
+              Mapped to client terminology in Step 1.
             </CardContent>
           </Card>
         </div>
@@ -101,7 +107,7 @@ export default async function EngagementDashboardPage({
         {engagement.description ? (
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Scope</CardTitle>
+              <CardTitle className="text-base">Engagement brief</CardTitle>
               <CardDescription>{engagement.description}</CardDescription>
             </CardHeader>
           </Card>
@@ -110,98 +116,47 @@ export default async function EngagementDashboardPage({
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
-              <GitBranch className="size-4 text-primary" />
-              Value streams
+              <Compass className="size-4 text-primary" aria-hidden />
+              Consultant Discovery Wizard
             </CardTitle>
             <CardDescription>
-              Generic cross-industry baselines for configured engagement streams.
+              Follow the 7-step linear journey — one decision per screen, from scope
+              and current flows to deterministic-first initiatives and AgentSmith
+              Phase 2 handoff.
             </CardDescription>
           </CardHeader>
-          <CardContent>
-            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
-              {activeValueStreams.map((stream) => (
-                <div
-                  key={stream.id}
-                  className="rounded-lg border border-border bg-muted/20 p-3"
+          <CardContent className="space-y-4">
+            <ol className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+              {WORKFLOW_STEPS.map((step) => (
+                <li
+                  key={step.step}
+                  className="rounded-lg border border-border bg-muted/20 px-3 py-2 text-xs"
                 >
-                  <p className="text-xs font-medium text-muted-foreground">
-                    {VALUE_STREAM_META[stream.type].shortLabel}
+                  <span className="font-mono text-muted-foreground">
+                    Step {step.number}
+                  </span>
+                  <p className="mt-0.5 font-medium text-foreground">
+                    {step.label}
                   </p>
-                  <p className="mt-1 text-sm font-medium">
-                    {stream.label ?? VALUE_STREAM_META[stream.type].label}
-                  </p>
-                  <Badge
-                    variant={stream.baselineLoaded ? "default" : "secondary"}
-                    className="mt-2"
-                  >
-                    {stream.baselineLoaded ? "Loaded" : "Pending"}
-                  </Badge>
-                </div>
+                </li>
               ))}
+            </ol>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+              <p className="text-xs text-muted-foreground">
+                Connectors, schedules, exports, and audit trail live in Settings &
+                Governance (gear icon in header).
+              </p>
+              <Link
+                href={`/engagements/${engagement.id}/streams`}
+                className={cn(buttonVariants({ size: "sm" }), "gap-2")}
+              >
+                Start Step 1: Scope & Directory
+                <ArrowRight className="size-4" aria-hidden />
+              </Link>
             </div>
           </CardContent>
         </Card>
-
-        <div className="grid gap-6 xl:grid-cols-2">
-          <EngagementConfigPanel engagement={engagement} />
-          <AgentSchedulePanel
-            engagementId={engagement.id}
-            valueStreams={activeValueStreams}
-          />
-        </div>
-
-        {loadedCount > 0 ? (
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Consultant toolkit</CardTitle>
-              <CardDescription>
-                Guide stakeholders through processes and ontology, compare
-                current state against teleology, and draft AI solution options.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="grid gap-3 sm:grid-cols-3">
-              <Link
-                href={`/engagements/${engagement.id}/workshop`}
-                className="flex flex-col gap-2 rounded-lg border border-border bg-muted/20 p-4 transition-colors hover:bg-muted/40"
-              >
-                <Presentation className="size-5 text-primary" />
-                <p className="text-sm font-medium">Workshop mode</p>
-                <p className="text-xs text-muted-foreground">
-                  Same-screen walkthrough with inline edits and parking lot.
-                </p>
-              </Link>
-              <Link
-                href={`/engagements/${engagement.id}/alignment`}
-                className="flex flex-col gap-2 rounded-lg border border-border bg-muted/20 p-4 transition-colors hover:bg-muted/40"
-              >
-                <Gauge className="size-5 text-primary" />
-                <p className="text-sm font-medium">Alignment</p>
-                <p className="text-xs text-muted-foreground">
-                  Current vs teleology heatmap and stream-scoped solution
-                  options.
-                </p>
-              </Link>
-              <Link
-                href={`/engagements/${engagement.id}/initiatives`}
-                className="flex flex-col gap-2 rounded-lg border border-border bg-muted/20 p-4 transition-colors hover:bg-muted/40"
-              >
-                <Rocket className="size-5 text-primary" />
-                <p className="text-sm font-medium">Initiatives</p>
-                <p className="text-xs text-muted-foreground">
-                  Cross-stream transformation candidates that link O2C, P2P,
-                  C2M, and more.
-                </p>
-              </Link>
-            </CardContent>
-          </Card>
-        ) : null}
-
-        <EngagementExportsCard
-          engagementId={engagement.id}
-          engagementName={engagement.name}
-        />
-
-        <FunctionUnitLegend compact units={engagement.functionUnits} />
       </div>
     </AppShell>
   );

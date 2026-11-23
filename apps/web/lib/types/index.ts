@@ -19,13 +19,41 @@ export type ApprovalStatus = "draft" | "in_review" | "approved" | "rejected";
 
 export type EngagementStatus = "draft" | "active" | "completed";
 
+export type WizardStep =
+  | "scope"
+  | "current-flow"
+  | "data-model"
+  | "target-state"
+  | "gap-analysis"
+  | "initiatives"
+  | "handoff";
+
 export type WorkflowStep =
+  | WizardStep
   | "streams"
   | "process"
   | "ontology"
   | "teleology"
   | "connectors"
   | "review";
+
+export type ProcessOrigin = "native" | "copied" | "custom";
+
+export interface EnterpriseFunction {
+  id: string;
+  label: string;
+  standardId?: FunctionalUnit | null;
+  isCustom: boolean;
+  token: string;
+  usageCount?: number;
+}
+
+export interface IndustryProfile {
+  industry: Industry;
+  label: string;
+  functionUnits: FunctionalUnit[];
+  valueStreams: Array<{ type: string; label: string }>;
+}
 
 export interface Participant {
   userId: string;
@@ -36,20 +64,25 @@ export interface Participant {
 
 export interface ValueStream {
   id: string;
-  type: ValueStreamType;
+  /** Canonical stream family or `custom-*` slug from Step 1. */
+  type: string;
   label?: string;
   enabled?: boolean;
+  origin?: ProcessOrigin;
+  sourceIndustry?: Industry | null;
   baselineId: string;
   baselineLoaded: boolean;
   approvalStatus: ApprovalStatus;
 }
 
 // Per-engagement value-stream config from the industry profile: the stream
-// `type` (open string, extensible) plus its industry-appropriate label.
+// `type` (open string, extensible) plus its industry-appropriate label and provenance.
 export interface ValueStreamConfig {
   type: string;
   label: string;
   enabled?: boolean;
+  origin?: ProcessOrigin;
+  sourceIndustry?: Industry | null;
 }
 
 // --- Actor–Method process model (see docs/superpowers/specs/
@@ -69,7 +102,7 @@ export interface ProcessActor {
   engagementId?: string | null;
   name: string;
   kind: string;
-  functionUnit: FunctionalUnit;
+  functionUnit: string;
   description?: string | null;
 }
 
@@ -144,6 +177,7 @@ export interface Engagement {
   // so mock/UI-only construction still typechecks; consumers fall back to the full
   // function-unit library / default value-stream order when absent.
   functionUnits?: FunctionalUnit[];
+  enterpriseFunctions?: EnterpriseFunction[];
   valueStreamConfig?: ValueStreamConfig[];
   createdAt: string;
   updatedAt: string;
@@ -157,23 +191,41 @@ export interface CreateEngagementInput {
 }
 
 export interface UpdateEngagementConfigInput {
-  functionUnits: FunctionalUnit[];
+  industry?: Industry;
+  functionUnits?: string[];
+  enterpriseFunctions?: Array<{
+    id: string;
+    label: string;
+    standardId?: string | null;
+    isCustom: boolean;
+    token: string;
+  }>;
   valueStreams: Array<{
     type: string;
     label: string;
     enabled: boolean;
+    origin?: ProcessOrigin;
+    sourceIndustry?: Industry | null;
   }>;
+  autoLoadTemplates?: boolean;
 }
 
 /** Real per-step completion, derived from artefact state by the API. */
 export interface EngagementProgress {
+  scope?: boolean;
+  currentFlow?: boolean;
+  dataModel?: boolean;
+  targetState?: boolean;
+  gapAnalysis?: boolean;
+  initiatives?: boolean;
+  handoff?: boolean;
   streams: boolean;
   process: boolean;
   ontology: boolean;
   teleology: boolean;
   connectors: boolean;
   review: boolean;
-  firstLoadedStream: ValueStreamType | null;
+  firstLoadedStream: string | null;
 }
 
 export type AgentScheduleJobType = "process-tags" | "ontology-links";
@@ -207,14 +259,14 @@ export interface BaselineTemplate {
 }
 
 export interface AiTagSuggestion {
-  functionUnit: FunctionalUnit;
+  functionUnit: string;
   systems: string[];
   rationale: string;
   source?: string;
 }
 
 export interface BpmnElementMeta {
-  functionUnit?: FunctionalUnit;
+  functionUnit?: string;
   /** Enterprise systems realizing this step (system catalog ids). */
   systems?: string[];
   /** Display label override (stakeholder-safe; does not rewrite BPMN XML). */
@@ -232,14 +284,14 @@ export interface SystemDef {
 export interface ProcessComment {
   id: string;
   engagementId: string;
-  streamType: ValueStreamType;
+  streamType: string;
   authorId: string;
   authorName: string;
   role: UserRole;
   targetType: "bpmn_element";
   targetId: string;
   targetLabel: string;
-  functionUnit?: FunctionalUnit;
+  functionUnit?: string;
   body: string;
   createdAt: string;
   resolved: boolean;
@@ -247,7 +299,7 @@ export interface ProcessComment {
 
 export interface ProcessState {
   engagementId: string;
-  streamType: ValueStreamType;
+  streamType: string;
   bpmnXml: string;
   elementMeta: Record<string, BpmnElementMeta>;
 }
@@ -324,15 +376,28 @@ export interface OrgAmbitions {
   ttm: string[];
 }
 
+/** Measurable Target State objective (PB-090). */
+export interface TeleologyObjective {
+  id: string;
+  statement: string;
+  kpi?: string | null;
+  currentValue?: string | null;
+  targetValue?: string | null;
+  horizon?: string | null;
+  ownerFunctionId?: string | null;
+}
+
 export interface TeleologyRow {
   id: string;
   engagementId: string;
-  streamType: ValueStreamType;
-  functionUnit?: FunctionalUnit;
+  streamType: string;
+  functionUnit?: string;
   goals: string[];
   gaps: string[];
   ambitions: string[];
   orgAmbitions: OrgAmbitions;
+  /** Measurable objectives; when empty, UI may synthesize from goals. */
+  objectives?: TeleologyObjective[];
   approvalStatus: ApprovalStatus;
   updatedAt: string;
 }
@@ -347,6 +412,7 @@ export interface UpdateTeleologyRowInput {
   gaps?: string[];
   ambitions?: string[];
   orgAmbitions?: Partial<OrgAmbitions>;
+  objectives?: TeleologyObjective[];
 }
 
 export type ConnectorType = "salesforce" | "jira";
@@ -436,7 +502,7 @@ export interface AlignmentUnitEvidence {
 }
 
 export interface AlignmentUnit {
-  functionUnit: FunctionalUnit | null;
+  functionUnit: string | null;
   teleologyRowId: string | null;
   approvalStatus: ApprovalStatus;
   goals: string[];
@@ -449,7 +515,7 @@ export interface AlignmentUnit {
 }
 
 export interface AlignmentStream {
-  streamType: ValueStreamType;
+  streamType: string;
   approvalStatus: ApprovalStatus;
   units: AlignmentUnit[];
 }
@@ -543,7 +609,7 @@ export interface ProposedChange {
 export interface SolutionOption {
   id: string;
   engagementId: string;
-  streamType: ValueStreamType;
+  streamType: string;
   functionUnit: FunctionalUnit | null;
   teleologyRowId: string | null;
   title: string;
@@ -563,7 +629,7 @@ export interface SolutionOption {
 export type InitiativeHorizon = "now" | "next" | "later";
 
 export interface InitiativeStreamLink {
-  streamType: ValueStreamType;
+  streamType: string;
   role: string;
   stepNames: string[];
   classLabels: string[];
@@ -574,8 +640,8 @@ export interface Initiative {
   engagementId: string;
   name: string;
   narrative: string;
-  streams: ValueStreamType[];
-  functionUnits: FunctionalUnit[];
+  streams: string[];
+  functionUnits: string[];
   streamLinks: InitiativeStreamLink[];
   consolidates: string[];
   orgImpact: Partial<Record<OrgTheme, string>>;

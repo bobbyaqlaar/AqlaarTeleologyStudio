@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
-import { ENGAGEMENT_NAV } from "./constants/navigation";
+import { WORKFLOW_STEPS, adjacentWizardSteps } from "./constants/navigation";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -11,37 +11,48 @@ function src(rel: string): string {
   return readFileSync(join(root, rel), "utf8");
 }
 
-test("nav items keep full set and declare journey vs more", () => {
-  const ids = ENGAGEMENT_NAV.map((item) => item.id);
-  assert.deepEqual(ids, [
-    "overview",
-    "streams",
-    "process",
-    "ontology",
-    "teleology",
-    "reality",
-    "alignment",
-    "initiatives",
-    "workshop",
-    "connectors",
-    "review",
-    "audit",
-  ]);
+test("7-step linear Consultant Discovery Wizard declares exact locked order", () => {
   assert.deepEqual(
-    ENGAGEMENT_NAV.filter((item) => item.group === "journey").map((item) => item.id),
-    ["overview", "streams", "process", "ontology", "teleology", "review"],
+    WORKFLOW_STEPS.map((item) => item.step),
+    [
+      "scope",
+      "current-flow",
+      "data-model",
+      "target-state",
+      "gap-analysis",
+      "initiatives",
+      "handoff",
+    ],
   );
   assert.deepEqual(
-    ENGAGEMENT_NAV.filter((item) => item.group === "more").map((item) => item.id),
-    ["reality", "alignment", "initiatives", "workshop", "connectors", "audit"],
+    WORKFLOW_STEPS.map((item) => item.number),
+    [1, 2, 3, 4, 5, 6, 7],
   );
+  assert.equal(adjacentWizardSteps("scope").prev, null);
+  assert.equal(adjacentWizardSteps("scope").next?.step, "current-flow");
+  assert.equal(adjacentWizardSteps("handoff").prev?.step, "initiatives");
+  assert.equal(adjacentWizardSteps("handoff").next, null);
 });
 
-test("sidebar groups Journey and More; stepper stays", () => {
-  const sidebar = src("components/shell/app-sidebar.tsx");
+test("zero-sidebar shell uses AppHeader + 7-step EngagementStepper + bottom WizardFooter", () => {
+  assert.equal(existsSync(join(root, "components/shell/app-sidebar.tsx")), false);
+  const shell = src("components/shell/app-shell.tsx");
   const stepper = src("components/shell/engagement-stepper.tsx");
-  assert.match(sidebar, /Journey/);
-  assert.match(sidebar, /More/);
-  assert.match(sidebar, /ENGAGEMENT_NAV/);
+  const overview = src("app/engagements/[id]/page.tsx");
+  const settings = src("components/settings/settings-governance-workspace.tsx");
+
+  assert.doesNotMatch(shell, /AppSidebar/);
+  assert.match(shell, /AppHeader/);
+  assert.match(shell, /WizardFooter/);
   assert.match(stepper, /WORKFLOW_STEPS/);
+
+  // Operational panels moved off Overview into Settings/Governance surface.
+  assert.doesNotMatch(overview, /EngagementConfigPanel/);
+  assert.doesNotMatch(overview, /AgentSchedulePanel/);
+  assert.doesNotMatch(overview, /EngagementExportsCard/);
+  assert.match(settings, /EngagementConfigPanel/);
+  assert.match(settings, /AgentSchedulePanel/);
+  assert.match(settings, /EngagementExportsCard/);
+  assert.match(settings, /\/connectors/);
+  assert.match(settings, /\/audit/);
 });

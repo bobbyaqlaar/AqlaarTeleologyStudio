@@ -64,10 +64,18 @@ def get_actor(
     if AUTH_MODE == "required":
         raise unauthorized("Bearer token required")
 
+    resolved_role = user_role or "consultant"
+    default_id = (
+        "user-stakeholder" if resolved_role == "stakeholder" else "user-consultant"
+    )
+    default_name = (
+        "Stakeholder" if resolved_role == "stakeholder" else "Consultant"
+    )
+
     return Actor(
-        id=user_id or "user-consultant-1",
-        name=user_name or "Alex Morgan",
-        role=user_role or "consultant",
+        id=user_id or default_id,
+        name=user_name or default_name,
+        role=resolved_role,
         function_units=units,
     )
 

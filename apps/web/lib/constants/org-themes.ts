@@ -5,6 +5,8 @@ export interface OrgThemeMeta {
   label: string;
   shortLabel: string;
   description: string;
+  /** Surface tint class (first token used by OrgThemeSection panels). */
+  surfaceClass: string;
   badgeClass: string;
 }
 
@@ -14,28 +16,33 @@ export const ORG_THEMES: OrgThemeMeta[] = [
     label: "Revenue",
     shortLabel: "Rev",
     description: "Top-line growth and monetization outcomes",
-    badgeClass: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30",
+    surfaceClass: "bg-org-revenue-surface",
+    badgeClass:
+      "bg-org-revenue-surface text-org-revenue border-org-revenue",
   },
   {
     id: "cost",
     label: "Cost",
     shortLabel: "Cost",
     description: "Efficiency, margin, and operating expense",
-    badgeClass: "bg-amber-500/15 text-amber-400 border-amber-500/30",
+    surfaceClass: "bg-org-cost-surface",
+    badgeClass: "bg-org-cost-surface text-org-cost border-org-cost",
   },
   {
     id: "cx",
     label: "Customer experience",
     shortLabel: "CX",
     description: "Satisfaction, loyalty, and service quality",
-    badgeClass: "bg-cyan-500/15 text-cyan-400 border-cyan-500/30",
+    surfaceClass: "bg-org-cx-surface",
+    badgeClass: "bg-org-cx-surface text-org-cx border-org-cx",
   },
   {
     id: "ttm",
     label: "Time to market",
     shortLabel: "TTM",
     description: "Speed of delivery and change velocity",
-    badgeClass: "bg-violet-500/15 text-violet-400 border-violet-500/30",
+    surfaceClass: "bg-org-ttm-surface",
+    badgeClass: "bg-org-ttm-surface text-org-ttm border-org-ttm",
   },
 ];
 

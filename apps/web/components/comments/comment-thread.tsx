@@ -8,16 +8,17 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { engagementListView, readLoadResult } from "@/lib/api/workspace-load";
 import { commentService } from "@/lib/services/process-service";
-import type { FunctionalUnit, ProcessComment, ValueStreamType } from "@/lib/types";
+import type { ProcessComment } from "@/lib/types";
+import { actorIdentityFromSession } from "@/lib/auth/session";
 import { useRole } from "@/lib/context/role-context";
 import { cn } from "@/lib/utils";
 
 interface CommentThreadProps {
   engagementId: string;
-  streamType: ValueStreamType;
+  streamType: string;
   targetId: string | null;
   targetLabel: string | null;
-  targetFunctionUnit?: FunctionalUnit;
+  targetFunctionUnit?: string;
 }
 
 export function CommentThread({
@@ -27,7 +28,7 @@ export function CommentThread({
   targetLabel,
   targetFunctionUnit,
 }: CommentThreadProps): React.ReactNode {
-  const { role, functionUnits, canApprove } = useRole();
+  const { role, session, functionUnits, canApprove } = useRole();
   const [comments, setComments] = useState<ProcessComment[]>([]);
   const [authRequired, setAuthRequired] = useState(false);
   const [loadError, setLoadError] = useState(false);
@@ -81,11 +82,12 @@ export function CommentThread({
     setSubmitting(true);
     setSaveError(null);
     try {
+      const actor = actorIdentityFromSession(session, role);
       const comment = await commentService.add({
         engagementId,
         streamType,
-        authorId: role === "stakeholder" ? "user-stakeholder-1" : "user-consultant-1",
-        authorName: role === "stakeholder" ? "Jordan Lee" : "Alex Morgan",
+        authorId: actor.id,
+        authorName: actor.name,
         role,
         targetType: "bpmn_element",
         targetId,

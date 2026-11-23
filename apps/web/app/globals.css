@@ -7,8 +7,8 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--gui-font-sans);
+  --font-mono: var(--gui-font-mono);
   --font-heading: var(--font-heading-family);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -39,6 +39,22 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  --color-status-info-surface: var(--status-info-surface);
+  --color-status-info-border: var(--status-info-border);
+  --color-status-info-foreground: var(--status-info-foreground);
+  --color-status-success-surface: var(--status-success-surface);
+  --color-status-success-border: var(--status-success-border);
+  --color-status-success-foreground: var(--status-success-foreground);
+  --color-status-warning-surface: var(--status-warning-surface);
+  --color-status-warning-border: var(--status-warning-border);
+  --color-status-warning-foreground: var(--status-warning-foreground);
+  --color-status-error-surface: var(--status-error-surface);
+  --color-status-error-border: var(--status-error-border);
+  --color-status-error-foreground: var(--status-error-foreground);
+  --color-wizard-pinned-surface: var(--wizard-pinned-surface);
+  --color-wizard-copied-surface: var(--wizard-copied-surface);
+  --color-wizard-copied-border: var(--wizard-copied-border);
+  --color-wizard-copied-foreground: var(--wizard-copied-foreground);
   --color-fn-sales: var(--fn-sales);
   --color-fn-marketing: var(--fn-marketing);
   --color-fn-customer-care: var(--fn-customer-care);
@@ -50,6 +66,10 @@
   --color-fn-products: var(--fn-products);
   --color-fn-it: var(--fn-it);
   --color-fn-networks: var(--fn-networks);
+  --color-org-revenue: var(--org-revenue);
+  --color-org-cost: var(--org-cost);
+  --color-org-cx: var(--org-cx);
+  --color-org-ttm: var(--org-ttm);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -65,6 +85,9 @@
   --gui-gold: oklch(0.72 0.09 82);
   --gui-paper: oklch(0.97 0.012 95);
   --gui-ink: oklch(0.22 0.03 165);
+  --gui-font-sans: var(--font-geist-sans);
+  --gui-font-mono: var(--font-geist-mono);
+  /* Override --font-heading-family here or in layout.tsx to swap display typography. */
   --radius: 0.75rem;
 
   /* Map knobs → shadcn roles. Prefer editing knobs above. */
@@ -99,6 +122,28 @@
   --sidebar-accent-foreground: var(--gui-ink);
   --sidebar-border: oklch(0.88 0.02 165);
   --sidebar-ring: var(--gui-gold);
+
+  /* Semantic status tokens (StatusBanner + alerts) */
+  --status-info-surface: color-mix(in oklch, var(--primary) 8%, var(--card));
+  --status-info-border: color-mix(in oklch, var(--primary) 28%, var(--border));
+  --status-info-foreground: var(--foreground);
+  --status-success-surface: color-mix(in oklch, var(--fn-finance) 12%, var(--card));
+  --status-success-border: color-mix(in oklch, var(--fn-finance) 38%, var(--border));
+  --status-success-foreground: var(--foreground);
+  --status-warning-surface: color-mix(in oklch, var(--gui-gold) 18%, var(--card));
+  --status-warning-border: color-mix(in oklch, var(--gui-gold) 52%, var(--border));
+  --status-warning-foreground: var(--foreground);
+  --status-error-surface: color-mix(in oklch, var(--destructive) 10%, var(--card));
+  --status-error-border: color-mix(in oklch, var(--destructive) 40%, var(--border));
+  --status-error-foreground: var(--destructive);
+
+  /* Wizard Step 1 matrix tokens */
+  --wizard-pinned-surface: color-mix(in oklch, var(--primary) 7%, var(--card));
+  --wizard-copied-surface: color-mix(in oklch, var(--gui-gold) 20%, var(--card));
+  --wizard-copied-border: color-mix(in oklch, var(--gui-gold) 55%, var(--border));
+  --wizard-copied-foreground: var(--foreground);
+
+  /* Enterprise function palette tokens */
   --fn-sales: oklch(0.623 0.188 254.5);
   --fn-marketing: oklch(0.606 0.228 292.5);
   --fn-customer-care: oklch(0.715 0.131 201.5);
@@ -110,6 +155,12 @@
   --fn-products: oklch(0.656 0.212 354.5);
   --fn-it: oklch(0.585 0.204 277.5);
   --fn-networks: oklch(0.695 0.127 185.5);
+
+  /* Org theme accents (Target State) — remap via these knobs only */
+  --org-revenue: var(--fn-finance);
+  --org-cost: var(--gui-gold);
+  --org-cx: var(--fn-customer-care);
+  --org-ttm: var(--fn-it);
 }
 
 .dark {
@@ -118,6 +169,8 @@
   --gui-gold: oklch(0.78 0.08 82);
   --gui-paper: oklch(0.16 0.025 165);
   --gui-ink: oklch(0.95 0.01 165);
+  --gui-font-sans: var(--font-geist-sans);
+  --gui-font-mono: var(--font-geist-mono);
   --radius: 0.75rem;
 
   /* Map knobs → shadcn roles. Prefer editing knobs above. */
@@ -152,6 +205,28 @@
   --sidebar-accent-foreground: var(--gui-ink);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: var(--gui-gold);
+
+  /* Semantic status tokens (dark) */
+  --status-info-surface: color-mix(in oklch, var(--primary) 12%, var(--card));
+  --status-info-border: color-mix(in oklch, var(--primary) 34%, var(--border));
+  --status-info-foreground: var(--foreground);
+  --status-success-surface: color-mix(in oklch, var(--fn-finance) 16%, var(--card));
+  --status-success-border: color-mix(in oklch, var(--fn-finance) 42%, var(--border));
+  --status-success-foreground: var(--foreground);
+  --status-warning-surface: color-mix(in oklch, var(--gui-gold) 18%, var(--card));
+  --status-warning-border: color-mix(in oklch, var(--gui-gold) 45%, var(--border));
+  --status-warning-foreground: var(--foreground);
+  --status-error-surface: color-mix(in oklch, var(--destructive) 16%, var(--card));
+  --status-error-border: color-mix(in oklch, var(--destructive) 46%, var(--border));
+  --status-error-foreground: var(--destructive);
+
+  /* Wizard Step 1 matrix tokens (dark) */
+  --wizard-pinned-surface: color-mix(in oklch, var(--primary) 10%, var(--card));
+  --wizard-copied-surface: color-mix(in oklch, var(--gui-gold) 18%, var(--card));
+  --wizard-copied-border: color-mix(in oklch, var(--gui-gold) 46%, var(--border));
+  --wizard-copied-foreground: var(--foreground);
+
+  /* Enterprise function palette tokens */
   --fn-sales: oklch(0.623 0.188 254.5);
   --fn-marketing: oklch(0.606 0.228 292.5);
   --fn-customer-care: oklch(0.715 0.131 201.5);
@@ -163,6 +238,11 @@
   --fn-products: oklch(0.656 0.212 354.5);
   --fn-it: oklch(0.585 0.204 277.5);
   --fn-networks: oklch(0.695 0.127 185.5);
+
+  --org-revenue: var(--fn-finance);
+  --org-cost: var(--gui-gold);
+  --org-cx: var(--fn-customer-care);
+  --org-ttm: var(--fn-it);
 }
 
 .bg-fn-sales { background-color: var(--fn-sales); }
@@ -176,6 +256,19 @@
 .bg-fn-products { background-color: var(--fn-products); }
 .bg-fn-it { background-color: var(--fn-it); }
 .bg-fn-networks { background-color: var(--fn-networks); }
+
+.bg-org-revenue-surface { background-color: color-mix(in oklch, var(--org-revenue) 15%, transparent); }
+.border-org-revenue { border-color: color-mix(in oklch, var(--org-revenue) 30%, transparent); }
+.text-org-revenue { color: var(--org-revenue); }
+.bg-org-cost-surface { background-color: color-mix(in oklch, var(--org-cost) 15%, transparent); }
+.border-org-cost { border-color: color-mix(in oklch, var(--org-cost) 30%, transparent); }
+.text-org-cost { color: var(--org-cost); }
+.bg-org-cx-surface { background-color: color-mix(in oklch, var(--org-cx) 15%, transparent); }
+.border-org-cx { border-color: color-mix(in oklch, var(--org-cx) 30%, transparent); }
+.text-org-cx { color: var(--org-cx); }
+.bg-org-ttm-surface { background-color: color-mix(in oklch, var(--org-ttm) 15%, transparent); }
+.border-org-ttm { border-color: color-mix(in oklch, var(--org-ttm) 30%, transparent); }
+.text-org-ttm { color: var(--org-ttm); }
 
 @layer base {
   * {

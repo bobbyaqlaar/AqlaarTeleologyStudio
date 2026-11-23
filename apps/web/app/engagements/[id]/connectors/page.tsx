@@ -27,11 +27,13 @@ export default async function ConnectorsPage({
       breadcrumbs={[
         { label: "Engagements", href: "/engagements" },
         { label: engagement.client, href: `/engagements/${id}` },
+        { label: "Settings", href: `/engagements/${id}/settings` },
         { label: "Connectors" },
       ]}
       engagementId={engagement.id}
       loadedStream={firstLoadedStream(engagement)}
-      currentStep="connectors"
+      enterpriseFunctions={engagement.enterpriseFunctions}
+      functionUnits={engagement.functionUnits}
       title="Enterprise connectors"
     >
       <ConnectorsWorkspace

@@ -4,8 +4,11 @@ the mock store without UI changes."""
 
 from __future__ import annotations
 
+import asyncio
 from datetime import datetime, timezone
-from typing import Any
+import logging
+import re
+from typing import Any, Literal
 import uuid
 
 from fastapi import APIRouter, HTTPException
@@ -35,12 +38,56 @@ from db_models import (
 from fuseki_client import FusekiClient
 from fuseki_safe import fetch_graph_or_empty
 from models import AgentScheduleModel, AgentSchedulesPutRequest
-from profiles import FUNCTION_UNIT_LIBRARY, load_profile
+from profiles import FUNCTION_UNIT_LIBRARY, list_profiles, load_profile
 from scope import ConsultantDep, require_consultant, require_reviewer
-from stream_ids import STREAM_LABELS, STREAM_TYPES, validate_stream
+from stream_ids import (
+    STREAM_LABELS,
+    STREAM_TYPES,
+    is_custom_stream_type,
+    validate_stream,
+)
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/v1/engagements", tags=["engagements"])
 fuseki = FusekiClient()
+
+ProcessOrigin = Literal["native", "copied", "custom"]
+
+CUSTOM_FUNCTION_RE = re.compile(r"^custom-[a-z0-9][a-z0-9-]{1,47}$")
+
+# Canonical defaults for the 11 standard function units (tokens match apps/web globals.css).
+FUNCTION_UNIT_DEFAULTS: dict[str, dict[str, str]] = {
+    "sales": {"label": "Sales", "token": "fn-sales"},
+    "marketing": {"label": "Marketing", "token": "fn-marketing"},
+    "customer_care": {"label": "Customer care", "token": "fn-customer-care"},
+    "finance": {"label": "Finance", "token": "fn-finance"},
+    "procurement_scm": {"label": "Procurement / SCM", "token": "fn-procurement"},
+    "production": {"label": "Production", "token": "fn-production"},
+    "operations": {"label": "Operations", "token": "fn-operations"},
+    "hr": {"label": "Human Resources", "token": "fn-hr"},
+    "products": {"label": "Products", "token": "fn-products"},
+    "it": {"label": "IT", "token": "fn-it"},
+    "networks": {"label": "Networks", "token": "fn-networks"},
+}
+
+VALID_FUNCTION_TOKENS: frozenset[str] = frozenset(
+    item["token"] for item in FUNCTION_UNIT_DEFAULTS.values()
+)
+
+
+class EnterpriseFunctionInput(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, ser_json_by_alias=True)
+
+    id: str
+    label: str
+    standard_id: str | None = Field(default=None, alias="standardId")
+    is_custom: bool = Field(default=False, alias="isCustom")
+    token: str = "fn-operations"
+
+
+class EnterpriseFunctionModel(EnterpriseFunctionInput):
+    usage_count: int = Field(default=0, alias="usageCount")
 
 
 class ValueStreamModel(BaseModel):
@@ -50,22 +97,33 @@ class ValueStreamModel(BaseModel):
     type: str
     label: str | None = None
     enabled: bool = True
+    origin: ProcessOrigin = "native"
+    source_industry: str | None = Field(default=None, alias="sourceIndustry")
     baseline_id: str = Field(alias="baselineId")
     baseline_loaded: bool = Field(alias="baselineLoaded")
     approval_status: str = Field(alias="approvalStatus")
 
 
 class ValueStreamConfigModel(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, ser_json_by_alias=True)
+
     type: str
     label: str
     enabled: bool = True
+    origin: ProcessOrigin = "native"
+    source_industry: str | None = Field(default=None, alias="sourceIndustry")
 
 
 class UpdateEngagementConfigRequest(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
-    function_units: list[str] = Field(alias="functionUnits")
+    industry: str | None = None
+    function_units: list[str] = Field(default_factory=list, alias="functionUnits")
+    enterprise_functions: list[EnterpriseFunctionInput] | None = Field(
+        default=None, alias="enterpriseFunctions"
+    )
     value_streams: list[ValueStreamConfigModel] = Field(alias="valueStreams")
+    auto_load_templates: bool = Field(default=False, alias="autoLoadTemplates")
 
 
 class EngagementModel(BaseModel):
@@ -82,6 +140,9 @@ class EngagementModel(BaseModel):
     # Per-engagement config (seeded from the industry profile at create time;
     # falls back to the profile for rows that predate the feature).
     function_units: list[str] = Field(alias="functionUnits")
+    enterprise_functions: list[EnterpriseFunctionModel] = Field(
+        default_factory=list, alias="enterpriseFunctions"
+    )
     value_stream_config: list[ValueStreamConfigModel] = Field(alias="valueStreamConfig")
     created_at: str = Field(alias="createdAt")
     updated_at: str = Field(alias="updatedAt")
@@ -102,30 +163,161 @@ class ApprovalRequest(BaseModel):
     approval_status: str = Field(alias="approvalStatus")
 
 
-def _to_model(row: EngagementRow, streams: list[ValueStreamRow]) -> EngagementModel:
+def _available_industries() -> set[str]:
+    return set(list_profiles().keys()) | set(fuseki.list_baselines().keys())
+
+
+def _default_enterprise_functions(unit_ids: list[str]) -> list[dict[str, Any]]:
+    result: list[dict[str, Any]] = []
+    for unit_id in unit_ids:
+        defaults = FUNCTION_UNIT_DEFAULTS.get(unit_id)
+        if defaults:
+            result.append(
+                {
+                    "id": unit_id,
+                    "label": defaults["label"],
+                    "standardId": unit_id,
+                    "isCustom": False,
+                    "token": defaults["token"],
+                }
+            )
+    return result
+
+
+def _compute_function_usage(
+    session: Session, engagement_id: str, row: EngagementRow
+) -> dict[str, int]:
+    counts: dict[str, int] = {}
+
+    def _bump(unit_id: str | None) -> None:
+        if unit_id:
+            counts[unit_id] = counts.get(unit_id, 0) + 1
+
+    for state in session.exec(
+        select(ProcessStateRow).where(ProcessStateRow.engagement_id == engagement_id)
+    ).all():
+        for entry in (state.element_meta or {}).values():
+            if isinstance(entry, dict):
+                _bump(entry.get("functionUnit"))
+
+    for teleology in session.exec(
+        select(TeleologyRowDB).where(TeleologyRowDB.engagement_id == engagement_id)
+    ).all():
+        _bump(teleology.function_unit)
+
+    for actor_row in session.exec(
+        select(ActorRow).where(ActorRow.engagement_id == engagement_id)
+    ).all():
+        _bump(actor_row.function_unit)
+
+    for participant in row.participants or []:
+        if isinstance(participant, dict):
+            for unit_id in participant.get("functionUnits") or []:
+                _bump(unit_id)
+
+    return counts
+
+
+def _resolve_enterprise_functions(
+    row: EngagementRow,
+    profile: dict[str, Any],
+    usage: dict[str, int],
+) -> list[EnterpriseFunctionModel]:
+    raw_entries = row.enterprise_functions or []
+    if not raw_entries:
+        unit_ids = row.function_units or profile["functionUnits"]
+        raw_entries = _default_enterprise_functions(unit_ids)
+
+    resolved: list[EnterpriseFunctionModel] = []
+    for item in raw_entries:
+        if not isinstance(item, dict) or not item.get("id"):
+            continue
+        fid = str(item["id"])
+        defaults = FUNCTION_UNIT_DEFAULTS.get(fid)
+        is_custom = bool(item.get("isCustom", defaults is None))
+        standard_id = None if is_custom else item.get("standardId", fid)
+        token = item.get("token") or (
+            defaults["token"] if defaults else "fn-operations"
+        )
+        if token not in VALID_FUNCTION_TOKENS:
+            token = "fn-operations"
+        label = str(item.get("label") or (defaults["label"] if defaults else fid))
+        resolved.append(
+            EnterpriseFunctionModel(
+                id=fid,
+                label=label,
+                standard_id=standard_id,
+                is_custom=is_custom,
+                token=token,
+                usage_count=usage.get(fid, 0),
+            )
+        )
+    return resolved
+
+
+def _infer_stream_origin(
+    stream_type: str,
+    raw_origin: str | None,
+    raw_source: str | None,
+    engagement_industry: str,
+) -> tuple[ProcessOrigin, str | None]:
+    if raw_origin == "custom" or is_custom_stream_type(stream_type):
+        return "custom", None
+    if raw_origin == "copied" or (
+        raw_source and raw_source != engagement_industry
+    ):
+        return "copied", raw_source or engagement_industry
+    return "native", raw_source or engagement_industry
+
+
+def _to_model(
+    row: EngagementRow,
+    streams: list[ValueStreamRow],
+    usage: dict[str, int] | None = None,
+) -> EngagementModel:
     profile = load_profile(row.industry)
-    function_units = row.function_units or profile["functionUnits"]
+    usage_map = usage or {}
+    enterprise_functions = _resolve_enterprise_functions(row, profile, usage_map)
+    function_units = (
+        [fn.id for fn in enterprise_functions]
+        if row.enterprise_functions
+        else (row.function_units or profile["functionUnits"])
+    )
     stream_config = row.value_streams_config or profile["valueStreams"]
-    config_by_type = {
-        item["type"]: {
-            "label": item.get("label") or STREAM_LABELS.get(item["type"], item["type"]),
+    config_by_type: dict[str, dict[str, Any]] = {}
+    for item in stream_config:
+        if not isinstance(item, dict) or not item.get("type"):
+            continue
+        stype = str(item["type"])
+        origin, source_industry = _infer_stream_origin(
+            stype,
+            item.get("origin"),
+            item.get("sourceIndustry"),
+            row.industry,
+        )
+        config_by_type[stype] = {
+            "label": item.get("label") or STREAM_LABELS.get(stype, stype),
             "enabled": item.get("enabled", True),
+            "origin": origin,
+            "sourceIndustry": source_industry,
         }
+
+    config_types = [
+        item["type"]
         for item in stream_config
-        if item.get("type")
-    }
-    # Order streams by engagement config insertion order first,
-    # then by canonical STREAM_TYPES, then unknowns.
-    config_types = [item["type"] for item in stream_config if item.get("type")]
+        if isinstance(item, dict) and item.get("type")
+    ]
     config_order = {t: i for i, t in enumerate(config_types)}
     canonical_order = {t: i for i, t in enumerate(STREAM_TYPES)}
-    def _stream_key(s: ValueStreamRow):
+
+    def _stream_key(s: ValueStreamRow) -> tuple[int, int]:
         t = s.type
         if t in config_order:
             return (0, config_order[t])
         if t in canonical_order:
             return (1, canonical_order[t])
         return (2, 99)
+
     return EngagementModel(
         id=row.id,
         name=row.name,
@@ -142,6 +334,14 @@ def _to_model(row: EngagementRow, streams: list[ValueStreamRow]) -> EngagementMo
                     "label", STREAM_LABELS.get(s.type, s.type)
                 ),
                 enabled=config_by_type.get(s.type, {}).get("enabled", True),
+                origin=config_by_type.get(s.type, {}).get(
+                    "origin",
+                    "custom" if is_custom_stream_type(s.type) else "native",
+                ),
+                source_industry=config_by_type.get(s.type, {}).get(
+                    "sourceIndustry",
+                    None if is_custom_stream_type(s.type) else row.industry,
+                ),
                 baseline_id=s.baseline_id,
                 baseline_loaded=s.baseline_loaded,
                 approval_status=s.approval_status,
@@ -149,14 +349,17 @@ def _to_model(row: EngagementRow, streams: list[ValueStreamRow]) -> EngagementMo
             for s in sorted(streams, key=_stream_key)
         ],
         function_units=function_units,
+        enterprise_functions=enterprise_functions,
         value_stream_config=[
             ValueStreamConfigModel(
-                type=s["type"],
-                label=s.get("label") or STREAM_LABELS.get(s["type"], s["type"]),
-                enabled=s.get("enabled", True),
+                type=stype,
+                label=cfg["label"],
+                enabled=cfg["enabled"],
+                origin=cfg["origin"],
+                source_industry=cfg["sourceIndustry"],
             )
-            for s in stream_config
-            if s.get("type")
+            for stype in config_types
+            if (cfg := config_by_type.get(stype)) is not None
         ],
         created_at=row.created_at,
         updated_at=row.updated_at,
@@ -164,70 +367,265 @@ def _to_model(row: EngagementRow, streams: list[ValueStreamRow]) -> EngagementMo
 
 
 def _normalize_config(
-    function_units: list[str], value_streams: list[ValueStreamConfigModel]
-) -> tuple[list[str], list[dict[str, Any]]]:
-    if not function_units:
-        raise HTTPException(status_code=422, detail="functionUnits must not be empty")
-    if len(function_units) != len(set(function_units)):
-        raise HTTPException(status_code=422, detail="functionUnits must be unique")
-    invalid_units = [unit for unit in function_units if unit not in FUNCTION_UNIT_LIBRARY]
-    if invalid_units:
-        raise HTTPException(
-            status_code=422,
-            detail=f"Unknown functionUnits: {', '.join(invalid_units)}",
-        )
+    payload: UpdateEngagementConfigRequest,
+    *,
+    current_row: EngagementRow,
+    usage: dict[str, int],
+) -> tuple[str, list[str], list[dict[str, Any]], list[dict[str, Any]]]:
+    available_industries = _available_industries()
+    effective_industry = current_row.industry
+    if payload.industry is not None:
+        candidate = payload.industry.strip()
+        if not candidate or candidate not in available_industries:
+            raise HTTPException(
+                status_code=422,
+                detail=f"Unknown industry vertical: {payload.industry!r}",
+            )
+        effective_industry = candidate
 
-    if not value_streams:
+    existing_profile = load_profile(current_row.industry)
+    existing_ids = {
+        fn.id
+        for fn in _resolve_enterprise_functions(current_row, existing_profile, usage)
+    }
+
+    normalized_functions: list[dict[str, Any]]
+    normalized_units: list[str]
+
+    if payload.enterprise_functions is not None:
+        if not payload.enterprise_functions:
+            raise HTTPException(
+                status_code=422, detail="enterpriseFunctions must not be empty"
+            )
+        seen_ids: set[str] = set()
+        normalized_functions = []
+        for fn in payload.enterprise_functions:
+            fid = (fn.id or "").strip()
+            label = (fn.label or "").strip()
+            if not fid:
+                raise HTTPException(
+                    status_code=422, detail="enterpriseFunctions.id must not be empty"
+                )
+            if not label:
+                raise HTTPException(
+                    status_code=422,
+                    detail="enterpriseFunctions.label must not be empty",
+                )
+            if fid in seen_ids:
+                raise HTTPException(
+                    status_code=422, detail=f"Duplicate enterpriseFunction id: {fid}"
+                )
+            seen_ids.add(fid)
+
+            if fn.is_custom:
+                if not CUSTOM_FUNCTION_RE.match(fid):
+                    raise HTTPException(
+                        status_code=422,
+                        detail=f"Invalid custom function id: {fid}",
+                    )
+                standard_id = None
+            else:
+                if fid not in FUNCTION_UNIT_LIBRARY:
+                    raise HTTPException(
+                        status_code=422,
+                        detail=f"Unknown standard enterpriseFunction id: {fid}",
+                    )
+                standard_id = fid
+
+            token = (fn.token or "").strip()
+            if token not in VALID_FUNCTION_TOKENS:
+                default_token = FUNCTION_UNIT_DEFAULTS.get(fid, {}).get(
+                    "token", "fn-operations"
+                )
+                if token:
+                    raise HTTPException(
+                        status_code=422,
+                        detail=f"Unknown enterpriseFunction token: {token}",
+                    )
+                token = default_token
+
+            normalized_functions.append(
+                {
+                    "id": fid,
+                    "label": label,
+                    "standardId": standard_id,
+                    "isCustom": fn.is_custom,
+                    "token": token,
+                }
+            )
+
+        removed_in_use = [
+            f"{fid} ({usage[fid]})"
+            for fid in sorted(existing_ids - seen_ids)
+            if usage.get(fid, 0) > 0
+        ]
+        if removed_in_use:
+            raise HTTPException(
+                status_code=409,
+                detail=(
+                    "Cannot delete enterprise functions currently referenced by steps, "
+                    f"goals, actors, or participants: {', '.join(removed_in_use)}"
+                ),
+            )
+        normalized_units = [fn["id"] for fn in normalized_functions]
+    else:
+        function_units = payload.function_units
+        if not function_units:
+            raise HTTPException(
+                status_code=422, detail="functionUnits must not be empty"
+            )
+        if len(function_units) != len(set(function_units)):
+            raise HTTPException(
+                status_code=422, detail="functionUnits must be unique"
+            )
+        invalid_units = [
+            unit for unit in function_units if unit not in FUNCTION_UNIT_LIBRARY
+        ]
+        if invalid_units:
+            raise HTTPException(
+                status_code=422,
+                detail=f"Unknown functionUnits: {', '.join(invalid_units)}",
+            )
+        existing_by_id = {
+            fn.id: fn
+            for fn in _resolve_enterprise_functions(
+                current_row, existing_profile, usage
+            )
+        }
+        normalized_units = list(function_units)
+        normalized_functions = []
+        for unit in normalized_units:
+            prev = existing_by_id.get(unit)
+            defaults = FUNCTION_UNIT_DEFAULTS[unit]
+            normalized_functions.append(
+                {
+                    "id": unit,
+                    "label": prev.label if prev else defaults["label"],
+                    "standardId": unit,
+                    "isCustom": False,
+                    "token": prev.token if prev else defaults["token"],
+                }
+            )
+
+    if not payload.value_streams:
         raise HTTPException(status_code=422, detail="valueStreams must not be empty")
 
     normalized_streams: list[dict[str, Any]] = []
     seen_types: set[str] = set()
     enabled_count = 0
-    for item in value_streams:
+    for item in payload.value_streams:
         stream_type = (item.type or "").strip()
         label = (item.label or "").strip()
         if not stream_type:
-            raise HTTPException(status_code=422, detail="valueStreams.type must not be empty")
+            raise HTTPException(
+                status_code=422, detail="valueStreams.type must not be empty"
+            )
         if not label:
-            raise HTTPException(status_code=422, detail="valueStreams.label must not be empty")
+            raise HTTPException(
+                status_code=422, detail="valueStreams.label must not be empty"
+            )
         if stream_type in seen_types:
-            raise HTTPException(status_code=422, detail="valueStreams types must be unique")
+            raise HTTPException(
+                status_code=422, detail="valueStreams types must be unique"
+            )
         seen_types.add(stream_type)
+
+        origin: ProcessOrigin = item.origin
+        source_industry: str | None = (
+            item.source_industry.strip() if item.source_industry else None
+        )
+        if is_custom_stream_type(stream_type):
+            origin = "custom"
+            source_industry = None
+        elif origin == "custom":
+            if not is_custom_stream_type(stream_type):
+                raise HTTPException(
+                    status_code=422,
+                    detail=f"Invalid custom process slug: {stream_type}",
+                )
+            source_industry = None
+        elif origin == "copied":
+            if not source_industry or source_industry not in available_industries:
+                raise HTTPException(
+                    status_code=422,
+                    detail=f"Copied template requires valid sourceIndustry: {source_industry!r}",
+                )
+            if source_industry == effective_industry:
+                origin = "native"
+        else:
+            origin = "native"
+            source_industry = effective_industry
+
         if item.enabled:
             enabled_count += 1
         normalized_streams.append(
-            {"type": stream_type, "label": label, "enabled": item.enabled}
+            {
+                "type": stream_type,
+                "label": label,
+                "enabled": item.enabled,
+                "origin": origin,
+                "sourceIndustry": source_industry,
+            }
         )
 
     if enabled_count < 1:
         raise HTTPException(
-            status_code=422, detail="valueStreams must include at least one enabled stream"
+            status_code=422,
+            detail="valueStreams must include at least one enabled stream",
         )
 
-    return function_units, normalized_streams
+    return effective_industry, normalized_units, normalized_functions, normalized_streams
 
 
-def _ensure_stream_rows(session: Session, engagement_id: str, types: list[str]) -> None:
+def _baseline_id_for(stream_cfg: dict[str, Any], effective_industry: str) -> str:
+    stype = stream_cfg["type"]
+    if stream_cfg.get("origin") == "custom":
+        return f"custom-{stype}"
+    source = stream_cfg.get("sourceIndustry") or effective_industry
+    return f"baseline-{source}-{stype}"
+
+
+def _ensure_stream_rows(
+    session: Session,
+    engagement_id: str,
+    streams_config: list[dict[str, Any]],
+    *,
+    effective_industry: str,
+    auto_load_templates: bool = False,
+) -> None:
     existing = {
-        row.type
+        row.type: row
         for row in session.exec(
             select(ValueStreamRow).where(ValueStreamRow.engagement_id == engagement_id)
         ).all()
     }
-    for stream_type in types:
-        if stream_type in existing:
-            continue
-        session.add(
-            ValueStreamRow(
+    for cfg in streams_config:
+        stream_type = cfg["type"]
+        target_baseline_id = _baseline_id_for(cfg, effective_industry)
+        row = existing.get(stream_type)
+        if row is None:
+            row = ValueStreamRow(
                 id=f"stream-{stream_type}-{uuid.uuid4().hex[:8]}",
                 engagement_id=engagement_id,
                 type=stream_type,
-                baseline_id=f"baseline-{stream_type}",
+                baseline_id=target_baseline_id,
+                baseline_loaded=bool(auto_load_templates and cfg.get("enabled", True)),
             )
-        )
+            session.add(row)
+        else:
+            changed = False
+            if auto_load_templates and cfg.get("enabled", True):
+                if not row.baseline_loaded:
+                    row.baseline_loaded = True
+                    changed = True
+                if row.baseline_id != target_baseline_id:
+                    row.baseline_id = target_baseline_id
+                    changed = True
+            if changed:
+                session.add(row)
 
 
-def _streams_for(session, engagement_id: str) -> list[ValueStreamRow]:
+def _streams_for(session: Session, engagement_id: str) -> list[ValueStreamRow]:
     rows = session.exec(
         select(ValueStreamRow).where(ValueStreamRow.engagement_id == engagement_id)
     ).all()
@@ -235,7 +633,7 @@ def _streams_for(session, engagement_id: str) -> list[ValueStreamRow]:
     return sorted(rows, key=lambda s: order.get(s.type, 99))
 
 
-def _get_or_404(session, engagement_id: str) -> EngagementRow:
+def _get_or_404(session: Session, engagement_id: str) -> EngagementRow:
     row = session.get(EngagementRow, engagement_id)
     if not row:
         raise HTTPException(status_code=404, detail="Engagement not found")
@@ -256,7 +654,7 @@ def _schedule_to_model(row: AgentScheduleRow) -> AgentScheduleModel:
     )
 
 
-def _schedule_rows_for(session, engagement_id: str) -> list[AgentScheduleRow]:
+def _schedule_rows_for(session: Session, engagement_id: str) -> list[AgentScheduleRow]:
     return list(
         session.exec(
             select(AgentScheduleRow)
@@ -267,66 +665,109 @@ def _schedule_rows_for(session, engagement_id: str) -> list[AgentScheduleRow]:
 
 
 @router.get("", response_model=list[EngagementModel])
-def list_engagements(actor: Actor = ActorDep) -> list[EngagementModel]:
-    with get_session() as session:
-        rows = session.exec(
-            select(EngagementRow).order_by(EngagementRow.created_at.desc())
-        ).all()
-        return [_to_model(row, _streams_for(session, row.id)) for row in rows]
+async def list_engagements(actor: Actor = ActorDep) -> list[EngagementModel]:
+    def _load() -> list[EngagementModel]:
+        with get_session() as session:
+            rows = session.exec(
+                select(EngagementRow).order_by(EngagementRow.created_at.desc())
+            ).all()
+            return [
+                _to_model(
+                    row,
+                    _streams_for(session, row.id),
+                    _compute_function_usage(session, row.id, row),
+                )
+                for row in rows
+            ]
+
+    return await asyncio.to_thread(_load)
 
 
 @router.post("", response_model=EngagementModel)
-def create_engagement(
+async def create_engagement(
     payload: CreateEngagementRequest, actor: Actor = ActorDep
 ) -> EngagementModel:
-    with get_session() as session:
-        engagement_id = f"eng-{uuid.uuid4().hex[:8]}"
-        timestamp = now_iso()
-        profile = load_profile(payload.industry)
-        stream_types = [s["type"] for s in profile["valueStreams"]] or STREAM_TYPES
-        row = EngagementRow(
-            id=engagement_id,
-            name=payload.name,
-            client=payload.client,
-            description=payload.description,
-            industry=payload.industry,
-            status="draft",
-            participants=[
+    def _create() -> EngagementModel:
+        with get_session() as session:
+            engagement_id = f"eng-{uuid.uuid4().hex[:8]}"
+            timestamp = now_iso()
+            profile = load_profile(payload.industry)
+            stream_defs = [
                 {
-                    "userId": "user-consultant-1",
-                    "displayName": "Alex Morgan",
-                    "role": "consultant",
+                    "type": s["type"],
+                    "label": s.get("label") or STREAM_LABELS.get(s["type"], s["type"]),
+                    "enabled": True,
+                    "origin": "native",
+                    "sourceIndustry": payload.industry,
                 }
-            ],
-            function_units=profile["functionUnits"],
-            value_streams_config=profile["valueStreams"],
-            created_at=timestamp,
-            updated_at=timestamp,
-        )
-        session.add(row)
-        streams = [
-            ValueStreamRow(
-                id=f"stream-{stream_type}-{uuid.uuid4().hex[:8]}",
-                engagement_id=engagement_id,
-                type=stream_type,
-                baseline_id=f"baseline-{stream_type}",
+                for s in (profile["valueStreams"] or [])
+                if s.get("type")
+            ] or [
+                {
+                    "type": t,
+                    "label": STREAM_LABELS[t],
+                    "enabled": True,
+                    "origin": "native",
+                    "sourceIndustry": payload.industry,
+                }
+                for t in STREAM_TYPES
+            ]
+            enterprise_functions = _default_enterprise_functions(
+                profile["functionUnits"]
             )
-            for stream_type in stream_types
-        ]
-        for stream in streams:
-            session.add(stream)
-        record_audit(
-            session,
-            actor,
-            action="engagement.created",
-            artefact_type="engagement",
-            artefact_id=engagement_id,
-            engagement_id=engagement_id,
-            detail={"name": payload.name, "client": payload.client, "industry": payload.industry},
-        )
-        session.commit()
-        session.refresh(row)
-        return _to_model(row, _streams_for(session, engagement_id))
+            row = EngagementRow(
+                id=engagement_id,
+                name=payload.name,
+                client=payload.client,
+                description=payload.description,
+                industry=payload.industry,
+                status="draft",
+                participants=[
+                    {
+                        "userId": actor.id,
+                        "displayName": actor.name,
+                        "role": actor.role,
+                    }
+                ],
+                function_units=profile["functionUnits"],
+                enterprise_functions=enterprise_functions,
+                value_streams_config=stream_defs,
+                created_at=timestamp,
+                updated_at=timestamp,
+            )
+            session.add(row)
+            for stream_cfg in stream_defs:
+                session.add(
+                    ValueStreamRow(
+                        id=f"stream-{stream_cfg['type']}-{uuid.uuid4().hex[:8]}",
+                        engagement_id=engagement_id,
+                        type=stream_cfg["type"],
+                        baseline_id=_baseline_id_for(stream_cfg, payload.industry),
+                        baseline_loaded=True,
+                    )
+                )
+            record_audit(
+                session,
+                actor,
+                action="engagement.created",
+                artefact_type="engagement",
+                artefact_id=engagement_id,
+                engagement_id=engagement_id,
+                detail={
+                    "name": payload.name,
+                    "client": payload.client,
+                    "industry": payload.industry,
+                },
+            )
+            session.commit()
+            session.refresh(row)
+            return _to_model(
+                row,
+                _streams_for(session, engagement_id),
+                _compute_function_usage(session, engagement_id, row),
+            )
+
+    return await asyncio.to_thread(_create)
 
 
 class EngagementProgressModel(BaseModel):
@@ -335,6 +776,15 @@ class EngagementProgressModel(BaseModel):
 
     model_config = ConfigDict(populate_by_name=True, ser_json_by_alias=True)
 
+    # 7-step wizard flags
+    scope: bool
+    current_flow: bool = Field(alias="currentFlow")
+    data_model: bool = Field(alias="dataModel")
+    target_state: bool = Field(alias="targetState")
+    gap_analysis: bool = Field(alias="gapAnalysis")
+    initiatives: bool
+    handoff: bool
+    # Legacy aliases preserved for existing callers
     streams: bool
     process: bool
     ontology: bool
@@ -348,100 +798,201 @@ class EngagementProgressModel(BaseModel):
 async def get_progress(
     engagement_id: str, actor: Actor = ActorDep
 ) -> EngagementProgressModel:
-    with get_session() as session:
-        _get_or_404(session, engagement_id)
-        streams = _streams_for(session, engagement_id)
-        loaded = [s for s in streams if s.baseline_loaded]
+    def _load_db_state() -> tuple[bool, bool, bool, bool, bool, list[str]]:
+        with get_session() as session:
+            row = _get_or_404(session, engagement_id)
+            streams = _streams_for(session, engagement_id)
+            enabled_map = {
+                item["type"]: item.get("enabled", True)
+                for item in (row.value_streams_config or [])
+                if isinstance(item, dict) and item.get("type")
+            }
+            active_streams = [
+                s for s in streams if enabled_map.get(s.type, True)
+            ]
+            loaded = [s for s in active_streams if s.baseline_loaded]
 
-        process_done = False
-        for state in session.exec(
-            select(ProcessStateRow).where(
-                ProcessStateRow.engagement_id == engagement_id
-            )
-        ).all():
-            meta = state.element_meta or {}
-            if any(entry.get("functionUnit") for entry in meta.values()):
-                process_done = True
-                break
-
-        teleology_done = any(
-            row.goals or row.gaps or row.ambitions
-            for row in session.exec(
-                select(TeleologyRowDB).where(
-                    TeleologyRowDB.engagement_id == engagement_id
+            process_done = False
+            for state in session.exec(
+                select(ProcessStateRow).where(
+                    ProcessStateRow.engagement_id == engagement_id
                 )
-            ).all()
-        )
+            ).all():
+                meta = state.element_meta or {}
+                if any(entry.get("functionUnit") for entry in meta.values()):
+                    process_done = True
+                    break
 
-        review_done = bool(loaded) and all(
-            s.approval_status == "approved" for s in loaded
-        )
-        loaded_types = [s.type for s in loaded]
+            teleology_done = any(
+                t_row.goals or t_row.gaps or t_row.ambitions
+                for t_row in session.exec(
+                    select(TeleologyRowDB).where(
+                        TeleologyRowDB.engagement_id == engagement_id
+                    )
+                ).all()
+            )
+
+            initiatives_done = bool(
+                session.exec(
+                    select(InitiativeRow).where(
+                        InitiativeRow.engagement_id == engagement_id
+                    )
+                ).first()
+            )
+
+            review_done = bool(loaded) and all(
+                s.approval_status == "approved" for s in loaded
+            )
+            loaded_types = [s.type for s in loaded]
+            return (
+                bool(loaded),
+                process_done,
+                teleology_done,
+                initiatives_done,
+                review_done,
+                loaded_types,
+            )
+
+    (
+        scope_done,
+        process_done,
+        teleology_done,
+        initiatives_done,
+        review_done,
+        loaded_types,
+    ) = await asyncio.to_thread(_load_db_state)
 
     ontology_done = False
     for stream_type in loaded_types:
-            classes = await fetch_graph_or_empty(fuseki, engagement_id, stream_type)
-            if any(c["mappedConcepts"] or c["linkedBpmnElements"] for c in classes):
-                ontology_done = True
-                break
+        if is_custom_stream_type(stream_type):
+            continue
+        classes = await fetch_graph_or_empty(fuseki, engagement_id, stream_type)
+        if any(c["mappedConcepts"] or c["linkedBpmnElements"] for c in classes):
+            ontology_done = True
+            break
+
+    gap_analysis_done = teleology_done and (process_done or ontology_done)
 
     return EngagementProgressModel(
-        streams=bool(loaded),
+        scope=scope_done,
+        current_flow=process_done,
+        data_model=ontology_done,
+        target_state=teleology_done,
+        gap_analysis=gap_analysis_done,
+        initiatives=initiatives_done,
+        handoff=review_done,
+        streams=scope_done,
         process=process_done,
         ontology=ontology_done,
         teleology=teleology_done,
-        connectors=False,  # optional step — never gates the journey
+        connectors=False,
         review=review_done,
         first_loaded_stream=loaded_types[0] if loaded_types else None,
     )
 
 
 @router.get("/{engagement_id}", response_model=EngagementModel)
-def get_engagement(engagement_id: str, actor: Actor = ActorDep) -> EngagementModel:
-    with get_session() as session:
-        row = _get_or_404(session, engagement_id)
-        return _to_model(row, _streams_for(session, engagement_id))
+async def get_engagement(
+    engagement_id: str, actor: Actor = ActorDep
+) -> EngagementModel:
+    def _load() -> EngagementModel:
+        with get_session() as session:
+            row = _get_or_404(session, engagement_id)
+            return _to_model(
+                row,
+                _streams_for(session, engagement_id),
+                _compute_function_usage(session, engagement_id, row),
+            )
+
+    return await asyncio.to_thread(_load)
 
 
 @router.patch(
     "/{engagement_id}/config",
     response_model=EngagementModel,
 )
-def update_engagement_config(
+async def update_engagement_config(
     engagement_id: str,
     payload: UpdateEngagementConfigRequest,
     actor: Actor = ActorDep,
 ) -> EngagementModel:
     require_consultant(actor)
-    normalized_units, normalized_streams = _normalize_config(
-        payload.function_units, payload.value_streams
-    )
-    with get_session() as session:
-        row = _get_or_404(session, engagement_id)
-        row.function_units = normalized_units
-        row.value_streams_config = normalized_streams
-        row.updated_at = now_iso()
-        _ensure_stream_rows(
-            session,
-            engagement_id,
-            [stream["type"] for stream in normalized_streams],
-        )
-        session.add(row)
-        record_audit(
-            session,
-            actor,
-            action="engagement.config_updated",
-            artefact_type="engagement",
-            artefact_id=engagement_id,
-            engagement_id=engagement_id,
-            detail={
-                "functionUnits": normalized_units,
-                "valueStreams": normalized_streams,
-            },
-        )
-        session.commit()
-        session.refresh(row)
-        return _to_model(row, _streams_for(session, engagement_id))
+
+    def _update() -> EngagementModel:
+        with get_session() as session:
+            row = _get_or_404(session, engagement_id)
+            usage = _compute_function_usage(session, engagement_id, row)
+            (
+                effective_industry,
+                normalized_units,
+                normalized_functions,
+                normalized_streams,
+            ) = _normalize_config(payload, current_row=row, usage=usage)
+
+            previous_sources = {
+                item["type"]: item.get("sourceIndustry") or row.industry
+                for item in (row.value_streams_config or [])
+                if isinstance(item, dict) and item.get("type")
+            }
+
+            row.industry = effective_industry
+            row.function_units = normalized_units
+            row.enterprise_functions = normalized_functions
+            row.value_streams_config = normalized_streams
+            row.updated_at = now_iso()
+
+            _ensure_stream_rows(
+                session,
+                engagement_id,
+                normalized_streams,
+                effective_industry=effective_industry,
+                auto_load_templates=payload.auto_load_templates,
+            )
+
+            # If a template's source vertical changed and the process has not been
+            # edited or commented on yet, drop the untouched cached XML so the next
+            # Step 2 open seeds from the newly chosen vertical template.
+            if payload.auto_load_templates:
+                for stream_cfg in normalized_streams:
+                    stype = stream_cfg["type"]
+                    next_source = stream_cfg.get("sourceIndustry")
+                    if previous_sources.get(stype) != next_source:
+                        state_row = session.get(ProcessStateRow, (engagement_id, stype))
+                        if state_row and not (state_row.element_meta or {}):
+                            has_comments = session.exec(
+                                select(CommentRow).where(
+                                    CommentRow.engagement_id == engagement_id,
+                                    CommentRow.stream_type == stype,
+                                )
+                            ).first()
+                            if not has_comments:
+                                session.delete(state_row)
+
+            session.add(row)
+            record_audit(
+                session,
+                actor,
+                action="engagement.config_updated",
+                artefact_type="engagement",
+                artefact_id=engagement_id,
+                engagement_id=engagement_id,
+                detail={
+                    "industry": effective_industry,
+                    "functionUnits": normalized_units,
+                    "enterpriseFunctions": normalized_functions,
+                    "valueStreams": normalized_streams,
+                    "autoLoadTemplates": payload.auto_load_templates,
+                },
+            )
+            session.commit()
+            session.refresh(row)
+            return _to_model(
+                row,
+                _streams_for(session, engagement_id),
+                _compute_function_usage(session, engagement_id, row),
+            )
+
+    return await asyncio.to_thread(_update)
 
 
 @router.get(
@@ -453,7 +1004,10 @@ def list_agent_schedules(
 ) -> list[AgentScheduleModel]:
     with get_session() as session:
         _get_or_404(session, engagement_id)
-        return [_schedule_to_model(row) for row in _schedule_rows_for(session, engagement_id)]
+        return [
+            _schedule_to_model(row)
+            for row in _schedule_rows_for(session, engagement_id)
+        ]
 
 
 @router.put(
@@ -502,41 +1056,51 @@ def put_agent_schedules(
             detail={"count": len(payload.schedules)},
         )
         session.commit()
-        return [_schedule_to_model(row) for row in _schedule_rows_for(session, engagement_id)]
+        return [
+            _schedule_to_model(row)
+            for row in _schedule_rows_for(session, engagement_id)
+        ]
 
 
 @router.post(
     "/{engagement_id}/streams/{stream_type}/load-baseline",
     response_model=EngagementModel,
 )
-def load_baseline(
+async def load_baseline(
     engagement_id: str, stream_type: str, actor: Actor = ConsultantDep
 ) -> EngagementModel:
-    with get_session() as session:
-        row = _get_or_404(session, engagement_id)
-        stream = session.exec(
-            select(ValueStreamRow).where(
-                ValueStreamRow.engagement_id == engagement_id,
-                ValueStreamRow.type == stream_type,
+    def _load() -> EngagementModel:
+        with get_session() as session:
+            row = _get_or_404(session, engagement_id)
+            stream = session.exec(
+                select(ValueStreamRow).where(
+                    ValueStreamRow.engagement_id == engagement_id,
+                    ValueStreamRow.type == stream_type,
+                )
+            ).first()
+            if not stream:
+                raise HTTPException(status_code=404, detail="Stream not found")
+            stream.baseline_loaded = True
+            row.updated_at = now_iso()
+            session.add(stream)
+            session.add(row)
+            record_audit(
+                session,
+                actor,
+                action="stream.baseline_loaded",
+                artefact_type="value_stream",
+                artefact_id=stream.id,
+                engagement_id=engagement_id,
+                detail={"streamType": stream_type, "baselineId": stream.baseline_id},
             )
-        ).first()
-        if not stream:
-            raise HTTPException(status_code=404, detail="Stream not found")
-        stream.baseline_loaded = True
-        row.updated_at = now_iso()
-        session.add(stream)
-        session.add(row)
-        record_audit(
-            session,
-            actor,
-            action="stream.baseline_loaded",
-            artefact_type="value_stream",
-            artefact_id=stream.id,
-            engagement_id=engagement_id,
-            detail={"streamType": stream_type, "baselineId": stream.baseline_id},
-        )
-        session.commit()
-        return _to_model(row, _streams_for(session, engagement_id))
+            session.commit()
+            return _to_model(
+                row,
+                _streams_for(session, engagement_id),
+                _compute_function_usage(session, engagement_id, row),
+            )
+
+    return await asyncio.to_thread(_load)
 
 
 @router.patch(
@@ -579,7 +1143,11 @@ def set_stream_approval(
             },
         )
         session.commit()
-        return _to_model(row, _streams_for(session, engagement_id))
+        return _to_model(
+            row,
+            _streams_for(session, engagement_id),
+            _compute_function_usage(session, engagement_id, row),
+        )
 
 
 @router.delete("/{engagement_id}", status_code=204)
@@ -648,8 +1216,6 @@ async def delete_engagement(
         ).all():
             session.delete(stream)
 
-        # Actor–method process model (steps + globals, then engagement-scoped
-        # methods/params/actors; catalog rows have NULL engagement_id and stay).
         for step in session.exec(
             select(ProcessStepRow).where(
                 ProcessStepRow.engagement_id == engagement_id
@@ -673,10 +1239,10 @@ async def delete_engagement(
             ).all():
                 session.delete(param)
             session.delete(method)
-        for actor in session.exec(
+        for actor_row in session.exec(
             select(ActorRow).where(ActorRow.engagement_id == engagement_id)
         ).all():
-            session.delete(actor)
+            session.delete(actor_row)
 
         session.flush()
         session.delete(row)
@@ -686,4 +1252,9 @@ async def delete_engagement(
         try:
             await fuseki.clear_graph(fuseki.graph_uri(engagement_id, stream_type))
         except Exception:
-            pass
+            logger.warning(
+                "fuseki clear failed for %s %s",
+                engagement_id,
+                stream_type,
+                exc_info=True,
+            )

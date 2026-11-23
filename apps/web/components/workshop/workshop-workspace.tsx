@@ -17,6 +17,7 @@ import {
 } from "@/lib/api/workspace-load";
 import { WorkspaceLoadSwitch } from "@/components/engagements/workspace-load-switch";
 import { VALUE_STREAM_META } from "@/lib/constants/value-streams";
+import { actorIdentityFromSession } from "@/lib/auth/session";
 import { useRole } from "@/lib/context/role-context";
 import {
   commentService,
@@ -63,7 +64,7 @@ interface WorkshopWorkspaceProps {
 export function WorkshopWorkspace({
   engagement,
 }: WorkshopWorkspaceProps): React.ReactNode {
-  const { role, canEditAll, canEditElement } = useRole();
+  const { role, session, canEditAll, canEditElement } = useRole();
   const [streams, setStreams] = useState<WorkshopStreamData[]>([]);
   const [alignment, setAlignment] = useState<AlignmentReport | null>(null);
   const [realityByStream, setRealityByStream] = useState<
@@ -211,12 +212,12 @@ export function WorkshopWorkspace({
     setBusy(true);
     setPersistError(null);
     try {
+      const actor = actorIdentityFromSession(session, role);
       const comment = await commentService.add({
         engagementId: engagement.id,
         streamType,
-        authorId:
-          role === "stakeholder" ? "user-stakeholder-1" : "user-consultant-1",
-        authorName: role === "stakeholder" ? "Jordan Lee" : "Alex Morgan",
+        authorId: actor.id,
+        authorName: actor.name,
         role,
         targetType: "bpmn_element",
         targetId: PARKING_LOT_TARGET,
@@ -244,12 +245,12 @@ export function WorkshopWorkspace({
     setBusy(true);
     setPersistError(null);
     try {
+      const actor = actorIdentityFromSession(session, role);
       const comment = await commentService.add({
         engagementId: engagement.id,
         streamType: activeStreamType,
-        authorId:
-          role === "stakeholder" ? "user-stakeholder-1" : "user-consultant-1",
-        authorName: role === "stakeholder" ? "Jordan Lee" : "Alex Morgan",
+        authorId: actor.id,
+        authorName: actor.name,
         role,
         targetType: "bpmn_element",
         targetId: taskId,
@@ -438,16 +439,13 @@ export function WorkshopWorkspace({
     async (prompt: AskPrompt, answer: AskAnswer): Promise<void> => {
       setPersistError(null);
       try {
-        const authorId =
-          role === "stakeholder" ? "user-stakeholder-1" : "user-consultant-1";
-        const authorName =
-          role === "stakeholder" ? "Jordan Lee" : "Alex Morgan";
+        const actor = actorIdentityFromSession(session, role);
         if (answer.freeText || prompt.answerKind === "free_text") {
           const comment = await commentService.add({
             engagementId: engagement.id,
             streamType: askStreamType,
-            authorId,
-            authorName,
+            authorId: actor.id,
+            authorName: actor.name,
             role,
             targetType: "bpmn_element",
             targetId: PARKING_LOT_TARGET,
@@ -485,12 +483,12 @@ export function WorkshopWorkspace({
     async (prompt: AskPrompt, note: string): Promise<void> => {
       setPersistError(null);
       try {
+        const actor = actorIdentityFromSession(session, role);
         const comment = await commentService.add({
           engagementId: engagement.id,
           streamType: askStreamType,
-          authorId:
-            role === "stakeholder" ? "user-stakeholder-1" : "user-consultant-1",
-          authorName: role === "stakeholder" ? "Jordan Lee" : "Alex Morgan",
+          authorId: actor.id,
+          authorName: actor.name,
           role,
           targetType: "bpmn_element",
           targetId: PARKING_LOT_TARGET,

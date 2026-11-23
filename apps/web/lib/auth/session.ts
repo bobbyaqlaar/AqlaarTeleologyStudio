@@ -15,13 +15,30 @@ export interface AuthSession {
 
 const STORAGE_KEY = "ots.oidc.session";
 
+export function defaultIdentityForRole(role: UserRole): {
+  id: string;
+  name: string;
+  role: UserRole;
+} {
+  return role === "stakeholder"
+    ? { id: "user-stakeholder", name: "Stakeholder", role }
+    : { id: "user-consultant", name: "Consultant", role };
+}
+
+export function actorIdentityFromSession(
+  session: AuthSession | null,
+  role: UserRole,
+): { id: string; name: string; role: UserRole } {
+  if (session) {
+    return { id: session.sub, name: session.name, role: session.role };
+  }
+  return defaultIdentityForRole(role);
+}
+
 let currentSession: AuthSession | null = null;
 let sessionGeneration = 0;
-let demoIdentity: { id: string; name: string; role: UserRole } = {
-  id: "user-consultant-1",
-  name: "Alex Morgan",
-  role: "consultant",
-};
+let demoIdentity: { id: string; name: string; role: UserRole } =
+  defaultIdentityForRole("consultant");
 let demoFunctionUnits: FunctionalUnit[] = ["finance", "operations"];
 
 export function getSessionGeneration(): number {

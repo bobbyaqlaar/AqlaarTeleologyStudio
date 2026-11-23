@@ -60,12 +60,11 @@ test("workflowStepHref does not emit O2C when stream is unknown", () => {
   );
 });
 
-test("sidebar does not fetch getProgress; teleology does not hardcode O2C ontology", () => {
-  const sidebar = src("components/shell/app-sidebar.tsx");
+test("zero-sidebar shell and stepper keep honest error states; teleology does not hardcode O2C ontology", () => {
+  const shell = src("components/shell/app-shell.tsx");
   const teleology = src("app/engagements/[id]/teleology/page.tsx");
   const stepper = src("components/shell/engagement-stepper.tsx");
-  assert.doesNotMatch(sidebar, /getProgress/);
-  assert.match(sidebar, /loadedStream/);
+  assert.doesNotMatch(shell, /AppSidebar/);
   assert.doesNotMatch(teleology, /streams\/o2c\/ontology/);
   assert.match(teleology, /workflowStepHref|firstLoadedStream/);
   assert.match(stepper, /LoadFailedState/);

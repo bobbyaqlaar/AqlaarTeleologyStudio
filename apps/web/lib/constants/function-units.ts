@@ -1,4 +1,4 @@
-import type { FunctionalUnit } from "@/lib/types";
+import type { EnterpriseFunction, FunctionalUnit } from "@/lib/types";
 
 export interface FunctionUnitMeta {
   id: FunctionalUnit;
@@ -6,6 +6,26 @@ export interface FunctionUnitMeta {
   token: string;
   colorClass: string;
   dotClass: string;
+}
+
+const TOKEN_DOT_CLASS_MAP: Record<string, string> = {
+  "fn-sales": "bg-fn-sales",
+  "fn-marketing": "bg-fn-marketing",
+  "fn-customer-care": "bg-fn-customer-care",
+  "fn-finance": "bg-fn-finance",
+  "fn-procurement": "bg-fn-procurement",
+  "fn-production": "bg-fn-production",
+  "fn-operations": "bg-fn-operations",
+  "fn-hr": "bg-fn-hr",
+  "fn-products": "bg-fn-products",
+  "fn-it": "bg-fn-it",
+  "fn-networks": "bg-fn-networks",
+};
+
+export const FUNCTION_PALETTE_TOKENS: string[] = Object.keys(TOKEN_DOT_CLASS_MAP);
+
+export function dotClassForToken(token: string): string {
+  return TOKEN_DOT_CLASS_MAP[token] ?? "bg-fn-operations";
 }
 
 export const FUNCTION_UNITS: FunctionUnitMeta[] = [
@@ -107,4 +127,26 @@ export function functionUnitsFor(
   return units
     .map((id) => FUNCTION_UNIT_MAP[id])
     .filter((meta): meta is FunctionUnitMeta => Boolean(meta));
+}
+
+/**
+ * Resolve an engagement's Enterprise Functions directory:
+ * prefers API-backed `enterpriseFunctions` (with client renames & custom entries),
+ * falling back to `functionUnits` or the full standard library.
+ */
+export function resolveEnterpriseFunctions(
+  enterpriseFunctions?: EnterpriseFunction[] | null,
+  functionUnits?: FunctionalUnit[] | null,
+): EnterpriseFunction[] {
+  if (enterpriseFunctions && enterpriseFunctions.length > 0) {
+    return enterpriseFunctions;
+  }
+  return functionUnitsFor(functionUnits).map((unit) => ({
+    id: unit.id,
+    label: unit.label,
+    standardId: unit.id,
+    isCustom: false,
+    token: unit.token,
+    usageCount: 0,
+  }));
 }

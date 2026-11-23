@@ -3,10 +3,8 @@ import { getTaskSummaries, saveProcessState } from "@/lib/mock/process-store";
 import type {
   AiGapSuggestion,
   AiTagSuggestion,
-  FunctionalUnit,
   ProcessComment,
   ProcessState,
-  ValueStreamType,
 } from "@/lib/types";
 
 /** Postgres-backed via FastAPI. Reads and writes throw on failed HTTP
@@ -15,7 +13,7 @@ import type {
 export const processService = {
   async load(
     engagementId: string,
-    streamType: ValueStreamType,
+    streamType: string,
     _industry?: string,
   ): Promise<ProcessState> {
     const state = await apiFetch<ProcessState>(
@@ -26,7 +24,7 @@ export const processService = {
 
   async saveXml(
     engagementId: string,
-    streamType: ValueStreamType,
+    streamType: string,
     bpmnXml: string,
   ): Promise<ProcessState> {
     const state = await apiFetch<ProcessState>(
@@ -38,9 +36,9 @@ export const processService = {
 
   async setFunctionUnit(
     engagementId: string,
-    streamType: ValueStreamType,
+    streamType: string,
     elementId: string,
-    functionUnit: FunctionalUnit | undefined,
+    functionUnit: string | undefined,
   ): Promise<ProcessState> {
     const state = await apiFetch<ProcessState>(
       `/api/v1/process/${engagementId}/${streamType}/elements/${elementId}`,
@@ -54,7 +52,7 @@ export const processService = {
 
   async setSystems(
     engagementId: string,
-    streamType: ValueStreamType,
+    streamType: string,
     elementId: string,
     systems: string[],
   ): Promise<ProcessState> {
@@ -67,7 +65,7 @@ export const processService = {
 
   async setLabel(
     engagementId: string,
-    streamType: ValueStreamType,
+    streamType: string,
     elementId: string,
     label: string | null,
   ): Promise<ProcessState> {
@@ -80,7 +78,7 @@ export const processService = {
 
   async applySuggestion(
     engagementId: string,
-    streamType: ValueStreamType,
+    streamType: string,
     elementId: string,
     suggestion: Pick<AiTagSuggestion, "functionUnit" | "systems">,
   ): Promise<ProcessState> {
@@ -100,7 +98,7 @@ export const processService = {
 
   async dismissSuggestion(
     engagementId: string,
-    streamType: ValueStreamType,
+    streamType: string,
     elementId: string,
   ): Promise<ProcessState> {
     const state = await apiFetch<ProcessState>(
@@ -113,7 +111,7 @@ export const processService = {
     return saveProcessState(state);
   },
 
-  listTasks(engagementId: string, streamType: ValueStreamType) {
+  listTasks(engagementId: string, streamType: string) {
     return Promise.resolve(getTaskSummaries(engagementId, streamType));
   },
 };
@@ -123,7 +121,7 @@ export const processService = {
 export const commentService = {
   async list(
     engagementId: string,
-    streamType: ValueStreamType,
+    streamType: string,
     targetId?: string,
   ): Promise<ProcessComment[]> {
     const params = targetId ? `?targetId=${encodeURIComponent(targetId)}` : "";
@@ -156,7 +154,7 @@ export const commentService = {
 
 async function analyzeGaps(
   engagementId: string,
-  streamType: ValueStreamType,
+  streamType: string,
 ): Promise<AiGapSuggestion[]> {
   const result = await apiFetch<{ suggestions: AiGapSuggestion[] }>(
     `/api/v1/gaps/${engagementId}/${streamType}/analyze`,
@@ -172,7 +170,7 @@ export const aiGapService = {
 
     return (
       engagementId: string,
-      streamType: ValueStreamType,
+      streamType: string,
     ): Promise<AiGapSuggestion[]> => {
       const key = `${engagementId}:${streamType}`;
 
@@ -195,7 +193,7 @@ export const aiGapService = {
 
   analyze(
     engagementId: string,
-    streamType: ValueStreamType,
+    streamType: string,
   ): Promise<AiGapSuggestion[]> {
     return analyzeGaps(engagementId, streamType);
   },
