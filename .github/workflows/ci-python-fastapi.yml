@@ -40,6 +40,12 @@ jobs:
           --health-timeout 5s
           --health-retries 5
 
+      fuseki:
+        image: stain/jena-fuseki:5.1.0
+        env:
+          ADMIN_PASSWORD: admin
+        ports: ["3030:3030"]
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -104,32 +110,32 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@v3
 
+      - name: Wait for Fuseki
+        run: |
+          for _ in $(seq 1 30); do
+            if curl -sf 'http://localhost:3030/$/ping'; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Fuseki did not answer /\$/ping. The API tests are not run."
+          exit 1
+
       - name: Run tests (API)
         env:
-          DATABASE_URL: "postgresql+asyncpg://test:test@localhost:5432/test"
-          ENVIRONMENT:  "testing"
-        # A bare `pytest` at the repo root collection-fails here — no
-        # `psycopg` outside services/api/'s own requirement set. The scoped
-        # `uv run` below is this repo's actual API gate (docs/review-levers.md
-        # Repo gates). pytest exits 5 ("no tests collected") on a brand-new
-        # project scaffolded by ai-tenant-init before anyone has written a
-        # test yet — that's an expected day-one state, not a CI failure; any
-        # other non-zero exit (an actual test failure, a collection error)
-        # still fails the job. `run:` blocks default to `set -e`, which
-        # would abort on pytest's own non-zero exit before this script
-        # ever reached `code=$?` — `set +e` first is required for that
-        # capture to actually happen.
+          # The suite reads these two. DATABASE_URL is not one of them.
+          OTS_DATABASE_URL: "postgresql+psycopg://test:test@localhost:5432/test"
+          OTS_TEST_ADMIN_URL: "postgresql://test:test@localhost:5432/postgres"
+          FUSEKI_URL: "http://localhost:3030"
+          FUSEKI_USER: admin
+          FUSEKI_PASSWORD: admin
+          ENVIRONMENT: "testing"
+        # This repository has tests. Exit 5 (none collected) fails the job.
+        # A bare pytest at the repo root still collection-fails (no psycopg);
+        # the command below is the API gate in docs/review-levers.md.
         run: |
-          set +e
           uv run --with-requirements services/api/requirements.txt --with pytest --with pytest-cov -- \
             python -m pytest services/api/tests --cov --cov-report=xml -q
-          code=$?
-          set -e
-          if [ "$code" -eq 5 ]; then
-            echo "ℹ️  No tests collected yet — not failing CI for a fresh project."
-            exit 0
-          fi
-          exit "$code"
 
       # NOTE: this job only runs the API surface. The frontend gate
       # (`cd apps/web && npm test`, per docs/review-levers.md Repo gates) has

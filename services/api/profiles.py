@@ -20,9 +20,7 @@ from function_units import FUNCTION_UNIT_IDS
 from stream_ids import DEFAULT_INDUSTRY, STREAM_LABELS, STREAM_TYPES
 
 _DEFAULT_PROFILES_DIR = Path(__file__).resolve().parents[2] / "data" / "profiles"
-PROFILES_DIR = Path(
-    os.getenv("OTS_PROFILES_DIR", str(_DEFAULT_PROFILES_DIR))
-).resolve()
+PROFILES_DIR = Path(os.getenv("OTS_PROFILES_DIR", str(_DEFAULT_PROFILES_DIR))).resolve()
 
 # Fixed function-unit library (must match apps/web function-units.ts + globals.css).
 FUNCTION_UNIT_LIBRARY = list(FUNCTION_UNIT_IDS)

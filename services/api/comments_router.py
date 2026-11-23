@@ -72,15 +72,13 @@ def _to_model(row: CommentRow) -> CommentModel:
 
 
 @router.get("/{engagement_id}/open", response_model=list[CommentModel])
-def list_open(
-    engagement_id: str, actor: Actor = ActorDep
-) -> list[CommentModel]:
+def list_open(engagement_id: str, actor: Actor = ActorDep) -> list[CommentModel]:
     with get_session() as session:
         rows = session.exec(
             select(CommentRow)
             .where(
                 CommentRow.engagement_id == engagement_id,
-                CommentRow.resolved == False,  # noqa: E712
+                CommentRow.resolved.is_(False),
             )
             .order_by(CommentRow.created_at.desc())
         ).all()

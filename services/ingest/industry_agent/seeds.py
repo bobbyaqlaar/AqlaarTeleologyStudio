@@ -21,9 +21,7 @@ REPO = Path(__file__).resolve().parents[3]
 THESAURUS = REPO / "data" / "thesaurus"
 MANIFEST_PATH = THESAURUS / ".seed_manifest.json"
 
-SCHEMA_JSONLD_URL = (
-    "https://schema.org/version/latest/schemaorg-current-https.jsonld"
-)
+SCHEMA_JSONLD_URL = "https://schema.org/version/latest/schemaorg-current-https.jsonld"
 # DCMI Terms as Turtle (stable public URL)
 DCMI_TERMS_URL = "https://www.dublincore.org/specifications/dublin-core/dcmi-terms/dublin_core_terms.ttl"
 
@@ -157,11 +155,7 @@ def _schema_labels_from_jsonld(body: str) -> dict[str, str]:
             label = label.get("@value") or label.get("value")
         if isinstance(label, list) and label:
             first = label[0]
-            label = (
-                first.get("@value")
-                if isinstance(first, dict)
-                else first
-            )
+            label = first.get("@value") if isinstance(first, dict) else first
         if isinstance(label, str) and label.strip():
             labels[local] = label.strip()
     return labels
@@ -172,7 +166,9 @@ def _dc_labels_from_ttl(body: str) -> dict[str, str]:
     labels = {slug: default for slug, default, _ in DC_ALLOWLIST}
     for slug, default, dcterms_name in DC_ALLOWLIST:
         # Match dcterms:Name a rdf:Property / rdfs:Class with nearby rdfs:label
-        pattern = rf"dcterms:{re.escape(dcterms_name)}\b[^\.]*?rdfs:label\s+\"([^\"]+)\""
+        pattern = (
+            rf"dcterms:{re.escape(dcterms_name)}\b[^\.]*?rdfs:label\s+\"([^\"]+)\""
+        )
         match = re.search(pattern, body, flags=re.DOTALL)
         if match:
             labels[slug] = match.group(1)
@@ -207,9 +203,7 @@ def check_seeds() -> list[dict[str, str]]:
             }
         )
     except httpx.HTTPError as exc:
-        report.append(
-            {"source": "schema.org", "status": "error", "detail": str(exc)}
-        )
+        report.append({"source": "schema.org", "status": "error", "detail": str(exc)})
 
     try:
         dc_body = _fetch_text(DCMI_TERMS_URL)
@@ -226,9 +220,7 @@ def check_seeds() -> list[dict[str, str]]:
             {"source": "dcmi-terms", "status": dc_status, "url": DCMI_TERMS_URL}
         )
     except httpx.HTTPError as exc:
-        report.append(
-            {"source": "dcmi-terms", "status": "error", "detail": str(exc)}
-        )
+        report.append({"source": "dcmi-terms", "status": "error", "detail": str(exc)})
 
     return report
 
@@ -242,7 +234,9 @@ def sync_seeds(*, force: bool = False) -> dict[str, Any]:
 
     manifest = _load_manifest()
     prior = manifest.get("schema", {})
-    outputs_exist = (THESAURUS / "schema.ttl").exists() and (THESAURUS / "dc.ttl").exists()
+    outputs_exist = (THESAURUS / "schema.ttl").exists() and (
+        THESAURUS / "dc.ttl"
+    ).exists()
     if (
         not force
         and outputs_exist

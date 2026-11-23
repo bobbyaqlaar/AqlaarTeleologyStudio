@@ -60,7 +60,9 @@ def render_linear_bpmn(
         ET.SubElement(lane_nodes[unit], f"{{{BPMN_NS}}}flowNodeRef").text = node_id
 
     start_id, end_id = "StartEvent_1", "EndEvent_1"
-    ET.SubElement(process, f"{{{BPMN_NS}}}startEvent", {"id": start_id, "name": "Start"})
+    ET.SubElement(
+        process, f"{{{BPMN_NS}}}startEvent", {"id": start_id, "name": "Start"}
+    )
     lane_ref(lanes[0], start_id)
 
     node_ids = [start_id]
@@ -80,7 +82,9 @@ def render_linear_bpmn(
             {"id": f"Flow_{index}", "sourceRef": source, "targetRef": target},
         )
 
-    diagram = ET.SubElement(definitions, f"{{{BPMNDI_NS}}}BPMNDiagram", {"id": "Diagram_1"})
+    diagram = ET.SubElement(
+        definitions, f"{{{BPMNDI_NS}}}BPMNDiagram", {"id": "Diagram_1"}
+    )
     plane = ET.SubElement(
         diagram,
         f"{{{BPMNDI_NS}}}BPMNPlane",
@@ -117,8 +121,12 @@ def render_linear_bpmn(
         )
         sx, sy, sw, sh = positions[source]
         tx, ty, _, th = positions[target]
-        ET.SubElement(edge, f"{{{DI_NS}}}waypoint", {"x": str(sx + sw), "y": str(sy + sh / 2)})
-        ET.SubElement(edge, f"{{{DI_NS}}}waypoint", {"x": str(tx), "y": str(ty + th / 2)})
+        ET.SubElement(
+            edge, f"{{{DI_NS}}}waypoint", {"x": str(sx + sw), "y": str(sy + sh / 2)}
+        )
+        ET.SubElement(
+            edge, f"{{{DI_NS}}}waypoint", {"x": str(tx), "y": str(ty + th / 2)}
+        )
 
     return definitions
 

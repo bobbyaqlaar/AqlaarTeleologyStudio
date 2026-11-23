@@ -4,10 +4,7 @@ from fuseki_client import FusekiClient
 
 
 def test_seeds_graph_uri() -> None:
-    assert (
-        FusekiClient.seeds_graph_uri("eng-abc")
-        == "urn:ots:engagement:eng-abc:seeds"
-    )
+    assert FusekiClient.seeds_graph_uri("eng-abc") == "urn:ots:engagement:eng-abc:seeds"
 
 
 def test_stream_graph_uri_unchanged() -> None:

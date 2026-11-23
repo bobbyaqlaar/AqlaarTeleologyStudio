@@ -43,18 +43,102 @@ DEFAULT_INSTANCE_URLS = {
 
 # Mirror of apps/web/lib/mock/fixtures/connector-fixtures.ts defaultMappings
 DEFAULT_MAPPINGS: list[dict] = [
-    {"connector_type": "salesforce", "source_field": "Opportunity.StageName", "target_field": "Task_validate", "target_type": "bpmn_task", "target_label": "Validate order", "stream_type": "o2c"},
-    {"connector_type": "salesforce", "source_field": "Account.CreditScore", "target_field": "Task_credit", "target_type": "bpmn_task", "target_label": "Credit assessment", "stream_type": "o2c"},
-    {"connector_type": "salesforce", "source_field": "Order.FulfillmentStatus", "target_field": "Task_fulfil", "target_type": "bpmn_task", "target_label": "Fulfillment", "stream_type": "o2c"},
-    {"connector_type": "salesforce", "source_field": "Invoice.Status", "target_field": "Task_invoice", "target_type": "bpmn_task", "target_label": "Invoice", "stream_type": "o2c"},
-    {"connector_type": "salesforce", "source_field": "Payment.AmountReceived", "target_field": "Task_collect", "target_type": "bpmn_task", "target_label": "Payment collection", "stream_type": "o2c"},
-    {"connector_type": "salesforce", "source_field": "Product2.Name", "target_field": "ots:ProductConcept", "target_type": "owl_class", "target_label": "Product concept", "stream_type": "c2m"},
-    {"connector_type": "jira", "source_field": "IssueType.name", "target_field": "Task_intake", "target_type": "bpmn_task", "target_label": "Incident intake", "stream_type": "t2r"},
-    {"connector_type": "jira", "source_field": "Priority.name", "target_field": "Task_triage", "target_type": "bpmn_task", "target_label": "Triage", "stream_type": "t2r"},
-    {"connector_type": "jira", "source_field": "Status.name", "target_field": "Task_diagnose", "target_type": "bpmn_task", "target_label": "Diagnose", "stream_type": "t2r"},
-    {"connector_type": "jira", "source_field": "Resolution.name", "target_field": "Task_resolve", "target_type": "bpmn_task", "target_label": "Resolve", "stream_type": "t2r"},
-    {"connector_type": "jira", "source_field": "CustomField.slaBreached", "target_field": "Task_close", "target_type": "bpmn_task", "target_label": "Close incident", "stream_type": "t2r"},
-    {"connector_type": "jira", "source_field": "IssueType.name", "target_field": "Task_onboard", "target_type": "bpmn_task", "target_label": "Onboard employee", "stream_type": "h2r"},
+    {
+        "connector_type": "salesforce",
+        "source_field": "Opportunity.StageName",
+        "target_field": "Task_validate",
+        "target_type": "bpmn_task",
+        "target_label": "Validate order",
+        "stream_type": "o2c",
+    },
+    {
+        "connector_type": "salesforce",
+        "source_field": "Account.CreditScore",
+        "target_field": "Task_credit",
+        "target_type": "bpmn_task",
+        "target_label": "Credit assessment",
+        "stream_type": "o2c",
+    },
+    {
+        "connector_type": "salesforce",
+        "source_field": "Order.FulfillmentStatus",
+        "target_field": "Task_fulfil",
+        "target_type": "bpmn_task",
+        "target_label": "Fulfillment",
+        "stream_type": "o2c",
+    },
+    {
+        "connector_type": "salesforce",
+        "source_field": "Invoice.Status",
+        "target_field": "Task_invoice",
+        "target_type": "bpmn_task",
+        "target_label": "Invoice",
+        "stream_type": "o2c",
+    },
+    {
+        "connector_type": "salesforce",
+        "source_field": "Payment.AmountReceived",
+        "target_field": "Task_collect",
+        "target_type": "bpmn_task",
+        "target_label": "Payment collection",
+        "stream_type": "o2c",
+    },
+    {
+        "connector_type": "salesforce",
+        "source_field": "Product2.Name",
+        "target_field": "ots:ProductConcept",
+        "target_type": "owl_class",
+        "target_label": "Product concept",
+        "stream_type": "c2m",
+    },
+    {
+        "connector_type": "jira",
+        "source_field": "IssueType.name",
+        "target_field": "Task_intake",
+        "target_type": "bpmn_task",
+        "target_label": "Incident intake",
+        "stream_type": "t2r",
+    },
+    {
+        "connector_type": "jira",
+        "source_field": "Priority.name",
+        "target_field": "Task_triage",
+        "target_type": "bpmn_task",
+        "target_label": "Triage",
+        "stream_type": "t2r",
+    },
+    {
+        "connector_type": "jira",
+        "source_field": "Status.name",
+        "target_field": "Task_diagnose",
+        "target_type": "bpmn_task",
+        "target_label": "Diagnose",
+        "stream_type": "t2r",
+    },
+    {
+        "connector_type": "jira",
+        "source_field": "Resolution.name",
+        "target_field": "Task_resolve",
+        "target_type": "bpmn_task",
+        "target_label": "Resolve",
+        "stream_type": "t2r",
+    },
+    {
+        "connector_type": "jira",
+        "source_field": "CustomField.slaBreached",
+        "target_field": "Task_close",
+        "target_type": "bpmn_task",
+        "target_label": "Close incident",
+        "stream_type": "t2r",
+    },
+    {
+        "connector_type": "jira",
+        "source_field": "IssueType.name",
+        "target_field": "Task_onboard",
+        "target_type": "bpmn_task",
+        "target_label": "Onboard employee",
+        "stream_type": "h2r",
+    },
 ]
 
 
@@ -225,7 +309,10 @@ def list_connections(
                 ConnectorConnectionRow.engagement_id == engagement_id
             )
         ).all()
-        return [_to_connection(row) for row in sorted(rows, key=lambda r: r.connector_type, reverse=True)]
+        return [
+            _to_connection(row)
+            for row in sorted(rows, key=lambda r: r.connector_type, reverse=True)
+        ]
 
 
 @router.get("/{engagement_id}/mappings", response_model=list[MappingModel])
@@ -416,9 +503,13 @@ async def preview(
             status = "unmapped"
             note = "No live value returned for this field."
             value = f"— ({mapping.source_field})"
-        elif mapping.target_type == "bpmn_task" and tasks and (
-            mapping.target_field not in task_ids
-            and mapping.target_label.lower() not in task_names
+        elif (
+            mapping.target_type == "bpmn_task"
+            and tasks
+            and (
+                mapping.target_field not in task_ids
+                and mapping.target_label.lower() not in task_names
+            )
         ):
             status = "conflict"
             note = "Target BPMN element not found in this stream's process map."
@@ -465,9 +556,7 @@ async def preview(
     )
 
 
-@router.post(
-    "/{engagement_id}/{connector_type}/apply", response_model=ApplyResultModel
-)
+@router.post("/{engagement_id}/{connector_type}/apply", response_model=ApplyResultModel)
 def apply_preview(
     engagement_id: str,
     connector_type: str,
@@ -488,9 +577,7 @@ def apply_preview(
     with get_session() as session:
         _ensure_state(session, engagement_id)
         connection = _connection_or_404(session, engagement_id, connector_type)
-        state = session.get(
-            ProcessStateRow, (engagement_id, payload.stream_type)
-        )
+        state = session.get(ProcessStateRow, (engagement_id, payload.stream_type))
         applied = 0
         if state:
             tasks = extract_tasks(state.bpmn_xml)

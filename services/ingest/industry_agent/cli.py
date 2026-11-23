@@ -75,9 +75,7 @@ def sync(
             typer.echo(f"Unknown industry: {industry}", err=True)
             raise typer.Exit(1)
         pdf, slug, label = match[0]
-        results = [
-            sync_industry(pdf, slug, label, force=force, llm_refine=llm_refine)
-        ]
+        results = [sync_industry(pdf, slug, label, force=force, llm_refine=llm_refine)]
     else:
         if not all:
             typer.echo("Pass --industry <slug> or --all.", err=True)

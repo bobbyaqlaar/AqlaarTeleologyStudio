@@ -118,7 +118,9 @@ def initiative_to_model(row: InitiativeRow) -> InitiativeModel:
         narrative=row.narrative or "",
         streams=row.streams or [],
         function_units=row.function_units or [],
-        stream_links=[InitiativeStreamLinkModel(**l) for l in row.stream_links or []],
+        stream_links=[
+            InitiativeStreamLinkModel(**link) for link in row.stream_links or []
+        ],
         consolidates=row.consolidates or [],
         org_impact=row.org_impact or {},
         horizon=row.horizon,
@@ -210,9 +212,7 @@ def list_initiatives(
 ) -> list[InitiativeModel]:
     with get_session() as session:
         rows = session.exec(
-            select(InitiativeRow).where(
-                InitiativeRow.engagement_id == engagement_id
-            )
+            select(InitiativeRow).where(InitiativeRow.engagement_id == engagement_id)
         ).all()
         rows.sort(key=lambda r: (r.status != "draft", r.created_at))
         return [initiative_to_model(row) for row in rows]

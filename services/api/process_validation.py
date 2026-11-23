@@ -74,30 +74,53 @@ def validate_process(
             if not src:
                 problems.append(
                     _problem(
-                        step, method_name, pname, expected, "unbound",
+                        step,
+                        method_name,
+                        pname,
+                        expected,
+                        "unbound",
                         f"input '{pname}' ({param.get('concept_label') or expected}) "
                         "is not bound to any process variable",
-                        available, is_a, expected, global_names,
+                        available,
+                        is_a,
+                        expected,
+                        global_names,
                         expected_label=param.get("concept_label"),
                     )
                 )
             elif src not in available:
                 problems.append(
                     _problem(
-                        step, method_name, pname, expected, "unavailable",
+                        step,
+                        method_name,
+                        pname,
+                        expected,
+                        "unavailable",
                         f"input '{pname}' is bound to '{src}', which is not produced "
                         "by an earlier step and is not an initialised global",
-                        available, is_a, expected, global_names, bound_to=src,
+                        available,
+                        is_a,
+                        expected,
+                        global_names,
+                        bound_to=src,
                         expected_label=param.get("concept_label"),
                     )
                 )
             elif not is_a(available[src], expected):
                 problems.append(
                     _problem(
-                        step, method_name, pname, expected, "type_mismatch",
+                        step,
+                        method_name,
+                        pname,
+                        expected,
+                        "type_mismatch",
                         f"type mismatch: '{src}' is {available[src]} but input "
                         f"'{pname}' expects {expected}",
-                        available, is_a, expected, global_names, bound_to=src,
+                        available,
+                        is_a,
+                        expected,
+                        global_names,
+                        bound_to=src,
                         expected_label=param.get("concept_label"),
                     )
                 )
@@ -111,12 +134,19 @@ def validate_process(
             if not var:
                 problems.append(
                     {
-                        "stepId": step["id"], "seq": step.get("seq", 0),
-                        "method": method_name, "output": oname, "input": oname, "boundTo": None,
-                        "expected": produced, "kind": "output_unbound",
+                        "stepId": step["id"],
+                        "seq": step.get("seq", 0),
+                        "method": method_name,
+                        "output": oname,
+                        "input": oname,
+                        "boundTo": None,
+                        "expected": produced,
+                        "kind": "output_unbound",
                         "severity": "error",
                         "message": f"output '{oname}' is not bound to a variable name",
-                        "suggestions": [f"name the variable this step produces for '{oname}'"],
+                        "suggestions": [
+                            f"name the variable this step produces for '{oname}'"
+                        ],
                     }
                 )
                 continue
@@ -130,9 +160,14 @@ def validate_process(
                 if incompatible:
                     problems.append(
                         {
-                            "stepId": step["id"], "seq": step.get("seq", 0),
-                            "method": method_name, "output": oname, "input": var, "boundTo": var,
-                            "expected": produced, "kind": "output_conflict",
+                            "stepId": step["id"],
+                            "seq": step.get("seq", 0),
+                            "method": method_name,
+                            "output": oname,
+                            "input": var,
+                            "boundTo": var,
+                            "expected": produced,
+                            "kind": "output_conflict",
                             "severity": "error",
                             "message": (
                                 f"output variable '{var}' was already {existing} but this "
@@ -148,9 +183,14 @@ def validate_process(
                     # Compatible, but still silently overwrites an existing variable.
                     problems.append(
                         {
-                            "stepId": step["id"], "seq": step.get("seq", 0),
-                            "method": method_name, "output": oname, "input": var, "boundTo": var,
-                            "expected": produced, "kind": "output_overwrite",
+                            "stepId": step["id"],
+                            "seq": step.get("seq", 0),
+                            "method": method_name,
+                            "output": oname,
+                            "input": var,
+                            "boundTo": var,
+                            "expected": produced,
+                            "kind": "output_overwrite",
                             "severity": "warning",
                             "message": (
                                 f"output '{oname}' overwrites the existing variable "
@@ -182,9 +222,7 @@ def _problem(
     expected_label: str | None = None,
 ) -> Problem:
     # Actionable corrections: existing variables whose type satisfies the input.
-    compatible = [
-        name for name, uri in available.items() if is_a(uri, expected_uri)
-    ]
+    compatible = [name for name, uri in available.items() if is_a(uri, expected_uri)]
     suggestions: list[str] = []
     if compatible:
         suggestions.append(f"bind to an existing variable: {', '.join(compatible)}")

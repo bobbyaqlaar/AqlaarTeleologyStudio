@@ -49,8 +49,12 @@ async def get_baseline_bpmn(industry: str, stream_type: str) -> Response:
     _validate_stream(stream_type)
     bpmn_path = fuseki.baseline_path(stream_type, industry).with_suffix(".bpmn")
     if not bpmn_path.exists():
-        raise HTTPException(status_code=404, detail=f"Baseline BPMN not found: {bpmn_path.name}")
-    return Response(content=bpmn_path.read_text(encoding="utf-8"), media_type="application/xml")
+        raise HTTPException(
+            status_code=404, detail=f"Baseline BPMN not found: {bpmn_path.name}"
+        )
+    return Response(
+        content=bpmn_path.read_text(encoding="utf-8"), media_type="application/xml"
+    )
 
 
 @router.get("/thesaurus/{framework}/search", response_model=list[ThesaurusConceptModel])
@@ -67,7 +71,9 @@ async def search_thesaurus(
         raise HTTPException(status_code=error.status_code, detail=str(error)) from error
 
 
-@router.post("/{engagement_id}/{stream_type}/initialize", response_model=InitializeResponse)
+@router.post(
+    "/{engagement_id}/{stream_type}/initialize", response_model=InitializeResponse
+)
 async def initialize_graph(
     engagement_id: str,
     stream_type: str,
@@ -93,9 +99,7 @@ async def initialize_graph(
             if origin == "custom":
                 await fuseki.seed_blank_ontology(graph_uri, stream_type)
             else:
-                await fuseki.reload_baseline(
-                    graph_uri, stream_type, resolved_industry
-                )
+                await fuseki.reload_baseline(graph_uri, stream_type, resolved_industry)
             initialized = True
             count = await fuseki.graph_triple_count(graph_uri)
         elif count == 0:
@@ -105,9 +109,7 @@ async def initialize_graph(
             if origin == "custom":
                 await fuseki.seed_blank_ontology(graph_uri, stream_type)
             else:
-                await fuseki.load_baseline(
-                    graph_uri, stream_type, resolved_industry
-                )
+                await fuseki.load_baseline(graph_uri, stream_type, resolved_industry)
             initialized = True
             count = await fuseki.graph_triple_count(graph_uri)
 
@@ -186,9 +188,7 @@ async def get_graph(
         raise HTTPException(status_code=error.status_code, detail=str(error)) from error
 
 
-async def _require_class_scope(
-    actor: Actor, graph_uri: str, class_uri: str
-) -> dict:
+async def _require_class_scope(actor: Actor, graph_uri: str, class_uri: str) -> dict:
     match = await fuseki.fetch_class(graph_uri, class_uri)
     if not match:
         raise HTTPException(status_code=404, detail="Class not found")
@@ -240,7 +240,9 @@ async def update_class(
     try:
         current = await _require_class_scope(actor, graph_uri, payload.uri)
         # Resolve label and function unit once for validation and update.
-        resolved_label = payload.label if payload.label is not None else current.get("label")
+        resolved_label = (
+            payload.label if payload.label is not None else current.get("label")
+        )
         resolved_function_unit = (
             payload.function_unit
             if payload.function_unit is not None
@@ -302,7 +304,9 @@ async def validate_ontology_stream(
         raise HTTPException(status_code=error.status_code, detail=str(error)) from error
 
 
-def _step_function_unit(engagement_id: str, stream_type: str, bpmn_element_id: str) -> str | None:
+def _step_function_unit(
+    engagement_id: str, stream_type: str, bpmn_element_id: str
+) -> str | None:
     """Return the process element's function unit from Postgres meta, if any."""
     with get_session() as session:
         state = session.get(ProcessStateRow, (engagement_id, stream_type))
@@ -325,14 +329,19 @@ async def create_link(
 
     try:
         await _require_class_scope(actor, graph_uri, payload.class_uri)
-        require_edit_element(actor, _step_function_unit(engagement_id, stream_type, payload.bpmn_element_id))
+        require_edit_element(
+            actor,
+            _step_function_unit(engagement_id, stream_type, payload.bpmn_element_id),
+        )
         await fuseki.set_link(graph_uri, payload.class_uri, payload.bpmn_element_id)
         return await _class_or_404(engagement_id, graph_uri, payload.class_uri)
     except FusekiError as error:
         raise HTTPException(status_code=error.status_code, detail=str(error)) from error
 
 
-@router.post("/{engagement_id}/{stream_type}/links/unlink", response_model=OwlClassModel)
+@router.post(
+    "/{engagement_id}/{stream_type}/links/unlink", response_model=OwlClassModel
+)
 async def unlink(
     engagement_id: str,
     stream_type: str,
@@ -344,7 +353,10 @@ async def unlink(
 
     try:
         await _require_class_scope(actor, graph_uri, payload.class_uri)
-        require_edit_element(actor, _step_function_unit(engagement_id, stream_type, payload.bpmn_element_id))
+        require_edit_element(
+            actor,
+            _step_function_unit(engagement_id, stream_type, payload.bpmn_element_id),
+        )
         await fuseki.remove_class_link(
             graph_uri,
             payload.class_uri,
@@ -355,7 +367,9 @@ async def unlink(
         raise HTTPException(status_code=error.status_code, detail=str(error)) from error
 
 
-@router.post("/{engagement_id}/{stream_type}/concept-mapping", response_model=OwlClassModel)
+@router.post(
+    "/{engagement_id}/{stream_type}/concept-mapping", response_model=OwlClassModel
+)
 async def map_concept(
     engagement_id: str,
     stream_type: str,
@@ -367,7 +381,9 @@ async def map_concept(
 
     try:
         await _require_class_scope(actor, graph_uri, payload.class_uri)
-        await fuseki.set_concept_mapping(graph_uri, payload.class_uri, payload.concept_uri)
+        await fuseki.set_concept_mapping(
+            graph_uri, payload.class_uri, payload.concept_uri
+        )
         return await _class_or_404(engagement_id, graph_uri, payload.class_uri)
     except FusekiError as error:
         raise HTTPException(status_code=error.status_code, detail=str(error)) from error
@@ -461,13 +477,17 @@ async def link_goal(
 
     try:
         await _require_class_scope(actor, graph_uri, payload.class_uri)
-        await fuseki.set_goal_link(graph_uri, payload.class_uri, payload.teleology_row_id)
+        await fuseki.set_goal_link(
+            graph_uri, payload.class_uri, payload.teleology_row_id
+        )
         return await _class_or_404(engagement_id, graph_uri, payload.class_uri)
     except FusekiError as error:
         raise HTTPException(status_code=error.status_code, detail=str(error)) from error
 
 
-@router.post("/{engagement_id}/{stream_type}/goal-links/remove", response_model=OwlClassModel)
+@router.post(
+    "/{engagement_id}/{stream_type}/goal-links/remove", response_model=OwlClassModel
+)
 async def unlink_goal(
     engagement_id: str,
     stream_type: str,
@@ -479,7 +499,9 @@ async def unlink_goal(
 
     try:
         await _require_class_scope(actor, graph_uri, payload.class_uri)
-        await fuseki.remove_goal_link(graph_uri, payload.class_uri, payload.teleology_row_id)
+        await fuseki.remove_goal_link(
+            graph_uri, payload.class_uri, payload.teleology_row_id
+        )
         return await _class_or_404(engagement_id, graph_uri, payload.class_uri)
     except FusekiError as error:
         raise HTTPException(status_code=error.status_code, detail=str(error)) from error

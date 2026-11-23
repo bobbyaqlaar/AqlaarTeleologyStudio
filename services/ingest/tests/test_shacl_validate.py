@@ -1,9 +1,10 @@
 from pathlib import Path
 
-from rdflib import Graph, Namespace
+from rdflib import OWL, RDF, RDFS, Graph, Literal, Namespace
 from rdflib.collection import Collection
 
 from services.api.function_units import FUNCTION_UNIT_IDS
+from services.ingest.shacl_validate import validate_graph_shacl
 
 
 def test_shapes_function_unit_enum_sync() -> None:
@@ -25,9 +26,6 @@ def test_shapes_function_unit_enum_sync() -> None:
 
     assert found, "No sh:property with sh:path ots:functionUnit found in shapes.ttl"
 
-from rdflib import OWL, RDF, RDFS, Graph, Literal, Namespace
-
-from services.ingest.shacl_validate import validate_graph_shacl
 
 OTS = Namespace("http://ots.local/ontology/")
 
@@ -55,4 +53,3 @@ def test_invalid_function_unit_fails():
 
 def test_valid_class_passes():
     assert validate_graph_shacl(_class_graph(label="Ok", unit="sales")) == []
-

@@ -2,15 +2,8 @@
 
 from __future__ import annotations
 
-import sys
-from pathlib import Path
-
 import pytest
 from fastapi import HTTPException
-
-API_DIR = Path(__file__).resolve().parents[1]
-if str(API_DIR) not in sys.path:
-    sys.path.insert(0, API_DIR)
 
 from db_models import EngagementRow, TeleologyRowDB
 from reality_router import _goals_from_teleology_row, _reality_baseline_industry
@@ -19,9 +12,7 @@ from stream_ids import validate_stream_or_custom
 
 def test_unit_validate_stream_accepts_custom_for_gap_analysis() -> None:
     assert validate_stream_or_custom("o2c") == "o2c"
-    assert (
-        validate_stream_or_custom("custom-gap-demo") == "custom-gap-demo"
-    )
+    assert validate_stream_or_custom("custom-gap-demo") == "custom-gap-demo"
     with pytest.raises(HTTPException) as exc:
         validate_stream_or_custom("BAD!")
     assert exc.value.status_code == 400

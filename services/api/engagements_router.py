@@ -263,9 +263,7 @@ def _infer_stream_origin(
 ) -> tuple[ProcessOrigin, str | None]:
     if raw_origin == "custom" or is_custom_stream_type(stream_type):
         return "custom", None
-    if raw_origin == "copied" or (
-        raw_source and raw_source != engagement_industry
-    ):
+    if raw_origin == "copied" or (raw_source and raw_source != engagement_industry):
         return "copied", raw_source or engagement_industry
     return "native", raw_source or engagement_industry
 
@@ -475,9 +473,7 @@ def _normalize_config(
                 status_code=422, detail="functionUnits must not be empty"
             )
         if len(function_units) != len(set(function_units)):
-            raise HTTPException(
-                status_code=422, detail="functionUnits must be unique"
-            )
+            raise HTTPException(status_code=422, detail="functionUnits must be unique")
         invalid_units = [
             unit for unit in function_units if unit not in FUNCTION_UNIT_LIBRARY
         ]
@@ -574,7 +570,12 @@ def _normalize_config(
             detail="valueStreams must include at least one enabled stream",
         )
 
-    return effective_industry, normalized_units, normalized_functions, normalized_streams
+    return (
+        effective_industry,
+        normalized_units,
+        normalized_functions,
+        normalized_streams,
+    )
 
 
 def _baseline_id_for(stream_cfg: dict[str, Any], effective_industry: str) -> str:
@@ -807,9 +808,7 @@ async def get_progress(
                 for item in (row.value_streams_config or [])
                 if isinstance(item, dict) and item.get("type")
             }
-            active_streams = [
-                s for s in streams if enabled_map.get(s.type, True)
-            ]
+            active_streams = [s for s in streams if enabled_map.get(s.type, True)]
             loaded = [s for s in active_streams if s.baseline_loaded]
 
             process_done = False
@@ -1151,9 +1150,7 @@ def set_stream_approval(
 
 
 @router.delete("/{engagement_id}", status_code=204)
-async def delete_engagement(
-    engagement_id: str, actor: Actor = ConsultantDep
-) -> None:
+async def delete_engagement(engagement_id: str, actor: Actor = ConsultantDep) -> None:
     """Delete engagement and all child rows (FK-first). Audit events are kept;
     engagement.deleted is recorded before removal. Fuseki graphs cleared best-effort."""
     with get_session() as session:
@@ -1174,9 +1171,7 @@ async def delete_engagement(
         ).all():
             session.delete(comment)
         for teleology in session.exec(
-            select(TeleologyRowDB).where(
-                TeleologyRowDB.engagement_id == engagement_id
-            )
+            select(TeleologyRowDB).where(TeleologyRowDB.engagement_id == engagement_id)
         ).all():
             session.delete(teleology)
         for process in session.exec(
@@ -1204,22 +1199,16 @@ async def delete_engagement(
         ).all():
             session.delete(option)
         for initiative in session.exec(
-            select(InitiativeRow).where(
-                InitiativeRow.engagement_id == engagement_id
-            )
+            select(InitiativeRow).where(InitiativeRow.engagement_id == engagement_id)
         ).all():
             session.delete(initiative)
         for stream in session.exec(
-            select(ValueStreamRow).where(
-                ValueStreamRow.engagement_id == engagement_id
-            )
+            select(ValueStreamRow).where(ValueStreamRow.engagement_id == engagement_id)
         ).all():
             session.delete(stream)
 
         for step in session.exec(
-            select(ProcessStepRow).where(
-                ProcessStepRow.engagement_id == engagement_id
-            )
+            select(ProcessStepRow).where(ProcessStepRow.engagement_id == engagement_id)
         ).all():
             session.delete(step)
         for glob in session.exec(
@@ -1233,9 +1222,7 @@ async def delete_engagement(
         ).all()
         for method in eng_methods:
             for param in session.exec(
-                select(MethodParamRow).where(
-                    MethodParamRow.method_id == method.id
-                )
+                select(MethodParamRow).where(MethodParamRow.method_id == method.id)
             ).all():
                 session.delete(param)
             session.delete(method)

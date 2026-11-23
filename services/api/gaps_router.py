@@ -175,7 +175,9 @@ def _parse_suggestions(payload: dict) -> list[GapSuggestionModel]:
     return suggestions
 
 
-@router.post("/{engagement_id}/{stream_type}/analyze", response_model=GapAnalysisResponse)
+@router.post(
+    "/{engagement_id}/{stream_type}/analyze", response_model=GapAnalysisResponse
+)
 async def analyze(
     engagement_id: str,
     stream_type: str,
@@ -229,7 +231,9 @@ async def analyze(
                 if llm_source == "openrouter"
                 else "heuristic+llm(claude)"
             )
-    except LlmUnavailable:  # fail-open: LLM down keeps the heuristic suggestions already built
+    except (
+        LlmUnavailable
+    ):  # fail-open: LLM down keeps the heuristic suggestions already built
         pass
 
     return GapAnalysisResponse(suggestions=suggestions, source=source)

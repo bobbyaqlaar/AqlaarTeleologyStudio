@@ -16,17 +16,115 @@ from services.ingest.models import ProcessElement
 # (stream, function_unit, [keyword substrings]) — matched against lowercased
 # category names at level 1 and 2. Ordering within a stream is preserved.
 STREAM_RULES: list[tuple[str, str, list[str]]] = [
-    ("o2c", "sales", ["operate direct channel", "manage sales order", "sales plan", "sell products", "market and sell", "sales strategy"]),
-    ("o2c", "operations", ["logistics", "warehous", "fulfil", "transportation", "distribut", "deliver product", "deliver physical", "metering"]),
+    (
+        "o2c",
+        "sales",
+        [
+            "operate direct channel",
+            "manage sales order",
+            "sales plan",
+            "sell products",
+            "market and sell",
+            "sales strategy",
+        ],
+    ),
+    (
+        "o2c",
+        "operations",
+        [
+            "logistics",
+            "warehous",
+            "fulfil",
+            "transportation",
+            "distribut",
+            "deliver product",
+            "deliver physical",
+            "metering",
+        ],
+    ),
     ("o2c", "finance", ["revenue accounting"]),
-    ("p2p", "procurement_scm", ["procure", "source product", "sourcing", "supplier", "supply chain resource"]),
+    (
+        "p2p",
+        "procurement_scm",
+        ["procure", "source product", "sourcing", "supplier", "supply chain resource"],
+    ),
     ("p2p", "finance", ["accounts payable"]),
-    ("c2m", "products", ["develop product", "product development", "define new product", "product plan", "generate and define", "manage product development lifecycle", "product portfolio", "product specification", "develop curriculum", "instructional program", "design effective instructional"]),
-    ("c2m", "marketing", ["develop and manage marketing", "market to customer", "marketing plan", "marketing campaign", "marketing strategy", "district communications", "public relations program"]),
-    ("h2r", "hr", ["recruit", "on-board", "on board", "onboard", "reward and retain", "redeploy and retire", "employee on"]),
+    (
+        "c2m",
+        "products",
+        [
+            "develop product",
+            "product development",
+            "define new product",
+            "product plan",
+            "generate and define",
+            "manage product development lifecycle",
+            "product portfolio",
+            "product specification",
+            "develop curriculum",
+            "instructional program",
+            "design effective instructional",
+        ],
+    ),
+    (
+        "c2m",
+        "marketing",
+        [
+            "develop and manage marketing",
+            "market to customer",
+            "marketing plan",
+            "marketing campaign",
+            "marketing strategy",
+            "district communications",
+            "public relations program",
+        ],
+    ),
+    (
+        "h2r",
+        "hr",
+        [
+            "recruit",
+            "on-board",
+            "on board",
+            "onboard",
+            "reward and retain",
+            "redeploy and retire",
+            "employee on",
+        ],
+    ),
     ("h2r", "finance", ["payroll"]),
-    ("t2r", "customer_care", ["plan and manage customer service", "customer service contact", "service products after sales", "deliver service to customer", "manage customer relationship", "problem management", "after sales", "evaluate customer service", "customer qos", "student support", "support programs and services", "support services", "stakeholder relationship", "stakeholder service", "entrance and exit criteria"]),
-    ("t2r", "operations", ["operate utility", "operate major utility", "operate network", "network and pipeline", "resource trouble"]),
+    (
+        "t2r",
+        "customer_care",
+        [
+            "plan and manage customer service",
+            "customer service contact",
+            "service products after sales",
+            "deliver service to customer",
+            "manage customer relationship",
+            "problem management",
+            "after sales",
+            "evaluate customer service",
+            "customer qos",
+            "student support",
+            "support programs and services",
+            "support services",
+            "stakeholder relationship",
+            "stakeholder service",
+            "entrance and exit criteria",
+        ],
+    ),
+    (
+        "t2r",
+        "operations",
+        [
+            "operate utility",
+            "operate major utility",
+            "operate network",
+            "network and pipeline",
+            "resource trouble",
+        ],
+    ),
 ]
 
 STREAM_ORDER = list(STREAM_TYPES)
@@ -47,8 +145,7 @@ def _prune_descendants(ids: list[str]) -> list[str]:
     kept: list[str] = []
     for candidate in ids:
         if any(
-            candidate != other and candidate.startswith(other + ".")
-            for other in ids
+            candidate != other and candidate.startswith(other + ".") for other in ids
         ):
             continue
         if candidate not in kept:
@@ -60,9 +157,7 @@ def propose_streams(elements: list[ProcessElement]) -> dict[str, dict]:
     """Return {stream: {label, subtrees:[{framework,prefix,function_unit,max_level}]}}."""
     # Candidate categories: level 1 and 2, with lowercased names for matching.
     categories = [
-        (e.id, (e.name or "").lower(), e.level)
-        for e in elements
-        if e.level in (1, 2)
+        (e.id, (e.name or "").lower(), e.level) for e in elements if e.level in (1, 2)
     ]
 
     result: dict[str, dict] = {

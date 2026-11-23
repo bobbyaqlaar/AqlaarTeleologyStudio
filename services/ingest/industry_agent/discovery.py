@@ -19,7 +19,11 @@ INDUSTRY_MATCHERS: list[tuple[str, str, str]] = [
     ("education", "education", "Education"),
     ("healthcare provider", "healthcare_provider", "Healthcare Provider"),
     ("health insurance payor", "health_insurance_payor", "Health Insurance Payor"),
-    ("property and casualty", "property_casualty_insurance", "Property & Casualty Insurance"),
+    (
+        "property and casualty",
+        "property_casualty_insurance",
+        "Property & Casualty Insurance",
+    ),
     ("life sciences", "life_sciences", "Life Sciences"),
     ("retail", "retail", "Retail"),
     ("utilities", "utilities", "Utilities"),
@@ -56,9 +60,7 @@ def pdf_hash(pdf_path: Path) -> str:
     return digest.hexdigest()[:16]
 
 
-def derive_profile(
-    label: str, elements: list[ProcessElement]
-) -> dict:
+def derive_profile(label: str, elements: list[ProcessElement]) -> dict:
     """Function-unit subset + value streams for the industry profile JSON.
 
     Starts from the base library and adds `production` / `networks` when the
@@ -66,7 +68,9 @@ def derive_profile(
     """
     names = " ".join((e.name or "").lower() for e in elements if e.level <= 2)
     units = list(_BASE_UNITS)
-    if any(k in names for k in ("produce", "assemble", "manufactur", "production", "refin")):
+    if any(
+        k in names for k in ("produce", "assemble", "manufactur", "production", "refin")
+    ):
         # keep library order: insert production before operations
         units.insert(units.index("operations"), "production")
     if any(k in names for k in ("network", "utility", "grid", "pipeline", "metering")):

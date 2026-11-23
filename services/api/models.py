@@ -20,7 +20,9 @@ class OwlClassModel(BaseModel):
     uri: str
     label: str
     function_unit: str | None = Field(default=None, alias="functionUnit")
-    linked_bpmn_elements: list[str] = Field(default_factory=list, alias="linkedBpmnElements")
+    linked_bpmn_elements: list[str] = Field(
+        default_factory=list, alias="linkedBpmnElements"
+    )
     mapped_concepts: list[str] = Field(default_factory=list, alias="mappedConcepts")
     supports_goals: list[str] = Field(default_factory=list, alias="supportsGoals")
     equivalent_seeds: list[str] = Field(default_factory=list, alias="equivalentSeeds")

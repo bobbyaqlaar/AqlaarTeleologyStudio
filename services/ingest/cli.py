@@ -31,7 +31,9 @@ app = typer.Typer(help="OTS ingestion agent")
 REPO = Path(__file__).resolve().parents[2]
 CACHE = REPO / "services" / "ingest" / "cache"
 APQC_XLSX = (
-    REPO / "ReferenceDocs" / "General"
+    REPO
+    / "ReferenceDocs"
+    / "General"
     / "K016808_APQC Process Classification Framework (PCF) - Cross-Industry - Excel Version 8.0.xlsx"
 )
 MODA_DUMP = REPO / "services" / "ingest" / "cache" / "moda_full.jsonl"
@@ -178,7 +180,9 @@ def emit(
         skos_emitter.emit("sid", sid, path)
         typer.echo(f"thesaurus: {path}")
 
-    alignment_yaml = REPO / "services" / "ingest" / "mapping" / "alignments" / "apqc-etom.yaml"
+    alignment_yaml = (
+        REPO / "services" / "ingest" / "mapping" / "alignments" / "apqc-etom.yaml"
+    )
     if alignment_yaml.exists():
         from services.ingest.align import emit_alignment_ttl
 
@@ -204,7 +208,9 @@ def align() -> None:
     out = REPO / "services" / "ingest" / "mapping" / "alignments" / "apqc-etom.yaml"
     stats = build_alignments(apqc, etom, out)
     typer.echo(f"{stats['exact']} exact + {stats['candidate']} candidates → {out}")
-    typer.echo("Review candidates (set status: approved/rejected), then `ots-ingest emit`.")
+    typer.echo(
+        "Review candidates (set status: approved/rejected), then `ots-ingest emit`."
+    )
 
 
 @app.command()
@@ -225,7 +231,9 @@ def validate(industry: str = typer.Option("generic")) -> None:
 @app.command("thesaurus-dedup")
 def thesaurus_dedup(
     framework: str = typer.Option("all", help="etom|sid|all"),
-    dry_run: bool = typer.Option(False, "--dry-run", help="Report only; do not write TTL"),
+    dry_run: bool = typer.Option(
+        False, "--dry-run", help="Report only; do not write TTL"
+    ),
 ) -> None:
     """Collapse same prefLabel + same broader duplicates in eTOM/SID SKOS TTL."""
     targets = ["etom", "sid"] if framework == "all" else [framework]

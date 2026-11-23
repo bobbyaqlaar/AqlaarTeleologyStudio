@@ -30,9 +30,7 @@ def configured(connector_type: str) -> bool:
     if connector_type == "jira":
         return bool(os.getenv("OTS_JIRA_EMAIL") and os.getenv("OTS_JIRA_API_TOKEN"))
     if connector_type == "salesforce":
-        return bool(
-            os.getenv("OTS_SF_CLIENT_ID") and os.getenv("OTS_SF_CLIENT_SECRET")
-        )
+        return bool(os.getenv("OTS_SF_CLIENT_ID") and os.getenv("OTS_SF_CLIENT_SECRET"))
     return False
 
 
@@ -41,7 +39,9 @@ def missing_credentials_hint(connector_type: str) -> str:
         "jira": "OTS_JIRA_EMAIL and OTS_JIRA_API_TOKEN",
         "salesforce": "OTS_SF_CLIENT_ID and OTS_SF_CLIENT_SECRET",
     }[connector_type]
-    return f"Connector not configured on the server — set {envs} in the API environment."
+    return (
+        f"Connector not configured on the server — set {envs} in the API environment."
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -102,9 +102,7 @@ async def jira_fetch_samples(
     except httpx.HTTPError as exc:
         raise ConnectorError(f"Jira unreachable: {exc}") from exc
     if response.status_code != 200:
-        raise ConnectorError(
-            f"Jira issue search failed (HTTP {response.status_code})."
-        )
+        raise ConnectorError(f"Jira issue search failed (HTTP {response.status_code}).")
     issues = response.json().get("issues", [])
     return {field: _jira_extract(field, issues) for field in source_fields}
 

@@ -165,7 +165,9 @@ def _to_model(row: TeleologyRowDB) -> TeleologyRowModel:
         gaps=row.gaps or [],
         ambitions=row.ambitions or [],
         org_ambitions={**EMPTY_ORG, **(row.org_ambitions or {})},
-        objectives=[TeleologyObjectiveModel.model_validate(item) for item in objectives],
+        objectives=[
+            TeleologyObjectiveModel.model_validate(item) for item in objectives
+        ],
         approval_status=row.approval_status,
         updated_at=row.updated_at,
     )
@@ -175,7 +177,7 @@ def _loaded_stream_types(session, engagement_id: str) -> list[str]:
     streams = session.exec(
         select(ValueStreamRow).where(
             ValueStreamRow.engagement_id == engagement_id,
-            ValueStreamRow.baseline_loaded == True,
+            ValueStreamRow.baseline_loaded.is_(True),
         )
     ).all()
     return [stream.type for stream in streams]
@@ -221,16 +223,12 @@ def _blank_row(
 
 
 @router.get("/{engagement_id}", response_model=TeleologyMatrixModel)
-def get_matrix(
-    engagement_id: str, actor: Actor = ActorDep
-) -> TeleologyMatrixModel:
+def get_matrix(engagement_id: str, actor: Actor = ActorDep) -> TeleologyMatrixModel:
     with get_session() as session:
         loaded = _loaded_stream_types(session, engagement_id)
 
         rows = session.exec(
-            select(TeleologyRowDB).where(
-                TeleologyRowDB.engagement_id == engagement_id
-            )
+            select(TeleologyRowDB).where(TeleologyRowDB.engagement_id == engagement_id)
         ).all()
 
         # Auto-create the stream-level row for loaded streams that lack one

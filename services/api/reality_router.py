@@ -58,9 +58,7 @@ class RealityStepModel(BaseModel):
     function_unit: str | None = Field(default=None, alias="functionUnit")
     systems: list[str] = Field(default_factory=list)
     label_override: str | None = Field(default=None, alias="labelOverride")
-    linked_class_uris: list[str] = Field(
-        default_factory=list, alias="linkedClassUris"
-    )
+    linked_class_uris: list[str] = Field(default_factory=list, alias="linkedClassUris")
     linked_goal_row_ids: list[str] = Field(
         default_factory=list, alias="linkedGoalRowIds"
     )
@@ -272,11 +270,7 @@ async def get_reality_report(
         b = baseline_by_id[step_id]
         r = reality_by_id[step_id]
         display_name = r.label_override or r.name
-        if (
-            display_name != b.name
-            or bool(r.systems)
-            or r.function_unit is not None
-        ):
+        if display_name != b.name or bool(r.systems) or r.function_unit is not None:
             changed.append(step_id)
     changed = sorted(set(changed))
 

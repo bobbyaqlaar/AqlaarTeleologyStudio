@@ -2,15 +2,10 @@ from __future__ import annotations
 
 import importlib
 import sys
-from pathlib import Path
 from types import SimpleNamespace
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-
-API_DIR = Path(__file__).resolve().parents[1]
-if str(API_DIR) not in sys.path:
-    sys.path.insert(0, str(API_DIR))
 
 from linear_bpmn import render_linear_bpmn_xml
 
@@ -208,7 +203,9 @@ def test_apply_bpmn_edit_updates_process_state_and_clears_meta(monkeypatch) -> N
 
     assert response.status_code == 200
     body = response.json()
-    assert [task["id"] for task in bpmn_edit.tasks_ordered(body["bpmnXml"])] == ["Task_2"]
+    assert [task["id"] for task in bpmn_edit.tasks_ordered(body["bpmnXml"])] == [
+        "Task_2"
+    ]
     assert body["elementMeta"] == {
         "Task_2": {"functionUnit": "finance", "systems": ["sap-erp"]}
     }

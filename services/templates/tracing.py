@@ -37,8 +37,14 @@ NOT_EXPORTED = "tracing: no OTLP endpoint configured — spans are NOT exported 
 _REPO = Path(__file__).resolve().parents[2]
 _TRACES_PATH = "/v1/traces"
 _ENVIRONMENTS = {
-    "development": "development", "dev": "development", "testing": "development", "test": "development",
-    "staging": "staging", "stage": "staging", "production": "production", "prod": "production",
+    "development": "development",
+    "dev": "development",
+    "testing": "development",
+    "test": "development",
+    "staging": "staging",
+    "stage": "staging",
+    "production": "production",
+    "prod": "production",
 }
 # One run per process: every span this process emits belongs to it.
 _RUN_ID = uuid.uuid4().hex
@@ -49,7 +55,9 @@ def _declared() -> dict[str, Any]:
     try:
         import yaml
 
-        data = yaml.safe_load((_REPO / ".agenticframework" / "tenant.yaml").read_text(encoding="utf-8"))
+        data = yaml.safe_load(
+            (_REPO / ".agenticframework" / "tenant.yaml").read_text(encoding="utf-8")
+        )
         tenant = (data or {}).get("tenant") or {}
         return tenant if isinstance(tenant, dict) else {}
     except Exception:  # a missing or unreadable declaration leaves the attribute absent
@@ -91,7 +99,9 @@ def resource_attributes() -> dict[str, Any]:
         "service.name": project,
         "project.name": project,
         # Unset or unknown is production: the strictest reading, never silently development.
-        "environment": _ENVIRONMENTS.get(os.environ.get("ENVIRONMENT", "").strip().lower(), "production"),
+        "environment": _ENVIRONMENTS.get(
+            os.environ.get("ENVIRONMENT", "").strip().lower(), "production"
+        ),
         "governance.telemetry.contract": TELEMETRY_CONTRACT,
     }
     attrs["agent.owner_id"] = _require_declared("owner")
@@ -130,7 +140,10 @@ def _runtime_or_none():  # noqa: ANN202 — an OpenTelemetry tracer, or None
         return trace.get_tracer("ots.templates")
     except Exception as exc:
         if not _warned_unavailable:
-            logger.warning("tracing: OpenTelemetry unavailable (%s); template spans are no-ops", exc)
+            logger.warning(
+                "tracing: OpenTelemetry unavailable (%s); template spans are no-ops",
+                exc,
+            )
             _warned_unavailable = True
         return None
 
@@ -157,14 +170,18 @@ def template_span(step: str, *, role: str, **attributes: Any) -> Iterator[Any]:
         _set(span, "agent.role", role)
         _set(span, "tenant.id", _tenant_id())
         _set(span, "run.id", _RUN_ID)
-        set_attributes(span, step=f"template.{step}", kind="step", name=AGENT_NAME, **attributes)
+        set_attributes(
+            span, step=f"template.{step}", kind="step", name=AGENT_NAME, **attributes
+        )
         try:
             yield span
         except Exception as exc:
             _set(span, "agent.error", type(exc).__name__)
             try:
                 span.record_exception(exc)
-            except Exception:  # fail-open: record_exception must not mask the step error
+            except (
+                Exception
+            ):  # fail-open: record_exception must not mask the step error
                 pass
             raise
         finally:
@@ -203,10 +220,14 @@ def configure_cli_tracing() -> str:
             provider = TracerProvider(resource=Resource.create(attrs))
             endpoint = traces_endpoint()
             if endpoint:
-                from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
+                from opentelemetry.exporter.otlp.proto.http.trace_exporter import (
+                    OTLPSpanExporter,
+                )
                 from opentelemetry.sdk.trace.export import BatchSpanProcessor
 
-                provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter(endpoint=endpoint)))
+                provider.add_span_processor(
+                    BatchSpanProcessor(OTLPSpanExporter(endpoint=endpoint))
+                )
             trace.set_tracer_provider(provider)
             _installed_export = endpoint or ""
     except TenantDeclarationError:

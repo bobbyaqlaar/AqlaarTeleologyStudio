@@ -27,10 +27,10 @@ from services.ingest.models import ProcessElement
 from services.ingest.parsers import apqc_pdf
 from services.ingest.validate import validate_ttl
 
-AGENT_DRAFT_MARKER = "AGENT-GENERATED DRAFT"
-
 from .discovery import derive_profile, discover, pdf_hash
 from .mapping import STREAM_ORDER, propose_streams
+
+AGENT_DRAFT_MARKER = "AGENT-GENERATED DRAFT"
 
 REPO = Path(__file__).resolve().parents[3]
 INDUSTRIES_DIR = REPO / "ReferenceDocs" / "Industries"
@@ -105,9 +105,7 @@ def _write_profile(slug: str, profile: dict) -> None:
     path.write_text(json.dumps(profile, indent=2) + "\n")
 
 
-def _emit_and_validate(
-    slug: str, elements: list[ProcessElement]
-) -> IndustryResult:
+def _emit_and_validate(slug: str, elements: list[ProcessElement]) -> IndustryResult:
     """Emit from the on-disk streams_{slug}.yaml (the reviewed source of truth,
     which may be the agent draft or a curated override)."""
     result = IndustryResult(slug=slug, label=slug, element_count=len(elements))
@@ -205,7 +203,9 @@ def sync_all(*, force: bool = False, llm_refine: bool = False) -> list[IndustryR
             )
         except Exception as exc:  # noqa: BLE001 — report, keep going
             results.append(
-                IndustryResult(slug=slug, label=label, status="error", problems=[str(exc)])
+                IndustryResult(
+                    slug=slug, label=label, status="error", problems=[str(exc)]
+                )
             )
     return results
 
@@ -227,5 +227,7 @@ def check() -> list[dict]:
             status = "missing-output"
         else:
             status = "current"
-        report.append({"slug": slug, "label": label, "status": status, "source": pdf.name})
+        report.append(
+            {"slug": slug, "label": label, "status": status, "source": pdf.name}
+        )
     return report

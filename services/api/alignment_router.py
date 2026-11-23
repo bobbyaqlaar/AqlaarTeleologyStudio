@@ -36,7 +36,6 @@ router = APIRouter(prefix="/api/v1/alignment", tags=["alignment"])
 fuseki = FusekiClient()
 
 
-
 class ScoreBreakdownModel(BaseModel):
     model_config = ConfigDict(populate_by_name=True, ser_json_by_alias=True)
 
@@ -181,9 +180,7 @@ def _unit_evidence(
         steps_with_systems=steps_with_systems,
         systems=sorted(systems),
         ontology_classes=len(unit_classes),
-        bpmn_linked_classes=sum(
-            1 for c in unit_classes if c.get("linkedBpmnElements")
-        ),
+        bpmn_linked_classes=sum(1 for c in unit_classes if c.get("linkedBpmnElements")),
         goal_linked_classes=goal_linked,
         open_comments=len(unit_comments),
         step_names=[t["name"] for t in unit_tasks][:20],
@@ -272,7 +269,7 @@ async def build_alignment_stream_slice(
             select(ValueStreamRow).where(
                 ValueStreamRow.engagement_id == engagement_id,
                 ValueStreamRow.type == stream_type,
-                ValueStreamRow.baseline_loaded == True,
+                ValueStreamRow.baseline_loaded.is_(True),
             )
         ).first()
         if not stream:
@@ -295,7 +292,7 @@ async def build_alignment_stream_slice(
             select(CommentRow).where(
                 CommentRow.engagement_id == engagement_id,
                 CommentRow.stream_type == stream_type,
-                CommentRow.resolved == False,
+                CommentRow.resolved.is_(False),
             )
         ).all()
         for comment in open_comments:
@@ -324,15 +321,13 @@ async def build_alignment_report(engagement_id: str) -> AlignmentReportModel:
         streams = session.exec(
             select(ValueStreamRow).where(
                 ValueStreamRow.engagement_id == engagement_id,
-                ValueStreamRow.baseline_loaded == True,
+                ValueStreamRow.baseline_loaded.is_(True),
             )
         ).all()
         stream_status = {s.type: s.approval_status for s in streams}
 
         teleology_rows = session.exec(
-            select(TeleologyRowDB).where(
-                TeleologyRowDB.engagement_id == engagement_id
-            )
+            select(TeleologyRowDB).where(TeleologyRowDB.engagement_id == engagement_id)
         ).all()
 
         process_states: dict[str, tuple[list[dict], dict]] = {}
@@ -348,7 +343,7 @@ async def build_alignment_report(engagement_id: str) -> AlignmentReportModel:
                 select(CommentRow).where(
                     CommentRow.engagement_id == engagement_id,
                     CommentRow.stream_type == stream_type,
-                    CommentRow.resolved == False,
+                    CommentRow.resolved.is_(False),
                 )
             ).all()
             for comment in open_comments:

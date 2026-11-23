@@ -23,7 +23,9 @@ OUT = HERE / "cache" / "moda_full.jsonl"
 
 CONCURRENCY = 4
 DELAY_SECONDS = 0.25  # per worker → ~16 req/s ceiling across pool
-HEADERS = {"User-Agent": "OTS-ModaIngest/1.0 (research; contact: bobbyaqlaar@gmail.com)"}
+HEADERS = {
+    "User-Agent": "OTS-ModaIngest/1.0 (research; contact: bobbyaqlaar@gmail.com)"
+}
 TITLE_RE = re.compile(r"<title>(.*?)</title>", re.IGNORECASE | re.DOTALL)
 
 
@@ -59,7 +61,10 @@ async def worker(
             async with lock:
                 progress["errors"] += 1
         if progress["done"] % 500 == 0:
-            print(f"progress: {progress['done']} fetched, {progress['errors']} errors", flush=True)
+            print(
+                f"progress: {progress['done']} fetched, {progress['errors']} errors",
+                flush=True,
+            )
         await asyncio.sleep(DELAY_SECONDS)
 
 
@@ -75,7 +80,10 @@ async def main() -> None:
                     continue
 
     pending = [u for u in urls if u and u not in fetched]
-    print(f"{len(urls)} total, {len(fetched)} already fetched, {len(pending)} pending", flush=True)
+    print(
+        f"{len(urls)} total, {len(fetched)} already fetched, {len(pending)} pending",
+        flush=True,
+    )
     if not pending:
         return
 
@@ -88,9 +96,14 @@ async def main() -> None:
     with OUT.open("a") as out_handle:
         async with httpx.AsyncClient(headers=HEADERS, follow_redirects=True) as client:
             await asyncio.gather(
-                *(worker(client, queue, out_handle, lock, progress) for _ in range(CONCURRENCY))
+                *(
+                    worker(client, queue, out_handle, lock, progress)
+                    for _ in range(CONCURRENCY)
+                )
             )
-    print(f"finished: {progress['done']} fetched, {progress['errors']} errors", flush=True)
+    print(
+        f"finished: {progress['done']} fetched, {progress['errors']} errors", flush=True
+    )
 
 
 if __name__ == "__main__":

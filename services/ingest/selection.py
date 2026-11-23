@@ -12,17 +12,22 @@ from __future__ import annotations
 from services.ingest.models import ProcessElement, SubtreeMapping
 
 
-def _prefix_select(subtree: SubtreeMapping, elements: list[ProcessElement]) -> list[ProcessElement]:
+def _prefix_select(
+    subtree: SubtreeMapping, elements: list[ProcessElement]
+) -> list[ProcessElement]:
     assert subtree.prefix is not None
     selected = [
-        e for e in elements
+        e
+        for e in elements
         if (e.id == subtree.prefix or e.id.startswith(subtree.prefix + "."))
         and e.level <= subtree.max_level
     ]
     return sorted(selected, key=lambda e: [int(p) for p in e.id.split(".")])
 
 
-def _name_select(subtree: SubtreeMapping, elements: list[ProcessElement]) -> list[ProcessElement]:
+def _name_select(
+    subtree: SubtreeMapping, elements: list[ProcessElement]
+) -> list[ProcessElement]:
     assert subtree.root_name is not None
     by_id = {e.id: e for e in elements}
     children: dict[str, list[ProcessElement]] = {}
@@ -61,7 +66,9 @@ def _name_select(subtree: SubtreeMapping, elements: list[ProcessElement]) -> lis
     return [e for e in ordered if e.id in by_id]
 
 
-def select(subtree: SubtreeMapping, elements: list[ProcessElement]) -> list[ProcessElement]:
+def select(
+    subtree: SubtreeMapping, elements: list[ProcessElement]
+) -> list[ProcessElement]:
     if subtree.prefix:
         return _prefix_select(subtree, elements)
     if subtree.root_name:

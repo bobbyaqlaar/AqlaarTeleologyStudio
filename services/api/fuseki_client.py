@@ -139,13 +139,17 @@ class FusekiClient:
         if not ttl_path.exists():
             raise FusekiError(f"Baseline TTL not found: {ttl_path}", 404)
 
-        await self._put_ttl(graph_uri, ttl_path.read_text(encoding="utf-8"), "baseline graph")
+        await self._put_ttl(
+            graph_uri, ttl_path.read_text(encoding="utf-8"), "baseline graph"
+        )
 
     async def seed_blank_ontology(self, graph_uri: str, stream_type: str) -> None:
         """Seed a minimal blank ontology graph for custom processes (no baseline TTL)."""
         if not is_custom_stream_type(stream_type):
             raise FusekiError("Blank ontology seed is only for custom processes", 400)
-        safe = "".join(ch if ch.isalnum() or ch in ("_", "-") else "_" for ch in stream_type)
+        safe = "".join(
+            ch if ch.isalnum() or ch in ("_", "-") else "_" for ch in stream_type
+        )
         ttl = (
             "@prefix owl: <http://www.w3.org/2002/07/owl#> .\n"
             "@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n"
@@ -184,7 +188,9 @@ class FusekiClient:
         graph_uri = self.thesaurus_graph_uri(framework)
         if await self.graph_triple_count(graph_uri) > 0:
             return
-        await self._put_ttl(graph_uri, ttl_path.read_text(encoding="utf-8"), "thesaurus graph")
+        await self._put_ttl(
+            graph_uri, ttl_path.read_text(encoding="utf-8"), "thesaurus graph"
+        )
 
     async def search_thesaurus(
         self,
@@ -331,7 +337,9 @@ class FusekiClient:
                 auth=self._auth,
             )
             if response.status_code != 200:
-                raise FusekiError(f"SPARQL query failed: {response.text}", response.status_code)
+                raise FusekiError(
+                    f"SPARQL query failed: {response.text}", response.status_code
+                )
             return response.json()
 
     async def update(self, update_query: str) -> None:
@@ -342,7 +350,9 @@ class FusekiClient:
                 auth=self._auth,
             )
             if response.status_code not in {200, 204}:
-                raise FusekiError(f"SPARQL update failed: {response.text}", response.status_code)
+                raise FusekiError(
+                    f"SPARQL update failed: {response.text}", response.status_code
+                )
 
     async def fetch_graph(self, graph_uri: str) -> list[dict[str, Any]]:
         query = f"""
@@ -401,7 +411,9 @@ class FusekiClient:
             if class_uri not in class_map:
                 class_map[class_uri] = {
                     "uri": class_uri,
-                    "label": binding.get("label", {}).get("value", class_uri.split("/")[-1]),
+                    "label": binding.get("label", {}).get(
+                        "value", class_uri.split("/")[-1]
+                    ),
                     "functionUnit": binding.get("functionUnit", {}).get("value"),
                     "linkedBpmnElements": [],
                     "mappedConcepts": [],
@@ -621,7 +633,9 @@ class FusekiClient:
     ) -> None:
         stream_uri = self.graph_uri(engagement_id, stream_type)
         seeds_uri = self.seeds_graph_uri(engagement_id)
-        if not await self._class_has_concept_mapping(stream_uri, class_uri, concept_uri):
+        if not await self._class_has_concept_mapping(
+            stream_uri, class_uri, concept_uri
+        ):
             raise FusekiError(
                 "Map the thesaurus concept before promoting a seed",
                 400,
@@ -722,7 +736,9 @@ class FusekiClient:
             for concept_uri in item.get("mappedConcepts") or []:
                 if concept_uri not in concept_cache:
                     try:
-                        seed_iri, _ = await self.resolve_concept_exact_match(concept_uri)
+                        seed_iri, _ = await self.resolve_concept_exact_match(
+                            concept_uri
+                        )
                         concept_cache[concept_uri] = seed_iri
                     except FusekiError:
                         concept_cache[concept_uri] = ""

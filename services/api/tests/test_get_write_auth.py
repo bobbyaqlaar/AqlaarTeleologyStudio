@@ -4,7 +4,6 @@ import importlib
 import os
 import sys
 import uuid
-from pathlib import Path
 from types import SimpleNamespace
 
 import psycopg
@@ -14,11 +13,8 @@ from fastapi.testclient import TestClient
 from psycopg import sql
 from sqlmodel import Session, SQLModel, select
 
-API_DIR = Path(__file__).resolve().parents[1]
-if str(API_DIR) not in sys.path:
-    sys.path.insert(0, str(API_DIR))
+from postgres_url import admin_url, app_url
 
-ADMIN_DB_URL = "postgresql://ots:ots@localhost:5434/postgres"
 MODULE_NAMES = [
     "auth",
     "db_models",
@@ -62,7 +58,7 @@ def _clear_api_modules() -> None:
 
 
 def _drop_database(db_name: str) -> None:
-    with psycopg.connect(ADMIN_DB_URL, autocommit=True) as conn:
+    with psycopg.connect(admin_url(), autocommit=True) as conn:
         with conn.cursor() as cur:
             cur.execute(
                 """
@@ -80,18 +76,14 @@ def _drop_database(db_name: str) -> None:
 @pytest.fixture(scope="module")
 def required_get_write_api() -> SimpleNamespace:
     db_name = f"ots_get_write_{uuid.uuid4().hex[:8]}"
-    with psycopg.connect(ADMIN_DB_URL, autocommit=True) as conn:
+    with psycopg.connect(admin_url(), autocommit=True) as conn:
         with conn.cursor() as cur:
-            cur.execute(
-                sql.SQL("CREATE DATABASE {}").format(sql.Identifier(db_name))
-            )
+            cur.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(db_name)))
 
     previous_db_url = os.environ.get("OTS_DATABASE_URL")
     previous_auth_mode = os.environ.get("OTS_AUTH_MODE")
     previous_oidc = os.environ.get("OTS_OIDC_ISSUER")
-    os.environ["OTS_DATABASE_URL"] = (
-        f"postgresql+psycopg://ots:ots@localhost:5434/{db_name}"
-    )
+    os.environ["OTS_DATABASE_URL"] = app_url(db_name)
     os.environ["OTS_AUTH_MODE"] = "required"
     os.environ["OTS_OIDC_ISSUER"] = "http://localhost:8081/realms/ots"
 
@@ -117,7 +109,9 @@ def required_get_write_api() -> SimpleNamespace:
     client = TestClient(app)
 
     try:
-        yield SimpleNamespace(client=client, db=imported["db"], db_models=imported["db_models"])
+        yield SimpleNamespace(
+            client=client, db=imported["db"], db_models=imported["db_models"]
+        )
     finally:
         client.close()
         _clear_api_modules()

@@ -39,7 +39,11 @@ STREAM_ROOTS = {
 def _class_uri(element: ProcessElement) -> URIRef:
     slug = re.sub(r"[^A-Za-z0-9]+", " ", element.name).title().replace(" ", "")
     # APQC ids are dotted ("9.2.2"); eTOM slugs end in an EA page number
-    suffix = element.id.replace(".", "_").rsplit("_", 1)[-1] if ":" in element.id else element.id.replace(".", "_")
+    suffix = (
+        element.id.replace(".", "_").rsplit("_", 1)[-1]
+        if ":" in element.id
+        else element.id.replace(".", "_")
+    )
     return OTS[f"{slug}_{suffix}"]
 
 

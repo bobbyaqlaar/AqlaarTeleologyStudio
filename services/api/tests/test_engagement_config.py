@@ -4,7 +4,6 @@ import importlib
 import os
 import sys
 import uuid
-from pathlib import Path
 from types import SimpleNamespace
 
 import psycopg
@@ -14,11 +13,8 @@ from fastapi.testclient import TestClient
 from psycopg import sql
 from sqlmodel import SQLModel, Session, select
 
-API_DIR = Path(__file__).resolve().parents[1]
-if str(API_DIR) not in sys.path:
-    sys.path.insert(0, str(API_DIR))
+from postgres_url import admin_url, app_url
 
-ADMIN_DB_URL = "postgresql://ots:ots@localhost:5434/postgres"
 MODULE_NAMES = [
     "auth",
     "db_models",
@@ -49,7 +45,7 @@ def _clear_api_modules() -> None:
 
 
 def _drop_database(db_name: str) -> None:
-    with psycopg.connect(ADMIN_DB_URL, autocommit=True) as conn:
+    with psycopg.connect(admin_url(), autocommit=True) as conn:
         with conn.cursor() as cur:
             cur.execute(
                 """
@@ -89,18 +85,14 @@ def _engagement_api_fixture(
     *, auth_mode: str, oidc_issuer: str | None
 ) -> SimpleNamespace:
     db_name = f"ots_eng_cfg_{uuid.uuid4().hex[:8]}"
-    with psycopg.connect(ADMIN_DB_URL, autocommit=True) as conn:
+    with psycopg.connect(admin_url(), autocommit=True) as conn:
         with conn.cursor() as cur:
-            cur.execute(
-                sql.SQL("CREATE DATABASE {}").format(sql.Identifier(db_name))
-            )
+            cur.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(db_name)))
 
     previous_db_url = os.environ.get("OTS_DATABASE_URL")
     previous_auth_mode = os.environ.get("OTS_AUTH_MODE")
     previous_oidc = os.environ.get("OTS_OIDC_ISSUER")
-    os.environ["OTS_DATABASE_URL"] = (
-        f"postgresql+psycopg://ots:ots@localhost:5434/{db_name}"
-    )
+    os.environ["OTS_DATABASE_URL"] = app_url(db_name)
     os.environ["OTS_AUTH_MODE"] = auth_mode
     if oidc_issuer is None:
         os.environ.pop("OTS_OIDC_ISSUER", None)

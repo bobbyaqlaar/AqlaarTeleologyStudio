@@ -21,7 +21,9 @@ fuseki = FusekiClient()
 
 
 def _blank_bpmn_xml(stream_type: str, process_name: str) -> str:
-    safe_id = "".join(ch if ch.isalnum() or ch in ("_", "-") else "_" for ch in stream_type)
+    safe_id = "".join(
+        ch if ch.isalnum() or ch in ("_", "-") else "_" for ch in stream_type
+    )
     safe_name = escape(process_name or stream_type)
     return (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
@@ -101,9 +103,9 @@ def _ensure_state(session, engagement_id: str, stream_type: str) -> ProcessState
         label = (stream_cfg or {}).get("label") or stream_type
         bpmn_xml = _blank_bpmn_xml(stream_type, str(label))
     else:
-        source_industry = (
-            (stream_cfg or {}).get("sourceIndustry") or engagement.industry
-        )
+        source_industry = (stream_cfg or {}).get(
+            "sourceIndustry"
+        ) or engagement.industry
         bpmn_path = fuseki.baseline_path(stream_type, str(source_industry)).with_suffix(
             ".bpmn"
         )

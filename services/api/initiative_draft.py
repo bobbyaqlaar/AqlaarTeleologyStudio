@@ -36,9 +36,7 @@ def _stream_label(stream_type: str, labels: dict[str, str] | None = None) -> str
     return STREAM_LABELS.get(stream_type, stream_type)
 
 
-def normalize_initiative_item(
-    item: dict, allowed: set[str]
-) -> dict | None:
+def normalize_initiative_item(item: dict, allowed: set[str]) -> dict | None:
     """Drop unknown or unloaded streams. None when fewer than two remain."""
     streams: list[str] = []
     for raw in item.get("streams") or []:
@@ -66,7 +64,9 @@ def normalize_initiative_item(
                 "streamType": stream_type,
                 "role": str(link.get("role") or "").strip() or "Included",
                 "stepNames": [
-                    str(name) for name in (link.get("stepNames") or []) if str(name).strip()
+                    str(name)
+                    for name in (link.get("stepNames") or [])
+                    if str(name).strip()
                 ],
                 "classLabels": [
                     str(label)

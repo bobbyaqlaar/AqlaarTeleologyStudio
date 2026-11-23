@@ -24,12 +24,9 @@ target_metadata = SQLModel.metadata
 
 
 def _database_url() -> str:
-    return (
-        config.get_main_option("sqlalchemy.url")
-        or os.getenv(
-            "OTS_DATABASE_URL",
-            "postgresql+psycopg://ots:ots@localhost:5434/ots",
-        )
+    return config.get_main_option("sqlalchemy.url") or os.getenv(
+        "OTS_DATABASE_URL",
+        "postgresql+psycopg://ots:ots@localhost:5434/ots",
     )
 
 

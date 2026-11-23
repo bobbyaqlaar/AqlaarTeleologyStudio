@@ -5,6 +5,7 @@ Revises: d5f8b2a1c3e4
 Create Date: 2026-08-17 01:30:00.000000
 
 """
+
 from __future__ import annotations
 
 from alembic import op
@@ -25,7 +26,9 @@ def upgrade() -> None:
         sa.Column("engagement_id", sqlmodel.sql.sqltypes.AutoString(), nullable=False),
         sa.Column("stream_type", sqlmodel.sql.sqltypes.AutoString(), nullable=False),
         sa.Column("job_type", sqlmodel.sql.sqltypes.AutoString(), nullable=False),
-        sa.Column("enabled", sa.Boolean(), nullable=False, server_default=sa.text("false")),
+        sa.Column(
+            "enabled", sa.Boolean(), nullable=False, server_default=sa.text("false")
+        ),
         sa.Column(
             "interval_hours",
             sa.Integer(),
@@ -62,5 +65,7 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    op.drop_index(op.f("ix_agent_schedules_engagement_id"), table_name="agent_schedules")
+    op.drop_index(
+        op.f("ix_agent_schedules_engagement_id"), table_name="agent_schedules"
+    )
     op.drop_table("agent_schedules")

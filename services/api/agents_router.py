@@ -214,7 +214,7 @@ async def draft_teleology(
             select(CommentRow).where(
                 CommentRow.engagement_id == engagement_id,
                 CommentRow.stream_type == stream_type,
-                CommentRow.resolved == False,
+                CommentRow.resolved.is_(False),
             )
         ).all()
         for comment in comments:
@@ -367,12 +367,20 @@ OPTIONS_SCHEMA = {
                                 "targetId": {"type": ["string", "null"]},
                                 "targetLabel": {"type": ["string", "null"]},
                             },
-                            "required": ["kind", "description", "targetId", "targetLabel"],
+                            "required": [
+                                "kind",
+                                "description",
+                                "targetId",
+                                "targetLabel",
+                            ],
                             "additionalProperties": False,
                         },
                     },
                     "impactedStepNames": {"type": "array", "items": {"type": "string"}},
-                    "impactedClassLabels": {"type": "array", "items": {"type": "string"}},
+                    "impactedClassLabels": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                    },
                     "effort": LEVEL,
                     "impact": LEVEL,
                 },
@@ -486,9 +494,7 @@ async def bridge_gaps(
     validate_stream_or_custom(stream_type)
 
     report = await build_alignment_report(engagement_id)
-    stream = next(
-        (s for s in report.streams if s.stream_type == stream_type), None
-    )
+    stream = next((s for s in report.streams if s.stream_type == stream_type), None)
     if stream is None:
         raise HTTPException(
             status_code=409,
@@ -607,7 +613,12 @@ INITIATIVES_SCHEMA = {
                                     "items": {"type": "string"},
                                 },
                             },
-                            "required": ["streamType", "role", "stepNames", "classLabels"],
+                            "required": [
+                                "streamType",
+                                "role",
+                                "stepNames",
+                                "classLabels",
+                            ],
                             "additionalProperties": False,
                         },
                     },
@@ -819,15 +830,39 @@ async def draft_initiatives(
 # Agent: draft process tags (function unit + systems per untagged step)
 
 FUNCTION_UNIT_IDS = [
-    "sales", "marketing", "customer_care", "finance", "procurement_scm",
-    "production", "operations", "hr", "products", "it", "networks",
+    "sales",
+    "marketing",
+    "customer_care",
+    "finance",
+    "procurement_scm",
+    "production",
+    "operations",
+    "hr",
+    "products",
+    "it",
+    "networks",
 ]
 
 # Mirror of apps/web/lib/constants/systems.ts SYSTEM_CATALOG ids
 SYSTEM_IDS = [
-    "sap-erp", "oracle-erp", "netsuite", "salesforce", "dynamics", "hubspot",
-    "workday", "successfactors", "servicenow", "jira", "coupa", "ariba",
-    "zuora", "stripe", "amdocs", "netcracker", "custom", "spreadsheet",
+    "sap-erp",
+    "oracle-erp",
+    "netsuite",
+    "salesforce",
+    "dynamics",
+    "hubspot",
+    "workday",
+    "successfactors",
+    "servicenow",
+    "jira",
+    "coupa",
+    "ariba",
+    "zuora",
+    "stripe",
+    "amdocs",
+    "netcracker",
+    "custom",
+    "spreadsheet",
 ]
 
 TAGS_SCHEMA = {
@@ -1125,9 +1160,7 @@ async def _run_draft_ontology_links(
         tasks = extract_tasks(state.bpmn_xml) if state else []
 
     try:
-        classes = await fuseki.fetch_graph(
-            fuseki.graph_uri(engagement_id, stream_type)
-        )
+        classes = await fuseki.fetch_graph(fuseki.graph_uri(engagement_id, stream_type))
     except Exception as exc:
         raise HTTPException(
             status_code=502, detail=f"Ontology graph unavailable: {exc}"
@@ -1145,9 +1178,7 @@ async def _run_draft_ontology_links(
             status_code=409, detail="Initialize the ontology graph first."
         )
 
-    linked_elements = {
-        el for c in classes for el in c.get("linkedBpmnElements", [])
-    }
+    linked_elements = {el for c in classes for el in c.get("linkedBpmnElements", [])}
     unlinked_tasks = [t for t in tasks if t["id"] not in linked_elements]
     unmapped_classes = [c for c in classes if not c.get("mappedConcepts")]
 
@@ -1156,9 +1187,7 @@ async def _run_draft_ontology_links(
     candidates: dict[str, list[dict]] = {}
     for owl_class in unmapped_classes[:12]:
         try:
-            hits = await fuseki.search_thesaurus(
-                framework, owl_class["label"], limit=3
-            )
+            hits = await fuseki.search_thesaurus(framework, owl_class["label"], limit=3)
         except Exception:
             hits = []
         if hits:
@@ -1197,9 +1226,7 @@ async def _run_draft_ontology_links(
     class_labels = {c["uri"]: c["label"] for c in classes}
     task_names = {t["id"]: t["name"] for t in unlinked_tasks}
     candidate_labels = {
-        (uri, h["uri"]): h["label"]
-        for uri, hits in candidates.items()
-        for h in hits
+        (uri, h["uri"]): h["label"] for uri, hits in candidates.items() for h in hits
     }
 
     bpmn_links = [
@@ -1211,8 +1238,7 @@ async def _run_draft_ontology_links(
             rationale=item.get("rationale", ""),
         )
         for item in payload.get("bpmnLinks", [])
-        if item.get("classUri") in class_labels
-        and item.get("taskId") in task_names
+        if item.get("classUri") in class_labels and item.get("taskId") in task_names
     ]
     concept_mappings = [
         ConceptProposalModel(
@@ -1489,7 +1515,7 @@ async def draft_bpmn_edits(
             select(CommentRow).where(
                 CommentRow.engagement_id == engagement_id,
                 CommentRow.stream_type == stream_type,
-                CommentRow.resolved == False,
+                CommentRow.resolved.is_(False),
             )
         ).all()
         teleology_rows = session.exec(
@@ -1616,7 +1642,9 @@ def _cron_actor() -> Actor:
 
 async def _run_scheduled_job(row: AgentScheduleRow, actor: Actor) -> str | None:
     if row.job_type == "process-tags":
-        result = await _run_draft_process_tags(row.engagement_id, row.stream_type, actor)
+        result = await _run_draft_process_tags(
+            row.engagement_id, row.stream_type, actor
+        )
         return f"{len(result.suggestions)} suggestions"
     if row.job_type == "ontology-links":
         result = await _run_draft_ontology_links(
@@ -1636,7 +1664,7 @@ async def _run_scheduled_job(row: AgentScheduleRow, actor: Actor) -> str | None:
 
 @router.post("/run-due", response_model=RunDueResponseModel)
 async def run_due(
-    x_ots_cron_secret: str | None = Header(default=None, alias="X-OTS-Cron-Secret")
+    x_ots_cron_secret: str | None = Header(default=None, alias="X-OTS-Cron-Secret"),
 ) -> RunDueResponseModel:
     require_cron_secret(x_ots_cron_secret)
 

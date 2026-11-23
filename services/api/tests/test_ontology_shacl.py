@@ -10,7 +10,10 @@ from rdflib import Namespace
 from audit import Actor
 from models import UpdateClassRequest
 import ontology_router
-from services.ingest.shacl_validate import build_class_candidate_graph, validate_graph_shacl
+from services.ingest.shacl_validate import (
+    build_class_candidate_graph,
+    validate_graph_shacl,
+)
 
 OTS = Namespace("http://ots.local/ontology/")
 
@@ -37,7 +40,9 @@ def test_candidate_valid_class_passes() -> None:
     assert validate_graph_shacl(candidate) == []
 
 
-def test_update_class_invalid_function_unit_raises_422(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_update_class_invalid_function_unit_raises_422(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     actor = Actor(
         id="user-1",
         name="Alex Morgan",

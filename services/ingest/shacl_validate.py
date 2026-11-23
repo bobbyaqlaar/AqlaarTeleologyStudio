@@ -44,7 +44,9 @@ def build_class_candidate_graph(
     return g
 
 
-def validate_graph_shacl(data_graph: Graph, shapes: Graph | None = None) -> list[ShaclViolation]:
+def validate_graph_shacl(
+    data_graph: Graph, shapes: Graph | None = None
+) -> list[ShaclViolation]:
     shapes_graph = shapes if shapes is not None else load_shapes()
     conforms, report_graph, _ = pyshacl_validate(
         data_graph,
@@ -70,7 +72,8 @@ def validate_graph_shacl(data_graph: Graph, shapes: Graph | None = None) -> list
         path = str(paths[0]) if paths else ""
         severity = str(severities[0]) if severities else "Violation"
 
-        violations.append(ShaclViolation(focus=focus, path=path, message=message, severity=severity))
+        violations.append(
+            ShaclViolation(focus=focus, path=path, message=message, severity=severity)
+        )
 
     return violations
-

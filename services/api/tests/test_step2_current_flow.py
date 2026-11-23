@@ -6,15 +6,8 @@ the FastAPI app against Postgres when available.
 
 from __future__ import annotations
 
-import sys
-from pathlib import Path
-
 import pytest
 from fastapi import HTTPException
-
-API_DIR = Path(__file__).resolve().parents[1]
-if str(API_DIR) not in sys.path:
-    sys.path.insert(0, str(API_DIR))
 
 from db_models import EngagementRow
 from process_model_router import (
@@ -99,7 +92,10 @@ def test_unit_allowed_function_units_includes_engagement_custom_functions() -> N
 
 def test_unit_validate_stream_or_custom_accepts_custom_and_rejects_bad() -> None:
     assert validate_stream_or_custom("o2c") == "o2c"
-    assert validate_stream_or_custom("custom-partner-onboarding") == "custom-partner-onboarding"
+    assert (
+        validate_stream_or_custom("custom-partner-onboarding")
+        == "custom-partner-onboarding"
+    )
     with pytest.raises(HTTPException) as exc_info:
         validate_stream_or_custom("INVALID_STREAM!")
     assert exc_info.value.status_code == 400

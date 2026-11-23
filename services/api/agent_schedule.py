@@ -38,7 +38,9 @@ def require_cron_secret(header: str | None) -> None:
     expected = os.getenv("OTS_CRON_SECRET")
     if not expected:
         raise HTTPException(status_code=503, detail="OTS_CRON_SECRET is not configured")
-    if header is None or not hmac.compare_digest(header.encode("utf-8"), expected.encode("utf-8")):
+    if header is None or not hmac.compare_digest(
+        header.encode("utf-8"), expected.encode("utf-8")
+    ):
         raise HTTPException(status_code=401, detail="Invalid cron secret")
 
 
@@ -47,7 +49,7 @@ def select_due_schedules(
 ) -> list[AgentScheduleRow]:
     statement = (
         select(AgentScheduleRow)
-        .where(AgentScheduleRow.enabled == True)  # noqa: E712
+        .where(AgentScheduleRow.enabled.is_(True))
         .where(
             (AgentScheduleRow.next_due_at == None)  # noqa: E711
             | (AgentScheduleRow.next_due_at <= now)
@@ -101,4 +103,3 @@ def upsert_schedule_row(
         schedule.next_due_at = now
     schedule.updated_at = now
     return schedule
-

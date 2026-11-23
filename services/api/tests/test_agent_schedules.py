@@ -3,17 +3,12 @@ from __future__ import annotations
 import importlib
 import sys
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
 from types import SimpleNamespace
-
-API_DIR = Path(__file__).resolve().parents[1]
-if str(API_DIR) not in sys.path:
-    sys.path.insert(0, str(API_DIR))
 
 import pytest
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
-from sqlmodel import SQLModel, create_engine, Session
+from sqlmodel import Session, create_engine
 
 from agent_schedule import (
     require_cron_secret,
@@ -28,17 +23,47 @@ def test_select_due_schedules_db_limits_and_orders() -> None:
     from datetime import timezone
     from agent_schedule import select_due_schedules
 
-    engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+    engine = create_engine(
+        "sqlite:///:memory:", connect_args={"check_same_thread": False}
+    )
     # Create only AgentScheduleRow table to avoid DB-specific types elsewhere.
     AgentScheduleRow.__table__.create(engine)
 
     now = datetime(2026, 8, 17, 12, 0, tzinfo=timezone.utc)
 
     rows = [
-        AgentScheduleRow(id="r1", engagement_id="e1", stream_type="s", job_type="process-tags", enabled=True, next_due_at=None),
-        AgentScheduleRow(id="r2", engagement_id="e1", stream_type="s", job_type="ontology-links", enabled=True, next_due_at=now - timedelta(hours=1)),
-        AgentScheduleRow(id="r3", engagement_id="e1", stream_type="s", job_type="process-tags-2", enabled=True, next_due_at=now + timedelta(hours=2)),
-        AgentScheduleRow(id="r4", engagement_id="e1", stream_type="s", job_type="process-tags-3", enabled=False, next_due_at=now - timedelta(hours=1)),
+        AgentScheduleRow(
+            id="r1",
+            engagement_id="e1",
+            stream_type="s",
+            job_type="process-tags",
+            enabled=True,
+            next_due_at=None,
+        ),
+        AgentScheduleRow(
+            id="r2",
+            engagement_id="e1",
+            stream_type="s",
+            job_type="ontology-links",
+            enabled=True,
+            next_due_at=now - timedelta(hours=1),
+        ),
+        AgentScheduleRow(
+            id="r3",
+            engagement_id="e1",
+            stream_type="s",
+            job_type="process-tags-2",
+            enabled=True,
+            next_due_at=now + timedelta(hours=2),
+        ),
+        AgentScheduleRow(
+            id="r4",
+            engagement_id="e1",
+            stream_type="s",
+            job_type="process-tags-3",
+            enabled=False,
+            next_due_at=now - timedelta(hours=1),
+        ),
     ]
 
     with Session(engine) as session:

@@ -63,7 +63,8 @@ def validate_ttl(path: Path) -> list[str]:
                     stack.append((nxt, False))
 
     roots = [
-        cls for cls in classes
+        cls
+        for cls in classes
         if not any(graph.objects(cls, RDFS.subClassOf))
         and not any(graph.objects(cls, OTS.functionUnit))
     ]

@@ -12,7 +12,6 @@ import sys
 import threading
 import time
 import uuid
-from pathlib import Path
 from types import SimpleNamespace
 
 import psycopg
@@ -31,11 +30,8 @@ from services.api.tests.template_fixtures import (
 from services.templates.pack_file import content_json, pack_from_dict
 from services.templates.projector import project
 
-API_DIR = Path(__file__).resolve().parents[1]
-if str(API_DIR) not in sys.path:
-    sys.path.insert(0, str(API_DIR))
+from postgres_url import admin_url, app_url
 
-ADMIN_DB_URL = "postgresql://ots:ots@localhost:5434/postgres"
 MODULE_NAMES = [
     "auth",
     "db_models",
@@ -66,12 +62,10 @@ def declared_tenant(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.fixture(scope="module")
 def store_env() -> SimpleNamespace:
     db_name = f"ots_tpl_store_{uuid.uuid4().hex[:8]}"
-    with psycopg.connect(ADMIN_DB_URL, autocommit=True) as conn:
+    with psycopg.connect(admin_url(), autocommit=True) as conn:
         conn.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(db_name)))
     previous = os.environ.get("OTS_DATABASE_URL")
-    os.environ["OTS_DATABASE_URL"] = (
-        f"postgresql+psycopg://ots:ots@localhost:5434/{db_name}"
-    )
+    os.environ["OTS_DATABASE_URL"] = app_url(db_name)
     _clear_modules()
     modules = {}
     for name in MODULE_NAMES:
@@ -91,7 +85,7 @@ def store_env() -> SimpleNamespace:
             os.environ.pop("OTS_DATABASE_URL", None)
         else:
             os.environ["OTS_DATABASE_URL"] = previous
-        with psycopg.connect(ADMIN_DB_URL, autocommit=True) as conn:
+        with psycopg.connect(admin_url(), autocommit=True) as conn:
             conn.execute(
                 "SELECT pg_terminate_backend(pid) FROM pg_stat_activity "
                 "WHERE datname = %s AND pid <> pg_backend_pid()",

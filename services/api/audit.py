@@ -68,9 +68,7 @@ def get_actor(
     default_id = (
         "user-stakeholder" if resolved_role == "stakeholder" else "user-consultant"
     )
-    default_name = (
-        "Stakeholder" if resolved_role == "stakeholder" else "Consultant"
-    )
+    default_name = "Stakeholder" if resolved_role == "stakeholder" else "Consultant"
 
     return Actor(
         id=user_id or default_id,

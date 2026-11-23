@@ -11,7 +11,6 @@ from services.api.llm import LlmUnavailable, generate_json
 from services.ingest.industry_agent.mapping import (
     STREAM_LABELS,
     STREAM_ORDER,
-    STREAM_RULES,
     _to_prefix,
 )
 
@@ -85,9 +84,7 @@ def _allowed_prefixes(categories: list[tuple[str, str]]) -> set[str]:
     return ids | {_to_prefix(cid) for cid in ids}
 
 
-async def refine_with_llm(
-    proposal: dict, categories: list[tuple[str, str]]
-) -> dict:
+async def refine_with_llm(proposal: dict, categories: list[tuple[str, str]]) -> dict:
     allowed = _allowed_prefixes(categories)
     cat_lines = "\n".join(f"- {cid}: {name}" for cid, name in categories)
     system = (
@@ -100,10 +97,7 @@ async def refine_with_llm(
         "Fill empty streams when categories exist. "
         "Keep stream labels from the draft when sensible."
     )
-    user = (
-        f"Categories (id: name):\n{cat_lines}\n\n"
-        f"Heuristic draft JSON:\n{proposal}\n"
-    )
+    user = f"Categories (id: name):\n{cat_lines}\n\nHeuristic draft JSON:\n{proposal}\n"
     payload, _source = await generate_json(system, user, REFINE_SCHEMA, max_tokens=4096)
     for stream in STREAM_ORDER:
         if stream in payload and isinstance(payload[stream], dict):
@@ -114,9 +108,7 @@ async def refine_with_llm(
     return payload
 
 
-def refine_streams_sync(
-    proposal: dict, categories: list[tuple[str, str]]
-) -> dict:
+def refine_streams_sync(proposal: dict, categories: list[tuple[str, str]]) -> dict:
     try:
         return asyncio.run(refine_with_llm(proposal, categories))
     except (LlmUnavailable, ValueError, OSError, RuntimeError) as exc:

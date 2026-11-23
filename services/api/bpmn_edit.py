@@ -158,7 +158,9 @@ def apply_bpmn_op(
         raise ValueError("Non-linear BPMN requires manual structure edits")
 
     if op_name == "rename" and not linear:
-        return _rename_task_in_xml(xml, _require_str(proposal, "taskId"), _require_str(proposal, "name")), updated_meta
+        return _rename_task_in_xml(
+            xml, _require_str(proposal, "taskId"), _require_str(proposal, "name")
+        ), updated_meta
 
     tasks = tasks_ordered(xml)
     stream_type = _stream_type_from_xml(xml)
@@ -171,7 +173,9 @@ def apply_bpmn_op(
     if op_name == "remove":
         updated_meta.pop(_require_str(operation, "taskId"), None)
 
-    rebuilt_xml = _render_linear_xml(stream_type, updated_tasks, updated_meta, process_name)
+    rebuilt_xml = _render_linear_xml(
+        stream_type, updated_tasks, updated_meta, process_name
+    )
     return rebuilt_xml, updated_meta
 
 
@@ -190,7 +194,9 @@ def _render_linear_xml(
             or "operations"
         )
         rendered_tasks.append((task_id, task["name"], unit))
-    return render_linear_bpmn_xml(stream_type, rendered_tasks, process_name=process_name)
+    return render_linear_bpmn_xml(
+        stream_type, rendered_tasks, process_name=process_name
+    )
 
 
 def _ordered_task_ids(xml: str) -> list[str]:

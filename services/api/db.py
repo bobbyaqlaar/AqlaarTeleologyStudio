@@ -137,9 +137,10 @@ def _seed_workshop_rows() -> None:
     with Session(engine) as session:
         if not session.get(EngagementRow, "eng-acme-001"):
             return
-        if session.exec(select(CommentRow).limit(1)).first() or session.exec(
-            select(TeleologyRowDB).limit(1)
-        ).first():
+        if (
+            session.exec(select(CommentRow).limit(1)).first()
+            or session.exec(select(TeleologyRowDB).limit(1)).first()
+        ):
             return
 
         session.add(

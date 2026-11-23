@@ -67,10 +67,8 @@ async def _openrouter_json(
     if not api_key:
         raise RuntimeError("OpenRouter credentials unavailable")
     system_prompt = (
-        system
-        + "\n\nRespond with ONLY a JSON object matching this schema, no prose, "
-        "no markdown fences:\n"
-        + json.dumps(schema)
+        system + "\n\nRespond with ONLY a JSON object matching this schema, no prose, "
+        "no markdown fences:\n" + json.dumps(schema)
     )
     async with httpx.AsyncClient(timeout=120) as http:
         response = await http.post(

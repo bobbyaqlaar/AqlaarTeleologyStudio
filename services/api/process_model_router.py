@@ -39,6 +39,7 @@ fuseki = FusekiClient()
 
 # --- schemas -------------------------------------------------------------
 
+
 class ParamModel(BaseModel):
     model_config = ConfigDict(populate_by_name=True, ser_json_by_alias=True)
 
@@ -156,6 +157,7 @@ class ProcessModelResponse(BaseModel):
 
 # --- helpers -------------------------------------------------------------
 
+
 def _params_for(session, method_id: str) -> list[ParamModel]:
     rows = session.exec(
         select(MethodParamRow).where(MethodParamRow.method_id == method_id)
@@ -190,19 +192,29 @@ def _method_dict(model: MethodModel) -> dict:
     return {
         "name": model.name,
         "inputs": [
-            {"name": p.name, "concept_uri": p.concept_uri,
-             "concept_label": p.concept_label, "required": p.required}
-            for p in model.params if p.direction == "input"
+            {
+                "name": p.name,
+                "concept_uri": p.concept_uri,
+                "concept_label": p.concept_label,
+                "required": p.required,
+            }
+            for p in model.params
+            if p.direction == "input"
         ],
         "outputs": [
-            {"name": p.name, "concept_uri": p.concept_uri,
-             "concept_label": p.concept_label}
-            for p in model.params if p.direction == "output"
+            {
+                "name": p.name,
+                "concept_uri": p.concept_uri,
+                "concept_label": p.concept_label,
+            }
+            for p in model.params
+            if p.direction == "output"
         ],
     }
 
 
 # --- actors --------------------------------------------------------------
+
 
 @router.get("/actors", response_model=list[ActorModel])
 def list_actors(
@@ -213,13 +225,18 @@ def list_actors(
         stmt = select(ActorRow)
         rows = session.exec(stmt).all()
         rows = [
-            r for r in rows
+            r
+            for r in rows
             if r.engagement_id is None or r.engagement_id == engagement_id
         ]
         return [
             ActorModel(
-                id=r.id, engagement_id=r.engagement_id, name=r.name, kind=r.kind,
-                function_unit=r.function_unit, description=r.description,
+                id=r.id,
+                engagement_id=r.engagement_id,
+                name=r.name,
+                kind=r.kind,
+                function_unit=r.function_unit,
+                description=r.description,
             )
             for r in sorted(rows, key=lambda r: (r.function_unit, r.name))
         ]
@@ -275,8 +292,12 @@ async def create_actor(payload: CreateActorRequest, actor: Actor = ActorDep):
             session.commit()
             session.refresh(row)
             return ActorModel(
-                id=row.id, engagement_id=row.engagement_id, name=row.name, kind=row.kind,
-                function_unit=row.function_unit, description=row.description,
+                id=row.id,
+                engagement_id=row.engagement_id,
+                name=row.name,
+                kind=row.kind,
+                function_unit=row.function_unit,
+                description=row.description,
             )
 
     return await asyncio.to_thread(_create)
@@ -294,6 +315,7 @@ def delete_actor(actor_id: str, actor: Actor = ActorDep):
 
 # --- methods -------------------------------------------------------------
 
+
 @router.get("/methods", response_model=list[MethodModel])
 def list_methods(
     engagement_id: str | None = Query(default=None, alias="engagementId"),
@@ -303,7 +325,8 @@ def list_methods(
     with get_session() as session:
         rows = session.exec(select(MethodRow)).all()
         rows = [
-            r for r in rows
+            r
+            for r in rows
             if (r.engagement_id is None or r.engagement_id == engagement_id)
             and (actor_id is None or r.actor_id == actor_id)
         ]
@@ -361,6 +384,7 @@ def delete_method(method_id: str, actor: Actor = ActorDep):
 
 # --- process (steps + globals + validation) ------------------------------
 
+
 def _steps_for(session, engagement_id: str, stream_type: str) -> list[ProcessStepRow]:
     rows = session.exec(
         select(ProcessStepRow).where(
@@ -371,7 +395,9 @@ def _steps_for(session, engagement_id: str, stream_type: str) -> list[ProcessSte
     return sorted(rows, key=lambda s: s.seq)
 
 
-def _globals_for(session, engagement_id: str, stream_type: str) -> list[ProcessGlobalRow]:
+def _globals_for(
+    session, engagement_id: str, stream_type: str
+) -> list[ProcessGlobalRow]:
     return session.exec(
         select(ProcessGlobalRow).where(
             ProcessGlobalRow.engagement_id == engagement_id,
@@ -395,18 +421,26 @@ async def _build_response(
             method_models[row.method_id] = method_model
         step_models.append(
             StepModel(
-                id=row.id, engagement_id=row.engagement_id, stream_type=row.stream_type,
-                method_id=row.method_id, seq=row.seq,
+                id=row.id,
+                engagement_id=row.engagement_id,
+                stream_type=row.stream_type,
+                method_id=row.method_id,
+                seq=row.seq,
                 input_bindings=row.input_bindings or {},
                 output_bindings=row.output_bindings or {},
-                label=row.label, method=method_model,
+                label=row.label,
+                method=method_model,
             )
         )
 
     global_models = [
         GlobalModel(
-            id=g.id, engagement_id=g.engagement_id, stream_type=g.stream_type,
-            name=g.name, concept_uri=g.concept_uri, concept_label=g.concept_label,
+            id=g.id,
+            engagement_id=g.engagement_id,
+            stream_type=g.stream_type,
+            name=g.name,
+            concept_uri=g.concept_uri,
+            concept_label=g.concept_label,
             initial_value=g.initial_value,
         )
         for g in global_rows
@@ -424,9 +458,13 @@ async def _build_response(
 
     problems = validate_process(
         steps=[
-            {"id": s.id, "seq": s.seq, "method_id": s.method_id,
-             "input_bindings": s.input_bindings or {},
-             "output_bindings": s.output_bindings or {}}
+            {
+                "id": s.id,
+                "seq": s.seq,
+                "method_id": s.method_id,
+                "input_bindings": s.input_bindings or {},
+                "output_bindings": s.output_bindings or {},
+            }
             for s in step_rows
         ],
         methods={mid: _method_dict(m) for mid, m in method_models.items()},
@@ -481,7 +519,9 @@ async def get_generated_bpmn(
     return Response(content=xml, media_type="application/xml")
 
 
-@router.post("/{engagement_id}/{stream_type}/steps", response_model=ProcessModelResponse)
+@router.post(
+    "/{engagement_id}/{stream_type}/steps", response_model=ProcessModelResponse
+)
 async def add_step(
     engagement_id: str,
     stream_type: str,
@@ -496,8 +536,10 @@ async def add_step(
         if not session.get(MethodRow, payload.method_id):
             raise HTTPException(status_code=404, detail="Method not found")
         existing = _steps_for(session, engagement_id, stream_type)
-        seq = payload.seq if payload.seq is not None else (
-            max((s.seq for s in existing), default=-1) + 1
+        seq = (
+            payload.seq
+            if payload.seq is not None
+            else (max((s.seq for s in existing), default=-1) + 1)
         )
         session.add(
             ProcessStepRow(
@@ -571,7 +613,9 @@ async def delete_step(
         return await _build_response(session, engagement_id, stream_type)
 
 
-@router.post("/{engagement_id}/{stream_type}/globals", response_model=ProcessModelResponse)
+@router.post(
+    "/{engagement_id}/{stream_type}/globals", response_model=ProcessModelResponse
+)
 async def add_global(
     engagement_id: str,
     stream_type: str,
@@ -637,7 +681,9 @@ def _step_dicts_for_bpmn(session, engagement_id: str, stream_type: str) -> list[
 
 def _persist_generated_bpmn(session, engagement_id: str, stream_type: str) -> None:
     """Write generated BPMN into process_states (file of record). Keeps element_meta."""
-    xml = generate_bpmn(stream_type, _step_dicts_for_bpmn(session, engagement_id, stream_type))
+    xml = generate_bpmn(
+        stream_type, _step_dicts_for_bpmn(session, engagement_id, stream_type)
+    )
     row = session.get(ProcessStateRow, (engagement_id, stream_type))
     if row:
         row.bpmn_xml = xml

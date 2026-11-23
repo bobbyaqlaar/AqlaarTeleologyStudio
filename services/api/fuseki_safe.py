@@ -18,8 +18,6 @@ async def fetch_graph_or_empty(
 ) -> list[dict[str, Any]]:
     """Return ontology class dicts, or [] if Fuseki is down / graph missing."""
     try:
-        return await fuseki.fetch_graph(
-            fuseki.graph_uri(engagement_id, stream_type)
-        )
+        return await fuseki.fetch_graph(fuseki.graph_uri(engagement_id, stream_type))
     except Exception:
         return []

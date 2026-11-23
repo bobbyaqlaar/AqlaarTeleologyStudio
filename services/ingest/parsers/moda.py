@@ -28,8 +28,14 @@ ETOM_TREE_NAME = "Process"  # child of BPF holding the real hierarchy
 SID_ROOT_NAME = "Information Framework"
 # Deleted/template/status noise mixed into the EA export
 NOISE_MARKERS = (
-    "[deleted]", "(deleted)", "ztemplate", "tmf status", "hierarchy level",
-    "start here", "unused abe", "$diagram",
+    "[deleted]",
+    "(deleted)",
+    "ztemplate",
+    "tmf status",
+    "hierarchy level",
+    "start here",
+    "unused abe",
+    "$diagram",
 )
 # EA-export boilerplate injected into notes cells
 JUNK_NOTES_PREFIXES = ("Description: the level of this object",)
@@ -81,7 +87,11 @@ def parse(
             for url, name in anchors:
                 if name:
                     name_by_url.setdefault(url, name)
-                if previous is not None and url != previous[0] and url not in parent_by_url:
+                if (
+                    previous is not None
+                    and url != previous[0]
+                    and url not in parent_by_url
+                ):
                     parent_by_url[url] = previous[0]
                     children_by_url.setdefault(previous[0], []).append(url)
                 previous = (url, name)
@@ -154,7 +164,9 @@ def parse(
                     level=depth,
                     name=name_by_url.get(url, slug(url)),
                     description=desc_by_url.get(url),
-                    parent_id=f"etom:{slug(parent)}" if parent and parent != etom_root else None,
+                    parent_id=f"etom:{slug(parent)}"
+                    if parent and parent != etom_root
+                    else None,
                     order=order,
                     industry="telecom",
                 )
@@ -172,7 +184,9 @@ def parse(
                     framework=Framework.SID,
                     name=name_by_url.get(url, slug(url)),
                     description=desc_by_url.get(url),
-                    parent_id=f"sid:{slug(parent)}" if parent and parent != sid_root else None,
+                    parent_id=f"sid:{slug(parent)}"
+                    if parent and parent != sid_root
+                    else None,
                 )
             )
 

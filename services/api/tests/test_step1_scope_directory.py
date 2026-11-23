@@ -9,7 +9,6 @@ import importlib
 import os
 import sys
 import uuid
-from pathlib import Path
 from types import SimpleNamespace
 
 import psycopg
@@ -19,11 +18,8 @@ from fastapi.testclient import TestClient
 from psycopg import sql
 from sqlmodel import SQLModel
 
-API_DIR = Path(__file__).resolve().parents[1]
-if str(API_DIR) not in sys.path:
-    sys.path.insert(0, str(API_DIR))
+from postgres_url import admin_url, app_url
 
-ADMIN_DB_URL = "postgresql://ots:ots@localhost:5434/postgres"
 MODULE_NAMES = [
     "auth",
     "db_models",
@@ -50,7 +46,7 @@ def _clear_api_modules() -> None:
 
 
 def _drop_database(db_name: str) -> None:
-    with psycopg.connect(ADMIN_DB_URL, autocommit=True) as conn, conn.cursor() as cur:
+    with psycopg.connect(admin_url(), autocommit=True) as conn, conn.cursor() as cur:
         cur.execute(
             """
             SELECT pg_terminate_backend(pid)
@@ -67,14 +63,12 @@ def _drop_database(db_name: str) -> None:
 @pytest.fixture(scope="module")
 def step1_api() -> SimpleNamespace:
     db_name = f"ots_step1_{uuid.uuid4().hex[:8]}"
-    with psycopg.connect(ADMIN_DB_URL, autocommit=True) as conn, conn.cursor() as cur:
+    with psycopg.connect(admin_url(), autocommit=True) as conn, conn.cursor() as cur:
         cur.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(db_name)))
 
     prev_db = os.environ.get("OTS_DATABASE_URL")
     prev_auth = os.environ.get("OTS_AUTH_MODE")
-    os.environ["OTS_DATABASE_URL"] = (
-        f"postgresql+psycopg://ots:ots@localhost:5434/{db_name}"
-    )
+    os.environ["OTS_DATABASE_URL"] = app_url(db_name)
     os.environ["OTS_AUTH_MODE"] = "off"
 
     _clear_api_modules()
@@ -181,9 +175,9 @@ def test_copied_vertical_template_and_custom_blank_process_resolve_bpmn(
 
     # Copied O2C resolves retail baseline BPMN instead of telecom.
     retail_xml = (
-        step1_api.fuseki.baseline_path("o2c", "retail").with_suffix(".bpmn").read_text(
-            encoding="utf-8"
-        )
+        step1_api.fuseki.baseline_path("o2c", "retail")
+        .with_suffix(".bpmn")
+        .read_text(encoding="utf-8")
     )
     o2c_state = step1_api.client.get(f"/api/v1/process/{eng_id}/o2c")
     assert o2c_state.status_code == 200
@@ -209,11 +203,7 @@ def test_enterprise_functions_rename_add_delete_and_409_in_use_guard(
 
     # Rename customer_care -> Member Experience, add custom function, remove unused 'hr'.
     next_fns = [
-        (
-            {**fn, "label": "Member Experience"}
-            if fn["id"] == "customer_care"
-            else fn
-        )
+        ({**fn, "label": "Member Experience"} if fn["id"] == "customer_care" else fn)
         for fn in created["enterpriseFunctions"]
         if fn["id"] != "hr"
     ]
@@ -494,4 +484,3 @@ def test_unit_normalize_config_enforces_409_in_use_and_provenance() -> None:
     assert streams[0]["sourceIndustry"] == "retail"
     assert streams[1]["origin"] == "custom"
     assert streams[1]["sourceIndustry"] is None
-

@@ -53,7 +53,12 @@ _TABLE_STYLE = TableStyle(
         ("FONTSIZE", (0, 0), (-1, -1), 8),
         ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#9ca3af")),
         ("VALIGN", (0, 0), (-1, -1), "TOP"),
-        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#f3f4f6")]),
+        (
+            "ROWBACKGROUNDS",
+            (0, 1),
+            (-1, -1),
+            [colors.white, colors.HexColor("#f3f4f6")],
+        ),
         ("LEFTPADDING", (0, 0), (-1, -1), 4),
         ("RIGHTPADDING", (0, 0), (-1, -1), 4),
     ]
@@ -101,9 +106,7 @@ def export_pdf(
         if not engagement:
             raise HTTPException(status_code=404, detail="Engagement not found")
         streams = session.exec(
-            select(ValueStreamRow).where(
-                ValueStreamRow.engagement_id == engagement_id
-            )
+            select(ValueStreamRow).where(ValueStreamRow.engagement_id == engagement_id)
         ).all()
         states = session.exec(
             select(ProcessStateRow).where(
@@ -111,9 +114,7 @@ def export_pdf(
             )
         ).all()
         teleology = session.exec(
-            select(TeleologyRowDB).where(
-                TeleologyRowDB.engagement_id == engagement_id
-            )
+            select(TeleologyRowDB).where(TeleologyRowDB.engagement_id == engagement_id)
         ).all()
 
         # Materialize before the audit commit expires the ORM instances.
