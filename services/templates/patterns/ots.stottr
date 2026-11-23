@@ -1,0 +1,273 @@
+@prefix t: <http://ots.local/tpl/0.1/> .
+@prefix otsm: <http://ots.local/meta/> .
+@prefix ottr: <http://ns.ottr.xyz/0.4/> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+
+# OTS template pattern catalog — the ONE definition of template patterns.
+# Design: .agent-rfc/designs/template-component-model-s1.md
+#
+# Authoring rules (enforced by services/api/tests/test_template_patterns.py):
+#   - An optional parameter (?) is only ever the object of a direct ottr:Triple.
+#     maplib 0.20.x does not implement OTTR none-propagation: passing an empty
+#     value into a nested template's parameter still emits that template's other
+#     triples. Conditional sub-structures (cardinality restrictions) are
+#     separate patterns the projector instantiates only when a value exists.
+#   - ottr:none is never used (maplib emits it as a literal IRI).
+#   - The first parameter of every pattern is the IRI of the element it describes
+#     (?iri for nodes and attributes, ?edge for edges, ?axiom for axioms).
+
+# ── Node patterns ────────────────────────────────────────────────────────────
+
+t:Capability [ ottr:IRI ?iri, xsd:string ?key, xsd:string ?label, ? xsd:string ?definition, ? xsd:string ?sourceRef, ? xsd:integer ?level, ? xsd:string ?code ] :: {
+  ottr:Triple(?iri, rdf:type, otsm:Capability),
+  ottr:Triple(?iri, rdf:type, owl:NamedIndividual),
+  ottr:Triple(?iri, otsm:key, ?key),
+  ottr:Triple(?iri, rdfs:label, ?label),
+  ottr:Triple(?iri, rdfs:comment, ?definition),
+  ottr:Triple(?iri, dcterms:source, ?sourceRef),
+  ottr:Triple(?iri, otsm:level, ?level),
+  ottr:Triple(?iri, otsm:code, ?code)
+} .
+
+t:Activity [ ottr:IRI ?iri, xsd:string ?key, xsd:string ?label, ? xsd:string ?definition, ? xsd:string ?sourceRef, ? xsd:integer ?level, ? xsd:string ?code ] :: {
+  ottr:Triple(?iri, rdf:type, otsm:Activity),
+  ottr:Triple(?iri, rdf:type, owl:NamedIndividual),
+  ottr:Triple(?iri, otsm:key, ?key),
+  ottr:Triple(?iri, rdfs:label, ?label),
+  ottr:Triple(?iri, rdfs:comment, ?definition),
+  ottr:Triple(?iri, dcterms:source, ?sourceRef),
+  ottr:Triple(?iri, otsm:level, ?level),
+  ottr:Triple(?iri, otsm:code, ?code)
+} .
+
+# A value stream (O2C, P2P, …): its scope is the capability subtrees it Includes.
+t:ValueStream [ ottr:IRI ?iri, xsd:string ?key, xsd:string ?label, ? xsd:string ?definition, ? xsd:string ?sourceRef ] :: {
+  ottr:Triple(?iri, rdf:type, otsm:ValueStream),
+  ottr:Triple(?iri, rdf:type, owl:NamedIndividual),
+  ottr:Triple(?iri, otsm:key, ?key),
+  ottr:Triple(?iri, rdfs:label, ?label),
+  ottr:Triple(?iri, rdfs:comment, ?definition),
+  ottr:Triple(?iri, dcterms:source, ?sourceRef)
+} .
+
+t:Role [ ottr:IRI ?iri, xsd:string ?key, xsd:string ?label, ? xsd:string ?definition, ? xsd:string ?sourceRef, ? xsd:string ?functionUnit ] :: {
+  ottr:Triple(?iri, rdf:type, otsm:Role),
+  ottr:Triple(?iri, rdf:type, owl:NamedIndividual),
+  ottr:Triple(?iri, otsm:key, ?key),
+  ottr:Triple(?iri, rdfs:label, ?label),
+  ottr:Triple(?iri, rdfs:comment, ?definition),
+  ottr:Triple(?iri, dcterms:source, ?sourceRef),
+  ottr:Triple(?iri, otsm:functionUnit, ?functionUnit)
+} .
+
+t:System [ ottr:IRI ?iri, xsd:string ?key, xsd:string ?label, ? xsd:string ?definition, ? xsd:string ?sourceRef ] :: {
+  ottr:Triple(?iri, rdf:type, otsm:System),
+  ottr:Triple(?iri, rdf:type, owl:NamedIndividual),
+  ottr:Triple(?iri, otsm:key, ?key),
+  ottr:Triple(?iri, rdfs:label, ?label),
+  ottr:Triple(?iri, rdfs:comment, ?definition),
+  ottr:Triple(?iri, dcterms:source, ?sourceRef)
+} .
+
+t:EntityType [ ottr:IRI ?iri, xsd:string ?key, xsd:string ?label, ? xsd:string ?definition, ? xsd:string ?sourceRef ] :: {
+  ottr:Triple(?iri, rdf:type, owl:Class),
+  ottr:Triple(?iri, rdf:type, otsm:EntityType),
+  ottr:Triple(?iri, otsm:key, ?key),
+  ottr:Triple(?iri, rdfs:label, ?label),
+  ottr:Triple(?iri, rdfs:comment, ?definition),
+  ottr:Triple(?iri, dcterms:source, ?sourceRef)
+} .
+
+t:KPI [ ottr:IRI ?iri, xsd:string ?key, xsd:string ?label, ? xsd:string ?definition, ? xsd:string ?sourceRef, ? xsd:string ?formula, ? xsd:string ?unit, ? xsd:string ?direction ] :: {
+  ottr:Triple(?iri, rdf:type, otsm:KPI),
+  ottr:Triple(?iri, rdf:type, owl:NamedIndividual),
+  ottr:Triple(?iri, otsm:key, ?key),
+  ottr:Triple(?iri, rdfs:label, ?label),
+  ottr:Triple(?iri, rdfs:comment, ?definition),
+  ottr:Triple(?iri, dcterms:source, ?sourceRef),
+  ottr:Triple(?iri, otsm:formula, ?formula),
+  ottr:Triple(?iri, otsm:unit, ?unit),
+  ottr:Triple(?iri, otsm:direction, ?direction)
+} .
+
+t:Goal [ ottr:IRI ?iri, xsd:string ?key, xsd:string ?label, ? xsd:string ?definition, ? xsd:string ?sourceRef, ? xsd:string ?horizon ] :: {
+  ottr:Triple(?iri, rdf:type, otsm:Goal),
+  ottr:Triple(?iri, rdf:type, owl:NamedIndividual),
+  ottr:Triple(?iri, otsm:key, ?key),
+  ottr:Triple(?iri, rdfs:label, ?label),
+  ottr:Triple(?iri, rdfs:comment, ?definition),
+  ottr:Triple(?iri, dcterms:source, ?sourceRef),
+  ottr:Triple(?iri, otsm:horizon, ?horizon)
+} .
+
+# ── Attribute pattern (a typed property of an entity) ────────────────────────
+
+t:Attribute [ ottr:IRI ?iri, ottr:IRI ?entity, xsd:string ?key, xsd:string ?label, ottr:IRI ?datatype, ? xsd:string ?definition, ? xsd:string ?unit, ? xsd:boolean ?isKey ] :: {
+  ottr:Triple(?iri, rdf:type, owl:DatatypeProperty),
+  ottr:Triple(?iri, rdfs:domain, ?entity),
+  ottr:Triple(?iri, rdfs:range, ?datatype),
+  ottr:Triple(?iri, otsm:key, ?key),
+  ottr:Triple(?iri, rdfs:label, ?label),
+  ottr:Triple(?iri, rdfs:comment, ?definition),
+  ottr:Triple(?iri, otsm:unit, ?unit),
+  ottr:Triple(?iri, otsm:isKey, ?isKey)
+} .
+
+# ── Edge patterns: a direct triple plus an edge node that keeps the edge id ──
+
+t:EdgeNode [ ottr:IRI ?edge, ottr:IRI ?edgeClass, ottr:IRI ?from, ottr:IRI ?to ] :: {
+  ottr:Triple(?edge, rdf:type, ?edgeClass),
+  ottr:Triple(?edge, otsm:source, ?from),
+  ottr:Triple(?edge, otsm:target, ?to)
+} .
+
+t:PartOf [ ottr:IRI ?edge, ottr:IRI ?from, ottr:IRI ?to, ? xsd:integer ?sequence, ? xsd:string ?sourceRef ] :: {
+  ottr:Triple(?from, otsm:partOf, ?to),
+  t:EdgeNode(?edge, otsm:PartOfEdge, ?from, ?to),
+  ottr:Triple(?edge, otsm:sequence, ?sequence),
+  ottr:Triple(?edge, dcterms:source, ?sourceRef)
+} .
+
+t:Next [ ottr:IRI ?edge, ottr:IRI ?from, ottr:IRI ?to, ? xsd:string ?sourceRef ] :: {
+  ottr:Triple(?from, otsm:next, ?to),
+  t:EdgeNode(?edge, otsm:NextEdge, ?from, ?to),
+  ottr:Triple(?edge, dcterms:source, ?sourceRef)
+} .
+
+t:Decision [ ottr:IRI ?edge, ottr:IRI ?from, ottr:IRI ?to, xsd:string ?condition, ? xsd:string ?sourceRef ] :: {
+  ottr:Triple(?from, otsm:next, ?to),
+  t:EdgeNode(?edge, otsm:DecisionEdge, ?from, ?to),
+  ottr:Triple(?edge, otsm:condition, ?condition),
+  ottr:Triple(?edge, dcterms:source, ?sourceRef)
+} .
+
+t:Input [ ottr:IRI ?edge, ottr:IRI ?from, ottr:IRI ?to, ? xsd:string ?flowKind, ? xsd:string ?sourceRef ] :: {
+  ottr:Triple(?from, otsm:hasInput, ?to),
+  t:EdgeNode(?edge, otsm:InputEdge, ?from, ?to),
+  ottr:Triple(?edge, otsm:flowKind, ?flowKind),
+  ottr:Triple(?edge, dcterms:source, ?sourceRef)
+} .
+
+t:Output [ ottr:IRI ?edge, ottr:IRI ?from, ottr:IRI ?to, ? xsd:string ?flowKind, ? xsd:string ?sourceRef ] :: {
+  ottr:Triple(?from, otsm:hasOutput, ?to),
+  t:EdgeNode(?edge, otsm:OutputEdge, ?from, ?to),
+  ottr:Triple(?edge, otsm:flowKind, ?flowKind),
+  ottr:Triple(?edge, dcterms:source, ?sourceRef)
+} .
+
+t:PerformedBy [ ottr:IRI ?edge, ottr:IRI ?from, ottr:IRI ?to, ? xsd:string ?sourceRef ] :: {
+  ottr:Triple(?from, otsm:performedBy, ?to),
+  t:EdgeNode(?edge, otsm:PerformedByEdge, ?from, ?to),
+  ottr:Triple(?edge, dcterms:source, ?sourceRef)
+} .
+
+t:UsesSystem [ ottr:IRI ?edge, ottr:IRI ?from, ottr:IRI ?to, ? xsd:string ?sourceRef ] :: {
+  ottr:Triple(?from, otsm:usesSystem, ?to),
+  t:EdgeNode(?edge, otsm:UsesSystemEdge, ?from, ?to),
+  ottr:Triple(?edge, dcterms:source, ?sourceRef)
+} .
+
+t:Measures [ ottr:IRI ?edge, ottr:IRI ?from, ottr:IRI ?to, ? xsd:string ?sourceRef ] :: {
+  ottr:Triple(?from, otsm:measures, ?to),
+  t:EdgeNode(?edge, otsm:MeasuresEdge, ?from, ?to),
+  ottr:Triple(?edge, dcterms:source, ?sourceRef)
+} .
+
+t:Targets [ ottr:IRI ?edge, ottr:IRI ?from, ottr:IRI ?to, ? xsd:string ?sourceRef ] :: {
+  ottr:Triple(?from, otsm:targets, ?to),
+  t:EdgeNode(?edge, otsm:TargetsEdge, ?from, ?to),
+  ottr:Triple(?edge, dcterms:source, ?sourceRef)
+} .
+
+t:SubtypeOf [ ottr:IRI ?edge, ottr:IRI ?from, ottr:IRI ?to, ? xsd:string ?sourceRef ] :: {
+  ottr:Triple(?from, rdfs:subClassOf, ?to),
+  t:EdgeNode(?edge, otsm:SubtypeOfEdge, ?from, ?to),
+  ottr:Triple(?edge, dcterms:source, ?sourceRef)
+} .
+
+# A value stream includes a capability (or activity) subtree down to maxLevel;
+# functionUnit is the stream scope's default tag for that subtree.
+t:Includes [ ottr:IRI ?edge, ottr:IRI ?from, ottr:IRI ?to, xsd:integer ?sequence, xsd:string ?functionUnit, xsd:integer ?maxLevel, ? xsd:string ?sourceRef ] :: {
+  ottr:Triple(?from, otsm:includes, ?to),
+  t:EdgeNode(?edge, otsm:IncludesEdge, ?from, ?to),
+  ottr:Triple(?edge, otsm:sequence, ?sequence),
+  ottr:Triple(?edge, otsm:functionUnit, ?functionUnit),
+  ottr:Triple(?edge, otsm:maxLevel, ?maxLevel),
+  ottr:Triple(?edge, dcterms:source, ?sourceRef)
+} .
+
+# A named relationship between two entity types (an object property).
+t:Relationship [ ottr:IRI ?edge, ottr:IRI ?from, ottr:IRI ?to, xsd:string ?label, ? xsd:string ?sourceRef ] :: {
+  ottr:Triple(?edge, rdf:type, owl:ObjectProperty),
+  ottr:Triple(?edge, rdfs:domain, ?from),
+  ottr:Triple(?edge, rdfs:range, ?to),
+  ottr:Triple(?edge, rdfs:label, ?label),
+  t:EdgeNode(?edge, otsm:RelationshipEdge, ?from, ?to),
+  ottr:Triple(?edge, dcterms:source, ?sourceRef)
+} .
+
+# ── Cardinality sub-patterns: instantiated by the projector only when set ────
+
+t:MinCardinality [ ottr:IRI ?cls, ottr:IRI ?prop, xsd:nonNegativeInteger ?n ] :: {
+  ottr:Triple(?cls, rdfs:subClassOf, _:r),
+  ottr:Triple(_:r, rdf:type, owl:Restriction),
+  ottr:Triple(_:r, owl:onProperty, ?prop),
+  ottr:Triple(_:r, owl:minCardinality, ?n)
+} .
+
+t:MaxCardinality [ ottr:IRI ?cls, ottr:IRI ?prop, xsd:nonNegativeInteger ?n ] :: {
+  ottr:Triple(?cls, rdfs:subClassOf, _:r),
+  ottr:Triple(_:r, rdf:type, owl:Restriction),
+  ottr:Triple(_:r, owl:onProperty, ?prop),
+  ottr:Triple(_:r, owl:maxCardinality, ?n)
+} .
+
+# ── Axiom patterns (component_axioms, form = ottr) ───────────────────────────
+# ?axiom is the axiom's own IRI; otsm:assertsAxiom ties it to its anchor so the
+# projection records which stored axiom produced which triples.
+
+t:SubClassOf [ ottr:IRI ?axiom, ottr:IRI ?sub, ottr:IRI ?super ] :: {
+  ottr:Triple(?sub, rdfs:subClassOf, ?super),
+  ottr:Triple(?axiom, rdf:type, otsm:Axiom),
+  ottr:Triple(?axiom, otsm:anchor, ?sub)
+} .
+
+t:EquivalentClass [ ottr:IRI ?axiom, ottr:IRI ?cls, ottr:IRI ?other ] :: {
+  ottr:Triple(?cls, owl:equivalentClass, ?other),
+  ottr:Triple(?axiom, rdf:type, otsm:Axiom),
+  ottr:Triple(?axiom, otsm:anchor, ?cls)
+} .
+
+t:DisjointWith [ ottr:IRI ?axiom, ottr:IRI ?cls, ottr:IRI ?other ] :: {
+  ottr:Triple(?cls, owl:disjointWith, ?other),
+  ottr:Triple(?axiom, rdf:type, otsm:Axiom),
+  ottr:Triple(?axiom, otsm:anchor, ?cls)
+} .
+
+t:SomeValuesFrom [ ottr:IRI ?axiom, ottr:IRI ?cls, ottr:IRI ?prop, ottr:IRI ?filler ] :: {
+  ottr:Triple(?cls, rdfs:subClassOf, _:r),
+  ottr:Triple(_:r, rdf:type, owl:Restriction),
+  ottr:Triple(_:r, owl:onProperty, ?prop),
+  ottr:Triple(_:r, owl:someValuesFrom, ?filler),
+  ottr:Triple(?axiom, rdf:type, otsm:Axiom),
+  ottr:Triple(?axiom, otsm:anchor, ?cls)
+} .
+
+t:AllValuesFrom [ ottr:IRI ?axiom, ottr:IRI ?cls, ottr:IRI ?prop, ottr:IRI ?filler ] :: {
+  ottr:Triple(?cls, rdfs:subClassOf, _:r),
+  ottr:Triple(_:r, rdf:type, owl:Restriction),
+  ottr:Triple(_:r, owl:onProperty, ?prop),
+  ottr:Triple(_:r, owl:allValuesFrom, ?filler),
+  ottr:Triple(?axiom, rdf:type, otsm:Axiom),
+  ottr:Triple(?axiom, otsm:anchor, ?cls)
+} .
+
+t:InverseOf [ ottr:IRI ?axiom, ottr:IRI ?prop, ottr:IRI ?inverse ] :: {
+  ottr:Triple(?prop, owl:inverseOf, ?inverse),
+  ottr:Triple(?axiom, rdf:type, otsm:Axiom),
+  ottr:Triple(?axiom, otsm:anchor, ?prop)
+} .

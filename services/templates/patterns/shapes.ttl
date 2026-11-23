@@ -1,0 +1,121 @@
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix otsm: <http://ots.local/meta/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# SHACL shapes for a PROJECTED template graph (services/templates/projector.py).
+# validate_pack() checks the pack model; these check the emitted artifact —
+# including opaque Turtle axioms the model validator cannot read.
+
+otsm:LabelledNodeShape a sh:NodeShape ;
+    sh:targetClass otsm:Capability, otsm:Activity, otsm:Role, otsm:System,
+        otsm:EntityType, otsm:KPI, otsm:Goal, otsm:ValueStream ;
+    sh:property [
+        sh:path rdfs:label ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:message "Every template node has exactly one label." ;
+    ] , [
+        sh:path otsm:key ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:message "Every template node has exactly one key." ;
+    ] .
+
+otsm:EdgeShape a sh:NodeShape ;
+    sh:targetClass otsm:PartOfEdge, otsm:NextEdge, otsm:DecisionEdge,
+        otsm:InputEdge, otsm:OutputEdge, otsm:PerformedByEdge,
+        otsm:UsesSystemEdge, otsm:MeasuresEdge, otsm:TargetsEdge,
+        otsm:SubtypeOfEdge, otsm:RelationshipEdge, otsm:IncludesEdge ;
+    sh:property [
+        sh:path otsm:source ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:nodeKind sh:IRI ;
+        sh:message "Every edge has exactly one source." ;
+    ] , [
+        sh:path otsm:target ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:nodeKind sh:IRI ;
+        sh:message "Every edge has exactly one target." ;
+    ] .
+
+otsm:DecisionEdgeShape a sh:NodeShape ;
+    sh:targetClass otsm:DecisionEdge ;
+    sh:property [
+        sh:path otsm:condition ;
+        sh:minCount 1 ;
+        sh:message "A decision edge states its condition." ;
+    ] .
+
+otsm:PartOfTargetShape a sh:NodeShape ;
+    sh:targetObjectsOf otsm:partOf ;
+    sh:or ( [ sh:class otsm:Capability ] [ sh:class otsm:Activity ] ) ;
+    sh:message "partOf points at a Capability or an Activity." .
+
+otsm:IncludesTargetShape a sh:NodeShape ;
+    sh:targetObjectsOf otsm:includes ;
+    sh:or ( [ sh:class otsm:Capability ] [ sh:class otsm:Activity ] ) ;
+    sh:message "A value stream includes a Capability or an Activity." .
+
+otsm:IncludesEdgeShape a sh:NodeShape ;
+    sh:targetClass otsm:IncludesEdge ;
+    sh:property [ sh:path otsm:functionUnit ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:message "An Includes edge carries exactly one default function unit." ] ,
+      [ sh:path otsm:maxLevel ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:message "An Includes edge carries exactly one maxLevel." ] .
+
+otsm:FlowTargetShape a sh:NodeShape ;
+    sh:targetObjectsOf otsm:hasInput, otsm:hasOutput ;
+    sh:class owl:Class ;
+    sh:message "Activity inputs and outputs are entity types." .
+
+otsm:PerformedByTargetShape a sh:NodeShape ;
+    sh:targetObjectsOf otsm:performedBy ;
+    sh:class otsm:Role ;
+    sh:message "performedBy points at a Role." .
+
+otsm:UsesSystemTargetShape a sh:NodeShape ;
+    sh:targetObjectsOf otsm:usesSystem ;
+    sh:class otsm:System ;
+    sh:message "usesSystem points at a System." .
+
+otsm:TargetsTargetShape a sh:NodeShape ;
+    sh:targetObjectsOf otsm:targets ;
+    sh:class otsm:KPI ;
+    sh:message "A goal targets a KPI." .
+
+otsm:DatatypePropertyShape a sh:NodeShape ;
+    sh:targetClass owl:DatatypeProperty ;
+    sh:property [
+        sh:path rdfs:domain ;
+        sh:maxCount 1 ;
+        sh:message "A template attribute belongs to one entity type." ;
+    ] .
+
+# A restriction must say what it restricts: exactly one onProperty and at least
+# one constraint. Catches half-emitted restrictions (maplib does not propagate
+# OTTR none into nested templates) and malformed opaque Turtle.
+otsm:RestrictionShape a sh:NodeShape ;
+    sh:targetClass owl:Restriction ;
+    sh:property [
+        sh:path owl:onProperty ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:message "A restriction has exactly one onProperty." ;
+    ] ;
+    sh:or (
+        [ sh:path owl:someValuesFrom ; sh:minCount 1 ]
+        [ sh:path owl:allValuesFrom ; sh:minCount 1 ]
+        [ sh:path owl:hasValue ; sh:minCount 1 ]
+        [ sh:path owl:minCardinality ; sh:minCount 1 ]
+        [ sh:path owl:maxCardinality ; sh:minCount 1 ]
+        [ sh:path owl:cardinality ; sh:minCount 1 ]
+        [ sh:path owl:minQualifiedCardinality ; sh:minCount 1 ]
+        [ sh:path owl:maxQualifiedCardinality ; sh:minCount 1 ]
+        [ sh:path owl:qualifiedCardinality ; sh:minCount 1 ]
+    ) ;
+    sh:message "A restriction states a constraint (values or cardinality)." .

@@ -1,0 +1,61 @@
+@prefix otsm: <http://ots.local/meta/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# OTS template metamodel vocabulary — the terms ots.stottr patterns emit.
+# Included in every projection so SHACL and consumers can resolve them.
+
+<http://ots.local/meta/> a owl:Ontology ;
+    rdfs:label "OTS template metamodel"@en .
+
+otsm:Capability a owl:Class ; rdfs:label "Capability"@en .
+otsm:Activity a owl:Class ; rdfs:label "Activity"@en .
+otsm:Role a owl:Class ; rdfs:label "Role"@en .
+otsm:System a owl:Class ; rdfs:label "System"@en .
+otsm:EntityType a owl:Class ; rdfs:label "Entity type"@en .
+otsm:KPI a owl:Class ; rdfs:label "Key performance indicator"@en .
+otsm:Goal a owl:Class ; rdfs:label "Goal"@en .
+otsm:ValueStream a owl:Class ; rdfs:label "Value stream"@en .
+otsm:Axiom a owl:Class ; rdfs:label "Stored axiom"@en .
+
+otsm:Edge a owl:Class ; rdfs:label "Edge"@en .
+otsm:PartOfEdge rdfs:subClassOf otsm:Edge .
+otsm:NextEdge rdfs:subClassOf otsm:Edge .
+otsm:DecisionEdge rdfs:subClassOf otsm:Edge .
+otsm:InputEdge rdfs:subClassOf otsm:Edge .
+otsm:OutputEdge rdfs:subClassOf otsm:Edge .
+otsm:PerformedByEdge rdfs:subClassOf otsm:Edge .
+otsm:UsesSystemEdge rdfs:subClassOf otsm:Edge .
+otsm:MeasuresEdge rdfs:subClassOf otsm:Edge .
+otsm:TargetsEdge rdfs:subClassOf otsm:Edge .
+otsm:SubtypeOfEdge rdfs:subClassOf otsm:Edge .
+otsm:RelationshipEdge rdfs:subClassOf otsm:Edge .
+otsm:IncludesEdge rdfs:subClassOf otsm:Edge .
+
+otsm:partOf a owl:ObjectProperty ; rdfs:label "part of"@en .
+otsm:next a owl:ObjectProperty ; rdfs:label "next"@en .
+otsm:hasInput a owl:ObjectProperty ; rdfs:label "has input"@en .
+otsm:hasOutput a owl:ObjectProperty ; rdfs:label "has output"@en .
+otsm:performedBy a owl:ObjectProperty ; rdfs:label "performed by"@en .
+otsm:usesSystem a owl:ObjectProperty ; rdfs:label "uses system"@en .
+otsm:measures a owl:ObjectProperty ; rdfs:label "measures"@en .
+otsm:targets a owl:ObjectProperty ; rdfs:label "targets"@en .
+otsm:includes a owl:ObjectProperty ; rdfs:label "includes"@en .
+otsm:source a owl:ObjectProperty ; rdfs:label "edge source"@en .
+otsm:target a owl:ObjectProperty ; rdfs:label "edge target"@en .
+otsm:anchor a owl:ObjectProperty ; rdfs:label "axiom anchor"@en .
+
+otsm:key a owl:DatatypeProperty ; rdfs:range xsd:string .
+otsm:level a owl:DatatypeProperty ; rdfs:range xsd:integer .
+otsm:sequence a owl:DatatypeProperty ; rdfs:range xsd:integer .
+otsm:condition a owl:DatatypeProperty ; rdfs:range xsd:string .
+otsm:flowKind a owl:DatatypeProperty ; rdfs:range xsd:string .
+otsm:functionUnit a owl:DatatypeProperty ; rdfs:range xsd:string .
+otsm:formula a owl:DatatypeProperty ; rdfs:range xsd:string .
+otsm:unit a owl:DatatypeProperty ; rdfs:range xsd:string .
+otsm:direction a owl:DatatypeProperty ; rdfs:range xsd:string .
+otsm:horizon a owl:DatatypeProperty ; rdfs:range xsd:string .
+otsm:isKey a owl:DatatypeProperty ; rdfs:range xsd:boolean .
+otsm:code a owl:DatatypeProperty ; rdfs:range xsd:string .
+otsm:maxLevel a owl:DatatypeProperty ; rdfs:range xsd:integer .

@@ -19,10 +19,12 @@ class EngagementRow(SQLModel, table=True):
     status: str = "draft"
     participants: list = Field(default_factory=list, sa_column=Column(JSONB))
     # Per-engagement configuration, seeded from the industry profile at create
-    # time (see services/api/profiles.py). function_units = ordered subset of the
-    # function-unit library; value_streams = [{type, label}]. Empty on rows that
-    # predate this feature — the API falls back to the profile on read.
+    # time (see services/api/profiles.py). function_units = ordered list of
+    # active function ids; enterprise_functions = [{id, label, standardId,
+    # isCustom, token}] client directory; value_streams_config = [{type, label,
+    # enabled, origin, sourceIndustry}]. Empty on legacy rows — API falls back.
     function_units: list = Field(default_factory=list, sa_column=Column(JSONB))
+    enterprise_functions: list = Field(default_factory=list, sa_column=Column(JSONB))
     value_streams_config: list = Field(default_factory=list, sa_column=Column(JSONB))
     created_at: str
     updated_at: str
@@ -203,6 +205,7 @@ class TeleologyRowDB(SQLModel, table=True):
     gaps: list = Field(default_factory=list, sa_column=Column(JSONB))
     ambitions: list = Field(default_factory=list, sa_column=Column(JSONB))
     org_ambitions: dict = Field(default_factory=dict, sa_column=Column(JSONB))
+    objectives: list = Field(default_factory=list, sa_column=Column(JSONB))
     approval_status: str = "draft"
     updated_at: str
 
@@ -289,3 +292,166 @@ class ProcessGlobalRow(SQLModel, table=True):
     concept_uri: str
     concept_label: str | None = None
     initial_value: str | None = None
+
+
+# ── Template component model (S1) ────────────────────────────────────────────
+# Design: .agent-rfc/designs/template-component-model-s1.md. Rows mirror
+# services/templates/model.py; services/api/template_store.py is the only
+# writer and validates every pack before writing. Patterns are stored as OTTR
+# pattern IRIs from services/templates/patterns/ots.stottr — kind is derived
+# from that catalog, never stored.
+
+
+class TemplatePackRow(SQLModel, table=True):
+    __tablename__ = "template_packs"
+
+    id: str = Field(primary_key=True)
+    name: str
+    layer: str
+    version: int = 1
+    status: str = "draft"
+    source: str | None = None
+    source_version: str | None = None
+    licence: str | None = None
+    attribution: str | None = Field(default=None, sa_column=Column(Text))
+    # sha256 of the pack's canonical content JSON (version excluded): a replay
+    # of an identical save is a no-op instead of a stale-version error.
+    content_hash: str
+    created_at: str
+    updated_at: str
+
+
+class TemplatePackDependencyRow(SQLModel, table=True):
+    __tablename__ = "template_pack_dependencies"
+
+    pack_id: str = Field(
+        sa_column=Column(
+            sa.String,
+            sa.ForeignKey("template_packs.id", ondelete="CASCADE"),
+            primary_key=True,
+        )
+    )
+    depends_on: str = Field(
+        sa_column=Column(
+            sa.String, sa.ForeignKey("template_packs.id"), primary_key=True
+        )
+    )
+
+
+class TemplateComponentRow(SQLModel, table=True):
+    __tablename__ = "template_components"
+    __table_args__ = (
+        sa.UniqueConstraint("pack_id", "key", name="uq_template_components_pack_key"),
+    )
+
+    id: str = Field(primary_key=True)
+    pack_id: str = Field(
+        sa_column=Column(
+            sa.String,
+            sa.ForeignKey("template_packs.id", ondelete="CASCADE"),
+            nullable=False,
+            index=True,
+        )
+    )
+    pattern: str
+    key: str
+    label: str
+    definition: str | None = Field(default=None, sa_column=Column(Text))
+    args: dict = Field(default_factory=dict, sa_column=Column(JSONB))
+    source_ref: str | None = None
+
+
+class TemplateAttributeRow(SQLModel, table=True):
+    __tablename__ = "template_attributes"
+    __table_args__ = (
+        sa.UniqueConstraint(
+            "component_id", "key", name="uq_template_attributes_component_key"
+        ),
+    )
+
+    id: str = Field(primary_key=True)
+    pack_id: str = Field(
+        sa_column=Column(
+            sa.String,
+            sa.ForeignKey("template_packs.id", ondelete="CASCADE"),
+            nullable=False,
+            index=True,
+        )
+    )
+    component_id: str = Field(
+        sa_column=Column(
+            sa.String,
+            sa.ForeignKey("template_components.id", ondelete="CASCADE"),
+            nullable=False,
+            index=True,
+        )
+    )
+    key: str
+    label: str
+    datatype: str
+    definition: str | None = Field(default=None, sa_column=Column(Text))
+    unit: str | None = None
+    is_key: bool = False
+    min_cardinality: int | None = None
+    max_cardinality: int | None = None
+
+
+class TemplateEdgeRow(SQLModel, table=True):
+    """Edge endpoints may live in a dependency pack, so from_id / to_id carry no
+    FK; template_store validates them (and every dependent pack) on each save."""
+
+    __tablename__ = "template_edges"
+
+    id: str = Field(primary_key=True)
+    pack_id: str = Field(
+        sa_column=Column(
+            sa.String,
+            sa.ForeignKey("template_packs.id", ondelete="CASCADE"),
+            nullable=False,
+            index=True,
+        )
+    )
+    pattern: str
+    from_id: str = Field(index=True)
+    to_id: str = Field(index=True)
+    label: str | None = None
+    args: dict = Field(default_factory=dict, sa_column=Column(JSONB))
+    source_ref: str | None = None
+
+
+class TemplateAxiomRow(SQLModel, table=True):
+    __tablename__ = "template_axioms"
+
+    id: str = Field(primary_key=True)
+    pack_id: str = Field(
+        sa_column=Column(
+            sa.String,
+            sa.ForeignKey("template_packs.id", ondelete="CASCADE"),
+            nullable=False,
+            index=True,
+        )
+    )
+    anchor_id: str | None = Field(default=None, index=True)
+    form: str  # ottr | turtle
+    pattern: str | None = None
+    args: dict = Field(default_factory=dict, sa_column=Column(JSONB))
+    turtle: str | None = Field(default=None, sa_column=Column(Text))
+    plain_language: str | None = Field(default=None, sa_column=Column(Text))
+    status: str = "active"
+    source_ref: str | None = None
+
+
+class TemplateAxiomRefRow(SQLModel, table=True):
+    """Every element an axiom mentions (component, attribute or edge id).
+    Derived by services.templates.axioms.axiom_refs — never written by hand."""
+
+    __tablename__ = "template_axiom_refs"
+
+    axiom_id: str = Field(
+        sa_column=Column(
+            sa.String,
+            sa.ForeignKey("template_axioms.id", ondelete="CASCADE"),
+            primary_key=True,
+        )
+    )
+    ref_id: str = Field(primary_key=True, index=True)

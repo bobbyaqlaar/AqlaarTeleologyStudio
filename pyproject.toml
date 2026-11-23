@@ -15,11 +15,20 @@ dependencies = [
     "pydantic>=2.7",
     "pyyaml>=6.0",
     "httpx>=0.27",
+    # Template component model (services/templates): OTTR expansion. Pinned —
+    # maplib 0.20.x behaviour around OTTR none is relied on and tested.
+    "maplib==0.20.26",
+    "polars>=1.0",
+    # OpenTelemetry for the template model (AgentSmith pillar 3), wired through
+    # the vendored runtime/tracing.py; range as runtime/otlp.py recommends.
+    "opentelemetry-sdk>=1.20,<2.0",
+    "opentelemetry-exporter-otlp-proto-http>=1.20,<2.0",
 ]
 
 [project.scripts]
 ots-ingest = "services.ingest.cli:app"
 ots-industry-agent = "services.ingest.industry_agent.cli:app"
+ots-templates = "services.templates.cli:app"
 
 [build-system]
 requires = ["hatchling"]
