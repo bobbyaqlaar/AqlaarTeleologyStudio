@@ -36,8 +36,13 @@ MODULE_NAMES = [
 ]
 
 
+# Later step tests import `main`. Drop it with the auth modules so a
+# required-mode binding cannot outlive this file.
+_LEAKED_MODULES = ("main", "agents_router", "initiative_draft")
+
+
 def _clear_api_modules() -> None:
-    for name in MODULE_NAMES:
+    for name in (*MODULE_NAMES, *_LEAKED_MODULES):
         sys.modules.pop(name, None)
         sys.modules.pop(f"services.api.{name}", None)
     SQLModel.metadata.clear()
@@ -59,12 +64,12 @@ def _drop_database(db_name: str) -> None:
             )
 
 
-@pytest.fixture(scope="session")
+@pytest.fixture(scope="module")
 def engagement_api() -> SimpleNamespace:
     yield from _engagement_api_fixture(auth_mode="off", oidc_issuer=None)
 
 
-@pytest.fixture(scope="session")
+@pytest.fixture(scope="module")
 def optional_auth_engagement_api() -> SimpleNamespace:
     yield from _engagement_api_fixture(
         auth_mode="optional",
@@ -72,7 +77,7 @@ def optional_auth_engagement_api() -> SimpleNamespace:
     )
 
 
-@pytest.fixture(scope="session")
+@pytest.fixture(scope="module")
 def required_auth_engagement_api() -> SimpleNamespace:
     yield from _engagement_api_fixture(
         auth_mode="required",

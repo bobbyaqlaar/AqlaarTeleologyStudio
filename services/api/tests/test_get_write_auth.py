@@ -49,8 +49,13 @@ MODULE_NAMES = [
 ]
 
 
+# Imported by later files (`from main import app`). A session fixture used to
+# leave the required-mode copies in sys.modules until the whole run ended.
+_LEAKED_MODULES = ("main", "agents_router", "initiative_draft")
+
+
 def _clear_api_modules() -> None:
-    for name in MODULE_NAMES:
+    for name in (*MODULE_NAMES, *_LEAKED_MODULES):
         sys.modules.pop(name, None)
         sys.modules.pop(f"services.api.{name}", None)
     SQLModel.metadata.clear()
@@ -72,7 +77,7 @@ def _drop_database(db_name: str) -> None:
             )
 
 
-@pytest.fixture(scope="session")
+@pytest.fixture(scope="module")
 def required_get_write_api() -> SimpleNamespace:
     db_name = f"ots_get_write_{uuid.uuid4().hex[:8]}"
     with psycopg.connect(ADMIN_DB_URL, autocommit=True) as conn:
