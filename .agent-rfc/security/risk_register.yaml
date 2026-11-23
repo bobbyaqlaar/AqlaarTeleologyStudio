@@ -1,14 +1,28 @@
 # Org-owned risk register (SEC-RISK-001).
-# Copy to .agent-rfc/security/risk_register.yaml and fill with real risks.
-# Harness validates schema only — not content truth.
 version: 1
 entries:
-  - id: RISK-EXAMPLE-001
-    description: Example residual risk — replace with organisation-owned entry.
-    severity: medium
+  - id: RISK-SEC-001
+    description: The risk is for local LLMs that are not completely local and may have functions that radiate messages to their hosts.
+    severity: high
     mitigations:
-      - Document accepted residual risk and owner.
-      - Link compensating SEC-* controls below.
+      - Validate each llm by running a local test that sends a message to the llm and verifies that the message is received and responded to, even when the device or laptop is not in network.
     control_ids:
       - SEC-RISK-001
-      - SEC-HITL-001
+
+  - id: RISK-INIT-001
+    description: An AI draft initiative can be stored as accepted work without a separate person confirming it. The review screen then counts that acceptance as approved.
+    severity: high
+    mitigations:
+      - Keep accept_initiative as a human action. A draft stays a draft until a consultant accepts it.
+      - Do not label a consultant-accepted AI suggestion as an approved stream.
+    control_ids:
+      - SEC-AGENCY-001
+
+  - id: RISK-PACK-001
+    description: A draft template pack, or a pack whose licence was never checked, can be copied into a client engagement and shown as the client's process.
+    severity: high
+    mitigations:
+      - Keep publish_template_pack as a human action.
+      - Refuse the copy when the pack is still draft, the licence is unverified, or the stream mapping is still a draft.
+    control_ids:
+      - SEC-AGENCY-001

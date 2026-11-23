@@ -1,7 +1,17 @@
-# High-impact actions requiring HITL (SEC-AGENCY-001).
-# Copy to .agent-rfc/security/agency_manifest.yaml
+# Actions a person must approve (SEC-AGENCY-001).
 version: 1
 actions:
-  - workflow: example_workflow
-    action: high_impact_step
+  - workflow: initiative_review
+    action: accept_initiative
     needs_hitl: true
+    notes: A Step 6 draft stays a draft until a consultant accepts it.
+
+  - workflow: stream_approval
+    action: approve_value_stream
+    needs_hitl: true
+    notes: Approving a stream records who signed the current state. A consultant-accepted AI suggestion is not that approval.
+
+  - workflow: template_publish
+    action: publish_template_pack
+    needs_hitl: true
+    notes: A draft pack, or a pack without a checked licence, is not copied into an engagement until someone publishes it.

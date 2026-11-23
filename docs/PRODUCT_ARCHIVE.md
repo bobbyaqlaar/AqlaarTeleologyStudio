@@ -155,5 +155,6 @@ Detailed session notes remain in [TODO-implementation-plan.md](./TODO-implementa
 | PB-012 · Review all AGENT-GENERATED DRAFT stream mappings | 2026-08-16 — all industry `streams_*.yaml` curated (retail-quality); draft markers removed |
 | PB-013 · Deepen generic APQC baselines via `streams.yaml` | 2026-08-16 — more L2 prefixes + max_level 4; re-emitted generic TTL/BPMN |
 | PB-010 · Human review of APQC↔eTOM alignment candidates | 2026-08-16 — all 34 rows `status: approved` in `apqc-etom.yaml` |
+| PB-101 · Security harness placeholders | 2026-11-23 — local `process-gate security check` passes. SEC-RISK-001, SEC-AGENCY-001, and SEC-MOD-001 pass. SEC-BUDGET-001 and SEC-SELF-001 are not_applicable (`runtime/` is gone); that is not a measured pass. SEC-EVAL-001 stays a declared gap |
 | PB-022 · Actor–Method as default Process UX | 2026-08-17 — unified `/process` (Steps default + editable BPMN); Steps→BPMN write; `seed-from-process`; `/process-model` redirect |
 | PB-033 · Playwright Actor–Method process path | 2026-08-17 — `e2e/process-actor-method.spec.ts`; demo/reality flows open BPMN tab when tagging |
