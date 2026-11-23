@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -7,12 +8,15 @@ from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+logger = logging.getLogger(__name__)
+
 # Repo-root .env (ANTHROPIC_API_KEY etc.); real env vars take precedence.
 load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 
 from agents_router import router as agents_router
 from alignment_router import router as alignment_router
 from audit import router as audit_router
+from auth import refuse_auth_off_outside_dev
 from comments_router import router as comments_router
 from connectors_router import router as connectors_router
 from db import init_db
@@ -34,18 +38,18 @@ fuseki = FusekiClient()
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    refuse_auth_off_outside_dev()
     try:
         if await fuseki.ping():
             await fuseki.ensure_dataset()
     except Exception:
-        pass
+        logger.warning("fuseki startup check failed", exc_info=True)
     try:
         init_db()
     except Exception:
-        # Postgres optional in dev — engagement/process endpoints will 500;
-        # ontology endpoints still work. The web app does not fall back to
-        # sample records: it shows Sign in, Couldn't load, or a write error.
-        pass
+        # Postgres still optional at startup. Endpoints that need it 500.
+        # /health does not check Postgres yet (PB-065, PB-070 runbook).
+        logger.warning("postgres init failed", exc_info=True)
     yield
 
 

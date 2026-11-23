@@ -81,11 +81,19 @@ jobs:
         id: image
         uses: "bobbyaqlaar/AgentSmith/.github/actions/build-push-ghcr@v3.0.0"
 
-      # ── Deploy to production. Set the DEPLOY_COMMAND secret on this
-      # tenant's GitHub Environment to wire in your platform — no workflow
-      # YAML edit needed. Unset = no-op placeholder (OPERATIONS.md "Wire
-      # your platform").
+      # ── Deploy to production. DEPLOY_COMMAND on this tenant's GitHub
+      # Environment is the platform command. Unset fails the job. The
+      # placeholder action is not a successful deploy.
+      - name: "Refuse an unwired production deploy"
+        env:
+          DEPLOY_COMMAND: ${{ secrets.DEPLOY_COMMAND }}
+        run: |
+          if [ -z "${DEPLOY_COMMAND//[[:space:]]/}" ]; then
+            echo "DEPLOY_COMMAND is unset. Production is not deployed. deploy-placeholder is not called."
+            exit 1
+          fi
       - name: "Deploy to production"
+        id: deploy
         uses: "bobbyaqlaar/AgentSmith/.github/actions/deploy-placeholder@v3.0.0"
         env:
           IMAGE_REF: ${{ steps.image.outputs.image_ref }}
@@ -116,7 +124,7 @@ jobs:
         # No continue-on-error — failure must block or trigger rollback
 
       - name: "Rollback on smoke failure"
-        if: failure()
+        if: failure() && (steps.deploy.outcome == 'success' || steps.deploy.outcome == 'failure')
         uses: "bobbyaqlaar/AgentSmith/.github/actions/rollback-notify@v3.0.0"
         with:
           slack_webhook_url: ${{ secrets.SLACK_WEBHOOK_URL }}

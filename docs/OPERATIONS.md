@@ -64,6 +64,8 @@ OTS_OIDC_ISSUER=http://localhost:8081/realms/ots
 # OTS_AUTH_MODE=optional   # or required
 ```
 
+`OTS_AUTH_MODE=off` starts only when `ENVIRONMENT` is `dev`, `development`, `local`, `test`, or `testing`. Unset, `staging`, and `production` refuse to start. Local `.env` keeps `ENVIRONMENT=development`. Production and staging deploys fail the CD job when `DEPLOY_COMMAND` is unset. That job does not call the placeholder action and does not report a deploy.
+
 Keycloak realm import (`infra/keycloak/ots-realm.json`) must set `ots-web` attribute `use.refresh.tokens=true` so refresh tokens are issued. Refresh cookies keep SSO past the access-token TTL until the Keycloak session ends.
 
 **Live connectors (PB-001 — operator action when accounts exist):**
