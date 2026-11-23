@@ -10,13 +10,19 @@ from xml.sax.saxutils import escape
 from audit import Actor, ActorDep, record_audit
 from db import get_session, now_iso
 from db_models import EngagementRow, ProcessStateRow
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
+
+from membership import gate_engagement_access
 from fuseki_client import FusekiClient
 from pydantic import BaseModel, ConfigDict, Field
 from scope import ConsultantDep, require_consultant, require_edit_element
 from stream_ids import is_custom_stream_type, validate_stream_or_custom
 
-router = APIRouter(prefix="/api/v1/process", tags=["process"])
+router = APIRouter(
+    prefix="/api/v1/process",
+    tags=["process"],
+    dependencies=[Depends(gate_engagement_access)],
+)
 fuseki = FusekiClient()
 
 

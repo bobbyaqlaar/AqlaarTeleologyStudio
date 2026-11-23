@@ -3,7 +3,9 @@ from __future__ import annotations
 from audit import Actor, ActorDep
 from db import get_session
 from db_models import EngagementRow, ProcessStateRow
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
+
+from membership import gate_engagement_access
 from fastapi.responses import Response
 from fuseki_client import DEFAULT_INDUSTRY, FusekiClient, FusekiError
 from models import (
@@ -31,7 +33,11 @@ from services.ingest.shacl_validate import (
     validate_graph_shacl,
 )
 
-router = APIRouter(prefix="/api/v1/ontology", tags=["ontology"])
+router = APIRouter(
+    prefix="/api/v1/ontology",
+    tags=["ontology"],
+    dependencies=[Depends(gate_engagement_access)],
+)
 fuseki = FusekiClient()
 
 

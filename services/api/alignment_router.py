@@ -24,7 +24,9 @@ from db_models import (
     TeleologyRowDB,
     ValueStreamRow,
 )
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
+
+from membership import gate_engagement_access
 from fuseki_client import FusekiClient
 from fuseki_safe import fetch_graph_or_empty
 from org_themes import EMPTY_ORG
@@ -32,7 +34,11 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlmodel import select
 from stream_ids import validate_stream_or_custom
 
-router = APIRouter(prefix="/api/v1/alignment", tags=["alignment"])
+router = APIRouter(
+    prefix="/api/v1/alignment",
+    tags=["alignment"],
+    dependencies=[Depends(gate_engagement_access)],
+)
 fuseki = FusekiClient()
 
 

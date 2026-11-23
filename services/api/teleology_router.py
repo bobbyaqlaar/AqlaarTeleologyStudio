@@ -14,7 +14,9 @@ from datetime import UTC, datetime
 from audit import Actor, ActorDep, record_audit
 from db import get_session
 from db_models import EngagementRow, TeleologyRowDB, ValueStreamRow
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
+
+from membership import gate_engagement_access
 from org_themes import EMPTY_ORG
 from profiles import FUNCTION_UNIT_LIBRARY
 from pydantic import BaseModel, ConfigDict, Field
@@ -22,7 +24,11 @@ from scope import require_edit_unit
 from sqlmodel import select
 from stream_ids import validate_stream_or_custom
 
-router = APIRouter(prefix="/api/v1/teleology", tags=["teleology"])
+router = APIRouter(
+    prefix="/api/v1/teleology",
+    tags=["teleology"],
+    dependencies=[Depends(gate_engagement_access)],
+)
 
 VALID_STATUSES = {"draft", "in_review", "approved", "rejected"}
 

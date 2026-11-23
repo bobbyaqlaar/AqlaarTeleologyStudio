@@ -17,7 +17,9 @@ from audit import Actor
 from bpmn_utils import extract_tasks
 from db import get_session
 from db_models import EngagementRow, ProcessStateRow
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
+
+from membership import gate_engagement_access
 from fuseki_client import FusekiClient
 from fuseki_safe import fetch_graph_or_empty
 from llm import LlmUnavailable, generate_json
@@ -25,7 +27,11 @@ from pydantic import BaseModel, ConfigDict, Field
 from scope import ConsultantDep
 from stream_ids import validate_stream_or_custom
 
-router = APIRouter(prefix="/api/v1/gaps", tags=["gaps"])
+router = APIRouter(
+    prefix="/api/v1/gaps",
+    tags=["gaps"],
+    dependencies=[Depends(gate_engagement_access)],
+)
 fuseki = FusekiClient()
 
 GAP_SCHEMA = {

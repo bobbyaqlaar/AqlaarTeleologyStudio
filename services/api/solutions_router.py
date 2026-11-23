@@ -9,7 +9,9 @@ in_review/approved rows.
 
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
+
+from membership import gate_engagement_access
 from pydantic import BaseModel, ConfigDict, Field
 from sqlmodel import select
 
@@ -18,7 +20,11 @@ from db import get_session, now_iso
 from db_models import InitiativeRow, SolutionOptionRow, TeleologyRowDB
 from scope import require_consultant, require_edit_unit
 
-router = APIRouter(prefix="/api/v1/solutions", tags=["solutions"])
+router = APIRouter(
+    prefix="/api/v1/solutions",
+    tags=["solutions"],
+    dependencies=[Depends(gate_engagement_access)],
+)
 
 OPTION_STATUSES = {"draft", "accepted", "dismissed"}
 

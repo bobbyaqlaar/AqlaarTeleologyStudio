@@ -38,7 +38,9 @@ from db_models import (
     SolutionOptionRow,
     TeleologyRowDB,
 )
-from fastapi import APIRouter, Header, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException
+
+from membership import gate_engagement_access
 from fuseki_client import FusekiClient
 from fuseki_safe import fetch_graph_or_empty
 from initiative_draft import deterministic_initiatives, normalize_initiative_item
@@ -57,7 +59,11 @@ from solutions_router import (
 from sqlmodel import select
 from stream_ids import validate_stream_or_custom
 
-router = APIRouter(prefix="/api/v1/agents", tags=["agents"])
+router = APIRouter(
+    prefix="/api/v1/agents",
+    tags=["agents"],
+    dependencies=[Depends(gate_engagement_access)],
+)
 fuseki = FusekiClient()
 
 STRING_LIST = {"type": "array", "items": {"type": "string"}}

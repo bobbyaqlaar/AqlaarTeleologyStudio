@@ -75,12 +75,12 @@ def _seed_engagements() -> None:
             return
 
         consultant = {
-            "userId": "user-consultant-1",
+            "userId": "user-consultant",
             "displayName": "Alex Morgan",
             "role": "consultant",
         }
         stakeholder = {
-            "userId": "user-stakeholder-1",
+            "userId": "user-stakeholder",
             "displayName": "Jordan Lee",
             "role": "stakeholder",
             "functionUnits": ["finance", "operations"],

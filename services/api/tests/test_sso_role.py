@@ -52,8 +52,9 @@ def test_decode_bearer_verifies_audience(monkeypatch: pytest.MonkeyPatch) -> Non
         return {"sub": "u"}
 
     monkeypatch.setattr(jwt, "decode", fake_decode)
-    monkeypatch.setattr(
-        "auth._jwks_client",
+    monkeypatch.setitem(
+        decode_bearer.__globals__,
+        "_jwks_client",
         lambda: SimpleNamespace(
             get_signing_key_from_jwt=lambda _token: SimpleNamespace(key="k")
         ),

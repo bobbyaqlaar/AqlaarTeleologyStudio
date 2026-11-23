@@ -6,7 +6,9 @@ from __future__ import annotations
 import uuid
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
+
+from membership import gate_engagement_access, member_ids
 from pydantic import BaseModel, ConfigDict, Field
 from sqlmodel import select
 
@@ -15,7 +17,11 @@ from db import get_session
 from db_models import CommentRow
 from scope import require_consultant, require_edit_unit
 
-router = APIRouter(prefix="/api/v1/comments", tags=["comments"])
+router = APIRouter(
+    prefix="/api/v1/comments",
+    tags=["comments"],
+    dependencies=[Depends(gate_engagement_access)],
+)
 
 
 class CommentModel(BaseModel):
@@ -51,6 +57,15 @@ class CreateCommentRequest(BaseModel):
     function_unit: str | None = Field(default=None, alias="functionUnit")
     body: str
     resolved: bool = False
+
+
+def _participants(session, engagement_id: str) -> object:
+    from db_models import EngagementRow
+
+    engagement = session.get(EngagementRow, engagement_id)
+    if engagement is None:
+        return []
+    return engagement.participants
 
 
 def _to_model(row: CommentRow) -> CommentModel:
@@ -148,7 +163,9 @@ def resolve_comment(comment_id: str, actor: Actor = ActorDep) -> CommentModel:
     require_consultant(actor, "Only consultants may resolve comments")
     with get_session() as session:
         row = session.get(CommentRow, comment_id)
-        if not row:
+        if row is None or actor.id not in member_ids(
+            _participants(session, row.engagement_id)
+        ):
             raise HTTPException(status_code=404, detail="Comment not found")
         row.resolved = True
         session.add(row)

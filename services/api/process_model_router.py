@@ -23,7 +23,9 @@ from db_models import (
     ProcessStateRow,
     ProcessStepRow,
 )
-from fastapi import APIRouter, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
+
+from membership import gate_engagement_access, require_member_engagement
 from fuseki_client import FusekiClient
 from process_model_bpmn import generate_bpmn
 from process_validation import validate_process
@@ -33,7 +35,11 @@ from scope import require_consultant
 from sqlmodel import select
 from stream_ids import is_custom_stream_type, validate_stream_or_custom
 
-router = APIRouter(prefix="/api/v1/process-model", tags=["process-model"])
+router = APIRouter(
+    prefix="/api/v1/process-model",
+    tags=["process-model"],
+    dependencies=[Depends(gate_engagement_access)],
+)
 fuseki = FusekiClient()
 
 
@@ -227,7 +233,8 @@ def list_actors(
         rows = [
             r
             for r in rows
-            if r.engagement_id is None or r.engagement_id == engagement_id
+            if r.engagement_id is None
+            or (engagement_id is not None and r.engagement_id == engagement_id)
         ]
         return [
             ActorModel(
@@ -308,9 +315,12 @@ def delete_actor(actor_id: str, actor: Actor = ActorDep):
     require_consultant(actor, "Only consultants may manage process-model actors")
     with get_session() as session:
         row = session.get(ActorRow, actor_id)
-        if row:
-            session.delete(row)
-            session.commit()
+        if row is None:
+            return
+        if row.engagement_id:
+            require_member_engagement(session, row.engagement_id, actor)
+        session.delete(row)
+        session.commit()
 
 
 # --- methods -------------------------------------------------------------
@@ -327,7 +337,10 @@ def list_methods(
         rows = [
             r
             for r in rows
-            if (r.engagement_id is None or r.engagement_id == engagement_id)
+            if (
+                r.engagement_id is None
+                or (engagement_id is not None and r.engagement_id == engagement_id)
+            )
             and (actor_id is None or r.actor_id == actor_id)
         ]
         return [_method_model(session, r) for r in sorted(rows, key=lambda r: r.name)]
@@ -372,13 +385,16 @@ def create_method(payload: CreateMethodRequest, actor: Actor = ActorDep):
 def delete_method(method_id: str, actor: Actor = ActorDep):
     require_consultant(actor, "Only consultants may manage process-model methods")
     with get_session() as session:
+        row = session.get(MethodRow, method_id)
+        if row is None:
+            return
+        if row.engagement_id:
+            require_member_engagement(session, row.engagement_id, actor)
         for param in session.exec(
             select(MethodParamRow).where(MethodParamRow.method_id == method_id)
         ).all():
             session.delete(param)
-        row = session.get(MethodRow, method_id)
-        if row:
-            session.delete(row)
+        session.delete(row)
         session.commit()
 
 

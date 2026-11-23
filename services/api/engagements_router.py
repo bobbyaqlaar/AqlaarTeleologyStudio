@@ -11,7 +11,7 @@ import re
 from typing import Any, Literal
 import uuid
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 from sqlmodel import select, Session
 
@@ -37,6 +37,7 @@ from db_models import (
 )
 from fuseki_client import FusekiClient
 from fuseki_safe import fetch_graph_or_empty
+from membership import gate_engagement_access
 from models import AgentScheduleModel, AgentSchedulesPutRequest
 from profiles import FUNCTION_UNIT_LIBRARY, list_profiles, load_profile
 from scope import ConsultantDep, require_consultant, require_reviewer
@@ -49,7 +50,11 @@ from stream_ids import (
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/api/v1/engagements", tags=["engagements"])
+router = APIRouter(
+    prefix="/api/v1/engagements",
+    tags=["engagements"],
+    dependencies=[Depends(gate_engagement_access)],
+)
 fuseki = FusekiClient()
 
 ProcessOrigin = Literal["native", "copied", "custom"]
@@ -670,7 +675,9 @@ async def list_engagements(actor: Actor = ActorDep) -> list[EngagementModel]:
     def _load() -> list[EngagementModel]:
         with get_session() as session:
             rows = session.exec(
-                select(EngagementRow).order_by(EngagementRow.created_at.desc())
+                select(EngagementRow)
+                .where(EngagementRow.participants.contains([{"userId": actor.id}]))
+                .order_by(EngagementRow.created_at.desc())
             ).all()
             return [
                 _to_model(
@@ -769,6 +776,129 @@ async def create_engagement(
             )
 
     return await asyncio.to_thread(_create)
+
+
+class ParticipantWriteRequest(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    user_id: str = Field(min_length=1, alias="userId")
+    display_name: str = Field(min_length=1, alias="displayName")
+    role: Literal["consultant", "stakeholder"]
+    function_units: list[str] = Field(default_factory=list, alias="functionUnits")
+
+
+def _participant_units(units: list[str]) -> list[str]:
+    cleaned: list[str] = []
+    for unit in units:
+        if not isinstance(unit, str) or not unit.strip():
+            raise HTTPException(
+                status_code=422,
+                detail="functionUnits entries must be non-empty strings",
+            )
+        cleaned.append(unit.strip())
+    return cleaned
+
+
+def _load_member_model(session: Session, engagement_id: str) -> EngagementModel:
+    row = _get_or_404(session, engagement_id)
+    return _to_model(
+        row,
+        _streams_for(session, engagement_id),
+        _compute_function_usage(session, engagement_id, row),
+    )
+
+
+@router.post("/{engagement_id}/participants", response_model=EngagementModel)
+async def add_participant(
+    engagement_id: str,
+    payload: ParticipantWriteRequest,
+    actor: Actor = ActorDep,
+) -> EngagementModel:
+    """Consultant on this engagement adds or replaces one participant."""
+    require_consultant(actor)
+
+    def _add() -> EngagementModel:
+        with get_session() as session:
+            row = _get_or_404(session, engagement_id)
+            replacement = {
+                "userId": payload.user_id.strip(),
+                "displayName": payload.display_name.strip(),
+                "role": payload.role,
+                "functionUnits": _participant_units(payload.function_units),
+            }
+            updated: list[dict] = []
+            replaced = False
+            for item in row.participants or []:
+                if (
+                    isinstance(item, dict)
+                    and item.get("userId") == replacement["userId"]
+                ):
+                    updated.append(replacement)
+                    replaced = True
+                elif isinstance(item, dict):
+                    updated.append(item)
+            if not replaced:
+                updated.append(replacement)
+            row.participants = updated
+            row.updated_at = now_iso()
+            session.add(row)
+            record_audit(
+                session,
+                actor,
+                action="participant.upserted",
+                artefact_type="participant",
+                artefact_id=replacement["userId"],
+                engagement_id=engagement_id,
+                detail={"role": payload.role},
+            )
+            session.commit()
+            session.refresh(row)
+            return _load_member_model(session, engagement_id)
+
+    return await asyncio.to_thread(_add)
+
+
+@router.delete(
+    "/{engagement_id}/participants/{participant_id}",
+    response_model=EngagementModel,
+)
+async def remove_participant(
+    engagement_id: str,
+    participant_id: str,
+    actor: Actor = ActorDep,
+) -> EngagementModel:
+    """Consultant removes one participant. The last one stays."""
+    require_consultant(actor)
+
+    def _remove() -> EngagementModel:
+        with get_session() as session:
+            row = _get_or_404(session, engagement_id)
+            current = [
+                item for item in (row.participants or []) if isinstance(item, dict)
+            ]
+            kept = [item for item in current if item.get("userId") != participant_id]
+            if len(kept) == len(current):
+                raise HTTPException(status_code=404, detail="Participant not found")
+            if not kept:
+                raise HTTPException(
+                    status_code=409, detail="Engagement needs a participant"
+                )
+            row.participants = kept
+            row.updated_at = now_iso()
+            session.add(row)
+            record_audit(
+                session,
+                actor,
+                action="participant.removed",
+                artefact_type="participant",
+                artefact_id=participant_id,
+                engagement_id=engagement_id,
+            )
+            session.commit()
+            session.refresh(row)
+            return _load_member_model(session, engagement_id)
+
+    return await asyncio.to_thread(_remove)
 
 
 class EngagementProgressModel(BaseModel):

@@ -19,10 +19,15 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlmodel import select
 
 from auth import AUTH_MODE, claims_to_identity, decode_bearer, unauthorized
+from membership import gate_engagement_access
 from db import get_session, now_iso
 from db_models import AuditEventRow
 
-router = APIRouter(prefix="/api/v1/audit", tags=["audit"])
+router = APIRouter(
+    prefix="/api/v1/audit",
+    tags=["audit"],
+    dependencies=[Depends(gate_engagement_access)],
+)
 
 
 @dataclass

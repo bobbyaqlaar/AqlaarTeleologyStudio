@@ -120,7 +120,27 @@ def _linear_state() -> object:
 
 
 def _engagement() -> object:
-    return SimpleNamespace(id="eng-1", industry="generic")
+    return SimpleNamespace(
+        id="eng-1",
+        industry="generic",
+        participants=[
+            {
+                "userId": "user-consultant",
+                "displayName": "Consultant",
+                "role": "consultant",
+            }
+        ],
+    )
+
+
+def _bind_membership(monkeypatch, session: _FakeSession) -> None:
+    """The route gate reads the same fake engagement the handler does."""
+    membership = importlib.import_module("membership")
+
+    def _assert(engagement_id: str, actor: object) -> None:
+        membership.require_member_engagement(session, engagement_id, actor)
+
+    monkeypatch.setattr(membership, "assert_member", _assert)
 
 
 def test_draft_bpmn_edits_filters_invalid_ids_and_clamps(monkeypatch) -> None:
@@ -173,6 +193,7 @@ def test_draft_bpmn_edits_filters_invalid_ids_and_clamps(monkeypatch) -> None:
 
     monkeypatch.setattr(agents_router, "get_session", lambda: session)
     monkeypatch.setattr(agents_router, "generate_json", fake_generate_json)
+    _bind_membership(monkeypatch, session)
 
     response = client.post("/api/v1/agents/eng-1/o2c/draft-bpmn-edits")
 
@@ -195,6 +216,7 @@ def test_apply_bpmn_edit_updates_process_state_and_clears_meta(monkeypatch) -> N
     bpmn_edit = importlib.import_module("bpmn_edit")
 
     monkeypatch.setattr(agents_router, "get_session", lambda: session)
+    _bind_membership(monkeypatch, session)
 
     response = client.post(
         "/api/v1/agents/eng-1/o2c/apply-bpmn-edit",
@@ -247,6 +269,7 @@ def test_apply_bpmn_edit_returns_422_on_value_error(monkeypatch) -> None:
     )
 
     monkeypatch.setattr(agents_router, "get_session", lambda: session)
+    _bind_membership(monkeypatch, session)
 
     response = client.post(
         "/api/v1/agents/eng-1/o2c/apply-bpmn-edit",

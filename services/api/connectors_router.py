@@ -16,7 +16,9 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
+
+from membership import gate_engagement_access
 from pydantic import BaseModel, ConfigDict, Field
 from sqlmodel import select
 
@@ -32,7 +34,11 @@ from db_models import (
 )
 from scope import require_consultant
 
-router = APIRouter(prefix="/api/v1/connectors", tags=["connectors"])
+router = APIRouter(
+    prefix="/api/v1/connectors",
+    tags=["connectors"],
+    dependencies=[Depends(gate_engagement_access)],
+)
 
 CONNECTOR_TYPES = ("salesforce", "jira")
 

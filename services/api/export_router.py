@@ -13,6 +13,8 @@ import io
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+
+from membership import gate_engagement_access
 from fastapi.responses import Response
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
@@ -38,7 +40,11 @@ from db_models import (
 )
 from stream_ids import STREAM_LABELS, STREAM_TYPES
 
-router = APIRouter(prefix="/api/v1/engagements", tags=["export"])
+router = APIRouter(
+    prefix="/api/v1/engagements",
+    tags=["export"],
+    dependencies=[Depends(gate_engagement_access)],
+)
 
 _styles = getSampleStyleSheet()
 _body = _styles["BodyText"]
