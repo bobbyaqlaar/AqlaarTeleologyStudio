@@ -42,9 +42,14 @@ THESAURUS = REPO / "data" / "thesaurus"
 ALL_STREAMS = list(STREAM_TYPES)
 
 
-def _load_stream_mappings(industry: str = "generic") -> dict[str, StreamMapping]:
-    per_industry = STREAMS_YAML.with_name(f"streams_{industry}.yaml")
-    path = per_industry if per_industry.exists() else STREAMS_YAML
+def _load_stream_mappings(
+    industry: str = "generic", path: Path | None = None
+) -> dict[str, StreamMapping]:
+    """Stream → subtree mappings. `path` (used by the template importer) reads
+    that file exactly; otherwise streams_{industry}.yaml, else streams.yaml."""
+    if path is None:
+        per_industry = STREAMS_YAML.with_name(f"streams_{industry}.yaml")
+        path = per_industry if per_industry.exists() else STREAMS_YAML
     raw = yaml.safe_load(path.read_text())
     return {
         key: StreamMapping(stream=key, label=value["label"], subtrees=value["subtrees"])

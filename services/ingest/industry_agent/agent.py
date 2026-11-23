@@ -73,12 +73,17 @@ def _write_cache(slug: str, elements: list[ProcessElement]) -> None:
     )
 
 
-def _write_streams_yaml(slug: str, label: str, proposal: dict) -> None:
+def _write_streams_yaml(
+    slug: str, label: str, proposal: dict, path: Path | None = None
+) -> bool:
     """Write the agent's draft mapping, but never overwrite a human-reviewed one
-    (a file that lacks the agent-draft marker is treated as curated)."""
-    path = MAPPING_DIR / f"streams_{slug}.yaml"
+    (a file that lacks the agent-draft marker is treated as curated).
+
+    `path` defaults to mapping/streams_{slug}.yaml; the template importer passes
+    its own target (e.g. streams_telecom_pcf.yaml). Returns whether it wrote."""
+    path = path or MAPPING_DIR / f"streams_{slug}.yaml"
     if path.exists() and AGENT_DRAFT_MARKER not in path.read_text():
-        return
+        return False
     header = (
         f"# {label} value stream mapping — {AGENT_DRAFT_MARKER}.\n"
         f"# Produced by services/ingest/industry_agent from the APQC {label} PCF.\n"
@@ -88,6 +93,7 @@ def _write_streams_yaml(slug: str, label: str, proposal: dict) -> None:
     )
     body = yaml.safe_dump(proposal, sort_keys=False, default_flow_style=False)
     path.write_text(header + body)
+    return True
 
 
 def _write_profile(slug: str, profile: dict) -> None:
