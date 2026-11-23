@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Check, ExternalLink, RotateCcw, X } from "lucide-react";
 import { FUNCTION_UNIT_MAP } from "@/lib/constants/function-units";
 import { streamShortLabel } from "@/lib/constants/value-streams";
-import type { FunctionalUnit, ReviewQueueItem } from "@/lib/types";
+import type { ReviewQueueItem } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -14,7 +14,7 @@ interface ReviewQueueTableProps {
   selectedId: string | null;
   canEdit: boolean;
   canApprove: boolean;
-  functionUnits: FunctionalUnit[];
+  functionUnits: readonly string[];
   busyId: string | null;
   onSelect: (item: ReviewQueueItem) => void;
   onApprove: (item: ReviewQueueItem) => void;
@@ -35,7 +35,7 @@ const STATUS_VARIANT: Record<
 
 function canStakeholderActOnItem(
   item: ReviewQueueItem,
-  functionUnits: FunctionalUnit[],
+  functionUnits: readonly string[],
 ): boolean {
   if (item.artefactType === "process_feedback") {
     return false;

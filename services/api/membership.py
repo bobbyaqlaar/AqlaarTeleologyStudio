@@ -10,12 +10,18 @@ from __future__ import annotations
 
 import asyncio
 import json
+from contextvars import ContextVar
 from typing import TYPE_CHECKING
 
 from fastapi import HTTPException, Request
 
 if TYPE_CHECKING:
     from audit import Actor
+
+# None: the gate has not run. []: this request grants no function units.
+participant_scope: ContextVar[list[str] | None] = ContextVar(
+    "ots_participant_scope", default=None
+)
 
 
 def member_ids(participants: object) -> set[str]:
@@ -32,6 +38,20 @@ def member_ids(participants: object) -> set[str]:
     return found
 
 
+def participant_function_units(participants: object, user_id: str) -> list[str]:
+    """functionUnits on this user's participant. Missing means no units."""
+    if not isinstance(participants, list):
+        return []
+    for item in participants:
+        if not isinstance(item, dict) or item.get("userId") != user_id:
+            continue
+        raw = item.get("functionUnits")
+        if not isinstance(raw, list):
+            return []
+        return [unit.strip() for unit in raw if isinstance(unit, str) and unit.strip()]
+    return []
+
+
 def require_member_engagement(session, engagement_id: str, actor: Actor) -> None:
     """404 when the engagement is missing or this actor is not a participant."""
     from db_models import EngagementRow
@@ -41,17 +61,22 @@ def require_member_engagement(session, engagement_id: str, actor: Actor) -> None
         raise HTTPException(status_code=404, detail="Engagement not found")
 
 
-def assert_member(engagement_id: str, actor: Actor) -> None:
+def assert_member(engagement_id: str, actor: Actor) -> list[str]:
+    """404 unless this actor is a participant. Returns that participant's units."""
     from db import get_session
+    from db_models import EngagementRow
 
     with get_session() as session:
-        require_member_engagement(session, engagement_id, actor)
+        row = session.get(EngagementRow, engagement_id)
+        if row is None or actor.id not in member_ids(row.participants):
+            raise HTTPException(status_code=404, detail="Engagement not found")
+        return participant_function_units(row.participants, actor.id)
 
 
 def actor_from_request(request: Request) -> Actor:
-    from audit import get_actor
+    from audit import build_actor
 
-    return get_actor(
+    return build_actor(
         authorization=request.headers.get("authorization"),
         user_id=request.headers.get("x-ots-user-id"),
         user_name=request.headers.get("x-ots-user-name"),
@@ -95,9 +120,11 @@ async def gate_engagement_access(request: Request) -> None:
     """Router dependency. Skips routes that do not name an engagement."""
     ids = await engagement_ids_from_request(request)
     if not ids:
+        participant_scope.set([])
         return
     if len(ids) > 1:
         raise HTTPException(status_code=400, detail="Engagement id mismatch")
     actor = actor_from_request(request)
     engagement_id = next(iter(ids))
-    await asyncio.to_thread(assert_member, engagement_id, actor)
+    units = await asyncio.to_thread(assert_member, engagement_id, actor)
+    participant_scope.set(list(units))

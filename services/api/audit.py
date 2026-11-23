@@ -19,7 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlmodel import select
 
 from auth import AUTH_MODE, claims_to_identity, decode_bearer, unauthorized
-from membership import gate_engagement_access
+from membership import gate_engagement_access, participant_scope
 from db import get_session, now_iso
 from db_models import AuditEventRow
 
@@ -38,33 +38,27 @@ class Actor:
     function_units: list[str]
 
 
-def _parse_function_units(raw: str | None) -> list[str]:
-    if not raw:
-        return []
-    return [part.strip() for part in raw.split(",") if part.strip()]
-
-
-def get_actor(
-    authorization: str | None = Header(default=None),
-    user_id: str | None = Header(default=None, alias="X-OTS-User-Id"),
-    user_name: str | None = Header(default=None, alias="X-OTS-User-Name"),
-    user_role: str | None = Header(default=None, alias="X-OTS-User-Role"),
-    function_units_header: str | None = Header(
-        default=None, alias="X-OTS-Function-Units"
-    ),
+def build_actor(
+    authorization: str | None = None,
+    user_id: str | None = None,
+    user_name: str | None = None,
+    user_role: str | None = None,
+    function_units_header: str | None = None,
 ) -> Actor:
-    units = _parse_function_units(function_units_header)
+    """Identity from the bearer token or the demo headers.
 
-    # SSO path: a valid OIDC bearer token wins over headers (see auth.py).
+    `function_units_header` is accepted and ignored. Function-unit scope
+    is the participant record, applied by `get_actor` after the gate.
+    """
+    del function_units_header
+
     if AUTH_MODE != "off" and authorization and authorization.startswith("Bearer "):
         try:
             claims = decode_bearer(authorization)
         except Exception as exc:
             raise unauthorized(f"Invalid bearer token: {exc}") from exc
         sub, name, role = claims_to_identity(claims)
-        # A missing OTS role raises 401 from claims_to_identity. Scope still
-        # comes from the client header (PB-048). Realm roles do not carry it.
-        return Actor(id=sub, name=name, role=role, function_units=units)
+        return Actor(id=sub, name=name, role=role, function_units=[])
 
     if AUTH_MODE == "required":
         raise unauthorized("Bearer token required")
@@ -79,8 +73,33 @@ def get_actor(
         id=user_id or default_id,
         name=user_name or default_name,
         role=resolved_role,
-        function_units=units,
+        function_units=[],
     )
+
+
+def get_actor(
+    authorization: str | None = Header(default=None),
+    user_id: str | None = Header(default=None, alias="X-OTS-User-Id"),
+    user_name: str | None = Header(default=None, alias="X-OTS-User-Name"),
+    user_role: str | None = Header(default=None, alias="X-OTS-User-Role"),
+    function_units_header: str | None = Header(
+        default=None, alias="X-OTS-Function-Units"
+    ),
+    _scope: None = Depends(gate_engagement_access),
+) -> Actor:
+    """Route actor. The gate has already stored this engagement's units."""
+    del _scope
+    actor = build_actor(
+        authorization=authorization,
+        user_id=user_id,
+        user_name=user_name,
+        user_role=user_role,
+        function_units_header=function_units_header,
+    )
+    granted = participant_scope.get()
+    if granted is not None:
+        actor.function_units = list(granted)
+    return actor
 
 
 ActorDep = Depends(get_actor)

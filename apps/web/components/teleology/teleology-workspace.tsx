@@ -50,12 +50,12 @@ interface TeleologyWorkspaceProps {
 
 function canStakeholderApproveRow(
   row: TeleologyRow,
-  functionUnits: FunctionalUnit[],
+  functionUnits: readonly string[],
 ): boolean {
   if (!row.functionUnit) {
     return true;
   }
-  return functionUnits.includes(row.functionUnit as FunctionalUnit);
+  return functionUnits.includes(row.functionUnit);
 }
 
 export function TeleologyWorkspace({

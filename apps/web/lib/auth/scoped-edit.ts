@@ -1,8 +1,6 @@
-import type { FunctionalUnit } from "@/lib/types";
-
 export interface ScopedEditActor {
   canEditAll: boolean;
-  functionUnits: FunctionalUnit[];
+  functionUnits: readonly string[];
 }
 
 /** Stream-level / null unit: any scoped actor; else must include unit. */
@@ -16,7 +14,7 @@ export function canEditUnit(
   if (functionUnit == null) {
     return true;
   }
-  return actor.functionUnits.includes(functionUnit as FunctionalUnit);
+  return actor.functionUnits.includes(functionUnit);
 }
 
 /** Untagged elements: consultant only. */
@@ -30,5 +28,5 @@ export function canEditElement(
   if (functionUnit == null) {
     return false;
   }
-  return actor.functionUnits.includes(functionUnit as FunctionalUnit);
+  return actor.functionUnits.includes(functionUnit);
 }

@@ -16,7 +16,6 @@ import {
 import {
   defaultIdentityForRole,
   getAuthSession,
-  setDemoFunctionUnits,
   setDemoIdentity,
   type AuthSession,
 } from "@/lib/auth/session";
@@ -24,13 +23,13 @@ import {
   canEditElement as scopedCanEditElement,
   canEditUnit as scopedCanEditUnit,
 } from "@/lib/auth/scoped-edit";
-import type { FunctionalUnit, UserRole } from "@/lib/types";
+import type { UserRole } from "@/lib/types";
 
 interface RoleContextValue {
   role: UserRole;
   setRole: (role: UserRole) => void;
-  functionUnits: FunctionalUnit[];
-  setFunctionUnits: (units: FunctionalUnit[]) => void;
+  functionUnits: readonly string[];
+  setFunctionUnits: (units: readonly string[]) => void;
   /** Consultant-only structural / agent actions (legacy name kept). */
   canEdit: boolean;
   canEditAll: boolean;
@@ -52,10 +51,7 @@ export function roleFromSession(session: AuthSession | null): UserRole {
 export function RoleProvider({ children }: { children: ReactNode }): ReactNode {
   const [role, setRole] = useState<UserRole>("consultant");
   const [session, setSession] = useState<AuthSession | null>(null);
-  const [functionUnits, setFunctionUnits] = useState<FunctionalUnit[]>([
-    "finance",
-    "operations",
-  ]);
+  const [functionUnits, setFunctionUnits] = useState<readonly string[]>([]);
 
   // Adopt an SSO session (created by /auth/callback) after mount.
   useEffect(() => {
@@ -91,12 +87,10 @@ export function RoleProvider({ children }: { children: ReactNode }): ReactNode {
   // Keep the demo identity headers in sync with the dev switcher.
   useEffect(() => {
     if (session) {
-      setDemoFunctionUnits(functionUnits);
       return;
     }
     setDemoIdentity(defaultIdentityForRole(role));
-    setDemoFunctionUnits(functionUnits);
-  }, [role, session, functionUnits]);
+  }, [role, session]);
 
   const value = useMemo<RoleContextValue>(() => {
     const canEditAll = role === "consultant";

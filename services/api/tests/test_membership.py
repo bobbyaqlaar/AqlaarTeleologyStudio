@@ -320,3 +320,60 @@ def test_process_actor_without_membership_is_hidden(
         headers=owner,
     )
     assert actor_id in {row["id"] for row in still.json()}
+
+
+def test_function_unit_header_does_not_grant_scope(
+    membership_api: SimpleNamespace,
+) -> None:
+    client = membership_api.client
+    owner = _headers("user-scope-owner")
+    created = client.post(
+        "/api/v1/engagements",
+        headers=owner,
+        json={"name": "Scope", "client": "Acme", "industry": "generic"},
+    )
+    assert created.status_code == 200
+    engagement_id = created.json()["id"]
+    added = client.post(
+        f"/api/v1/engagements/{engagement_id}/participants",
+        headers=owner,
+        json={
+            "userId": "user-scoped",
+            "displayName": "Scoped",
+            "role": "stakeholder",
+            "functionUnits": ["sales"],
+        },
+    )
+    assert added.status_code == 200
+
+    stakeholder = {
+        **_headers("user-scoped", role="stakeholder"),
+        "X-OTS-Function-Units": "finance",
+    }
+    allowed = client.post(
+        "/api/v1/comments",
+        headers=stakeholder,
+        json={
+            "engagementId": engagement_id,
+            "streamType": "o2c",
+            "targetId": "task-sales",
+            "targetLabel": "Sell",
+            "functionUnit": "sales",
+            "body": "in scope",
+        },
+    )
+    assert allowed.status_code == 200, allowed.text
+    refused = client.post(
+        "/api/v1/comments",
+        headers=stakeholder,
+        json={
+            "engagementId": engagement_id,
+            "streamType": "o2c",
+            "targetId": "task-finance",
+            "targetLabel": "Bill",
+            "functionUnit": "finance",
+            "body": "header said finance",
+        },
+    )
+    assert refused.status_code == 403
+    assert refused.json()["detail"] == "Outside function-unit scope"
