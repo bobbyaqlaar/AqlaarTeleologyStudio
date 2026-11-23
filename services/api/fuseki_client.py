@@ -5,15 +5,19 @@ from pathlib import Path
 from typing import Any
 
 import httpx
-
-from stream_ids import DEFAULT_INDUSTRY, VALID_STREAMS
+from stream_ids import DEFAULT_INDUSTRY, VALID_STREAMS, is_custom_stream_type
 
 FUSEKI_URL = os.getenv("FUSEKI_URL", "http://localhost:3030").rstrip("/")
 FUSEKI_DATASET = os.getenv("FUSEKI_DATASET", "ots")
 FUSEKI_USER = os.getenv("FUSEKI_USER", "admin")
 FUSEKI_PASSWORD = os.getenv("FUSEKI_PASSWORD", "admin")
-BASELINE_DIR = Path(os.getenv("OTS_BASELINE_DIR", "../../data/baselines")).resolve()
-THESAURUS_DIR = Path(os.getenv("OTS_THESAURUS_DIR", "../../data/thesaurus")).resolve()
+_REPO_DATA_DIR = Path(__file__).resolve().parents[2] / "data"
+BASELINE_DIR = Path(
+    os.getenv("OTS_BASELINE_DIR", str(_REPO_DATA_DIR / "baselines"))
+).resolve()
+THESAURUS_DIR = Path(
+    os.getenv("OTS_THESAURUS_DIR", str(_REPO_DATA_DIR / "thesaurus"))
+).resolve()
 
 
 class FusekiError(Exception):
@@ -137,6 +141,21 @@ class FusekiClient:
 
         await self._put_ttl(graph_uri, ttl_path.read_text(encoding="utf-8"), "baseline graph")
 
+    async def seed_blank_ontology(self, graph_uri: str, stream_type: str) -> None:
+        """Seed a minimal blank ontology graph for custom processes (no baseline TTL)."""
+        if not is_custom_stream_type(stream_type):
+            raise FusekiError("Blank ontology seed is only for custom processes", 400)
+        safe = "".join(ch if ch.isalnum() or ch in ("_", "-") else "_" for ch in stream_type)
+        ttl = (
+            "@prefix owl: <http://www.w3.org/2002/07/owl#> .\n"
+            "@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n"
+            "@prefix ots: <http://ots.local/ontology/> .\n\n"
+            f"ots:CustomRoot_{safe} a owl:Class ;\n"
+            '  rdfs:label "Business concept" .\n'
+        )
+        await self.clear_graph(graph_uri)
+        await self._put_ttl(graph_uri, ttl, "blank custom ontology")
+
     async def reload_baseline(
         self,
         graph_uri: str,
@@ -226,7 +245,7 @@ class FusekiClient:
         """
         try:
             result = await self.query(query)
-        except Exception:
+        except Exception:  # noqa: BLE001 — Fuseki query failures return empty ancestry
             return {}
         ancestors: dict[str, set[str]] = {}
         for binding in result.get("results", {}).get("bindings", []):
@@ -715,7 +734,7 @@ class FusekiClient:
 
     @staticmethod
     def _iri(value: str) -> str:
-        if value.startswith("http://") or value.startswith("https://"):
+        if value.startswith(("http://", "https://")):
             return f"<{value}>"
         return value
 

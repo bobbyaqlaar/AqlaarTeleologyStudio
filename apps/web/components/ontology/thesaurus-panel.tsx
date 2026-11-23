@@ -59,9 +59,11 @@ export function ThesaurusPanel({
 
   useEffect(() => {
     if (query.trim().length < 2) {
-      setResults([]);
-      setAuthRequired(false);
-      return;
+      const clear = setTimeout(() => {
+        setResults([]);
+        setAuthRequired(false);
+      }, 0);
+      return () => clearTimeout(clear);
     }
     const timer = setTimeout(() => {
       setSearching(true);
@@ -203,7 +205,9 @@ export function ThesaurusPanel({
       {authRequired ? (
         <AuthRequiredState nested title="Sign in required" />
       ) : null}
-      {error ? <p className="text-xs text-amber-500">{error}</p> : null}
+      {error ? (
+        <p className="text-xs text-status-warning-foreground">{error}</p>
+      ) : null}
       {searching ? (
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <Loader2 className="size-3.5 animate-spin" /> Searching…

@@ -76,7 +76,7 @@ export function AiLinkSuggestionsPanel({
           {bpmnLinks.map((proposal) => (
             <div
               key={`${proposal.classUri}-${proposal.taskId}`}
-              className="space-y-2 rounded-md border border-violet-500/20 bg-violet-500/5 p-3"
+              className="space-y-2 rounded-md border border-primary/20 bg-primary/5 p-3"
             >
               <p className="text-sm font-medium">
                 {proposal.classLabel} ↔ {proposal.taskName}
@@ -120,7 +120,7 @@ export function AiLinkSuggestionsPanel({
           {conceptMappings.map((proposal) => (
             <div
               key={`${proposal.classUri}-${proposal.conceptUri}`}
-              className="space-y-2 rounded-md border border-violet-500/20 bg-violet-500/5 p-3"
+              className="space-y-2 rounded-md border border-primary/20 bg-primary/5 p-3"
             >
               <p className="text-sm font-medium">
                 {proposal.classLabel} → {proposal.conceptLabel}

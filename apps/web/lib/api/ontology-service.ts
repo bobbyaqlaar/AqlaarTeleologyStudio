@@ -1,6 +1,5 @@
 import { apiFetch, BackendApiError } from "@/lib/api/backend";
 import type {
-  FunctionalUnit,
   Industry,
   InitializeGraphResult,
   OntologyGraph,
@@ -28,7 +27,7 @@ export const ontologyService = {
 
   async initialize(
     engagementId: string,
-    streamType: ValueStreamType,
+    streamType: string,
     industry: Industry = "generic",
   ): Promise<InitializeGraphResult> {
     return apiFetch(
@@ -48,7 +47,7 @@ export const ontologyService = {
 
   async mapConcept(
     engagementId: string,
-    streamType: ValueStreamType,
+    streamType: string,
     classUri: string,
     conceptUri: string,
   ): Promise<OwlClass> {
@@ -60,7 +59,7 @@ export const ontologyService = {
 
   async unmapConcept(
     engagementId: string,
-    streamType: ValueStreamType,
+    streamType: string,
     classUri: string,
     conceptUri: string,
   ): Promise<OwlClass> {
@@ -72,7 +71,7 @@ export const ontologyService = {
 
   async promoteSeed(
     engagementId: string,
-    streamType: ValueStreamType,
+    streamType: string,
     classUri: string,
     conceptUri: string,
   ): Promise<OwlClass> {
@@ -84,7 +83,7 @@ export const ontologyService = {
 
   async demoteSeed(
     engagementId: string,
-    streamType: ValueStreamType,
+    streamType: string,
     classUri: string,
     conceptUri: string,
   ): Promise<OwlClass> {
@@ -96,16 +95,16 @@ export const ontologyService = {
 
   async getGraph(
     engagementId: string,
-    streamType: ValueStreamType,
+    streamType: string,
   ): Promise<OntologyGraph> {
     return apiFetch(`/api/v1/ontology/${engagementId}/${streamType}`);
   },
 
   async updateClass(
     engagementId: string,
-    streamType: ValueStreamType,
+    streamType: string,
     uri: string,
-    updates: { label?: string; functionUnit?: FunctionalUnit },
+    updates: { label?: string; functionUnit?: string },
   ): Promise<OwlClass> {
     return apiFetch(`/api/v1/ontology/${engagementId}/${streamType}/classes`, {
       method: "PATCH",
@@ -119,7 +118,7 @@ export const ontologyService = {
 
   async validateStream(
     engagementId: string,
-    streamType: ValueStreamType,
+    streamType: string,
   ): Promise<{ valid: boolean; violations: ShaclViolation[] }> {
     return apiFetch(`/api/v1/ontology/${engagementId}/${streamType}/validate`, {
       method: "POST",
@@ -128,7 +127,7 @@ export const ontologyService = {
 
   async linkBpmnElement(
     engagementId: string,
-    streamType: ValueStreamType,
+    streamType: string,
     classUri: string,
     bpmnElementId: string,
   ): Promise<OwlClass> {
@@ -140,7 +139,7 @@ export const ontologyService = {
 
   async linkGoal(
     engagementId: string,
-    streamType: ValueStreamType,
+    streamType: string,
     classUri: string,
     teleologyRowId: string,
   ): Promise<OwlClass> {
@@ -155,7 +154,7 @@ export const ontologyService = {
 
   async unlinkGoal(
     engagementId: string,
-    streamType: ValueStreamType,
+    streamType: string,
     classUri: string,
     teleologyRowId: string,
   ): Promise<OwlClass> {
@@ -170,7 +169,7 @@ export const ontologyService = {
 
   async unlinkBpmnElement(
     engagementId: string,
-    streamType: ValueStreamType,
+    streamType: string,
     classUri: string,
     bpmnElementId: string,
   ): Promise<OwlClass> {

@@ -1,19 +1,11 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException, Query
-from fastapi.responses import Response
-from rdflib import Graph
-
 from audit import Actor, ActorDep
 from db import get_session
-from db_models import ProcessStateRow
+from db_models import EngagementRow, ProcessStateRow
+from fastapi import APIRouter, HTTPException, Query
+from fastapi.responses import Response
 from fuseki_client import DEFAULT_INDUSTRY, FusekiClient, FusekiError
-from services.ingest.shacl_validate import (
-    ShaclViolation,
-    build_class_candidate_graph,
-    validate_graph_shacl,
-)
-from stream_ids import validate_stream
 from models import (
     BaselineCatalogResponse,
     ConceptMappingRequest,
@@ -29,7 +21,15 @@ from models import (
     UnlinkRequest,
     UpdateClassRequest,
 )
+from rdflib import Graph
 from scope import ConsultantDep, require_consultant, require_edit_element
+from stream_ids import is_custom_stream_type, validate_stream_or_custom
+
+from services.ingest.shacl_validate import (
+    ShaclViolation,
+    build_class_candidate_graph,
+    validate_graph_shacl,
+)
 
 router = APIRouter(prefix="/api/v1/ontology", tags=["ontology"])
 fuseki = FusekiClient()
@@ -77,6 +77,9 @@ async def initialize_graph(
 ) -> InitializeResponse:
     _validate_stream(stream_type)
     graph_uri = fuseki.graph_uri(engagement_id, stream_type)
+    origin, resolved_industry = _stream_origin_and_industry(
+        engagement_id, stream_type, industry
+    )
 
     try:
         await fuseki.ensure_dataset()
@@ -87,14 +90,24 @@ async def initialize_graph(
             require_consultant(
                 actor, "Only consultants may force-reload ontology baselines"
             )
-            await fuseki.reload_baseline(graph_uri, stream_type, industry)
+            if origin == "custom":
+                await fuseki.seed_blank_ontology(graph_uri, stream_type)
+            else:
+                await fuseki.reload_baseline(
+                    graph_uri, stream_type, resolved_industry
+                )
             initialized = True
             count = await fuseki.graph_triple_count(graph_uri)
         elif count == 0:
             require_consultant(
                 actor, "Only consultants may initialize ontology baselines"
             )
-            await fuseki.load_baseline(graph_uri, stream_type, industry)
+            if origin == "custom":
+                await fuseki.seed_blank_ontology(graph_uri, stream_type)
+            else:
+                await fuseki.load_baseline(
+                    graph_uri, stream_type, resolved_industry
+                )
             initialized = True
             count = await fuseki.graph_triple_count(graph_uri)
 
@@ -110,14 +123,32 @@ async def initialize_graph(
 async def _load_ontology_payload(
     graph_uri: str,
     stream_type: str,
+    *,
+    engagement_id: str | None = None,
+    industry: str = DEFAULT_INDUSTRY,
 ) -> dict[str, object]:
+    origin = None
+    resolved_industry = industry
+    if engagement_id:
+        origin, resolved_industry = _stream_origin_and_industry(
+            engagement_id, stream_type, industry
+        )
+
     count = await fuseki.graph_triple_count(graph_uri)
     if count == 0:
-        await fuseki.load_baseline(graph_uri, stream_type)
+        if origin == "custom" or is_custom_stream_type(stream_type):
+            await fuseki.seed_blank_ontology(graph_uri, stream_type)
+        else:
+            await fuseki.load_baseline(graph_uri, stream_type, resolved_industry)
 
     payload = await fuseki.fetch_ontology(graph_uri)
-    if len(payload["edges"]) == 0 and len(payload["classes"]) > 0:
-        await fuseki.reload_baseline(graph_uri, stream_type)
+    if (
+        origin != "custom"
+        and not is_custom_stream_type(stream_type)
+        and len(payload["edges"]) == 0
+        and len(payload["classes"]) > 0
+    ):
+        await fuseki.reload_baseline(graph_uri, stream_type, resolved_industry)
         payload = await fuseki.fetch_ontology(graph_uri)
 
     return payload
@@ -132,7 +163,9 @@ async def get_graph(
 
     try:
         await fuseki.ensure_dataset()
-        payload = await _load_ontology_payload(graph_uri, stream_type)
+        payload = await _load_ontology_payload(
+            graph_uri, stream_type, engagement_id=engagement_id
+        )
         classes = await fuseki.enrich_equivalent_seeds(
             engagement_id, list(payload["classes"])
         )
@@ -255,7 +288,9 @@ async def validate_ontology_stream(
 
     try:
         await fuseki.ensure_dataset()
-        payload = await _load_ontology_payload(graph_uri, stream_type)
+        payload = await _load_ontology_payload(
+            graph_uri, stream_type, engagement_id=engagement_id
+        )
         violations = validate_graph_shacl(
             _class_validation_graph(list(payload["classes"]))
         )
@@ -461,4 +496,32 @@ async def _class_or_404(
 
 
 def _validate_stream(stream_type: str) -> None:
-    validate_stream(stream_type)
+    validate_stream_or_custom(stream_type)
+
+
+def _stream_origin_and_industry(
+    engagement_id: str, stream_type: str, fallback_industry: str
+) -> tuple[str | None, str]:
+    """Return (origin, industry) for baseline resolution. Custom → origin=custom."""
+    with get_session() as session:
+        engagement = session.get(EngagementRow, engagement_id)
+        if not engagement:
+            return (
+                "custom" if is_custom_stream_type(stream_type) else None,
+                fallback_industry,
+            )
+        cfg = next(
+            (
+                item
+                for item in (engagement.value_streams_config or [])
+                if isinstance(item, dict) and item.get("type") == stream_type
+            ),
+            None,
+        )
+        if is_custom_stream_type(stream_type) or (
+            cfg and cfg.get("origin") == "custom"
+        ):
+            return "custom", engagement.industry
+        if cfg and cfg.get("origin") == "copied" and cfg.get("sourceIndustry"):
+            return "copied", str(cfg["sourceIndustry"])
+        return (cfg or {}).get("origin"), engagement.industry or fallback_industry

@@ -1,17 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import {
-  ArrowRight,
-  CheckCircle2,
-  Loader2,
-} from "lucide-react";
+import { CheckCircle2, Loader2 } from "lucide-react";
 import {
   OntologyApiError,
   ontologyService,
 } from "@/lib/api/ontology-service";
-import { runWorkspaceLoad, workspaceKindForPayload, type WorkspaceLoadKind } from "@/lib/api/workspace-load";
+import {
+  runWorkspaceLoad,
+  workspaceKindForPayload,
+  type WorkspaceLoadKind,
+} from "@/lib/api/workspace-load";
 import { WorkspaceLoadSwitch } from "@/components/engagements/workspace-load-switch";
 import {
   agentService,
@@ -29,40 +28,57 @@ import { OwlClassPanel } from "@/components/ontology/owl-class-panel";
 import { ShaclViolationsPanel } from "@/components/ontology/shacl-violations-panel";
 import { BpmnLinkPanel } from "@/components/ontology/bpmn-link-panel";
 import { GoalLinkPanel } from "@/components/ontology/goal-link-panel";
-import { ObjectivesContextPanel } from "@/components/teleology/objectives-context-panel";
 import { ThesaurusPanel } from "@/components/ontology/thesaurus-panel";
 import { AiLinkSuggestionsPanel } from "@/components/ontology/ai-link-suggestions-panel";
-import { FunctionUnitLegend } from "@/components/functions/function-unit-legend";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { TechnicalDetails } from "@/components/ontology/technical-details";
+import { StatusBanner } from "@/components/shared/status-banner";
+import { Button } from "@/components/ui/button";
+import { notifyWizardProgressChanged } from "@/lib/constants/navigation";
+import type { StreamDisplayInfo } from "@/lib/process/current-flow-model";
 import { useRole } from "@/lib/context/role-context";
 import type {
+  EnterpriseFunction,
   FunctionalUnit,
   Industry,
   OntologyGraph,
   OwlClass,
+  ProcessOrigin,
   ShaclViolation,
   TeleologyRow,
-  ValueStreamType,
 } from "@/lib/types";
+import { cn } from "@/lib/utils";
+
+type InspectorTab = "details" | "ai" | "links";
+type BannerState = {
+  variant: "info" | "success" | "warning" | "error";
+  message: string;
+} | null;
 
 interface OntologyWorkspaceProps {
   engagementId: string;
-  streamType: ValueStreamType;
-  loadedStreams: ValueStreamType[];
+  streamType: string;
+  loadedStreams: string[];
+  streamDisplays?: StreamDisplayInfo[];
   industry?: Industry;
+  functionUnits?: FunctionalUnit[];
+  enterpriseFunctions?: EnterpriseFunction[];
+  streamOrigin?: ProcessOrigin;
 }
 
 export function OntologyWorkspace({
   engagementId,
   streamType,
   loadedStreams,
+  streamDisplays,
   industry = "generic",
+  functionUnits,
+  enterpriseFunctions,
+  streamOrigin = "native",
 }: OntologyWorkspaceProps): React.ReactNode {
-  const { canEdit, canEditAll, canEditElement } = useRole();
+  const { canEditAll, canEditElement } = useRole();
   const [graph, setGraph] = useState<OntologyGraph | null>(null);
   const [tasks, setTasks] = useState<
-    Array<{ id: string; name: string; functionUnit?: FunctionalUnit }>
+    Array<{ id: string; name: string; functionUnit?: string }>
   >([]);
   const [teleologyRows, setTeleologyRows] = useState<TeleologyRow[]>([]);
   const [selectedClass, setSelectedClass] = useState<OwlClass | null>(null);
@@ -81,26 +97,22 @@ export function OntologyWorkspace({
     ConceptProposal[]
   >([]);
   const [violations, setViolations] = useState<ShaclViolation[]>([]);
-  const [statusMessage, setStatusMessage] = useState<string | null>(null);
-  const [statusTone, setStatusTone] = useState<"muted" | "success" | "warning">(
-    "muted",
-  );
+  const [banner, setBanner] = useState<BannerState>(null);
+  const [inspectorTab, setInspectorTab] = useState<InspectorTab>("details");
   const [triggerBanner, setTriggerBanner] = useState<string | null>(null);
   const autoLinksTriggered = useRef(false);
+  const isCustomOrigin = streamOrigin === "custom";
 
   const showNeutralStatus = (message: string | null): void => {
-    setStatusTone("muted");
-    setStatusMessage(message);
+    setBanner(message ? { variant: "info", message } : null);
   };
 
   const showSuccessStatus = (message: string): void => {
-    setStatusTone("success");
-    setStatusMessage(message);
+    setBanner({ variant: "success", message });
   };
 
   const showWarningStatus = (message: string): void => {
-    setStatusTone("warning");
-    setStatusMessage(message);
+    setBanner({ variant: "warning", message });
   };
 
   const loadData = useCallback(async (): Promise<void> => {
@@ -161,7 +173,10 @@ export function OntologyWorkspace({
   }, [engagementId, streamType, industry, canEditAll]);
 
   useEffect(() => {
-    void loadData();
+    const timer = window.setTimeout(() => {
+      void loadData();
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [loadData]);
 
   const refreshGraph = async (): Promise<void> => {
@@ -388,7 +403,7 @@ export function OntologyWorkspace({
 
   const handleSaveClass = async (updates: {
     label: string;
-    functionUnit?: FunctionalUnit;
+    functionUnit?: string;
   }): Promise<void> => {
     if (!selectedClass || !selectedClassEditable) {
       return;
@@ -405,7 +420,8 @@ export function OntologyWorkspace({
       );
       applyClassUpdate(updated);
       setViolations([]);
-      showSuccessStatus("Class saved to Fuseki.");
+      notifyWizardProgressChanged();
+      showSuccessStatus("Business concept saved.");
     } catch (err) {
       if (
         err instanceof OntologyApiError &&
@@ -413,10 +429,10 @@ export function OntologyWorkspace({
         err.violations
       ) {
         setViolations(err.violations);
-        showWarningStatus("Class save blocked.");
+        showWarningStatus("Save blocked by data model rules.");
       } else {
         setViolations([]);
-        showWarningStatus("Class save failed.");
+        showWarningStatus("Could not save business concept.");
       }
     } finally {
       setSavingClass(false);
@@ -430,14 +446,14 @@ export function OntologyWorkspace({
       const result = await ontologyService.validateStream(engagementId, streamType);
       setViolations(result.violations);
       if (result.valid) {
-        showSuccessStatus("Stream valid.");
+        showSuccessStatus("Data model looks consistent.");
       } else {
         showWarningStatus(
           `${result.violations.length} issue${result.violations.length === 1 ? "" : "s"} found.`,
         );
       }
     } catch {
-      showWarningStatus("Validate stream failed.");
+      showWarningStatus("Could not validate the data model.");
     } finally {
       setValidatingStream(false);
     }
@@ -557,7 +573,7 @@ export function OntologyWorkspace({
         loading={loading}
         kind={workspaceKindForPayload(loadKind, graph != null)}
         onRetry={() => void loadData()}
-        loadingMessage="Loading ontology from Fuseki…"
+        loadingMessage="Loading data model…"
       />
     );
   }
@@ -569,41 +585,41 @@ export function OntologyWorkspace({
           engagementId={engagementId}
           loadedStreams={loadedStreams}
           activeStream={streamType}
+          streamDisplays={streamDisplays}
         />
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <span
-              className={
-                apiOnline ? "text-emerald-500" : "text-amber-500"
-              }
-            >
-              Fuseki {apiOnline ? "online" : "degraded"}
-            </span>
-            <span className="hidden font-mono lg:inline">{graph.graphUri}</span>
-          </div>
-          <Button
-            size="sm"
-            variant="outline"
-            className="gap-2"
-            disabled={validatingStream}
-            onClick={() => void handleValidateStream()}
-          >
-            {validatingStream ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : (
-              <CheckCircle2 className="size-4" />
-            )}
-            Validate stream
-          </Button>
-          <Link
-            href={`/engagements/${engagementId}/teleology`}
-            className={cn(buttonVariants({ size: "sm" }), "gap-2")}
-          >
-            Continue to teleology
-            <ArrowRight className="size-4" />
-          </Link>
-        </div>
+        <Button
+          size="sm"
+          variant="outline"
+          className="gap-2"
+          disabled={validatingStream}
+          onClick={() => void handleValidateStream()}
+        >
+          {validatingStream ? (
+            <Loader2 className="size-4 animate-spin" />
+          ) : (
+            <CheckCircle2 className="size-4" />
+          )}
+          Validate data model
+        </Button>
       </div>
+
+      <TechnicalDetails summary="Technical details (data service)">
+        <p className="text-xs text-muted-foreground">
+          Data service{" "}
+          <span
+            className={
+              apiOnline
+                ? "text-status-success-foreground"
+                : "text-status-warning-foreground"
+            }
+          >
+            {apiOnline ? "online" : "unavailable"}
+          </span>
+        </p>
+        <p className="break-all font-mono text-[10px] text-muted-foreground">
+          {graph.graphUri}
+        </p>
+      </TechnicalDetails>
 
       {triggerBanner ? (
         <AgentTriggerBanner
@@ -611,24 +627,28 @@ export function OntologyWorkspace({
           onDismiss={() => setTriggerBanner(null)}
         />
       ) : null}
-      {statusMessage ? (
-        <p
-          className={cn(
-            "rounded-md border p-3 text-sm",
-            statusTone === "warning"
-              ? "border-amber-500/40 bg-amber-500/5 text-amber-600 dark:text-amber-400"
-              : statusTone === "success"
-                ? "border-emerald-500/40 bg-emerald-500/5 text-emerald-600 dark:text-emerald-400"
-                : "border-border/60 bg-muted/20 text-muted-foreground",
-          )}
-        >
-          {statusMessage}
-        </p>
+      {banner ? (
+        <StatusBanner
+          variant={banner.variant}
+          message={banner.message}
+          onDismiss={() => setBanner(null)}
+        />
       ) : null}
       <ShaclViolationsPanel violations={violations} />
 
+      {isCustomOrigin && graph.classes.length <= 1 ? (
+        <StatusBanner
+          variant="info"
+          message="Custom process — start from this seed concept, or link steps as you grow the model."
+        />
+      ) : null}
+
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-4">
+          <p className="text-sm text-muted-foreground">
+            Relationship graph of business concepts for this process. Click a
+            node to inspect and link it.
+          </p>
           <OwlGraphViewer
             classes={graph.classes}
             edges={graph.edges}
@@ -636,6 +656,7 @@ export function OntologyWorkspace({
             highlightBpmnId={selectedTaskId}
             onSelect={(owlClass) => {
               setSelectedClass(owlClass);
+              setInspectorTab("details");
               if (owlClass.linkedBpmnElements[0]) {
                 setSelectedTaskId(owlClass.linkedBpmnElements[0]);
               }
@@ -647,102 +668,148 @@ export function OntologyWorkspace({
             highlightBpmnId={selectedTaskId}
             onSelect={(owlClass) => {
               setSelectedClass(owlClass);
+              setInspectorTab("details");
               if (owlClass.linkedBpmnElements[0]) {
                 setSelectedTaskId(owlClass.linkedBpmnElements[0]);
               }
             }}
           />
-          <OwlClassPanel
-            owlClass={selectedClass}
-            canEdit={selectedClassEditable}
-            saving={savingClass}
-            onSave={(updates) => void handleSaveClass(updates)}
-          />
-          <FunctionUnitLegend compact />
         </div>
 
-        <div className="min-h-[640px] space-y-4">
-          <AiLinkSuggestionsPanel
-            bpmnLinks={bpmnLinkSuggestions}
-            conceptMappings={conceptMappingSuggestions}
-            canEdit={canEditAll}
-            drafting={draftingLinks}
-            applying={linking}
-            onDraft={() => void handleDraftLinksWithAi()}
-            onApplyBpmnLink={(proposal) => void handleApplyBpmnLink(proposal)}
-            onApplyConceptMapping={(proposal) =>
-              void handleApplyConceptMapping(proposal)
-            }
-            onDismissBpmnLink={(proposal) =>
-              setBpmnLinkSuggestions((current) =>
-                current.filter(
-                  (item) =>
-                    !(
-                      item.classUri === proposal.classUri &&
-                      item.taskId === proposal.taskId
+        <div className="flex min-h-[640px] flex-col gap-3">
+          <div
+            role="tablist"
+            aria-label="Data Model inspector"
+            className="inline-flex overflow-hidden rounded-md border border-border"
+          >
+            {(
+              [
+                { id: "details", label: "Details" },
+                {
+                  id: "ai",
+                  label:
+                    bpmnLinkSuggestions.length +
+                      conceptMappingSuggestions.length >
+                    0
+                      ? `AI (${bpmnLinkSuggestions.length + conceptMappingSuggestions.length})`
+                      : "AI suggestions",
+                },
+                { id: "links", label: "Links" },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={inspectorTab === tab.id}
+                className={cn(
+                  "flex-1 px-3 py-2 text-sm transition-colors",
+                  inspectorTab === tab.id
+                    ? "bg-accent text-accent-foreground"
+                    : "text-muted-foreground hover:bg-muted/40",
+                )}
+                onClick={() => setInspectorTab(tab.id)}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          {inspectorTab === "details" ? (
+            <div className="space-y-4" role="tabpanel">
+              <OwlClassPanel
+                owlClass={selectedClass}
+                canEdit={selectedClassEditable}
+                saving={savingClass}
+                enterpriseFunctions={enterpriseFunctions}
+                functionUnits={functionUnits}
+                onSave={(updates) => void handleSaveClass(updates)}
+              />
+              <ThesaurusPanel
+                selectedClass={selectedClass}
+                canEdit={selectedClassEditable}
+                canPromote={canEditAll}
+                mapping={linking}
+                onMap={(conceptUri) => void handleMapConcept(conceptUri)}
+                onUnmap={(conceptUri) => void handleUnmapConcept(conceptUri)}
+                onPromote={(conceptUri) => void handlePromoteSeed(conceptUri)}
+                onDemote={(conceptUri) => void handleDemoteSeed(conceptUri)}
+              />
+            </div>
+          ) : null}
+
+          {inspectorTab === "ai" ? (
+            <div role="tabpanel">
+              <AiLinkSuggestionsPanel
+                bpmnLinks={bpmnLinkSuggestions}
+                conceptMappings={conceptMappingSuggestions}
+                canEdit={canEditAll}
+                drafting={draftingLinks}
+                applying={linking}
+                onDraft={() => void handleDraftLinksWithAi()}
+                onApplyBpmnLink={(proposal) => void handleApplyBpmnLink(proposal)}
+                onApplyConceptMapping={(proposal) =>
+                  void handleApplyConceptMapping(proposal)
+                }
+                onDismissBpmnLink={(proposal) =>
+                  setBpmnLinkSuggestions((current) =>
+                    current.filter(
+                      (item) =>
+                        !(
+                          item.classUri === proposal.classUri &&
+                          item.taskId === proposal.taskId
+                        ),
                     ),
-                ),
-              )
-            }
-            onDismissConceptMapping={(proposal) =>
-              setConceptMappingSuggestions((current) =>
-                current.filter(
-                  (item) =>
-                    !(
-                      item.classUri === proposal.classUri &&
-                      item.conceptUri === proposal.conceptUri
+                  )
+                }
+                onDismissConceptMapping={(proposal) =>
+                  setConceptMappingSuggestions((current) =>
+                    current.filter(
+                      (item) =>
+                        !(
+                          item.classUri === proposal.classUri &&
+                          item.conceptUri === proposal.conceptUri
+                        ),
                     ),
-                ),
-              )
-            }
-          />
-          <ThesaurusPanel
-            selectedClass={selectedClass}
-            canEdit={selectedClassEditable}
-            canPromote={canEditAll}
-            mapping={linking}
-            onMap={(conceptUri) => void handleMapConcept(conceptUri)}
-            onUnmap={(conceptUri) => void handleUnmapConcept(conceptUri)}
-            onPromote={(conceptUri) => void handlePromoteSeed(conceptUri)}
-            onDemote={(conceptUri) => void handleDemoteSeed(conceptUri)}
-          />
-          <BpmnLinkPanel
-            tasks={tasks}
-            classes={graph.classes}
-            selectedClassUri={selectedClass?.uri ?? null}
-            selectedTaskId={selectedTaskId}
-            canEdit={selectedClassEditable}
-            linking={linking}
-            onSelectTask={(taskId) => {
-              setSelectedTaskId(taskId);
-              const linked = graph.classes.find((item) =>
-                item.linkedBpmnElements.includes(taskId),
-              );
-              if (linked) {
-                setSelectedClass(linked);
-              }
-            }}
-            onLink={(taskId) => void handleLink(taskId)}
-            onUnlink={(taskId, classUri) => void handleUnlink(taskId, classUri)}
-          />
-          <ObjectivesContextPanel
-            engagementId={engagementId}
-            streamType={streamType}
-            functionUnit={selectedClass?.functionUnit}
-            rows={teleologyRows}
-            linkedGoalIds={selectedClass?.supportsGoals ?? []}
-            classUri={selectedClass?.uri}
-            canLink={selectedClassEditable}
-            onLinkGoal={(rowId) => void handleGoalLink(rowId, "link")}
-          />
-          <GoalLinkPanel
-            teleologyRows={teleologyRows}
-            selectedClass={selectedClass}
-            canEdit={selectedClassEditable}
-            linking={linking}
-            onLink={(rowId) => void handleGoalLink(rowId, "link")}
-            onUnlink={(rowId) => void handleGoalLink(rowId, "unlink")}
-          />
+                  )
+                }
+              />
+            </div>
+          ) : null}
+
+          {inspectorTab === "links" ? (
+            <div className="space-y-4" role="tabpanel">
+              <BpmnLinkPanel
+                tasks={tasks}
+                classes={graph.classes}
+                selectedClassUri={selectedClass?.uri ?? null}
+                selectedTaskId={selectedTaskId}
+                canEdit={selectedClassEditable}
+                linking={linking}
+                onSelectTask={(taskId) => {
+                  setSelectedTaskId(taskId);
+                  const linked = graph.classes.find((item) =>
+                    item.linkedBpmnElements.includes(taskId),
+                  );
+                  if (linked) {
+                    setSelectedClass(linked);
+                  }
+                }}
+                onLink={(taskId) => void handleLink(taskId)}
+                onUnlink={(taskId, classUri) =>
+                  void handleUnlink(taskId, classUri)
+                }
+              />
+              <GoalLinkPanel
+                teleologyRows={teleologyRows}
+                selectedClass={selectedClass}
+                canEdit={selectedClassEditable}
+                linking={linking}
+                onLink={(rowId) => void handleGoalLink(rowId, "link")}
+                onUnlink={(rowId) => void handleGoalLink(rowId, "unlink")}
+              />
+            </div>
+          ) : null}
         </div>
       </div>
     </div>

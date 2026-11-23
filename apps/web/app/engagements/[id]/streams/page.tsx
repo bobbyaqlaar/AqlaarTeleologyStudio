@@ -1,9 +1,7 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ScopeDirectoryWorkspace } from "@/components/scope/scope-directory-workspace";
 import { AppShell } from "@/components/shell/app-shell";
 import { firstLoadedStream } from "@/lib/constants/navigation";
-import { StreamGrid } from "@/components/streams/stream-grid";
-import { FunctionUnitLegend } from "@/components/functions/function-unit-legend";
 import { engagementService } from "@/lib/services/engagement-service";
 
 interface StreamsPageProps {
@@ -20,43 +18,22 @@ export default async function StreamsPage({
     notFound();
   }
 
-  const loadedCount = engagement.valueStreams.filter(
-    (stream) => stream.baselineLoaded,
-  ).length;
-
   return (
     <AppShell
       breadcrumbs={[
         { label: "Engagements", href: "/engagements" },
         { label: engagement.client, href: `/engagements/${engagement.id}` },
-        { label: "Value streams" },
+        { label: "Scope & Enterprise Directory" },
       ]}
       engagementId={engagement.id}
       loadedStream={firstLoadedStream(engagement)}
-      currentStep="streams"
-      title="Load value stream baselines"
-      actions={
-        loadedCount > 0 ? (
-          <Link
-            href={`/engagements/${engagement.id}`}
-            className="text-sm text-muted-foreground transition-colors hover:text-foreground"
-          >
-            {loadedCount}/5 loaded
-          </Link>
-        ) : undefined
-      }
+      currentStep="scope"
+      enterpriseFunctions={engagement.enterpriseFunctions}
+      functionUnits={engagement.functionUnits}
+      title="Step 1 · Scope & Enterprise Directory"
+      hideWizardFooter
     >
-      <div className="mx-auto max-w-7xl space-y-6">
-        <section className="rounded-xl border border-border bg-card p-5">
-          <p className="text-sm text-muted-foreground">
-            Load generic baselines for each value stream. Each baseline includes
-            BPMN process templates and OWL ontology seeds with function unit
-            tags on every step.
-          </p>
-        </section>
-        <StreamGrid engagement={engagement} />
-        <FunctionUnitLegend compact units={engagement.functionUnits} />
-      </div>
+      <ScopeDirectoryWorkspace engagement={engagement} />
     </AppShell>
   );
 }
