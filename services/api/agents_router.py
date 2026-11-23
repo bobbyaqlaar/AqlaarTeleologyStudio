@@ -13,11 +13,8 @@ rows are refreshed. Every run is audit-logged with the LLM source.
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Literal
-from fastapi import APIRouter, HTTPException, Header
-from pydantic import BaseModel, ConfigDict, Field
-from sqlmodel import select
 
 from agent_schedule import (
     JOB_TYPES,
@@ -41,12 +38,15 @@ from db_models import (
     SolutionOptionRow,
     TeleologyRowDB,
 )
+from fastapi import APIRouter, Header, HTTPException
 from fuseki_client import FusekiClient
 from fuseki_safe import fetch_graph_or_empty
+from initiative_draft import deterministic_initiatives, normalize_initiative_item
 from llm import LlmUnavailable, generate_json
 from models import RunDueResponseModel, RunDueResultModel
 from org_themes import EMPTY_ORG
 from process_router import ProcessStateModel
+from pydantic import BaseModel, ConfigDict, Field
 from scope import ConsultantDep
 from solutions_router import (
     InitiativeModel,
@@ -54,7 +54,8 @@ from solutions_router import (
     initiative_to_model,
     option_to_model,
 )
-from stream_ids import validate_stream
+from sqlmodel import select
+from stream_ids import validate_stream_or_custom
 
 router = APIRouter(prefix="/api/v1/agents", tags=["agents"])
 fuseki = FusekiClient()
@@ -176,16 +177,31 @@ def _build_context(
     "/{engagement_id}/{stream_type}/draft-teleology",
     response_model=DraftResultModel,
 )
+def _draft_context_industry(engagement: EngagementRow, stream_type: str) -> str:
+    """Copied streams use sourceIndustry; else engagement.industry."""
+    cfg = next(
+        (
+            item
+            for item in (engagement.value_streams_config or [])
+            if isinstance(item, dict) and item.get("type") == stream_type
+        ),
+        None,
+    )
+    if cfg and cfg.get("origin") == "copied" and cfg.get("sourceIndustry"):
+        return str(cfg["sourceIndustry"])
+    return engagement.industry
+
+
 async def draft_teleology(
     engagement_id: str, stream_type: str, actor: Actor = ConsultantDep
 ) -> DraftResultModel:
-    validate_stream(stream_type)
+    validate_stream_or_custom(stream_type)
 
     with get_session() as session:
         engagement = session.get(EngagementRow, engagement_id)
         if not engagement:
             raise HTTPException(status_code=404, detail="Engagement not found")
-        industry = engagement.industry
+        industry = _draft_context_industry(engagement, stream_type)
         state = session.get(ProcessStateRow, (engagement_id, stream_type))
         if not state:
             raise HTTPException(
@@ -198,7 +214,7 @@ async def draft_teleology(
             select(CommentRow).where(
                 CommentRow.engagement_id == engagement_id,
                 CommentRow.stream_type == stream_type,
-                CommentRow.resolved == False,  # noqa: E712
+                CommentRow.resolved == False,
             )
         ).all()
         for comment in comments:
@@ -467,7 +483,7 @@ def _serialize_stream_alignment(stream: AlignmentStreamModel) -> str:
 async def bridge_gaps(
     engagement_id: str, stream_type: str, actor: Actor = ConsultantDep
 ) -> BridgeResultModel:
-    validate_stream(stream_type)
+    validate_stream_or_custom(stream_type)
 
     report = await build_alignment_report(engagement_id)
     stream = next(
@@ -676,6 +692,22 @@ async def draft_initiatives(
             detail="Initiative candidates need at least two loaded streams.",
         )
 
+    allowed = {stream.stream_type for stream in report.streams}
+    stream_labels: dict[str, str] = {}
+    with get_session() as session:
+        engagement = session.get(EngagementRow, engagement_id)
+        if engagement is not None:
+            for item in engagement.value_streams_config or []:
+                if not isinstance(item, dict):
+                    continue
+                stream_type = str(item.get("type") or "").strip()
+                label = str(item.get("label") or "").strip()
+                if stream_type and label:
+                    stream_labels[stream_type] = label
+    heuristic_items = deterministic_initiatives(report, stream_labels)
+    llm_items: list[dict] = []
+    llm_source: str | None = None
+
     sections = [_serialize_stream_alignment(s) for s in report.streams]
 
     with get_session() as session:
@@ -695,60 +727,71 @@ async def draft_initiatives(
         user_prompt += "\n\nExisting stream-scoped solution options:\n" + "\n".join(
             option_lines
         )
+    if heuristic_items:
+        user_prompt += (
+            "\n\nDeterministic candidates already drafted from alignment scores "
+            "(do not repeat these names):\n"
+            + "\n".join(f"- {item['name']}" for item in heuristic_items)
+        )
 
     try:
-        payload, source = await generate_json(
+        payload, llm_source = await generate_json(
             INITIATIVES_SYSTEM_PROMPT,
             user_prompt,
             INITIATIVES_SCHEMA,
             max_tokens=8192,
         )
-    except LlmUnavailable as exc:
-        raise HTTPException(
-            status_code=502, detail=f"Initiatives agent unavailable: {exc}"
-        ) from exc
+    except LlmUnavailable:
+        llm_source = None
+    else:
+        seen = {item["name"].casefold() for item in heuristic_items}
+        for raw in payload.get("initiatives", []):
+            normalized = normalize_initiative_item(raw, allowed)
+            if normalized is None:
+                continue
+            if normalized["name"].casefold() in seen:
+                continue
+            seen.add(normalized["name"].casefold())
+            llm_items.append(normalized)
+
+    source = f"heuristic+{llm_source}" if llm_source else "heuristic"
+    staged: list[tuple[dict, str]] = [
+        (item, "heuristic") for item in heuristic_items
+    ] + [(item, llm_source or "heuristic") for item in llm_items]
 
     models: list[InitiativeModel] = []
+    replaced = 0
     with get_session() as session:
-        stale = session.exec(
-            select(InitiativeRow).where(
-                InitiativeRow.engagement_id == engagement_id,
-                InitiativeRow.status == "draft",
-            )
-        ).all()
-        for row in stale:
-            session.delete(row)
+        if staged:
+            stale = session.exec(
+                select(InitiativeRow).where(
+                    InitiativeRow.engagement_id == engagement_id,
+                    InitiativeRow.status == "draft",
+                )
+            ).all()
+            replaced = len(stale)
+            for row in stale:
+                session.delete(row)
 
-        for item in payload.get("initiatives", []):
-            org_impact = {
-                theme: value
-                for theme, value in (item.get("orgImpact") or {}).items()
-                if value
-            }
-            # Models sometimes echo stream ids uppercase (O2C) — normalize.
-            streams_norm = [s.lower() for s in item.get("streams", [])]
-            links_norm = [
-                {**link, "streamType": str(link.get("streamType", "")).lower()}
-                for link in item.get("streamLinks", [])
-            ]
-            row = InitiativeRow(
-                id=f"init-{uuid.uuid4().hex[:12]}",
-                engagement_id=engagement_id,
-                name=item.get("name", "Untitled initiative"),
-                narrative=item.get("narrative", ""),
-                streams=streams_norm,
-                function_units=item.get("functionUnits", []),
-                stream_links=links_norm,
-                consolidates=item.get("consolidates", []),
-                org_impact=org_impact,
-                horizon=item.get("horizon", "next"),
-                status="draft",
-                source=source,
-                created_at=now_iso(),
-                updated_at=now_iso(),
-            )
-            session.add(row)
-            models.append(initiative_to_model(row))
+            for item, row_source in staged:
+                row = InitiativeRow(
+                    id=f"init-{uuid.uuid4().hex[:12]}",
+                    engagement_id=engagement_id,
+                    name=item["name"],
+                    narrative=item["narrative"],
+                    streams=item["streams"],
+                    function_units=item["functionUnits"],
+                    stream_links=item["streamLinks"],
+                    consolidates=item["consolidates"],
+                    org_impact=item["orgImpact"],
+                    horizon=item["horizon"],
+                    status="draft",
+                    source=row_source,
+                    created_at=now_iso(),
+                    updated_at=now_iso(),
+                )
+                session.add(row)
+                models.append(initiative_to_model(row))
 
         record_audit(
             session,
@@ -760,7 +803,9 @@ async def draft_initiatives(
             detail={
                 "source": source,
                 "drafted": len(models),
-                "replacedDrafts": len(stale),
+                "replacedDrafts": replaced,
+                "heuristic": len(heuristic_items),
+                "llm": len(llm_items),
             },
         )
         session.commit()
@@ -860,7 +905,7 @@ async def draft_process_tags(
 async def _run_draft_process_tags(
     engagement_id: str, stream_type: str, actor: Actor
 ) -> TagsResultModel:
-    validate_stream(stream_type)
+    validate_stream_or_custom(stream_type)
 
     with get_session() as session:
         engagement = session.get(EngagementRow, engagement_id)
@@ -1069,7 +1114,7 @@ async def _run_draft_ontology_links(
     *,
     allow_empty: bool = False,
 ) -> LinksResultModel:
-    validate_stream(stream_type)
+    validate_stream_or_custom(stream_type)
 
     with get_session() as session:
         engagement = session.get(EngagementRow, engagement_id)
@@ -1426,7 +1471,7 @@ def _normalize_bpmn_edit_proposals(
 async def draft_bpmn_edits(
     engagement_id: str, stream_type: str, actor: Actor = ConsultantDep
 ) -> DraftBpmnEditsResultModel:
-    validate_stream(stream_type)
+    validate_stream_or_custom(stream_type)
 
     with get_session() as session:
         engagement = session.get(EngagementRow, engagement_id)
@@ -1444,7 +1489,7 @@ async def draft_bpmn_edits(
             select(CommentRow).where(
                 CommentRow.engagement_id == engagement_id,
                 CommentRow.stream_type == stream_type,
-                CommentRow.resolved == False,  # noqa: E712
+                CommentRow.resolved == False,
             )
         ).all()
         teleology_rows = session.exec(
@@ -1518,7 +1563,7 @@ def apply_bpmn_edit(
     payload: BpmnEditProposalModel,
     actor: Actor = ConsultantDep,
 ) -> ProcessStateModel:
-    validate_stream(stream_type)
+    validate_stream_or_custom(stream_type)
 
     with get_session() as session:
         engagement = session.get(EngagementRow, engagement_id)
@@ -1595,7 +1640,7 @@ async def run_due(
 ) -> RunDueResponseModel:
     require_cron_secret(x_ots_cron_secret)
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     actor = _cron_actor()
     results: list[RunDueResultModel] = []
     succeeded = 0

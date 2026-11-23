@@ -1,31 +1,42 @@
 "use client";
 
 import { Link2 } from "lucide-react";
-import { VALUE_STREAM_META, VALUE_STREAM_ORDER } from "@/lib/constants/value-streams";
+import { streamShortLabel } from "@/lib/constants/value-streams";
+import type { StreamDisplayInfo } from "@/lib/process/current-flow-model";
 import type { Initiative } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 interface InitiativeLinkageProps {
   initiative: Initiative | null;
+  streamDisplays?: StreamDisplayInfo[];
+  streamOrder?: string[];
 }
 
-/** Cross-stream linkage visual: streams as columns, the initiative as a band
- * connecting the exact steps and ontology classes it touches in each. */
+function streamIndex(id: string, order: string[]): number {
+  const index = order.indexOf(id);
+  return index === -1 ? order.length : index;
+}
+
+/** Cross-stream linkage: one column per process this initiative touches. */
 export function InitiativeLinkage({
   initiative,
+  streamDisplays,
+  streamOrder,
 }: InitiativeLinkageProps): React.ReactNode {
   if (!initiative) {
     return (
       <div className="rounded-lg border border-dashed border-border bg-card p-6 text-sm text-muted-foreground">
-        Select an initiative to see how it links the value streams together.
+        Select an initiative to see how it links the processes together.
       </div>
     );
   }
 
+  const displayById = new Map(
+    (streamDisplays ?? []).map((item) => [item.id, item]),
+  );
+  const order = streamOrder ?? [];
   const orderedLinks = [...initiative.streamLinks].sort(
-    (a, b) =>
-      VALUE_STREAM_ORDER.indexOf(a.streamType) -
-      VALUE_STREAM_ORDER.indexOf(b.streamType),
+    (a, b) => streamIndex(a.streamType, order) - streamIndex(b.streamType, order),
   );
 
   return (
@@ -33,11 +44,10 @@ export function InitiativeLinkage({
       <div>
         <p className="font-medium">{initiative.name}</p>
         <p className="text-xs text-muted-foreground">
-          How this initiative connects {orderedLinks.length} value streams
+          How this initiative connects {orderedLinks.length} processes
         </p>
       </div>
 
-      {/* The band: one connected strip across all touched streams. */}
       <div className="relative">
         <div
           className="absolute left-0 right-0 top-10 hidden h-0.5 bg-primary/40 lg:block"
@@ -54,7 +64,10 @@ export function InitiativeLinkage({
           )}
         >
           {orderedLinks.map((link) => {
-            const meta = VALUE_STREAM_META[link.streamType];
+            const display = displayById.get(link.streamType);
+            const short =
+              display?.shortLabel ?? streamShortLabel(link.streamType);
+            const label = display?.label ?? short;
             return (
               <div
                 key={link.streamType}
@@ -62,12 +75,10 @@ export function InitiativeLinkage({
               >
                 <div className="flex items-center gap-2 border-b border-primary/20 px-3 py-2">
                   <span className="flex size-6 items-center justify-center rounded-md bg-primary/15 text-xs font-semibold text-primary">
-                    {meta?.shortLabel ?? link.streamType}
+                    {short.slice(0, 3)}
                   </span>
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium">
-                      {meta?.label ?? link.streamType}
-                    </p>
+                    <p className="truncate text-sm font-medium">{label}</p>
                     <p className="truncate text-xs text-muted-foreground">
                       {link.role}
                     </p>
@@ -82,19 +93,19 @@ export function InitiativeLinkage({
                           key={name}
                           className="rounded-full border border-border bg-card px-2 py-0.5 text-xs"
                         >
-                          ⚙ {name}
+                          {name}
                         </span>
                       ))}
                     </div>
                   ) : null}
                   {link.classLabels.length > 0 ? (
                     <div className="flex flex-wrap gap-1">
-                      {link.classLabels.map((label) => (
+                      {link.classLabels.map((labelText) => (
                         <span
-                          key={label}
+                          key={labelText}
                           className="rounded-full border border-border bg-card px-2 py-0.5 text-xs text-muted-foreground"
                         >
-                          ◆ {label}
+                          {labelText}
                         </span>
                       ))}
                     </div>

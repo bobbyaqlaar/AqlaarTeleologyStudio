@@ -1,6 +1,5 @@
 import { apiFetch } from "@/lib/api/backend";
 import type {
-  FunctionalUnit,
   Initiative,
   ProcessState,
   SolutionOption,
@@ -34,14 +33,14 @@ export interface DraftInitiativesResult {
 export interface TagSuggestion {
   taskId: string;
   taskName: string;
-  functionUnit: FunctionalUnit;
+  functionUnit: string;
   systems: string[];
   rationale: string;
 }
 
 export interface DraftProcessTagsResult {
   engagementId: string;
-  streamType: ValueStreamType;
+  streamType: string;
   suggestions: TagSuggestion[];
   source: string;
 }
@@ -82,7 +81,7 @@ export interface BpmnEditProposal {
 
 export interface DraftBpmnEditsResult {
   engagementId: string;
-  streamType: ValueStreamType;
+  streamType: string;
   proposals: BpmnEditProposal[];
   source: string;
 }
@@ -119,7 +118,7 @@ export const agentService = {
 
   draftProcessTags(
     engagementId: string,
-    streamType: ValueStreamType,
+    streamType: string,
   ): Promise<DraftProcessTagsResult> {
     return apiFetch<DraftProcessTagsResult>(
       `/api/v1/agents/${engagementId}/${streamType}/draft-process-tags`,
@@ -139,7 +138,7 @@ export const agentService = {
 
   draftBpmnEdits(
     engagementId: string,
-    streamType: ValueStreamType,
+    streamType: string,
   ): Promise<DraftBpmnEditsResult> {
     return apiFetch<DraftBpmnEditsResult>(
       `/api/v1/agents/${engagementId}/${streamType}/draft-bpmn-edits`,
@@ -149,7 +148,7 @@ export const agentService = {
 
   applyBpmnEdit(
     engagementId: string,
-    streamType: ValueStreamType,
+    streamType: string,
     proposal: BpmnEditProposal,
   ): Promise<ProcessState> {
     return apiFetch<ProcessState>(

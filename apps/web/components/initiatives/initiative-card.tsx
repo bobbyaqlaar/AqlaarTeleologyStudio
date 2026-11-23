@@ -1,25 +1,54 @@
 "use client";
 
 import { Check, X } from "lucide-react";
-import { FUNCTION_UNIT_MAP } from "@/lib/constants/function-units";
+import {
+  resolveFunctionDisplay,
+  type StreamDisplayInfo,
+} from "@/lib/process/current-flow-model";
+import { streamShortLabel } from "@/lib/constants/value-streams";
+import type {
+  EnterpriseFunction,
+  FunctionalUnit,
+  Initiative,
+  InitiativeHorizon,
+  OrgTheme,
+} from "@/lib/types";
 import { ORG_THEME_MAP } from "@/lib/constants/org-themes";
-import { VALUE_STREAM_META } from "@/lib/constants/value-streams";
-import type { Initiative, InitiativeHorizon, OrgTheme } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-const HORIZON_META: Record<InitiativeHorizon, { label: string; className: string }> = {
-  now: { label: "Now", className: "bg-emerald-500/10 text-emerald-500" },
+const HORIZON_META: Record<
+  InitiativeHorizon,
+  { label: string; className: string }
+> = {
+  now: {
+    label: "Now",
+    className:
+      "bg-status-warning-surface text-status-warning-foreground",
+  },
   next: { label: "Next", className: "bg-primary/10 text-primary" },
-  later: { label: "Later", className: "bg-muted/60 text-muted-foreground" },
+  later: {
+    label: "Later",
+    className: "bg-muted text-muted-foreground",
+  },
 };
+
+function sourceLabel(source: string): string {
+  if (source === "heuristic") {
+    return "From alignment scores";
+  }
+  return "AI draft";
+}
 
 interface InitiativeCardProps {
   initiative: Initiative;
   selected: boolean;
   canEdit: boolean;
   busy: boolean;
+  streamDisplays?: StreamDisplayInfo[];
+  enterpriseFunctions?: EnterpriseFunction[];
+  functionUnits?: FunctionalUnit[];
   onSelect: (initiative: Initiative) => void;
   onAccept: (initiative: Initiative) => void;
   onDismiss: (initiative: Initiative) => void;
@@ -30,18 +59,24 @@ export function InitiativeCard({
   selected,
   canEdit,
   busy,
+  streamDisplays,
+  enterpriseFunctions,
+  functionUnits,
   onSelect,
   onAccept,
   onDismiss,
 }: InitiativeCardProps): React.ReactNode {
   const horizon = HORIZON_META[initiative.horizon];
+  const displayById = new Map(
+    (streamDisplays ?? []).map((item) => [item.id, item]),
+  );
 
   return (
     <div
       className={cn(
         "cursor-pointer space-y-3 rounded-lg border border-border bg-card p-4 transition-colors hover:bg-muted/10",
         selected && "border-primary/50 bg-primary/[0.03]",
-        initiative.status === "accepted" && "border-emerald-500/40",
+        initiative.status === "accepted" && "border-status-success-border",
         initiative.status === "dismissed" && "opacity-50",
       )}
       onClick={() => onSelect(initiative)}
@@ -58,12 +93,16 @@ export function InitiativeCard({
             >
               {horizon.label}
             </span>
+            <span className="text-xs text-muted-foreground">
+              {sourceLabel(initiative.source)}
+            </span>
             {initiative.streams.map((streamType) => (
               <span
                 key={streamType}
                 className="rounded-full border border-border px-2 py-0.5 text-xs font-medium"
               >
-                {VALUE_STREAM_META[streamType]?.shortLabel ?? streamType}
+                {displayById.get(streamType)?.shortLabel ??
+                  streamShortLabel(streamType)}
               </span>
             ))}
           </div>
@@ -83,7 +122,11 @@ export function InitiativeCard({
       {initiative.functionUnits.length > 0 ? (
         <div className="flex flex-wrap gap-1">
           {initiative.functionUnits.map((unit) => {
-            const meta = FUNCTION_UNIT_MAP[unit];
+            const meta = resolveFunctionDisplay(
+              unit,
+              enterpriseFunctions,
+              functionUnits,
+            );
             if (!meta) {
               return null;
             }

@@ -1,44 +1,89 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Loader2, Sparkles } from "lucide-react";
 import { agentService } from "@/lib/api/agent-service";
 import { solutionsService } from "@/lib/api/solutions-service";
 import { runWorkspaceLoad, type WorkspaceLoadKind } from "@/lib/api/workspace-load";
 import { WorkspaceLoadSwitch } from "@/components/engagements/workspace-load-switch";
 import { useRole } from "@/lib/context/role-context";
-import type { Initiative } from "@/lib/types";
+import { notifyWizardProgressChanged } from "@/lib/constants/navigation";
+import type { StreamDisplayInfo } from "@/lib/process/current-flow-model";
+import type {
+  EnterpriseFunction,
+  FunctionalUnit,
+  Initiative,
+  InitiativeHorizon,
+} from "@/lib/types";
 import { InitiativeCard } from "@/components/initiatives/initiative-card";
 import { InitiativeLinkage } from "@/components/initiatives/initiative-linkage";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { StreamChipBar } from "@/components/streams/stream-chip-bar";
+import { StatusBanner } from "@/components/shared/status-banner";
+import type { StatusBannerVariant } from "@/components/shared/status-banner";
+import { Button } from "@/components/ui/button";
+
+const HORIZON_RANK: Record<InitiativeHorizon, number> = {
+  now: 0,
+  next: 1,
+  later: 2,
+};
+
+interface BannerState {
+  variant: StatusBannerVariant;
+  message: string;
+}
 
 interface InitiativesWorkspaceProps {
   engagementId: string;
+  streamDisplays?: StreamDisplayInfo[];
+  enterpriseFunctions?: EnterpriseFunction[];
+  functionUnits?: FunctionalUnit[];
+  loadedStreamIds?: string[];
+}
+
+function sortInitiatives(items: Initiative[]): Initiative[] {
+  return [...items].sort((a, b) => {
+    const horizon = HORIZON_RANK[a.horizon] - HORIZON_RANK[b.horizon];
+    if (horizon !== 0) {
+      return horizon;
+    }
+    if (a.source === "heuristic" && b.source !== "heuristic") {
+      return -1;
+    }
+    if (b.source === "heuristic" && a.source !== "heuristic") {
+      return 1;
+    }
+    return a.name.localeCompare(b.name);
+  });
 }
 
 export function InitiativesWorkspace({
   engagementId,
+  streamDisplays,
+  enterpriseFunctions,
+  functionUnits,
+  loadedStreamIds = [],
 }: InitiativesWorkspaceProps): React.ReactNode {
   const { canEdit } = useRole();
   const [initiatives, setInitiatives] = useState<Initiative[]>([]);
   const [selected, setSelected] = useState<Initiative | null>(null);
+  const [activeStream, setActiveStream] = useState(loadedStreamIds[0] ?? "");
   const [loading, setLoading] = useState(true);
   const [loadKind, setLoadKind] = useState<WorkspaceLoadKind>("ok");
   const [drafting, setDrafting] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [banner, setBanner] = useState<BannerState | null>(null);
 
   const load = useCallback(async (): Promise<void> => {
     setLoading(true);
     await runWorkspaceLoad(async () => {
       const data = await solutionsService.listInitiatives(engagementId);
-      setInitiatives(data);
+      const sorted = sortInitiatives(data);
+      setInitiatives(sorted);
       setSelected((current) =>
         current
-          ? (data.find((item) => item.id === current.id) ?? data[0] ?? null)
-          : (data[0] ?? null),
+          ? (sorted.find((item) => item.id === current.id) ?? sorted[0] ?? null)
+          : (sorted[0] ?? null),
       );
     }, setLoadKind);
     setLoading(false);
@@ -48,24 +93,65 @@ export function InitiativesWorkspace({
     void load();
   }, [load]);
 
+  const canDraft = canEdit && loadedStreamIds.length >= 2 && !drafting;
+
+  const visible = useMemo(() => {
+    if (!activeStream) {
+      return initiatives;
+    }
+    return initiatives.filter((item) => item.streams.includes(activeStream));
+  }, [activeStream, initiatives]);
+
+  useEffect(() => {
+    if (visible.length === 0) {
+      return;
+    }
+    if (!selected || !visible.some((item) => item.id === selected.id)) {
+      setSelected(visible[0]);
+    }
+  }, [visible, selected]);
+
+  const activeLabel =
+    streamDisplays?.find((item) => item.id === activeStream)?.label ??
+    activeStream;
+
   const handleDraft = async (): Promise<void> => {
-    if (!canEdit) {
+    if (!canDraft) {
       return;
     }
     setDrafting(true);
-    setStatusMessage(null);
+    setBanner(null);
     try {
       const result = await agentService.draftInitiatives(engagementId);
       await load();
-      setStatusMessage(
-        `AI drafted ${result.initiatives.length} initiative candidate(s) (${result.source}) — each spans multiple value streams.`,
-      );
+      notifyWizardProgressChanged();
+      const count = result.initiatives.length;
+      const fromScores = result.initiatives.filter(
+        (item) => item.source === "heuristic",
+      ).length;
+      if (result.source === "heuristic") {
+        setBanner({
+          variant: count > 0 ? "success" : "info",
+          message:
+            count > 0
+              ? `Drafted ${count} initiative candidate(s) from alignment scores (AI unavailable).`
+              : "No shared low scores across processes. Nothing new was drafted.",
+        });
+      } else {
+        const fromAi = count - fromScores;
+        setBanner({
+          variant: "success",
+          message: `AI drafted ${fromAi} initiative candidate(s) (${result.source}) — ${fromScores} from alignment scores.`,
+        });
+      }
     } catch (error) {
-      setStatusMessage(
-        error instanceof Error
-          ? `Drafting failed: ${error.message}`
-          : "Drafting failed.",
-      );
+      setBanner({
+        variant: "error",
+        message:
+          error instanceof Error
+            ? `Drafting failed: ${error.message}`
+            : "Drafting failed.",
+      });
     }
     setDrafting(false);
   };
@@ -75,6 +161,7 @@ export function InitiativesWorkspace({
     status: "accepted" | "dismissed",
   ): Promise<void> => {
     setBusyId(initiative.id);
+    setBanner(null);
     try {
       const updated = await solutionsService.setInitiativeStatus(
         engagementId,
@@ -82,15 +169,27 @@ export function InitiativesWorkspace({
         status,
       );
       setInitiatives((current) =>
-        current.map((item) => (item.id === updated.id ? updated : item)),
+        sortInitiatives(
+          current.map((item) => (item.id === updated.id ? updated : item)),
+        ),
       );
       setSelected((current) =>
         current?.id === updated.id ? updated : current,
       );
+      notifyWizardProgressChanged();
+      setBanner({
+        variant: status === "accepted" ? "success" : "info",
+        message:
+          status === "accepted"
+            ? `Accepted “${updated.name}”.`
+            : `Dismissed “${updated.name}”.`,
+      });
     } catch (error) {
-      setStatusMessage(
-        error instanceof Error ? error.message : "Status change failed.",
-      );
+      setBanner({
+        variant: "error",
+        message:
+          error instanceof Error ? error.message : "Status change failed.",
+      });
     }
     setBusyId(null);
   };
@@ -109,70 +208,93 @@ export function InitiativesWorkspace({
   return (
     <div className="mx-auto flex max-w-[1600px] flex-col gap-4">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div>
-          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            Transformation initiative candidates
-          </p>
+        <div className="space-y-2">
           <p className="text-sm text-muted-foreground">
-            Cross-stream moves that connect gaps across value streams — the
-            bigger picture beyond stream-scoped solution options.
+            Cross-process moves. Alignment scores draft candidates first; AI
+            adds more when it is available.
           </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Link
-            href={`/engagements/${engagementId}/alignment`}
-            className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
-          >
-            Back to alignment
-          </Link>
-          {canEdit ? (
-            <Button
-              size="sm"
-              className="gap-1.5"
-              disabled={drafting}
-              onClick={() => void handleDraft()}
-            >
-              {drafting ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : (
-                <Sparkles className="size-4" />
-              )}
-              Draft initiatives with AI
-            </Button>
+          {loadedStreamIds.length > 0 ? (
+            <StreamChipBar
+              streams={loadedStreamIds}
+              active={activeStream || loadedStreamIds[0]}
+              streamDisplays={streamDisplays}
+              onSelect={setActiveStream}
+            />
           ) : null}
         </div>
+        {canEdit ? (
+          <Button
+            size="sm"
+            className="gap-1.5"
+            disabled={!canDraft}
+            onClick={() => void handleDraft()}
+          >
+            {drafting ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <Sparkles className="size-4" />
+            )}
+            Draft initiatives with AI
+          </Button>
+        ) : null}
       </div>
 
-      {statusMessage ? (
-        <p className="text-sm text-muted-foreground">{statusMessage}</p>
+      {loadedStreamIds.length < 2 ? (
+        <StatusBanner
+          variant="warning"
+          message="Needs at least two loaded processes. Initiatives span processes; single-process ideas stay in Gap Analysis."
+        />
+      ) : null}
+
+      {banner ? (
+        <StatusBanner
+          variant={banner.variant}
+          message={banner.message}
+          onDismiss={() => setBanner(null)}
+        />
       ) : null}
 
       {initiatives.length === 0 ? (
         <div className="mx-auto max-w-2xl space-y-3 rounded-xl border border-dashed border-border bg-card p-6 text-center">
           <p className="font-medium">No initiative candidates yet</p>
           <p className="text-sm text-muted-foreground">
-            Needs at least two loaded value streams. Run the AI draft to
-            surface transformation initiatives that span streams (e.g. one
-            platform serving O2C, P2P, and C2M).
+            Draft reads alignment scores first, then asks AI. Shared low scores
+            across two or more processes become candidates.
           </p>
+        </div>
+      ) : visible.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-border bg-card p-6 text-sm text-muted-foreground">
+          No initiatives touch {activeLabel}. Other processes still have
+          candidates.
         </div>
       ) : (
         <div className="grid gap-4 xl:grid-cols-[420px_minmax(0,1fr)]">
           <div className="space-y-3">
-            {initiatives.map((initiative) => (
+            {visible.map((initiative) => (
               <InitiativeCard
                 key={initiative.id}
                 initiative={initiative}
                 selected={selected?.id === initiative.id}
                 canEdit={canEdit}
                 busy={busyId === initiative.id}
+                streamDisplays={streamDisplays}
+                enterpriseFunctions={enterpriseFunctions}
+                functionUnits={functionUnits}
                 onSelect={setSelected}
                 onAccept={(item) => void handleStatus(item, "accepted")}
                 onDismiss={(item) => void handleStatus(item, "dismissed")}
               />
             ))}
           </div>
-          <InitiativeLinkage initiative={selected} />
+          <InitiativeLinkage
+            initiative={
+              selected && visible.some((item) => item.id === selected.id)
+                ? selected
+                : (visible[0] ?? null)
+            }
+            streamDisplays={streamDisplays}
+            streamOrder={loadedStreamIds}
+          />
         </div>
       )}
     </div>

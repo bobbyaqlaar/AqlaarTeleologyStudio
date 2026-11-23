@@ -1,7 +1,10 @@
 import { apiFetch } from "@/lib/api/backend";
 import { solutionsService } from "@/lib/api/solutions-service";
 import { FUNCTION_UNIT_MAP } from "@/lib/constants/function-units";
-import { VALUE_STREAM_META } from "@/lib/constants/value-streams";
+import {
+  VALUE_STREAM_META,
+  streamShortLabel,
+} from "@/lib/constants/value-streams";
 import { commentService } from "@/lib/services/process-service";
 import { engagementService } from "@/lib/services/engagement-service";
 import { teleologyService } from "@/lib/services/teleology-service";
@@ -146,10 +149,10 @@ async function buildQueue(engagementId: string): Promise<ReviewQueue> {
       id: `initiative:${initiative.id}`,
       engagementId,
       artefactType: "initiative",
-      streamType: firstStream,
+      streamType: firstStream as ValueStreamType,
       title: initiative.name,
       subtitle: `Accepted initiative spanning ${initiative.streams
-        .map((s) => VALUE_STREAM_META[s]?.shortLabel ?? s)
+        .map((streamId) => streamShortLabel(streamId))
         .join(" + ")}`,
       approvalStatus: "approved",
       updatedAt: initiative.updatedAt,

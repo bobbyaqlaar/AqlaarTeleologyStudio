@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Check, ExternalLink, RotateCcw, X } from "lucide-react";
 import { FUNCTION_UNIT_MAP } from "@/lib/constants/function-units";
-import { VALUE_STREAM_META } from "@/lib/constants/value-streams";
+import { streamShortLabel } from "@/lib/constants/value-streams";
 import type { FunctionalUnit, ReviewQueueItem } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -116,7 +116,7 @@ export function ReviewQueueTable({
                     ) : null}
                   </td>
                   <td className="px-3 py-2 text-muted-foreground">
-                    {VALUE_STREAM_META[item.streamType].shortLabel}
+                    {streamShortLabel(item.streamType)}
                   </td>
                   <td className="px-3 py-2">
                     {functionMeta ? (
