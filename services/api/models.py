@@ -117,8 +117,16 @@ class GoalLinkRequest(BaseModel):
 
 
 class HealthResponse(BaseModel):
+    """`status` is `ok` only when Postgres and Fuseki both passed.
+
+    `postgres` is the check result. `ok` and `down` are measured. Any other
+    value means the check did not return one of those, and `status` is
+    `not_measured`. That is not a healthy database.
+    """
+
     status: str
     fuseki: bool
+    postgres: str
 
 
 class AgentScheduleModel(BaseModel):

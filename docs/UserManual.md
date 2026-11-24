@@ -43,7 +43,7 @@ uv run --with fastapi --with "uvicorn[standard]" --with sqlmodel \
   python -m uvicorn main:app --app-dir services/api --port 8000
 ```
 
-Verify: `curl http://localhost:8000/health` → `{"status":"ok","fuseki":true}`.
+Verify: `curl -f http://localhost:8000/health` is healthy only when the body says `"status":"ok"`. That means Postgres and Fuseki both answered. HTTP 503 means Postgres is down or was not measured. See [OPERATIONS §2.5](OPERATIONS.md).
 
 ### 1.3 Web app
 

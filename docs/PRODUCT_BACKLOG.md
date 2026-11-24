@@ -45,6 +45,8 @@ Wizard steps 1–6 each have a design and a review whose last pass is findings 0
 
 **Publish order, accepted 2026-11-23.** Track A, in order: land the tree; `PB-070` stop the false deploy together with `PB-050` and `PB-101`; `PB-049`, then `PB-047`, then `PB-048`; `PB-100`; `PB-070` one-tenant runbook, including `/health` not reporting ok when Postgres is down; `PB-104` T3 only. `PB-001` is not in this gate. Multi-tenant hosting stays `PB-043`.
 
+2026-11-25: the PB-070 runbook and `/health` check are in OPERATIONS §2.5. The row is archived. Startup still continues after a logged init failure. That log is not healthy. Next in this order is PB-104 T3 only. GitHub has not run this `main`.
+
 The 2026-09-15 "Historical order" below is not this plan.
 
 ---
@@ -104,12 +106,11 @@ The 2026-09-15 "Historical order" below is not this plan.
 | PB-062 | Review queue labels consultant-accepted AI output as "Approved" | Open | Review 2026-09-15 (R-16) |
 | PB-063 | Workshop global key handler hijacks Space/Arrow on buttons, selects, comboboxes | Open | Review 2026-09-15 (R-17) |
 | PB-064 | Engagement delete leaves Fuseki seeds + non-default stream graphs; errors swallowed | Open | Review 2026-09-15 (R-18) |
-| PB-065 | API startup + `/health` hide Postgres/Fuseki failures | Open | Review 2026-09-15 (R-19) |
+| PB-065 | API startup still serves after Postgres or Fuseki init fails | Open | Review 2026-09-15 (R-19). 2026-11-25: `/health` returns 503 when Postgres is down or not measured (PB-070). Fuseki down with Postgres up is HTTP 200 `degraded`, not `ok`. Startup still logs and continues. That log is not a health result |
 | PB-066 | Docs drift (SPECS, UserManual, README, CD workflow pointers) | Open | Review 2026-09-15 (R-20). Includes UserManual approval wording (PO: current approval behaviour intended) |
 | PB-067 | Backlog/archive discipline: shipped UI slices + open critical-review items untracked | Open | Review 2026-09-15 (R-21) |
 | PB-068 | Redundant artefacts (unused deps, dead branches, mock module in prod path) | Open | Review 2026-09-15 (R-22) |
 | PB-069 | Web unit tests assert source text instead of behaviour; no rendered nav tests | Open | Review 2026-09-15 (R-23) |
-| PB-070 | Production CD is scaffolding but auto-runs; startup allows auth `off` anywhere | Open | Review 2026-09-15 (R-24). 2026-11-23 false-deploy half: production and staging fail the job when `DEPLOY_COMMAND` is unset and do not call `deploy-placeholder`. `OTS_AUTH_MODE=off` refuses to start unless `ENVIRONMENT` is `dev`, `development`, `local`, `test`, or `testing`. Unset is refused. The one-tenant runbook and `/health` when Postgres is down are still open. Do not close this row on the false-deploy half alone |
 | PB-076 | Connectors page fails on first visit (concurrent GETs race to seed rows) | Open | Walkthrough 2026-09-15 (R-29). "Couldn't load this workspace" first time, fine on reload |
 | PB-077 | OTS-specific evals for the gap-bridge and initiative agents (replace generic AgentSmith fixtures) | Open | Walkthrough 2026-09-15 (R-33). PO decision 2026-09-15: evals only for LLM agents that find teleology↔current-state gaps and recommend AI initiatives. Today's green eval jobs run 3 generic coding cases. PO: all LLM agents route via tenant-editable `runtime/models.yaml`; `llm.py` chain retired — decisions rounds 3–4 |
 | PB-078 | Engagement list: no search/filter/archive; E2E runs leave engagements behind | Open | Walkthrough 2026-09-15 (R-31). 61 engagements locally, most "Demo Globex parallel …" |
@@ -302,7 +303,7 @@ Not in that list, and open since 2026-11-22: **PB-105** (wizard step 7), **PB-10
   - `AgentScheduleRow` has no `ondelete` in `db_models`; only the migration adds CASCADE. That is a parity risk for `create_all` databases.
 - **R-19 → PB-065** · `failure-mode-visibility`, `ambiguous-signals`
   - `main.lifespan` swallows both the `init_db` and the Fuseki errors.
-  - `/health` returns `status: "ok"` without checking Postgres.
+  - `/health` returned `status: "ok"` without checking Postgres. 2026-11-25: that half is archived with PB-070. `/health` is HTTP 503 when Postgres is down or not measured. The swallow remains this row.
 - **R-20 → PB-066** · `docs-match-behaviour`
   - SPECS:
     - §7 says tokens go to `sessionStorage`; they now live in httpOnly cookies (PB-037/038).

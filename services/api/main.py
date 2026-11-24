@@ -1,11 +1,12 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from dotenv import load_dotenv
-from fastapi import FastAPI
+from fastapi import FastAPI, Response
 from fastapi.middleware.cors import CORSMiddleware
 
 logger = logging.getLogger(__name__)
@@ -19,7 +20,7 @@ from audit import router as audit_router
 from auth import refuse_auth_off_outside_dev
 from comments_router import router as comments_router
 from connectors_router import router as connectors_router
-from db import init_db
+from db import init_db, postgres_state
 from engagements_router import router as engagements_router
 from export_router import router as export_router
 from fuseki_client import FusekiClient
@@ -47,8 +48,8 @@ async def lifespan(_: FastAPI):
     try:
         init_db()
     except Exception:
-        # Postgres still optional at startup. Endpoints that need it 500.
-        # /health does not check Postgres yet (PB-065, PB-070 runbook).
+        # The process stays up. This log is not a healthy state.
+        # /health reports postgres down until SELECT 1 succeeds.
         logger.warning("postgres init failed", exc_info=True)
     yield
 
@@ -80,6 +81,25 @@ app.include_router(profiles_router)
 app.include_router(process_model_router)
 
 
+def health_verdict(fuseki_up: bool, postgres: str) -> tuple[str, int]:
+    """`ok` only when both checks passed. Any other Postgres value is 503."""
+    if postgres == "down":
+        return "down", 503
+    if postgres != "ok":
+        return "not_measured", 503
+    if not fuseki_up:
+        return "degraded", 200
+    return "ok", 200
+
+
 @app.get("/health", response_model=HealthResponse)
-async def health() -> HealthResponse:
-    return HealthResponse(status="ok", fuseki=await fuseki.ping())
+async def health(response: Response) -> HealthResponse:
+    try:
+        fuseki_up = await fuseki.ping()
+    except Exception:
+        logger.warning("fuseki health check failed", exc_info=True)
+        fuseki_up = False
+    postgres = await asyncio.to_thread(postgres_state)
+    status, code = health_verdict(fuseki_up, postgres)
+    response.status_code = code
+    return HealthResponse(status=status, fuseki=fuseki_up, postgres=postgres)

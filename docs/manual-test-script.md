@@ -38,7 +38,7 @@ uv run --with fastapi --with "uvicorn[standard]" --with sqlmodel --with "psycopg
   --with "pyjwt[crypto]" python -m uvicorn main:app --app-dir services/api --port 8000
 ```
 
-- [ ] `curl http://localhost:8000/health` → `{"status":"ok","fuseki":true}`
+- [ ] `curl -f http://localhost:8000/health` is HTTP 200 and `"status":"ok"` (Postgres and Fuseki both answered). HTTP 503 is Postgres down or not measured. See OPERATIONS §2.5.
 - On startup the API runs Alembic migrations automatically (stamps
   pre-Alembic databases, then `upgrade head`).
 

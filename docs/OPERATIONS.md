@@ -127,6 +127,25 @@ OTS_DATABASE_URL=postgresql+psycopg://ots:ots@localhost:5435/ots
 
 Fuseki (`3030`) / Keycloak (`8081`) use the same diagnose/remap pattern if another stack binds those ports.
 
+### 2.5 One tenant
+
+This deployment is one tenant. The name is `.agenticframework/tenant.yaml`: `tenant.id`, `tenant.name`, and `tenant.owner`. Engagements are clients inside that tenant. They are not other tenants. Hosting more than one tenant in this deployment is not this runbook.
+
+The API process can still start when Postgres or Fuseki is down. It logs `postgres init failed` or `fuseki startup check failed` and keeps serving. That log means startup continued. It is not a healthy process, and it is not a `/health` result.
+
+`GET /health` always runs `SELECT 1` and the Fuseki ping.
+
+| HTTP | `status` | `postgres` | `fuseki` | Meaning |
+|------|----------|------------|----------|---------|
+| 200 | `ok` | `ok` | `true` | Both checks ran and passed |
+| 200 | `degraded` | `ok` | `false` | Postgres answered. Fuseki did not. Not healthy |
+| 503 | `down` | `down` | `true` or `false` | The Postgres check ran and failed |
+| 503 | `not_measured` | anything else | `true` or `false` | The Postgres check did not return `ok` or `down`. Not healthy |
+
+`curl -f` fails on 503. A 200 is healthy only when `status` is `ok`. `degraded` is Fuseki down with Postgres up. `not_measured` is not `ok`.
+
+When Postgres is down, fix that database and read `/health` again. Routes that need it answer 500 while it is down. The process does not have to be restarted for the check to pass.
+
 **Volumes (not shared across apps):** Compose names volumes as `<project>_postgres-data` (project defaults to the directory name, e.g. `ots_postgres-data`). Sibling repos get **their own** volumes. Do not assume one global `postgres-data`.
 
 **Teardown safety:**
@@ -160,7 +179,8 @@ On startup: Alembic migrates / stamps, seeds demo engagements if empty.
 
 ```bash
 curl -s http://localhost:8000/health
-# expect: {"status":"ok","fuseki":true}
+# Healthy only when HTTP 200 and "status":"ok". See §2.5.
+# Postgres down is HTTP 503 and "status":"down". That is not a startup warning.
 ```
 
 ### 3.2 Web
@@ -237,7 +257,7 @@ Or DELETE the graph in Fuseki UI, then trigger a thesaurus search in the app so 
 
 ### 3.4 Bootstrap checklist
 
-- [ ] `health` OK
+- [ ] `GET /health` is HTTP 200 and `"status":"ok"` (§2.5). A startup log is not this check
 - [ ] `GET /api/v1/ontology/baselines` lists expected industries
 - [ ] Web opens at :3001 → `/engagements`
 - [ ] Create engagement with a non-telecom industry (e.g. retail) → load O2C → BPMN renders

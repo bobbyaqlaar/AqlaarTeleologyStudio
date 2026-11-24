@@ -7,13 +7,14 @@ stamped to head on first boot so upgrades apply cleanly from then on.
 
 from __future__ import annotations
 
+import logging
 import os
 from datetime import datetime, timezone
 from pathlib import Path
 
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import inspect
+from sqlalchemy import inspect, text
 from sqlmodel import Session, create_engine, select
 
 from db_models import (
@@ -25,6 +26,8 @@ from db_models import (
 )
 from org_themes import EMPTY_ORG
 from stream_ids import STREAM_TYPES
+
+logger = logging.getLogger(__name__)
 
 DATABASE_URL = os.getenv(
     "OTS_DATABASE_URL",
@@ -62,6 +65,21 @@ def run_migrations() -> None:
 def init_db() -> None:
     run_migrations()
     seed()
+
+
+def postgres_state() -> str:
+    """`ok` when `SELECT 1` succeeds, `down` when it does not.
+
+    An exception is a measured failure. This function does not return `ok`
+    for a check that did not run, and it does not migrate or seed.
+    """
+    try:
+        with engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
+    except Exception:
+        logger.warning("postgres health check failed", exc_info=True)
+        return "down"
+    return "ok"
 
 
 def seed() -> None:
