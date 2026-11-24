@@ -88,6 +88,12 @@ class Pack(BaseModel):
     source: str | None = None
     source_version: str | None = None
     licence: str | None = None
+    # A person's recorded check of the licence. The licence text is a note,
+    # including when it says to verify the terms. Empty means not verified.
+    licence_verified_at: str | None = None
+    # True when the stream mapping file that built this pack still carries
+    # the agent draft marker. False is not a review.
+    mapping_draft: bool = False
     attribution: str | None = None
     dependencies: list[str] = Field(default_factory=list)
     components: list[Component] = Field(default_factory=list)

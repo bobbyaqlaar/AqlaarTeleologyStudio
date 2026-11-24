@@ -103,6 +103,8 @@ def load_pack(session: Session, pack_id: str) -> Pack | None:
         source=row.source,
         source_version=row.source_version,
         licence=row.licence,
+        licence_verified_at=row.licence_verified_at,
+        mapping_draft=row.mapping_draft,
         attribution=row.attribution,
         dependencies=sorted(deps),
         components=[
@@ -400,6 +402,8 @@ def _replace_rows(
     existing.source = pack.source
     existing.source_version = pack.source_version
     existing.licence = pack.licence
+    existing.licence_verified_at = pack.licence_verified_at
+    existing.mapping_draft = pack.mapping_draft
     existing.attribution = pack.attribution
     existing.content_hash = content_hash
     existing.updated_at = timestamp

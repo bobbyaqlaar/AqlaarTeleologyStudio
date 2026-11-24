@@ -23,6 +23,8 @@ _PACK_FIELDS = {
     "source",
     "sourceVersion",
     "licence",
+    "licenceVerifiedAt",
+    "mappingDraft",
     "attribution",
     "dependencies",
     "components",
@@ -86,6 +88,22 @@ def _version(value: Any) -> int:
     return value
 
 
+def _optional_text(data: dict[str, Any], key: str) -> str | None:
+    if key not in data or data[key] is None:
+        return None
+    value = data[key]
+    if not isinstance(value, str):
+        raise PackFileError(f"{key} must be a string, got {value!r}")
+    return value
+
+
+def _optional_bool(data: dict[str, Any], key: str) -> bool:
+    value = data.get(key, False)
+    if not isinstance(value, bool):
+        raise PackFileError(f"{key} must be a boolean, got {value!r}")
+    return value
+
+
 def _check_fields(kind: str, data: dict[str, Any], allowed: set[str]) -> None:
     unknown = sorted(set(data) - allowed)
     if unknown:
@@ -138,6 +156,8 @@ def pack_from_dict(data: dict[str, Any]) -> Pack:
         source=data.get("source"),
         source_version=data.get("sourceVersion"),
         licence=data.get("licence"),
+        licence_verified_at=_optional_text(data, "licenceVerifiedAt"),
+        mapping_draft=_optional_bool(data, "mappingDraft"),
         attribution=data.get("attribution"),
         dependencies=list(data.get("dependencies", [])),
         components=[
@@ -218,6 +238,8 @@ def pack_to_dict(pack: Pack) -> dict[str, Any]:
             "source": pack.source,
             "sourceVersion": pack.source_version,
             "licence": pack.licence,
+            "licenceVerifiedAt": pack.licence_verified_at,
+            "mappingDraft": pack.mapping_draft,
             "attribution": pack.attribution,
             "dependencies": sorted(pack.dependencies),
             "components": [

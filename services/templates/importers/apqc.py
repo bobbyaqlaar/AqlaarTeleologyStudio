@@ -310,7 +310,19 @@ def build_pack(
     return ImportResult(pack=pack, warnings=warnings)
 
 
+def _mapping_file_is_draft(path: Path) -> bool:
+    """True when the mapping file still carries the agent draft marker.
+
+    The marker lives in services.ingest.industry_agent.agent. Importing it
+    here keeps one spelling. A licence note is not this check.
+    """
+    from services.ingest.industry_agent.agent import AGENT_DRAFT_MARKER
+
+    return AGENT_DRAFT_MARKER in path.read_text(encoding="utf-8")
+
+
 def import_source(source: ReferenceSource) -> ImportResult:
+    path = mapping_path(source.slug)
     with template_span(
         "import_apqc",
         role="template-importer",
@@ -318,14 +330,15 @@ def import_source(source: ReferenceSource) -> ImportResult:
         pcf_version=source.pcf_version,
         source_file=source.path.name,
     ) as span:
-        result = build_pack(
-            source, parse_source(source), load_mappings(mapping_path(source.slug))
+        built = build_pack(source, parse_source(source), load_mappings(path))
+        pack = built.pack.model_copy(
+            update={"mapping_draft": _mapping_file_is_draft(path)}
         )
         set_attributes(
             span,
-            pack_id=result.pack.id,
-            components=len(result.pack.components),
-            edges=len(result.pack.edges),
-            warnings=len(result.warnings),
+            pack_id=pack.id,
+            components=len(pack.components),
+            edges=len(pack.edges),
+            warnings=len(built.warnings),
         )
-        return result
+        return ImportResult(pack=pack, warnings=built.warnings)

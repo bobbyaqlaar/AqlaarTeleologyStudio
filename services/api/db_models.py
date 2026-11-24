@@ -313,6 +313,11 @@ class TemplatePackRow(SQLModel, table=True):
     source: str | None = None
     source_version: str | None = None
     licence: str | None = None
+    # Recorded licence check. Null is not verified. The licence text is not this.
+    licence_verified_at: str | None = None
+    # Copied from the mapping file's agent-draft marker at import. Default
+    # false does not mean the mapping was reviewed.
+    mapping_draft: bool = False
     attribution: str | None = Field(default=None, sa_column=Column(Text))
     # sha256 of the pack's canonical content JSON (version excluded): a replay
     # of an identical save is a no-op instead of a stale-version error.

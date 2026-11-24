@@ -38,6 +38,12 @@ from db_models import (
 from fuseki_client import FusekiClient
 from fuseki_safe import fetch_graph_or_empty
 from membership import gate_engagement_access
+from services.templates.publish_gate import (
+    CloneNotBuilt,
+    PackNotPublishable,
+    clone_pack_into_engagement,
+)
+from template_store import load_pack
 from models import AgentScheduleModel, AgentSchedulesPutRequest
 from profiles import FUNCTION_UNIT_LIBRARY, list_profiles, load_profile
 from scope import ConsultantDep, require_consultant, require_reviewer
@@ -899,6 +905,38 @@ async def remove_participant(
             return _load_member_model(session, engagement_id)
 
     return await asyncio.to_thread(_remove)
+
+
+@router.post("/{engagement_id}/packs/{pack_id}/clone")
+async def clone_template_pack(
+    engagement_id: str,
+    pack_id: str,
+    actor: Actor = ActorDep,
+) -> None:
+    """Refuse a pack that is not published. A clear pack is not copied.
+
+    S7 has not built the copy. This route is the clone entry, and it does
+    not write the pack or the engagement.
+    """
+    del engagement_id
+    require_consultant(actor)
+
+    def _clone() -> None:
+        with get_session() as session:
+            pack = load_pack(session, pack_id)
+            if pack is None:
+                raise HTTPException(status_code=404, detail="Template pack not found")
+            try:
+                clone_pack_into_engagement(pack)
+            except PackNotPublishable as exc:
+                raise HTTPException(status_code=409, detail=exc.reasons) from exc
+            except CloneNotBuilt as exc:
+                raise HTTPException(
+                    status_code=501, detail="Pack clone is not built"
+                ) from exc
+            raise HTTPException(status_code=501, detail="Pack clone is not built")
+
+    await asyncio.to_thread(_clone)
 
 
 class EngagementProgressModel(BaseModel):

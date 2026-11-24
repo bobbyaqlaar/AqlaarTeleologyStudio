@@ -84,6 +84,8 @@ def test_generic_pack_is_a_hierarchy_without_a_fake_flow() -> None:
     assert validate_pack(pack) == []
     assert result.warnings == []
     assert (pack.id, pack.layer, pack.status) == ("apqc-generic", "core", "draft")
+    assert pack.licence_verified_at is None
+    assert pack.mapping_draft is False
     assert "APQC's Process Classification Framework" in (pack.attribution or "")
 
     names = {catalog.pattern_name(c.pattern) for c in pack.components}
@@ -149,6 +151,9 @@ def test_telecom_uses_the_apqc_pcf_with_a_draft_mapping_and_is_never_a_silent_pa
     assert validate_pack(result.pack) == []
     assert result.pack.source_version == "5.0.2"
     assert AGENT_DRAFT_MARKER in mapping_path("telecom").read_text(encoding="utf-8")
+    assert result.pack.status == "draft"
+    assert result.pack.licence_verified_at is None
+    assert result.pack.mapping_draft is True
     statuses = {c.status for c in compare_pack(result.pack, "telecom")}
     assert statuses == {"not_comparable"}
 
