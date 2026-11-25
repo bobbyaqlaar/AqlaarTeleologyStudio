@@ -498,6 +498,7 @@ export interface AlignmentUnitEvidence {
   bpmnLinkedClasses: number;
   goalLinkedClasses: number;
   openComments: number;
+  commentCount: number;
   stepNames: string[];
 }
 
@@ -564,6 +565,8 @@ export interface RealityDiff {
   unlinkedToObjectives: number;
   /** False when no process has been stored. That is not a measured diff. */
   customised: boolean;
+  /** False when no objective has goals, gaps, or ambitions. */
+  teleologyRecorded: boolean;
 }
 
 export interface RealityAlignmentSlice {

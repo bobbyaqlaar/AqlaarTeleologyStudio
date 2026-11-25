@@ -37,6 +37,7 @@ def _unit(
             bpmn_linked_classes=0,
             goal_linked_classes=0,
             open_comments=0,
+            comment_count=0,
             step_names=steps or [],
         ),
         score=score,

@@ -23,6 +23,7 @@ function unit(
       bpmnLinkedClasses: 0,
       goalLinkedClasses: 0,
       openComments: 0,
+      commentCount: 0,
       stepNames: [],
     },
     score,

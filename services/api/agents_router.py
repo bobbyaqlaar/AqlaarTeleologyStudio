@@ -24,7 +24,11 @@ from agent_schedule import (
     require_cron_secret,
     select_due_schedules,
 )
-from alignment_router import AlignmentStreamModel, build_alignment_report
+from alignment_router import (
+    AlignmentStreamModel,
+    build_alignment_report,
+    stream_has_goals,
+)
 from audit import Actor, record_audit
 from bpmn_edit import apply_bpmn_op, is_linear_process
 from bpmn_utils import extract_tasks
@@ -482,7 +486,12 @@ def _serialize_stream_alignment(stream: AlignmentStreamModel) -> str:
             f"systems: {', '.join(ev.systems) or 'none'}), "
             f"{ev.ontology_classes} ontology classes "
             f"({ev.bpmn_linked_classes} BPMN-linked, {ev.goal_linked_classes} "
-            f"goal-linked), {ev.open_comments} open comments"
+            f"goal-linked), "
+            + (
+                "no feedback filed"
+                if ev.comment_count <= 0
+                else f"{ev.open_comments} open of {ev.comment_count} comments"
+            )
         )
         if ev.step_names:
             lines.append(f"  steps: {', '.join(ev.step_names)}")
@@ -505,6 +514,11 @@ async def bridge_gaps(
         raise HTTPException(
             status_code=409,
             detail="Load the stream baseline before bridging gaps.",
+        )
+    if not stream_has_goals(stream):
+        raise HTTPException(
+            status_code=409,
+            detail="Add a goal before bridging gaps.",
         )
 
     row_id_by_unit = {u.function_unit: u.teleology_row_id for u in stream.units}

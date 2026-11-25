@@ -109,6 +109,7 @@ class DiffModel(BaseModel):
     changed_step_ids: list[str] = Field(alias="changedStepIds")
     unlinked_to_objectives: int = Field(alias="unlinkedToObjectives")
     customised: bool
+    teleology_recorded: bool = Field(alias="teleologyRecorded")
 
 
 class AlignmentSliceModel(BaseModel):
@@ -202,6 +203,11 @@ def compare_to_baseline(
         ):
             changed.append(step_id)
     return reality, added, removed, sorted(set(changed))
+
+
+def teleology_was_recorded(objectives: list[ObjectiveRowModel]) -> bool:
+    """True only when an objective has goals, gaps, or ambitions."""
+    return any(obj.goals or obj.gaps or obj.ambitions for obj in objectives)
 
 
 def _class_models(classes: list[dict]) -> list[RealityClassModel]:
@@ -343,6 +349,7 @@ async def get_reality_report(
             changed_step_ids=changed,
             unlinked_to_objectives=unlinked,
             customised=customised,
+            teleology_recorded=teleology_was_recorded(objectives),
         ),
         alignment=AlignmentSliceModel(
             stream_score=stream_score,

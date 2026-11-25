@@ -248,7 +248,16 @@ export function AlignmentWorkspace({
             <Button
               size="sm"
               className="gap-1.5"
-              disabled={bridging || !activeStream}
+              disabled={
+                bridging ||
+                !activeStream ||
+                !stream?.units.some((unit) => unit.goals.length > 0)
+              }
+              title={
+                stream?.units.some((unit) => unit.goals.length > 0)
+                  ? undefined
+                  : "Add a goal before bridging gaps."
+              }
               onClick={() => void handleBridgeGaps()}
             >
               {bridging ? (

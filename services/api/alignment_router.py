@@ -63,6 +63,7 @@ class UnitEvidenceModel(BaseModel):
     bpmn_linked_classes: int = Field(alias="bpmnLinkedClasses")
     goal_linked_classes: int = Field(alias="goalLinkedClasses")
     open_comments: int = Field(alias="openComments")
+    comment_count: int = Field(alias="commentCount")
     step_names: list[str] = Field(alias="stepNames")
 
 
@@ -103,6 +104,20 @@ def _ratio_points(numerator: int, denominator: int, weight: int) -> int:
     return round(weight * min(numerator / denominator, 1.0))
 
 
+def feedback_points(open_comments: int, comment_count: int) -> int:
+    """Resolved feedback is scored only after a comment exists.
+
+    Zero comments is 0. That is not the same as every comment being resolved.
+    """
+    if comment_count <= 0:
+        return 0
+    return max(0, 10 - 2 * open_comments)
+
+
+def stream_has_goals(stream: AlignmentStreamModel) -> bool:
+    return any(unit.goals for unit in stream.units)
+
+
 def _score_unit(
     goals: list[str],
     ambitions: list[str],
@@ -118,7 +133,7 @@ def _score_unit(
         evidence.bpmn_linked_classes, evidence.ontology_classes, 10
     )
     goal_traceability = 10 if evidence.goal_linked_classes > 0 else 0
-    feedback_clear = max(0, 10 - 2 * evidence.open_comments)
+    feedback_clear = feedback_points(evidence.open_comments, evidence.comment_count)
 
     breakdown = ScoreBreakdownModel(
         goals_defined=goals_defined,
@@ -144,7 +159,7 @@ def _unit_evidence(
     tasks: list[dict],
     element_meta: dict,
     classes: list[dict],
-    open_comments: list[CommentRow],
+    comments: list[CommentRow],
     row_ids: set[str],
 ) -> UnitEvidenceModel:
     """Evidence scoped to one function unit, or the whole stream when None."""
@@ -155,14 +170,14 @@ def _unit_evidence(
     if function_unit is None:
         unit_tasks = tasks
         unit_classes = classes
-        unit_comments = open_comments
+        unit_comments = comments
     else:
         unit_tasks = [t for t in tasks if unit_of(t) == function_unit]
         unit_classes = [c for c in classes if c.get("functionUnit") == function_unit]
         unit_task_ids = {t["id"] for t in unit_tasks}
         unit_comments = [
             c
-            for c in open_comments
+            for c in comments
             if c.function_unit == function_unit or c.target_id in unit_task_ids
         ]
 
@@ -188,7 +203,8 @@ def _unit_evidence(
         ontology_classes=len(unit_classes),
         bpmn_linked_classes=sum(1 for c in unit_classes if c.get("linkedBpmnElements")),
         goal_linked_classes=goal_linked,
-        open_comments=len(unit_comments),
+        open_comments=sum(1 for comment in unit_comments if not comment.resolved),
+        comment_count=len(unit_comments),
         step_names=[t["name"] for t in unit_tasks][:20],
     )
 
@@ -200,7 +216,7 @@ async def _build_stream_alignment(
     teleology_rows: list[TeleologyRowDB],
     tasks: list[dict],
     element_meta: dict,
-    open_comments: list[CommentRow],
+    comments: list[CommentRow],
 ) -> AlignmentStreamModel:
     classes = await fetch_graph_or_empty(fuseki, engagement_id, stream_type)
 
@@ -236,7 +252,7 @@ async def _build_stream_alignment(
         org = {**EMPTY_ORG, **((row.org_ambitions or {}) if row else {})}
 
         evidence = _unit_evidence(
-            unit, tasks, element_meta, classes, open_comments, row_ids
+            unit, tasks, element_meta, classes, comments, row_ids
         )
         score, breakdown = _score_unit(goals, ambitions, evidence)
         unit_models.append(
@@ -294,16 +310,15 @@ async def build_alignment_stream_slice(
         tasks = extract_tasks(state.bpmn_xml) if state else []
         element_meta = dict(state.element_meta or {}) if state else {}
 
-        open_comments = session.exec(
+        comments = session.exec(
             select(CommentRow).where(
                 CommentRow.engagement_id == engagement_id,
                 CommentRow.stream_type == stream_type,
-                CommentRow.resolved.is_(False),
             )
         ).all()
-        for comment in open_comments:
+        for comment in comments:
             session.expunge(comment)
-        comments = list(open_comments)
+        comments = list(comments)
         approval_status = stream.approval_status
 
     return await _build_stream_alignment(
@@ -345,16 +360,15 @@ async def build_alignment_report(engagement_id: str) -> AlignmentReportModel:
                     extract_tasks(state.bpmn_xml),
                     dict(state.element_meta or {}),
                 )
-            open_comments = session.exec(
+            stream_comments = session.exec(
                 select(CommentRow).where(
                     CommentRow.engagement_id == engagement_id,
                     CommentRow.stream_type == stream_type,
-                    CommentRow.resolved.is_(False),
                 )
             ).all()
-            for comment in open_comments:
+            for comment in stream_comments:
                 session.expunge(comment)
-            comments_by_stream[stream_type] = list(open_comments)
+            comments_by_stream[stream_type] = list(stream_comments)
 
         for row in teleology_rows:
             session.expunge(row)
@@ -362,7 +376,7 @@ async def build_alignment_report(engagement_id: str) -> AlignmentReportModel:
     stream_models: list[AlignmentStreamModel] = []
     for stream_type in sorted(stream_status):
         tasks, element_meta = process_states.get(stream_type, ([], {}))
-        open_comments = comments_by_stream.get(stream_type, [])
+        stream_comments = comments_by_stream.get(stream_type, [])
         stream_models.append(
             await _build_stream_alignment(
                 engagement_id,
@@ -371,7 +385,7 @@ async def build_alignment_report(engagement_id: str) -> AlignmentReportModel:
                 teleology_rows,
                 tasks,
                 element_meta,
-                open_comments,
+                stream_comments,
             )
         )
 

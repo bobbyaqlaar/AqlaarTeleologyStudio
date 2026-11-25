@@ -267,12 +267,18 @@ export function RealityWorkspace({
             </span>
           </div>
           <div>
-            <span className="text-muted-foreground">
-              Steps with weak teleology link{" "}
-            </span>
-            <span className="font-semibold tabular-nums">
-              {report.diff.unlinkedToObjectives}
-            </span>
+            {report.diff.teleologyRecorded ? (
+              <>
+                <span className="text-muted-foreground">
+                  Steps with weak teleology link{" "}
+                </span>
+                <span className="font-semibold tabular-nums">
+                  {report.diff.unlinkedToObjectives}
+                </span>
+              </>
+            ) : (
+              <span className="text-muted-foreground">No teleology yet</span>
+            )}
           </div>
           <div className="text-muted-foreground">
             {report.diff.customised

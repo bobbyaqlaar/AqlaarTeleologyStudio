@@ -77,7 +77,6 @@ The 2026-09-15 "Historical order" below is not this plan.
 | PB-058 | Missing vs denied vs failed engagement render the same "Could not load" screen | Open | Review 2026-09-15 (R-12, confirmed in UI: unknown id → "Try again when the service is up", no shell) |
 | PB-059 | Engagement contract records + status, updated by the consultant | Open | Review 2026-09-15 (R-13). PO decisions 2026-09-15: status = contract with customer/department; consultant-editable; completed/cancelled are read-only until set to "Re-draft"; contract start/end dates + reference captured; a restart from draft starts a new contract record |
 | PB-060 | Stepper checkmarks overstate completion | Open | Review 2026-09-15 (R-14) |
-| PB-074 | Alignment score is non-zero on an empty engagement ("feedback resolved 10/10" with no feedback) | Open | Walkthrough 2026-09-15 (R-28). Also feeds the LLM gap-bridge/initiative agents — see PB-077 |
 | PB-075 | Workshop mode is unscoped: 243 slides for two streams | Open | Walkthrough 2026-09-15 (R-30). One slide per APQC step; no agenda selection by sub-process, function unit or change |
 | PB-080 | Administrator (super-user) role: platform-level, can update anything | Open | PO decision 2026-09-15 (round 4). Also curates template + binding packs, alongside named template-curator consultants (PB-082). Third IdP role; may edit read-only (completed/cancelled) engagements, participants, contracts, approvals; every action audit-logged (PB-081); never a role-mapping default (PB-049) |
 | PB-081 | Audit coverage for governance actions | Open | PO decision 2026-09-15 (round 4). Log: approval attestations (consultant actor + named per-stream approver + remarks), administrator actions, contract status changes + new contract records, participant/scope changes, version creation, failed agent runs, graph initialisation (R-32). Show in audit UI, CSV and PDF |
@@ -369,6 +368,7 @@ Walked the consultant flow on a new engagement, `eng-1b3bd9c5` ("BA review walkt
   - Alignment for O2C scores **10/100** with no goals, no tags and no classes. All 10 points come from "Feedback resolved 10/10" when zero feedback exists.
   - Reality shows the same score, and "Steps with weak teleology link 0" while no teleology exists.
   - "Bridge gaps with AI" is enabled with 0 goals, so the LLM agents get an empty or misleading input.
+  - 2026-11-25: no comments score 0 and the breakdown says "No feedback filed". Resolved comments still score 10. Bridge gaps returns 409 when the stream has no goals, and the button is disabled for the same fact. Reality says "No teleology yet" when none is recorded. PB-074 is archived. PB-077 stays open.
 - **R-29 → PB-051 / PB-076** · `grep-for-siblings`, `out-of-order-and-repeated`
   - The default Salesforce field mappings target `Task_validate/credit/fulfil/invoice/collect`. None exist in `data/baselines/generic/o2c.bpmn` (whose ids look like `Task_3_4_1_1`), so Apply writes into nothing. This is a sibling of R-05.
   - The Connectors page shows "Couldn't load this workspace" on first visit:

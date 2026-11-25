@@ -12,6 +12,7 @@ import type {
   FunctionalUnit,
 } from "@/lib/types";
 import { ScoreBadge, scoreTone } from "@/components/alignment/score-badge";
+import { feedbackScoreLabel } from "@/lib/alignment/feedback-label";
 import { cn } from "@/lib/utils";
 
 interface AlignmentDetailPanelProps {
@@ -132,10 +133,15 @@ export function AlignmentDetailPanel({
       <div className="space-y-1.5">
         {BREAKDOWN_ROWS.map((row) => {
           const value = unit.scoreBreakdown[row.key];
+          const noFeedback =
+            row.key === "feedbackClear" && unit.evidence.commentCount === 0;
+          const label = noFeedback
+            ? feedbackScoreLabel(unit.evidence.commentCount)
+            : row.label;
           return (
             <div key={row.key} className="flex items-center gap-2 text-xs">
               <span className="w-44 shrink-0 text-muted-foreground">
-                {row.label}
+                {label}
               </span>
               <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
                 <div
@@ -147,7 +153,7 @@ export function AlignmentDetailPanel({
                 />
               </div>
               <span className="w-10 shrink-0 text-right tabular-nums text-muted-foreground">
-                {value}/{row.max}
+                {noFeedback ? "none" : `${value}/${row.max}`}
               </span>
             </div>
           );
@@ -163,8 +169,10 @@ export function AlignmentDetailPanel({
           <p className="text-xs text-muted-foreground">
             {ev.stepCount} process steps · {ev.stepsWithSystems} with systems ·{" "}
             {ev.ontologyClasses} concepts ({ev.bpmnLinkedClasses} step-linked,{" "}
-            {ev.goalLinkedClasses} outcome-linked) · {ev.openComments} open
-            comments
+            {ev.goalLinkedClasses} outcome-linked) ·{" "}
+            {ev.commentCount === 0
+              ? "no feedback filed"
+              : `${ev.openComments} open of ${ev.commentCount} comments`}
           </p>
           {ev.systems.length > 0 ? (
             <p className="text-xs text-muted-foreground">
