@@ -74,12 +74,10 @@ The 2026-09-15 "Historical order" below is not this plan.
 | PB-056 | Versioned approvals: snapshot on approve; later edits open a new draft version | Open | Review 2026-09-15 (R-10). PO decision 2026-09-15. Also: approval status accepts any string / transition. Who-approves rules unchanged |
 | PB-058 | Missing vs denied vs failed engagement render the same "Could not load" screen | Open | Review 2026-09-15 (R-12, confirmed in UI: unknown id → "Try again when the service is up", no shell) |
 | PB-059 | Engagement contract records + status, updated by the consultant | Open | Review 2026-09-15 (R-13). PO decisions 2026-09-15: status = contract with customer/department; consultant-editable; completed/cancelled are read-only until set to "Re-draft"; contract start/end dates + reference captured; a restart from draft starts a new contract record |
-| PB-075 | Workshop mode is unscoped: 243 slides for two streams | Open | Walkthrough 2026-09-15 (R-30). One slide per APQC step; no agenda selection by sub-process, function unit or change |
 | PB-080 | Administrator (super-user) role: platform-level, can update anything | Open | PO decision 2026-09-15 (round 4). Also curates template + binding packs, alongside named template-curator consultants (PB-082). Third IdP role; may edit read-only (completed/cancelled) engagements, participants, contracts, approvals; every action audit-logged (PB-081); never a role-mapping default (PB-049) |
 | PB-081 | Audit coverage for governance actions | Open | PO decision 2026-09-15 (round 4). Log: approval attestations (consultant actor + named per-stream approver + remarks), administrator actions, contract status changes + new contract records, participant/scope changes, version creation, failed agent runs, graph initialisation (R-32). Show in audit UI, CSV and PDF |
 | PB-083 | Enterprise-system validation: separate the adapter layer from a validation layer (semantic matching) and a triage ground | Open | Design review 2026-09-15 (D-15). Today one router mixes adapter calls, exact-id matching and apply; no semantic match, no triage, raw sample values written into process metadata. Target architecture in the design review section. PO 2026-09-15: v1 covers schema, event logs (process checks) and KPIs (goals), with redacted sample records; system APIs are **optional** — see PB-096 |
 | PB-084 | Connector writes trust the browser and lack role gates | Open | Design review 2026-09-15 (D-16). Apply writes whatever preview the client posts; connect/preview/apply/disconnect have no consultant gate; SOQL is built from mapping strings |
-| PB-085 | Session preparation: scope a workshop by sub-process, function unit and attendees | Open | Design review 2026-09-15 (D-02). No "prepare" stage — Workshop shows every step (PB-075) |
 | PB-086 | Structured stakeholder corrections on any artefact, attributed, with a triage → change loop | Open | Design review 2026-09-15 (D-05, D-06). Today: free-text comments on BPMN steps only (`targetType: "bpmn_element"` everywhere); "resolve" doesn't link to a change |
 | PB-087 | Provenance + template-vs-enterprise status on every element (template / confirmed / changed / added / not applicable / system-evidenced / AI-suggested) | Open | Design review 2026-09-15 (D-07) |
 | PB-088 | Presenter mode: overview → zoom, diagram context, capture on every slide, Ask follows the slide | Open | Design review 2026-09-15 (D-04, D-12) |
@@ -378,6 +376,7 @@ Walked the consultant flow on a new engagement, `eng-1b3bd9c5` ("BA review walkt
 - **R-30 → PB-075** · `intuitive-journey`
   - Workshop mode builds **243 slides** for two generic streams, one per APQC level-4 step. The agenda and the Ask rail ("Who owns …?") walk every step, with no way to scope by sub-process, function unit, or "changed vs baseline".
   - A stakeholder session can't realistically use this.
+  - 2026-11-25: the workshop opens on a session plan. Slides, Ask, and step capture include a step only when it matches the chosen sub-processes, function units, attendees, or changed steps. An empty plan is not the full catalog. A stream with no matching step is named and left out. The plan is for the visit and is not stored. PB-075 and PB-085 are archived.
 - **R-31 → PB-078** · `intuitive-journey`, `fixture-truth`
   - The engagement list holds 61 rows with no search, filter, sort or archive; most are E2E leftovers ("Demo Globex parallel …", "E2E Telecom …").
   - Because of that data, the README demo seed `eng-acme-001` doesn't exist locally (the seed only runs on an empty DB). This belongs in the PB-066 docs item.
@@ -540,6 +539,7 @@ The findings below are about what stops the journey from closing.
 - **D-02 → PB-085 · There is no "prepare" stage.** A consultant can't choose which sub-processes (L2/L3), function units or attendees a session covers.
   - Result: 243 slides for two streams (PB-075), and an Ask rail with 141 open questions.
   - Add a **session plan**: scope, agenda, attendees and their function units (from the participant record, PB-047). Workshop, Ask and capture all read from it.
+  - 2026-11-25: that plan is the prepare screen. Attendee function units come from the participant record. An attendee with no unit does not open every step. PB-085 is archived with PB-075. The plan is not stored on the engagement.
 - **D-03 → PB-089 · One vocabulary is used for two audiences.**
   - Stakeholder-facing screens use "Teleology", "Ontology (OWL)", "Reality ↔ Objectives", "MATCHES BASELINE", "Actor–Method", "baseline", "Industry template from disk", "Loading ontology from Fuseki…", and unlabelled drop-downs showing `unset` / `none`.
   - Keep the technical terms in consultant authoring views. Presenter and stakeholder views use business language, for example:

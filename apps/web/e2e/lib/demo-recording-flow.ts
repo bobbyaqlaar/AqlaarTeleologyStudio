@@ -166,6 +166,11 @@ export async function runDemoRecordingFlow(
   // Scene 5 — Workshop (facilitator join of the three tracks)
   await page.getByRole("link", { name: "Workshop mode" }).click();
   await expect(page).toHaveURL(/\/workshop$/);
+  await expect(
+    page.getByRole("heading", { name: "Prepare the session" }),
+  ).toBeVisible();
+  await page.getByRole("checkbox").first().check();
+  await page.getByRole("button", { name: "Start session" }).click();
   await expect(page.getByText("Stakeholder workshop")).toBeVisible();
   await expect(page.getByText(/1 \/ \d+/)).toBeVisible();
   await page

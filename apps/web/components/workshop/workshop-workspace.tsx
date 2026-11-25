@@ -35,12 +35,20 @@ import type {
   ValueStreamType,
 } from "@/lib/types";
 import {
-  buildSlides,
   slideLabel,
   type WorkshopSlide,
   type WorkshopStreamData,
 } from "@/lib/workshop/types";
+import {
+  EMPTY_SESSION_PLAN,
+  objectivesForPlan,
+  planStreams,
+  sessionPlanLabel,
+  slidesForPlan,
+  type SessionPlan,
+} from "@/lib/workshop/session-plan";
 import { ParkingLotPanel } from "@/components/workshop/parking-lot-panel";
+import { SessionPrepare } from "@/components/workshop/session-prepare";
 import { AskPanel } from "@/components/ask/ask-panel";
 import { NoBaselinesEmptyState } from "@/components/streams/no-baselines-empty-state";
 import type { AskAnswer, AskPrompt } from "@/lib/ask/types";
@@ -74,6 +82,8 @@ export function WorkshopWorkspace({
   const [loading, setLoading] = useState(true);
   const [loadKind, setLoadKind] = useState<WorkspaceLoadKind>("ok");
   const [slideIndex, setSlideIndex] = useState(0);
+  const [plan, setPlan] = useState<SessionPlan>(EMPTY_SESSION_PLAN);
+  const [started, setStarted] = useState(false);
   const [showParkingLot, setShowParkingLot] = useState(false);
   const [busy, setBusy] = useState(false);
   const [persistError, setPersistError] = useState<string | null>(null);
@@ -145,9 +155,23 @@ export function WorkshopWorkspace({
     void loadData();
   }, [loadData]);
 
+  const attendees = useMemo(
+    () =>
+      engagement.participants.map((person) => ({
+        userId: person.userId,
+        displayName: person.displayName,
+        functionUnits: person.functionUnits ?? [],
+      })),
+    [engagement.participants],
+  );
+  const decision = useMemo(
+    () => planStreams(streams, plan, attendees),
+    [streams, plan, attendees],
+  );
+  const planLabel = sessionPlanLabel(plan, attendees);
   const slides = useMemo(
-    () => buildSlides({ streams, alignment }),
-    [streams, alignment],
+    () => slidesForPlan({ streams, alignment }, plan, attendees),
+    [streams, alignment, plan, attendees],
   );
   const slide = slides[Math.min(slideIndex, slides.length - 1)];
 
@@ -167,6 +191,9 @@ export function WorkshopWorkspace({
       ) {
         return;
       }
+      if (!started) {
+        return;
+      }
       if (event.key === "ArrowRight" || event.key === " ") {
         event.preventDefault();
         setSlideIndex((current) => Math.min(current + 1, slides.length - 1));
@@ -178,7 +205,7 @@ export function WorkshopWorkspace({
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [slides.length]);
+  }, [slides.length, started]);
 
   const activeStreamType: ValueStreamType | null =
     slide && "streamType" in slide ? slide.streamType : null;
@@ -407,8 +434,9 @@ export function WorkshopWorkspace({
     setBusy(false);
   };
 
-  const askStreamType = activeStreamType ?? loadedStreamTypes[0] ?? "o2c";
-  const askStream = streams.find((s) => s.streamType === askStreamType);
+  const askStreamType =
+    activeStreamType ?? decision.streams[0]?.streamType ?? loadedStreamTypes[0] ?? "o2c";
+  const askStream = decision.streams.find((s) => s.streamType === askStreamType);
   const askSteps = useMemo(
     () =>
       (askStream?.tasks ?? []).map((task) => ({
@@ -420,8 +448,9 @@ export function WorkshopWorkspace({
       })),
     [askStream],
   );
-  const askObjectives = useMemo(
-    () =>
+  const askObjectives = useMemo(() => {
+    const scopedIds = new Set((askStream?.tasks ?? []).map((task) => task.id));
+    return objectivesForPlan(
       (realityByStream[askStreamType]?.objectives ?? []).map((row) => ({
         id: row.id,
         functionUnit: row.functionUnit,
@@ -430,8 +459,10 @@ export function WorkshopWorkspace({
         ambitions: row.ambitions,
         implementingStepIds: row.implementingStepIds,
       })),
-    [realityByStream, askStreamType],
-  );
+      scopedIds,
+      decision.units,
+    );
+  }, [realityByStream, askStreamType, askStream, decision.units]);
 
   const selectedStepId =
     slide && slide.kind === "step" ? slide.taskId : null;
@@ -547,8 +578,41 @@ export function WorkshopWorkspace({
     );
   }
 
+  if (!started || decision.status !== "ready") {
+    return (
+      <div className="flex min-h-screen flex-col bg-background">
+        <header className="flex shrink-0 items-center gap-3 border-b border-border px-4 py-2.5">
+          <p className="text-sm font-medium">{engagement.client}</p>
+          <div className="ml-auto">
+            <Link
+              href={`/engagements/${engagement.id}`}
+              className={cn(
+                buttonVariants({ variant: "ghost", size: "sm" }),
+                "gap-1.5",
+              )}
+            >
+              <X className="size-4" />
+              Exit
+            </Link>
+          </div>
+        </header>
+        <SessionPrepare
+          tasks={streams.flatMap((stream) => stream.tasks)}
+          attendees={attendees}
+          plan={plan}
+          onPlan={setPlan}
+          decision={decision}
+          onStart={() => {
+            setSlideIndex(0);
+            setStarted(true);
+          }}
+        />
+      </div>
+    );
+  }
+
   const currentStream = activeStreamType
-    ? (streams.find((stream) => stream.streamType === activeStreamType) ??
+    ? (decision.streams.find((stream) => stream.streamType === activeStreamType) ??
       null)
     : null;
 
@@ -564,9 +628,15 @@ export function WorkshopWorkspace({
             : ""}
         </span>
         <div className="ml-auto flex items-center gap-2">
-          <span className="text-xs tabular-nums text-muted-foreground">
-            {slideIndex + 1} / {slides.length}
+          <span
+            className="max-w-xs truncate text-xs tabular-nums text-muted-foreground"
+            title={planLabel}
+          >
+            {slideIndex + 1} / {slides.length} in this session
           </span>
+          <Button size="sm" variant="outline" onClick={() => setStarted(false)}>
+            Change plan
+          </Button>
           <Button
             size="sm"
             variant={showParkingLot ? "default" : "outline"}
@@ -618,6 +688,15 @@ export function WorkshopWorkspace({
           <p className="px-1 pb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
             Agenda
           </p>
+          <p className="px-1 pb-2 text-xs text-muted-foreground">{planLabel}</p>
+          {decision.omitted.map((type) => (
+            <p key={type} className="px-1 pb-2 text-xs text-muted-foreground">
+              {type in VALUE_STREAM_META
+                ? VALUE_STREAM_META[type as ValueStreamType].label
+                : type}{" "}
+              has no step in this plan.
+            </p>
+          ))}
           <ul className="space-y-0.5">
             {slides.map((item, index) => {
               const active = index === slideIndex;
