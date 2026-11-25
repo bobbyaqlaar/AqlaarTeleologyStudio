@@ -17,6 +17,7 @@ import {
 } from "@/lib/api/workspace-load";
 import { WorkspaceLoadSwitch } from "@/components/engagements/workspace-load-switch";
 import { VALUE_STREAM_META } from "@/lib/constants/value-streams";
+import { streamIsEnabled } from "@/lib/scope/stream-scope";
 import { actorIdentityFromSession } from "@/lib/auth/session";
 import { useRole } from "@/lib/context/role-context";
 import {
@@ -80,7 +81,7 @@ export function WorkshopWorkspace({
   const loadedStreamTypes = useMemo(
     () =>
       engagement.valueStreams
-        .filter((stream) => stream.baselineLoaded)
+        .filter((stream) => streamIsEnabled(stream) && stream.baselineLoaded)
         .map((stream) => stream.type),
     [engagement],
   );

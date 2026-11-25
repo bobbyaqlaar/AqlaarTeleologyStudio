@@ -1,3 +1,4 @@
+import { firstEnabledLoadedStream } from "@/lib/scope/stream-scope";
 import type {
   Engagement,
   EngagementProgress,
@@ -129,18 +130,9 @@ export function normalizeWizardStep(step: WorkflowStep): WizardStep {
   }
 }
 
-/** First enabled & baseline-loaded stream in engagement order. Null if none loaded. */
+/** First enabled and baseline-loaded stream. A disabled stream is not a fallback. */
 export function firstLoadedStream(engagement: Engagement): string | null {
-  const active = engagement.valueStreams.find(
-    (stream) => (stream.enabled ?? true) && stream.baselineLoaded,
-  );
-  if (active) {
-    return active.type;
-  }
-  return (
-    engagement.valueStreams.find((stream) => stream.baselineLoaded)?.type ??
-    null
-  );
+  return firstEnabledLoadedStream(engagement.valueStreams);
 }
 
 /** Canonical route for any of the 7 wizard steps (and legacy step aliases). */

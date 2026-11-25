@@ -20,6 +20,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { baselineTally } from "@/lib/scope/stream-scope";
 import { engagementService } from "@/lib/services/engagement-service";
 import { useRole } from "@/lib/context/role-context";
 import type { Engagement } from "@/lib/types";
@@ -48,9 +49,7 @@ export function EngagementCard({
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const loadedStreams = engagement.valueStreams.filter(
-    (stream) => stream.baselineLoaded,
-  ).length;
+  const tally = baselineTally(engagement.valueStreams);
 
   const handleDelete = async (): Promise<void> => {
     setDeleting(true);
@@ -85,7 +84,7 @@ export function EngagementCard({
             {engagement.status}
           </Badge>
           <span className="text-xs whitespace-nowrap text-muted-foreground">
-            {loadedStreams}/{engagement.valueStreams.length || 5} baselines
+            {tally.loaded}/{tally.inScope} baselines
           </span>
           <div className="flex shrink-0 items-center gap-1">
             <Link

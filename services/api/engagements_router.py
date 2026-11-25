@@ -47,6 +47,7 @@ from template_store import load_pack
 from models import AgentScheduleModel, AgentSchedulesPutRequest
 from profiles import FUNCTION_UNIT_LIBRARY, list_profiles, load_profile
 from scope import ConsultantDep, require_consultant, require_reviewer
+from stream_scope import stream_is_enabled
 from stream_ids import (
     STREAM_LABELS,
     STREAM_TYPES,
@@ -971,13 +972,12 @@ async def get_progress(
         with get_session() as session:
             row = _get_or_404(session, engagement_id)
             streams = _streams_for(session, engagement_id)
-            enabled_map = {
-                item["type"]: item.get("enabled", True)
-                for item in (row.value_streams_config or [])
-                if isinstance(item, dict) and item.get("type")
-            }
-            active_streams = [s for s in streams if enabled_map.get(s.type, True)]
+            config = row.value_streams_config or []
+            active_streams = [
+                s for s in streams if stream_is_enabled(config, s.type)
+            ]
             loaded = [s for s in active_streams if s.baseline_loaded]
+            active_types = {s.type for s in active_streams}
 
             process_done = False
             for state in session.exec(
@@ -985,13 +985,16 @@ async def get_progress(
                     ProcessStateRow.engagement_id == engagement_id
                 )
             ).all():
+                if state.stream_type not in active_types:
+                    continue
                 meta = state.element_meta or {}
                 if any(entry.get("functionUnit") for entry in meta.values()):
                     process_done = True
                     break
 
             teleology_done = any(
-                t_row.goals or t_row.gaps or t_row.ambitions
+                t_row.stream_type in active_types
+                and (t_row.goals or t_row.gaps or t_row.ambitions)
                 for t_row in session.exec(
                     select(TeleologyRowDB).where(
                         TeleologyRowDB.engagement_id == engagement_id

@@ -41,6 +41,14 @@ test("firstLoadedStream uses engagement get order, not a silent O2C", () => {
   assert.equal(firstLoadedStream(engagementWith(["o2c", "p2p"])), "o2c");
 });
 
+test("firstLoadedStream does not fall back to a disabled stream", () => {
+  const engagement = engagementWith(["o2c", "p2p"]);
+  engagement.valueStreams = engagement.valueStreams.map((stream) =>
+    stream.type === "o2c" ? { ...stream, enabled: false } : stream,
+  );
+  assert.equal(firstLoadedStream(engagement), "p2p");
+});
+
 test("workflowStepHref does not emit O2C when stream is unknown", () => {
   assert.equal(
     workflowStepHref("eng-1", "process", "p2p"),

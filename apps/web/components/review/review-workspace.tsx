@@ -8,6 +8,7 @@ import { engagementService } from "@/lib/services/engagement-service";
 import { runWorkspaceLoad, workspaceKindForPayload, type WorkspaceLoadKind } from "@/lib/api/workspace-load";
 import { WorkspaceLoadSwitch } from "@/components/engagements/workspace-load-switch";
 import { VALUE_STREAM_META } from "@/lib/constants/value-streams";
+import { streamIsEnabled } from "@/lib/scope/stream-scope";
 import { useRole } from "@/lib/context/role-context";
 import type { Engagement, ReviewQueue, ReviewQueueItem } from "@/lib/types";
 import { ReviewSummaryCards } from "@/components/review/review-summary-cards";
@@ -76,7 +77,10 @@ export function ReviewWorkspace({
   const draftStreams = useMemo(
     () =>
       engagement?.valueStreams.filter(
-        (stream) => stream.baselineLoaded && stream.approvalStatus === "draft",
+        (stream) =>
+          streamIsEnabled(stream) &&
+          stream.baselineLoaded &&
+          stream.approvalStatus === "draft",
       ) ?? [],
     [engagement],
   );

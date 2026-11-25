@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { AppShell } from "@/components/shell/app-shell";
 import { firstLoadedStream } from "@/lib/constants/navigation";
 import { ConnectorsWorkspace } from "@/components/connectors/connectors-workspace";
+import { streamIsEnabled } from "@/lib/scope/stream-scope";
 import { engagementService } from "@/lib/services/engagement-service";
 
 interface ConnectorsPageProps {
@@ -19,7 +20,7 @@ export default async function ConnectorsPage({
   }
 
   const loadedStreams = engagement.valueStreams
-    .filter((stream) => stream.baselineLoaded)
+    .filter((stream) => streamIsEnabled(stream) && stream.baselineLoaded)
     .map((stream) => stream.type);
 
   return (

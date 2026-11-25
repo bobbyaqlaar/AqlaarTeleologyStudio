@@ -33,6 +33,7 @@ from org_themes import EMPTY_ORG
 from pydantic import BaseModel, ConfigDict, Field
 from sqlmodel import select
 from stream_ids import validate_stream_or_custom
+from stream_scope import stream_is_enabled
 
 router = APIRouter(
     prefix="/api/v1/alignment",
@@ -345,6 +346,8 @@ async def build_alignment_report(engagement_id: str) -> AlignmentReportModel:
                 ValueStreamRow.baseline_loaded.is_(True),
             )
         ).all()
+        config = engagement.value_streams_config or []
+        streams = [s for s in streams if stream_is_enabled(config, s.type)]
         stream_status = {s.type: s.approval_status for s in streams}
 
         teleology_rows = session.exec(

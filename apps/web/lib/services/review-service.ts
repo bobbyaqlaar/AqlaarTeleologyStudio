@@ -1,10 +1,9 @@
 import { apiFetch } from "@/lib/api/backend";
 import { solutionsService } from "@/lib/api/solutions-service";
 import { FUNCTION_UNIT_MAP } from "@/lib/constants/function-units";
-import {
-  VALUE_STREAM_META,
-  streamShortLabel,
-} from "@/lib/constants/value-streams";
+import { streamShortLabel } from "@/lib/constants/value-streams";
+import { resolveStreamDisplay } from "@/lib/process/current-flow-model";
+import { streamIsEnabled } from "@/lib/scope/stream-scope";
 import { commentService } from "@/lib/services/process-service";
 import { engagementService } from "@/lib/services/engagement-service";
 import { teleologyService } from "@/lib/services/teleology-service";
@@ -53,17 +52,35 @@ async function buildQueue(engagementId: string): Promise<ReviewQueue> {
 
   const items: ReviewQueueItem[] = [];
 
+  const enabledTypes = engagement
+    ? new Set(
+        engagement.valueStreams
+          .filter((stream) => streamIsEnabled(stream))
+          .map((stream) => stream.type),
+      )
+    : null;
+
   if (engagement) {
     for (const stream of engagement.valueStreams) {
-      if (!stream.baselineLoaded || stream.approvalStatus === "draft") {
+      if (
+        !streamIsEnabled(stream) ||
+        !stream.baselineLoaded ||
+        stream.approvalStatus === "draft"
+      ) {
         continue;
       }
+      const display = resolveStreamDisplay(
+        stream.type,
+        engagement.industry,
+        engagement.valueStreams,
+        engagement.valueStreamConfig,
+      );
       items.push({
         id: `stream:${stream.type}`,
         engagementId,
         artefactType: "value_stream",
         streamType: stream.type,
-        title: VALUE_STREAM_META[stream.type].label,
+        title: display.label,
         subtitle: "Process map, ontology links, and stream bundle",
         approvalStatus: stream.approvalStatus,
         updatedAt: engagement.updatedAt,
@@ -76,7 +93,17 @@ async function buildQueue(engagementId: string): Promise<ReviewQueue> {
     if (row.approvalStatus === "draft") {
       continue;
     }
-    const streamMeta = VALUE_STREAM_META[row.streamType];
+    if (enabledTypes && !enabledTypes.has(row.streamType)) {
+      continue;
+    }
+    const display = engagement
+      ? resolveStreamDisplay(
+          row.streamType,
+          engagement.industry,
+          engagement.valueStreams,
+          engagement.valueStreamConfig,
+        )
+      : null;
     const functionMeta = row.functionUnit
       ? FUNCTION_UNIT_MAP[row.functionUnit]
       : null;
@@ -88,7 +115,7 @@ async function buildQueue(engagementId: string): Promise<ReviewQueue> {
       functionUnit: row.functionUnit,
       title: functionMeta
         ? `${functionMeta.label} teleology`
-        : `${streamMeta.shortLabel} stream teleology`,
+        : `${display?.shortLabel ?? row.streamType} stream teleology`,
       subtitle: `${row.goals.length} goals · ${row.gaps.length} gaps · ${row.ambitions.length} ambitions`,
       approvalStatus: row.approvalStatus,
       updatedAt: row.updatedAt,
@@ -115,6 +142,9 @@ async function buildQueue(engagementId: string): Promise<ReviewQueue> {
   }
 
   for (const option of acceptedOptions) {
+    if (enabledTypes && !enabledTypes.has(option.streamType)) {
+      continue;
+    }
     items.push({
       id: `option:${option.id}`,
       engagementId,
@@ -130,19 +160,31 @@ async function buildQueue(engagementId: string): Promise<ReviewQueue> {
   }
 
   for (const initiative of acceptedInitiatives) {
-    const firstStream = initiative.streams[0];
+    const firstStream = initiative.streams.find(
+      (streamId) => !enabledTypes || enabledTypes.has(streamId),
+    );
     if (!firstStream) {
       continue;
     }
+    const spanLabel = initiative.streams
+      .map((streamId) =>
+        engagement
+          ? resolveStreamDisplay(
+              streamId,
+              engagement.industry,
+              engagement.valueStreams,
+              engagement.valueStreamConfig,
+            ).shortLabel
+          : streamShortLabel(streamId),
+      )
+      .join(" + ");
     items.push({
       id: `initiative:${initiative.id}`,
       engagementId,
       artefactType: "initiative",
       streamType: firstStream as ValueStreamType,
       title: initiative.name,
-      subtitle: `Accepted initiative spanning ${initiative.streams
-        .map((streamId) => streamShortLabel(streamId))
-        .join(" + ")}`,
+      subtitle: `Accepted initiative spanning ${spanLabel}`,
       approvalStatus: consultantAcceptedStatus(),
       updatedAt: initiative.updatedAt,
       href: `/engagements/${engagementId}/initiatives`,
