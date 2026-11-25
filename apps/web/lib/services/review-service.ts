@@ -8,31 +8,20 @@ import {
 import { commentService } from "@/lib/services/process-service";
 import { engagementService } from "@/lib/services/engagement-service";
 import { teleologyService } from "@/lib/services/teleology-service";
+import {
+  consultantAcceptedStatus,
+  summariseReviewStatuses,
+} from "@/lib/review/queue-status";
 import type {
   ApprovalStatus,
   Engagement,
   ReviewQueue,
   ReviewQueueItem,
-  ReviewSummary,
   ValueStreamType,
 } from "@/lib/types";
 
-function buildSummary(items: ReviewQueueItem[]): ReviewSummary {
-  return items.reduce<ReviewSummary>(
-    (acc, item) => {
-      if (item.approvalStatus === "open") {
-        acc.openFeedback += 1;
-      } else if (item.approvalStatus === "in_review") {
-        acc.inReview += 1;
-      } else if (item.approvalStatus === "approved") {
-        acc.approved += 1;
-      } else if (item.approvalStatus === "rejected") {
-        acc.rejected += 1;
-      }
-      return acc;
-    },
-    { inReview: 0, approved: 0, rejected: 0, openFeedback: 0 },
-  );
+function buildSummary(items: ReviewQueueItem[]): ReviewQueue["summary"] {
+  return summariseReviewStatuses(items.map((item) => item.approvalStatus));
 }
 
 async function setStreamApproval(
@@ -134,7 +123,7 @@ async function buildQueue(engagementId: string): Promise<ReviewQueue> {
       functionUnit: option.functionUnit ?? undefined,
       title: option.title,
       subtitle: `Accepted ${option.optionType.replace("_", " ")} · effort ${option.effort} · impact ${option.impact}`,
-      approvalStatus: "approved",
+      approvalStatus: consultantAcceptedStatus(),
       updatedAt: option.updatedAt,
       href: `/engagements/${engagementId}/alignment`,
     });
@@ -154,7 +143,7 @@ async function buildQueue(engagementId: string): Promise<ReviewQueue> {
       subtitle: `Accepted initiative spanning ${initiative.streams
         .map((streamId) => streamShortLabel(streamId))
         .join(" + ")}`,
-      approvalStatus: "approved",
+      approvalStatus: consultantAcceptedStatus(),
       updatedAt: initiative.updatedAt,
       href: `/engagements/${engagementId}/initiatives`,
     });

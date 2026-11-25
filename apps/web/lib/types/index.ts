@@ -672,7 +672,7 @@ export interface ReviewQueueItem {
   functionUnit?: FunctionalUnit;
   title: string;
   subtitle: string;
-  approvalStatus: ApprovalStatus | "open";
+  approvalStatus: ApprovalStatus | "open" | "accepted";
   updatedAt: string;
   commentBody?: string;
   targetId?: string;
@@ -685,6 +685,8 @@ export interface ReviewSummary {
   approved: number;
   rejected: number;
   openFeedback: number;
+  /** Consultant-accepted AI drafts. Not stakeholder sign-off. */
+  accepted: number;
 }
 
 export interface ReviewQueue {

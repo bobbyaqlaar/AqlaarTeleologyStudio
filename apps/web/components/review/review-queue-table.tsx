@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Check, ExternalLink, RotateCcw, X } from "lucide-react";
 import { FUNCTION_UNIT_MAP } from "@/lib/constants/function-units";
 import { streamShortLabel } from "@/lib/constants/value-streams";
+import { reviewStatusLabel } from "@/lib/review/queue-status";
 import type { ReviewQueueItem } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -31,6 +32,7 @@ const STATUS_VARIANT: Record<
   approved: "default",
   rejected: "destructive",
   open: "secondary",
+  accepted: "secondary",
 };
 
 function canStakeholderActOnItem(
@@ -135,7 +137,9 @@ export function ReviewQueueTable({
                       variant={STATUS_VARIANT[item.approvalStatus]}
                       className="capitalize"
                     >
-                      {item.approvalStatus.replace("_", " ")}
+                      {item.approvalStatus === "accepted"
+                        ? reviewStatusLabel(item.approvalStatus)
+                        : item.approvalStatus.replace("_", " ")}
                     </Badge>
                   </td>
                   <td className="px-3 py-2">

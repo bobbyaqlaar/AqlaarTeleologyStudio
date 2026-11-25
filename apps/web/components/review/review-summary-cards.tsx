@@ -27,6 +27,11 @@ export function ReviewSummaryCards({
       hint: "BPMN comments to resolve",
     },
     {
+      label: "Consultant accepted",
+      value: summary.accepted,
+      hint: "AI drafts a consultant accepted. Not stakeholder sign-off",
+    },
+    {
       label: "Approved",
       value: summary.approved,
       hint: "Signed-off artefacts",
