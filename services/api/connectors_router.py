@@ -20,6 +20,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from membership import gate_engagement_access
 from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy.exc import IntegrityError
 from sqlmodel import select
 
 import connector_clients
@@ -239,15 +240,29 @@ class ApplyResultModel(BaseModel):
     message: str
 
 
+def _has_state(session, engagement_id: str) -> bool:
+    """True when this engagement already has its connector rows."""
+    return (
+        session.exec(
+            select(ConnectorConnectionRow).where(
+                ConnectorConnectionRow.engagement_id == engagement_id
+            )
+        ).first()
+        is not None
+    )
+
+
 def _ensure_state(session, engagement_id: str) -> None:
+    """Seed this engagement's connector rows once, whoever gets there first.
+
+    The connectors page opens two GETs at once and both land here, so on a
+    first visit both read no rows and both insert. The connection row is keyed
+    on (engagement, type), so the loser's commit raises. That is a race, not a
+    failure: the rows it wanted exist, so it reads them and carries on.
+    """
     if not session.get(EngagementRow, engagement_id):
         raise HTTPException(status_code=404, detail="Engagement not found")
-    existing = session.exec(
-        select(ConnectorConnectionRow).where(
-            ConnectorConnectionRow.engagement_id == engagement_id
-        )
-    ).all()
-    if existing:
+    if _has_state(session, engagement_id):
         return
     for connector_type in CONNECTOR_TYPES:
         session.add(
@@ -265,7 +280,16 @@ def _ensure_state(session, engagement_id: str) -> None:
                 **mapping,
             )
         )
-    session.commit()
+    try:
+        session.commit()
+    except IntegrityError:
+        # Another request seeded between the read above and this commit. The
+        # whole seed is one transaction, so nothing of this one's is left
+        # behind. Only re-raise when the rows are genuinely not there, so a
+        # real constraint failure is not reported as a seeded workspace.
+        session.rollback()
+        if not _has_state(session, engagement_id):
+            raise
 
 
 def _connection_or_404(

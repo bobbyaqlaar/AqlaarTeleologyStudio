@@ -97,7 +97,6 @@ The 2026-09-15 "Historical order" below is not this plan.
 | PB-067 | Backlog/archive discipline: shipped UI slices + open critical-review items untracked | Open | Review 2026-09-15 (R-21) |
 | PB-068 | Redundant artefacts (unused deps, dead branches, mock module in prod path) | Open | Review 2026-09-15 (R-22) |
 | PB-069 | Web unit tests assert source text instead of behaviour; no rendered nav tests | Open | Review 2026-09-15 (R-23) |
-| PB-076 | Connectors page fails on first visit (concurrent GETs race to seed rows) | Open | Walkthrough 2026-09-15 (R-29). "Couldn't load this workspace" first time, fine on reload |
 | PB-077 | OTS-specific evals for the gap-bridge and initiative agents (replace generic AgentSmith fixtures) | Open | Walkthrough 2026-09-15 (R-33). PO decision 2026-09-15: evals only for LLM agents that find teleology↔current-state gaps and recommend AI initiatives. Today's green eval jobs run 3 generic coding cases. PO: all LLM agents route via tenant-editable `runtime/models.yaml`; `llm.py` chain retired — decisions rounds 3–4 |
 | PB-078 | Engagement list: no search/filter/archive; E2E runs leave engagements behind | Open | Walkthrough 2026-09-15 (R-31). 61 engagements locally, most "Demo Globex parallel …" |
 | PB-079 | Internal jargon on user screens | Open | Walkthrough 2026-09-15 (R-32). "Loading ontology from Fuseki", "template from disk", `urn:ots:…`, raw `generic` slug. Audit gaps moved to PB-081. Fold into PB-089 |
@@ -374,6 +373,7 @@ Walked the consultant flow on a new engagement, `eng-1b3bd9c5` ("BA review walkt
     - The list and mappings GETs run concurrently, and both call `_ensure_state`, which inserts connection rows keyed on (engagement, type).
     - One request fails (browser status 0: the unhandled error response carries no CORS header).
     - A reload works.
+  - 2026-11-25: the seed is idempotent. The request that loses the race rolls back, re-reads, and serves the rows the winner wrote, so the first visit no longer needs a reload. An `IntegrityError` with no rows behind it is still raised, so a real constraint failure is not reported as a seeded workspace. The engagement 404 still precedes the seed. Not fixed and not given a row: `process_router._ensure_state` (`services/api/process_router.py:89`) has the same read-then-insert shape for `(engagement, stream)`, with no page found that requests one stream twice at once. The missing CORS header on other unhandled 500s is also untouched. PB-076 is archived.
 - **R-30 → PB-075** · `intuitive-journey`
   - Workshop mode builds **243 slides** for two generic streams, one per APQC level-4 step. The agenda and the Ask rail ("Who owns …?") walk every step, with no way to scope by sub-process, function unit, or "changed vs baseline".
   - A stakeholder session can't realistically use this.
