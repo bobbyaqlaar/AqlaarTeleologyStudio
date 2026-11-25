@@ -275,9 +275,9 @@ export function RealityWorkspace({
             </span>
           </div>
           <div className="text-muted-foreground">
-            Diff: +{report.diff.addedStepIds.length} / −
-            {report.diff.removedStepIds.length} / Δ
-            {report.diff.changedStepIds.length}
+            {report.diff.customised
+              ? `Diff: +${report.diff.addedStepIds.length} / −${report.diff.removedStepIds.length} / Δ${report.diff.changedStepIds.length}`
+              : "Not customised"}
           </div>
           {flash ? (
             <span className="font-medium text-status-success-foreground">
@@ -310,7 +310,11 @@ export function RealityWorkspace({
 
           <Pane
             title="Enterprise reality"
-            subtitle="Current customized process"
+            subtitle={
+              report.diff.customised
+                ? "Current customized process"
+                : "Baseline, not yet customised"
+            }
             count={report.reality.length}
           >
             {report.reality.map((step) => (

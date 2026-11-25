@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AlertTriangle, CheckCircle2, ChevronDown, ChevronUp, ListOrdered, Loader2, Plus, Sparkles, Trash2, Workflow, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { stepsEmptyCopy } from "@/lib/process/steps-empty-copy";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -592,7 +593,7 @@ export function ProcessModelWorkspace({
 
           {model && model.steps.length === 0 ? (
             <div className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-              No steps yet. {canEdit ? "Seed from the baseline or add a step below." : "Awaiting consultant setup."}
+              {stepsEmptyCopy(isCustomOrigin ? "custom" : streamOrigin, canEdit)}
             </div>
           ) : null}
 

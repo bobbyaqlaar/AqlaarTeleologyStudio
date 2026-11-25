@@ -562,6 +562,8 @@ export interface RealityDiff {
   removedStepIds: string[];
   changedStepIds: string[];
   unlinkedToObjectives: number;
+  /** False when no process has been stored. That is not a measured diff. */
+  customised: boolean;
 }
 
 export interface RealityAlignmentSlice {

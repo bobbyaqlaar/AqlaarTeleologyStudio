@@ -108,6 +108,7 @@ class DiffModel(BaseModel):
     removed_step_ids: list[str] = Field(alias="removedStepIds")
     changed_step_ids: list[str] = Field(alias="changedStepIds")
     unlinked_to_objectives: int = Field(alias="unlinkedToObjectives")
+    customised: bool
 
 
 class AlignmentSliceModel(BaseModel):
@@ -172,6 +173,37 @@ def _reality_steps(
     return steps
 
 
+def compare_to_baseline(
+    baseline: list[RealityStepModel],
+    reality: list[RealityStepModel],
+    *,
+    customised: bool,
+) -> tuple[list[RealityStepModel], list[str], list[str], list[str]]:
+    """Return the picture to show, then added, removed, and changed ids.
+
+    An unstored process is the baseline. That is not a list of removals.
+    """
+    if not customised:
+        return list(baseline), [], [], []
+
+    baseline_by_id = {step.id: step for step in baseline}
+    reality_by_id = {step.id: step for step in reality}
+    added = sorted(set(reality_by_id) - set(baseline_by_id))
+    removed = sorted(set(baseline_by_id) - set(reality_by_id))
+    changed: list[str] = []
+    for step_id in set(baseline_by_id) & set(reality_by_id):
+        base = baseline_by_id[step_id]
+        current = reality_by_id[step_id]
+        display_name = current.label_override or current.name
+        if (
+            display_name != base.name
+            or bool(current.systems)
+            or current.function_unit is not None
+        ):
+            changed.append(step_id)
+    return reality, added, removed, sorted(set(changed))
+
+
 def _class_models(classes: list[dict]) -> list[RealityClassModel]:
     result: list[RealityClassModel] = []
     for owl in classes:
@@ -221,6 +253,7 @@ async def get_reality_report(
         for row in teleology_rows:
             session.expunge(row)
 
+        customised = state is not None
         bpmn_xml = state.bpmn_xml if state else ""
         element_meta = dict(state.element_meta or {}) if state else {}
 
@@ -267,18 +300,11 @@ async def get_reality_report(
             )
         )
 
-    baseline_by_id = {s.id: s for s in baseline}
-    reality_by_id = {s.id: s for s in reality}
-    added = sorted(set(reality_by_id) - set(baseline_by_id))
-    removed = sorted(set(baseline_by_id) - set(reality_by_id))
-    changed: list[str] = []
-    for step_id in set(baseline_by_id) & set(reality_by_id):
-        b = baseline_by_id[step_id]
-        r = reality_by_id[step_id]
-        display_name = r.label_override or r.name
-        if display_name != b.name or bool(r.systems) or r.function_unit is not None:
-            changed.append(step_id)
-    changed = sorted(set(changed))
+    reality, added, removed, changed = compare_to_baseline(
+        baseline,
+        reality,
+        customised=customised,
+    )
 
     unlinked = sum(
         1
@@ -316,6 +342,7 @@ async def get_reality_report(
             removed_step_ids=removed,
             changed_step_ids=changed,
             unlinked_to_objectives=unlinked,
+            customised=customised,
         ),
         alignment=AlignmentSliceModel(
             stream_score=stream_score,

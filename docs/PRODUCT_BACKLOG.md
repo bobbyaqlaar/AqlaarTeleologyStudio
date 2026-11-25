@@ -77,7 +77,6 @@ The 2026-09-15 "Historical order" below is not this plan.
 | PB-058 | Missing vs denied vs failed engagement render the same "Could not load" screen | Open | Review 2026-09-15 (R-12, confirmed in UI: unknown id → "Try again when the service is up", no shell) |
 | PB-059 | Engagement contract records + status, updated by the consultant | Open | Review 2026-09-15 (R-13). PO decisions 2026-09-15: status = contract with customer/department; consultant-editable; completed/cancelled are read-only until set to "Re-draft"; contract start/end dates + reference captured; a restart from draft starts a new contract record |
 | PB-060 | Stepper checkmarks overstate completion | Open | Review 2026-09-15 (R-14) |
-| PB-073 | Unopened stream reads as "every step REMOVED"; Steps tab empty after baseline load | Open | Walkthrough 2026-09-15 (R-27). Reality showed −140 steps on an untouched O2C baseline |
 | PB-074 | Alignment score is non-zero on an empty engagement ("feedback resolved 10/10" with no feedback) | Open | Walkthrough 2026-09-15 (R-28). Also feeds the LLM gap-bridge/initiative agents — see PB-077 |
 | PB-075 | Workshop mode is unscoped: 243 slides for two streams | Open | Walkthrough 2026-09-15 (R-30). One slide per APQC step; no agenda selection by sub-process, function unit or change |
 | PB-080 | Administrator (super-user) role: platform-level, can update anything | Open | PO decision 2026-09-15 (round 4). Also curates template + binding packs, alongside named template-curator consultants (PB-082). Third IdP role; may edit read-only (completed/cancelled) engagements, participants, contracts, approvals; every action audit-logged (PB-081); never a role-mapping default (PB-049) |
@@ -365,6 +364,7 @@ Walked the consultant flow on a new engagement, `eng-1b3bd9c5` ("BA review walkt
   - Reality on an untouched, freshly loaded O2C shows "Enterprise reality · 0", marks all 140 baseline steps REMOVED, and reports the diff as +0 / −140.
   - The process state is only created when someone opens Process for that stream. "Not yet customised" is reported as "removed", which is misleading in a stakeholder interview.
   - Likewise, the default Steps tab says "No steps yet" right after a baseline load.
+  - 2026-11-25: an unstored process shows the baseline and `customised` false. It is not a removal list and not a measured zero diff. A native or copied empty actor-method list says the baseline is loaded and has not been seeded. PB-073 is archived.
 - **R-28 → PB-074** · `ambiguous-signals`
   - Alignment for O2C scores **10/100** with no goals, no tags and no classes. All 10 points come from "Feedback resolved 10/10" when zero feedback exists.
   - Reality shows the same score, and "Steps with weak teleology link 0" while no teleology exists.
