@@ -15,11 +15,16 @@ as the preview `error` field (mirroring the mock contract).
 from __future__ import annotations
 
 import os
+import re
 
 import httpx
 
 SF_API_VERSION = "v61.0"
 TIMEOUT = 20.0
+
+# A Salesforce object or field name: a letter, then letters, digits or
+# underscores, up to the platform's 80-character limit.
+_SF_IDENTIFIER_RE = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,79}")
 
 
 class ConnectorError(Exception):
@@ -135,6 +140,19 @@ async def salesforce_validate(instance_url: str) -> None:
     await _sf_token(instance_url)
 
 
+def _is_sf_identifier(name: str) -> bool:
+    """True for a bare Salesforce object or field name.
+
+    The query text is built from mapping `source_field` values, which a PATCH
+    can edit, so each half is checked before it reaches SOQL. A name that is
+    not an identifier is not queried at all: no quoting, no escaping, no
+    attempt to make arbitrary text safe. Allowlisting against real schema
+    discovery is the stronger check D-16 asks for and needs discovery that
+    does not exist yet (PB-083 / PB-095).
+    """
+    return _SF_IDENTIFIER_RE.fullmatch(name) is not None
+
+
 async def salesforce_fetch_samples(
     instance_url: str, source_fields: list[str]
 ) -> dict[str, str | None]:
@@ -147,7 +165,7 @@ async def salesforce_fetch_samples(
     async with httpx.AsyncClient(timeout=TIMEOUT) as client:
         for source_field in source_fields:
             obj, _, field = source_field.partition(".")
-            if not field:
+            if not _is_sf_identifier(obj) or not _is_sf_identifier(field):
                 samples[source_field] = None
                 continue
             soql = f"SELECT {field} FROM {obj} ORDER BY LastModifiedDate DESC LIMIT 5"

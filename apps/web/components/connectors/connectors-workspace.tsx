@@ -342,6 +342,7 @@ export function ConnectorsWorkspace({
               variant="outline"
               className="gap-1.5"
               disabled={
+                !canEdit ||
                 !activeConnection?.connected ||
                 supportedStreams.length === 0 ||
                 previewLoading

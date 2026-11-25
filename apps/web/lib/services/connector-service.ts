@@ -95,6 +95,11 @@ export const connectorService = {
     }
   },
 
+  /**
+   * `preview` is not sent: the API derives what it writes from the stored
+   * mappings and its own sample, so a posted item would not be trusted. It is
+   * still taken here to count what this screen was showing if the call fails.
+   */
   async applyPreview(
     engagementId: string,
     connectorType: ConnectorType,
@@ -104,7 +109,7 @@ export const connectorService = {
     try {
       return await apiFetch<ApplyImportResult>(
         `/api/v1/connectors/${engagementId}/${connectorType}/apply`,
-        { method: "POST", body: JSON.stringify({ streamType, preview }) },
+        { method: "POST", body: JSON.stringify({ streamType }) },
       );
     } catch (error) {
       if (isAuthRequiredError(error)) {

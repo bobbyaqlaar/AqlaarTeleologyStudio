@@ -228,10 +228,18 @@ class PreviewResultModel(BaseModel):
 
 
 class ApplyRequest(BaseModel):
+    """What apply is allowed to be told: which stream, and nothing else.
+
+    There is no `preview` field. A client-posted item is not evidence that the
+    server agreed to write it, so apply derives what it writes from the stored
+    mappings and its own sample. An older build still posts `preview`; the
+    model ignores unknown keys, so that request keeps working and the payload
+    is never read.
+    """
+
     model_config = ConfigDict(populate_by_name=True)
 
     stream_type: str = Field(alias="streamType")
-    preview: PreviewResultModel
 
 
 class ApplyResultModel(BaseModel):
@@ -374,6 +382,7 @@ async def connect(
     payload: ConnectRequest,
     actor: Actor = ActorDep,
 ) -> ConnectionModel:
+    require_consultant(actor, "Only consultants may connect a system")
     instance_url = payload.instance_url.strip() or DEFAULT_INSTANCE_URLS.get(
         connector_type, ""
     )
@@ -414,6 +423,7 @@ async def connect(
 def disconnect(
     engagement_id: str, connector_type: str, actor: Actor = ActorDep
 ) -> ConnectionModel:
+    require_consultant(actor, "Only consultants may disconnect a system")
     with get_session() as session:
         _ensure_state(session, engagement_id)
         row = _connection_or_404(session, engagement_id, connector_type)
@@ -478,16 +488,15 @@ def _stream_tasks(session, engagement_id: str, stream_type: str) -> list[dict]:
     return extract_tasks(state.bpmn_xml) if state else []
 
 
-@router.post(
-    "/{engagement_id}/{connector_type}/preview", response_model=PreviewResultModel
-)
-async def preview(
-    engagement_id: str,
-    connector_type: str,
-    payload: PreviewRequest,
-    actor: Actor = ActorDep,
+async def _derive_preview(
+    engagement_id: str, connector_type: str, stream_type: str
 ) -> PreviewResultModel:
-    stream_type = payload.stream_type
+    """What this engagement's own rows and a live sample say, and nothing else.
+
+    Both preview and apply derive from here, so a write can never be wider
+    than what a preview of the same engagement would show. Nothing from the
+    request reaches it but the engagement, connector and stream.
+    """
     with get_session() as session:
         _ensure_state(session, engagement_id)
         connection = _connection_or_404(session, engagement_id, connector_type)
@@ -497,7 +506,7 @@ async def preview(
                 stream_type=stream_type,
                 items=[],
                 summary=PreviewSummaryModel(ready=0, conflict=0, unmapped=0),
-                error="Connect to the system before running import preview.",
+                error="Connect to the system before importing.",
             )
         instance_url = connection.instance_url
         mappings = session.exec(
@@ -521,7 +530,7 @@ async def preview(
             stream_type=stream_type,
             items=[],
             summary=PreviewSummaryModel(ready=0, conflict=0, unmapped=0),
-            error=f"Connector preview error — no merge performed. {exc}",
+            error=f"Connector error — no merge performed. {exc}",
         )
 
     task_ids = {t["id"] for t in tasks}
@@ -565,6 +574,29 @@ async def preview(
         unmapped=sum(1 for i in items if i.status == "unmapped"),
     )
 
+    return PreviewResultModel(
+        connector_type=connector_type,
+        stream_type=stream_type,
+        items=items,
+        summary=summary,
+    )
+
+
+@router.post(
+    "/{engagement_id}/{connector_type}/preview", response_model=PreviewResultModel
+)
+async def preview(
+    engagement_id: str,
+    connector_type: str,
+    payload: PreviewRequest,
+    actor: Actor = ActorDep,
+) -> PreviewResultModel:
+    require_consultant(actor, "Only consultants may run connector preview")
+    stream_type = payload.stream_type
+    result = await _derive_preview(engagement_id, connector_type, stream_type)
+    if result.error:
+        return result
+
     with get_session() as session:
         row = _connection_or_404(session, engagement_id, connector_type)
         row.last_preview_at = now_iso()
@@ -576,38 +608,38 @@ async def preview(
             artefact_type="connector",
             artefact_id=f"{engagement_id}/{connector_type}",
             engagement_id=engagement_id,
-            detail={"streamType": stream_type, **summary.model_dump()},
+            detail={"streamType": stream_type, **result.summary.model_dump()},
         )
         session.commit()
 
-    return PreviewResultModel(
-        connector_type=connector_type,
-        stream_type=stream_type,
-        items=items,
-        summary=summary,
-    )
+    return result
 
 
 @router.post("/{engagement_id}/{connector_type}/apply", response_model=ApplyResultModel)
-def apply_preview(
+async def apply_preview(
     engagement_id: str,
     connector_type: str,
     payload: ApplyRequest,
     actor: Actor = ActorDep,
 ) -> ApplyResultModel:
-    preview_result = payload.preview
+    require_consultant(actor, "Only consultants may import connector data")
+
+    # Derived here, from this engagement's stored mappings and a fresh sample.
+    # Nothing the request carried but the stream reaches the write.
+    preview_result = await _derive_preview(
+        engagement_id, connector_type, payload.stream_type
+    )
     if preview_result.error:
         return ApplyResultModel(
             applied=0,
             skipped=len(preview_result.items),
-            message="Import blocked — resolve preview errors first.",
+            message=f"Import blocked — no merge performed. {preview_result.error}",
         )
 
     ready = [item for item in preview_result.items if item.status == "ready"]
     skipped = len(preview_result.items) - len(ready)
 
     with get_session() as session:
-        _ensure_state(session, engagement_id)
         connection = _connection_or_404(session, engagement_id, connector_type)
         state = session.get(ProcessStateRow, (engagement_id, payload.stream_type))
         applied = 0
