@@ -39,6 +39,7 @@ import {
   type WorkshopSlide,
   type WorkshopStreamData,
 } from "@/lib/workshop/types";
+import { workshopKeyIntent } from "@/lib/workshop/key-intent";
 import {
   EMPTY_SESSION_PLAN,
   objectivesForPlan,
@@ -184,24 +185,20 @@ export function WorkshopWorkspace({
 
   useEffect(() => {
     const handler = (event: KeyboardEvent): void => {
-      const target = event.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === "TEXTAREA" || target.tagName === "INPUT")
-      ) {
-        return;
-      }
       if (!started) {
         return;
       }
-      if (event.key === "ArrowRight" || event.key === " ") {
-        event.preventDefault();
+      const target = event.target instanceof Element ? event.target : null;
+      const intent = workshopKeyIntent(event.key, target);
+      if (!intent) {
+        return;
+      }
+      event.preventDefault();
+      if (intent === "next") {
         setSlideIndex((current) => Math.min(current + 1, slides.length - 1));
+        return;
       }
-      if (event.key === "ArrowLeft") {
-        event.preventDefault();
-        setSlideIndex((current) => Math.max(current - 1, 0));
-      }
+      setSlideIndex((current) => Math.max(current - 1, 0));
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);

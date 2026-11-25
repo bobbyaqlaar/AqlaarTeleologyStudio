@@ -91,7 +91,6 @@ The 2026-09-15 "Historical order" below is not this plan.
 | ID | Item | Status | Notes |
 |----|------|--------|-------|
 | PB-061 | Mandatory rejection reason; confirmation on Reject / Dismiss / Demote / Apply-edit; AI drafts not pre-gated | Open | Review 2026-09-15 (R-15). PO decision 2026-09-15: reason mandatory. Proposed form: required category + required free text — confirm |
-| PB-063 | Workshop global key handler hijacks Space/Arrow on buttons, selects, comboboxes | Open | Review 2026-09-15 (R-17) |
 | PB-064 | Engagement delete leaves Fuseki seeds + non-default stream graphs; errors swallowed | Open | Review 2026-09-15 (R-18) |
 | PB-065 | API startup still serves after Postgres or Fuseki init fails | Open | Review 2026-09-15 (R-19). 2026-11-25: `/health` returns 503 when Postgres is down or not measured (PB-070). Fuseki down with Postgres up is HTTP 200 `degraded`, not `ok`. Startup still logs and continues. That log is not a health result |
 | PB-066 | Docs drift (SPECS, UserManual, README, CD workflow pointers) | Open | Review 2026-09-15 (R-20). Includes UserManual approval wording (PO: current approval behaviour intended) |
@@ -291,6 +290,7 @@ Not in that list, and open since 2026-11-22: **PB-105** (wizard step 7), **PB-10
 - **R-17 → PB-063** · `keyboard-and-screen-reader-operable`
   - `WorkshopWorkspace` listens for keys on `window` and only ignores `INPUT` and `TEXTAREA`.
   - Pressing Space on a focused button, select, combobox or contenteditable advances the slide, and `preventDefault` swallows the button's own activation.
+  - 2026-11-25: the handler asks `workshopKeyIntent` first. A native control (`BUTTON`, `INPUT`, `TEXTAREA`, `SELECT`, `OPTION`), a contenteditable region, an ARIA widget role that owns Space or an arrow, or any node inside one keeps the key, and `preventDefault` only runs when the slides act. The listener stays on `window` so Space still advances from `body`, and a link is left navigable because Space does not activate one. PB-063 is archived.
 - **R-18 → PB-064** · `when-the-fallback-fails`, `failure-mode-visibility`
   - `delete_engagement` clears Fuseki graphs only for the 5 `STREAM_TYPES`. It never clears `urn:ots:engagement:{id}:seeds`, and `except Exception: pass` hides failures.
   - `AgentScheduleRow` has no `ondelete` in `db_models`; only the migration adds CASCADE. That is a parity risk for `create_all` databases.
