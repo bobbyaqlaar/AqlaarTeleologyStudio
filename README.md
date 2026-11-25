@@ -1,301 +1,170 @@
 # Ontology-Teleology Studio (OTS)
 
-Consultant platform for enterprise digital transformation: manage OWL ontologies, BPMN process maps, and teleology/goal alignment across value streams and enterprise function units.
+Consultant workshop for one client engagement. It holds industry process and ontology baselines, records how that client actually works, and drafts gaps and initiatives that a person accepts before they count.
+
+This page is the product as it runs on local `main` on 24 Nov 2026, plus the work still open in [docs/PRODUCT_BACKLOG.md](docs/PRODUCT_BACKLOG.md). If the two disagree, the backlog row is the status. GitHub has not run this `main`.
+
+Deeper docs: [SPECS.md](docs/SPECS.md) · [UserManual.md](docs/UserManual.md) · [OPERATIONS.md](docs/OPERATIONS.md) · [PRODUCT_ARCHIVE.md](docs/PRODUCT_ARCHIVE.md).
 
 ---
 
-## Vision
+## What is implemented
 
-OTS holds industry-standard process and ontology baselines, supports enterprise customization through system integration and stakeholder workshops, and drives an iterative pipeline from current-state artefacts to AI initiative candidates aligned with organizational ambitions.
+A consultant creates an engagement, picks an industry profile, and walks a fixed stepper. Stakeholders see only engagements they belong to. A draft from an agent stays a draft until a consultant accepts it. Accepting a draft does not make it an approved stream.
 
-**Phase 2** adds autonomous agents that connect to enterprise systems to draft artefacts; workshops shift to verification-only sessions.
+Shipped and in use:
 
----
+- **Engagements** in Postgres, seeded from an industry profile (function units and value streams). A fresh database seeds Acme `eng-acme-001` and Globex. An existing database is not rewritten.
+- **Membership.** The list and every engagement route allow a participant only. A missing engagement and a non-member both answer 404. The creator is stored as the first participant. A consultant on that engagement can add or replace a consultant or stakeholder, and cannot remove the last person.
+- **Function-unit scope** from that participant record. The browser header `X-OTS-Function-Units` is ignored. There is no screen that edits the units. The participant API is the write. An engagement page loads the matching participant's units after paint, so the first paint is empty.
+- **Industry baselines** under `data/baselines/{industry}/`: generic APQC, telecom, and 11 APQC industry PCFs. The industry-standards agent refreshes them from local reference files. It does not crawl the web.
+- **Wizard steps 1–6**, below. The shell is the stepper and a footer. There is no sidebar.
+- **Review** at `/engagements/[id]/review`. Continue on step 6 opens this page.
+- **Workshop, connectors, audit, and PDF export** are separate pages, not extra wizard steps.
+- **SSO** through a dev Keycloak realm. Realm roles that count are administrator, then stakeholder, then consultant. A token with none of them is rejected. Audience defaults to `ots-web`. A realm imported before that audience mapper was added still issues `aud=account` until it is reimported.
+- **Unsigned demo.** With auth optional or off, the header switches consultant and stakeholder only. It does not offer administrator. A missing role on that path is consultant.
+- **Auth off** starts only when `ENVIRONMENT` is `dev`, `development`, `local`, `test`, or `testing`.
+- **Template packs** can be imported and stored. They stay `draft`. Telecom's stream mapping is still marked agent-generated draft. Copying a pack into an engagement is refused until the pack is published, the licence check is recorded, and the mapping is not a draft. A pack that passes those three checks is still not copied. Engagements read `data/baselines`, not packs.
+- **Deploy workflows** fail when `DEPLOY_COMMAND` is empty. They do not pretend to deploy.
 
-## Phase 1 — Current Build (v1)
-
-**Status (2026-07-18):** Phase 1–2 shipped (alignment, agents, workshop, SSO, multi-industry profiles, actor–method process model). **Docs:** [SPECS.md](docs/SPECS.md) · [UserManual.md](docs/UserManual.md) · [OPERATIONS.md](docs/OPERATIONS.md) · [PRODUCT_BACKLOG.md](docs/PRODUCT_BACKLOG.md) · [PRODUCT_ARCHIVE.md](docs/PRODUCT_ARCHIVE.md).
-
-Services talk to FastAPI/Postgres/Fuseki. A down API shows **Sign in**, **Couldn't load**, or a write error — never sample records. Run the full stack ([UserManual §1](docs/UserManual.md#1-starting-the-system-admin)); `npm run dev` alone is not a working product.
-
-### Streams vs processes
-
-| | **Streams** (Step 1) | **Process** (Step 2) |
-|---|---|---|
-| **Level** | End-to-end value journey (O2C, P2P, C2M, H2R, T2R) | BPMN map inside a stream — tasks, approvals, handoffs |
-| **Consultant** | Pick streams; **load generic baseline** | **Customize** flow; tag each step with a function unit |
-| **Question answered** | *Which journeys matter for this client?* | *How does work actually happen?* |
-
-**Streams = which journeys. Process = what happens inside each journey.** Load baselines first; customize in workshops second.
-
-```
-Engagement → Value stream (e.g. O2C) → Process (Steps + BPMN) + Ontology (OWL) + Teleology
-```
-
-### Consultant workflow (5 steps)
-
-The app stepper follows this sequence. Consultants and function-scoped stakeholders co-edit; stakeholders also approve in Review.
-
-| Step | Where in app | What you do |
-|------|----------------|-------------|
-| **0** | Engagements | Create engagement for client |
-| **1 — Streams** | Value streams | Load baseline per O2C / P2P / C2M / H2R / T2R |
-| **2 — Process** | Process | Steps (Actor–Method) default; BPMN tab for diagram edit + tags |
-| **3 — Ontology** | Ontology (OWL) | Graph + class editor; link classes to process steps |
-| **4 — Teleology** | Teleology | Capture goals, gaps, ambitions vs revenue / cost / CX / TTM |
-| **5 — Review** | Review | Stakeholders approve; consultants resolve feedback |
-
-**Phase 2 surfaces** (sidebar, after teleology):
-
-| Surface | Route | What you do |
-|---------|-------|-------------|
-| **Reality ↔ Objectives** | `/engagements/[id]/reality` | Three-pane compare + **Ask** rail (rail/focus/discuss); jump to Workshop |
-| **Alignment** | `/engagements/[id]/alignment` | Heatmap: current state vs teleology; run **Bridge gaps with AI** for stream-scoped solution options |
-| **Initiatives** | `/engagements/[id]/initiatives` | Cross-stream transformation candidates (e.g. one initiative linking O2C + P2P + C2M) |
-| **Workshop mode** | `/engagements/[id]/workshop` | Full-screen walkthrough with Ask rail, teleology chips, baseline-diff badges, scoped co-edit |
-
-**Connectors** (optional): Salesforce / Jira import preview to pre-fill templates before or during workshops — see `/engagements/[id]/connectors`.
-
-Detailed guides: [SPECS.md](docs/SPECS.md) · [Reality ↔ Objectives co-edit](docs/superpowers/specs/2026-07-18-reality-objectives-coedit-design.md) · [Hybrid Ask + P2](docs/superpowers/specs/2026-08-14-hybrid-ask-p2-design.md) · [Phase 1 streams vs processes](docs/superpowers/specs/2026-06-11-ots-phase1-design.md#2-streams-vs-processes)
-
-### Roles
-
-| Role | Permissions |
-|------|-------------|
-| Consultant | Edit BPMN (incl. full XML), OWL, teleology; load baselines; run agents/connectors; resolve comments; accept options/initiatives |
-| Stakeholder | Co-edit in-scope artefacts (function/system tags, labels, OWL/teleology for assigned units or stream-level rows); comment; approve/reject in Review |
-
-When you are not signed in (optional or off auth), the header **Role** radio switches consultant vs stakeholder (with function-unit scope). After SSO, the header shows your name and **Sign out** only. Bearer tokens go on API calls.
-
-### Enterprise function units
-
-Every BPMN step is tagged with one function:
-
-Sales · Marketing · Customer care/experience · Finance · Procurement/SCM · Production · Operations · Human Resources · Products · IT · Networks
-
-### Value streams (generic baseline)
-
-Order to Cash (O2C) · Procure to Pay (P2P) · Concept to Market (C2M) · Hire to Retire (H2R) · Trouble to Resolve (T2R)
-
-Vertical industry ontologies beyond the shipped telecom (TM Forum eTOM/SID) and
-APQC industry PCFs — e.g. BIAN, Microsoft CDM — and **live** crawl of standards
-bodies (vs local PDFs) are deferred to post-v1 (PB-040 / PB-041).
+`/health` is HTTP 200 and `status` `ok` only when Postgres and Fuseki both answered. Postgres down or not measured is HTTP 503. Fuseki down with Postgres up is `degraded`, not `ok`. The process can still start after a logged database failure. That log is not healthy. The meaning of each result is [OPERATIONS §2.5](docs/OPERATIONS.md). Startup still continues, which remains [PB-065](docs/PRODUCT_BACKLOG.md).
 
 ---
 
-## UI build order
+## Workshop
 
-| Iter | Focus | Backend | Status |
-|------|-------|---------|--------|
-| A | Engagement shell, stream picker, baseline load | API + Postgres | ✅ |
-| B | BPMN editor, function tags, comments, AI gap drawer | API + Postgres | ✅ |
-| C | OWL graph viewer, class editor, BPMN links | **Fuseki + FastAPI** | ✅ |
-| D | Teleology matrix + function drill-down | API + Postgres | ✅ |
-| E | Connectors + Review approval queue | API + Postgres | ✅ |
-| **F** | Alignment, gap-bridge + initiatives agents, Workshop mode, web SSO | **API + Fuseki + Postgres** | ✅ |
+The stepper has seven labels. Six have a page. Step 7 does not: its link is Review, and the handoff page is [PB-105](docs/PRODUCT_BACKLOG.md).
 
-**After E (done):** Postgres core, live LLM gap analysis, ingestion agent, industry baselines, thesaurus mapping, system tagging + coverage matrix, Alembic, audit trail, PDF export, real connectors, Playwright E2E, API OIDC. **Iteration F (2026-07-11):** alignment report, solution options, initiative candidates, workshop presenter, web login.
+| Step | Page | Route |
+|------|------|--------|
+| 1 Scope & Directory | Which journeys and functions this client uses | `/engagements/[id]/streams` |
+| 2 Current Flow | Process steps and the BPMN diagram | `/engagements/[id]/streams/[stream]/process` |
+| 3 Data Model & Graph | Ontology graph and class editor | `/engagements/[id]/streams/[stream]/ontology` |
+| 4 Target State | Goals, gaps, and ambitions | `/engagements/[id]/teleology` |
+| 5 Gap Analysis | Current state against teleology | `/engagements/[id]/alignment` |
+| 6 Initiatives | Cross-stream candidates a consultant can accept | `/engagements/[id]/initiatives` |
+| 7 Sign-Off & Handoff | Not a separate page. Opens Review | `/engagements/[id]/review` |
 
-### What ships in each iteration
+The engagement home is `/engagements/[id]`. Process and ontology follow the first loaded stream. If none is loaded, those steps return to Scope.
 
-| Iter | Routes / features |
-|------|-------------------|
-| **A** | App shell (dark/light, collapsible sidebar, stepper, breadcrumbs, role switcher), engagement CRUD, stream baseline load |
-| **B** | `bpmn-js` editor, function tagging, stakeholder comment thread, debounced AI gap drawer, stream tabs |
-| **C** | React Flow OWL graph (`subClassOf` + `precedes` edges), class tree/editor, BPMN link panel, Fuseki SPARQL |
-| **D** | Teleology matrix table, row editor, org themes (revenue/cost/CX/TTM), function drill-down rows, submit/approve |
-| **E** | Salesforce + Jira connector cards, field map, import preview/apply; Review queue (streams, teleology, BPMN feedback) |
-| **F** | Alignment heatmap + current vs teleology; gap-bridge + initiative agents; Workshop mode; `ots:supportsGoal` links; OIDC web login |
+Other pages that exist:
 
-### UX standards
+| Page | Route | What it does now |
+|------|--------|------------------|
+| Engagement list | `/engagements` | Engagements this person belongs to |
+| Reality | `/engagements/[id]/reality` | Current state beside objectives |
+| Workshop | `/engagements/[id]/workshop` | Full-screen walkthrough. A session plan chooses the steps. |
+| Connectors | `/engagements/[id]/connectors` | Salesforce and Jira preview and apply. Live credentials are operator setup ([PB-001](docs/PRODUCT_BACKLOG.md)). The first visit can fail and succeed on reload ([PB-076](docs/PRODUCT_BACKLOG.md)) |
+| Audit | `/engagements/[id]/audit` | Stored audit events |
+| Settings | `/engagements/[id]/settings` | Governance settings for this engagement |
+| Actor–Method | `/engagements/[id]/streams/[stream]/process-model` | Typed steps behind the process page |
 
-Data-dense professional SaaS (Datadog/Palantir-inspired):
-
-- **Dark default** + light toggle; enterprise **blue** accent on zinc surfaces
-- **Geist Sans + Geist Mono**; balanced density; soft 8px radius cards
-- Collapsible sidebar; icon + **Ontology-Teleology Studio** wordmark in header
-- Horizontal **numbered stepper** (1–5); breadcrumbs; one primary CTA per screen
-- **11 function-unit colors** with fixed legend on BPMN views
-- Role-aware views; status badges (`Draft` · `In review` · `Approved` · `Rejected`)
-
-Full spec: [`docs/superpowers/specs/2026-06-11-ots-phase1-design.md`](docs/superpowers/specs/2026-06-11-ots-phase1-design.md)
+Generic streams are Order to Cash, Procure to Pay, Concept to Market, Hire to Retire, and Trouble to Resolve. A profile can enable a subset. The standard function units are Sales, Marketing, Customer care, Finance, Procurement, Production, Operations, Human Resources, Products, IT, and Networks. Custom function ids are allowed on a participant.
 
 ---
 
-## Architecture
+## Who can do what
 
-```
-Next.js (apps/web)  →  FastAPI (services/api)  →  Fuseki (OWL/RDF)
-        │                     │
-        │                     └──  Postgres (engagements, streams, process
-        │                          state, comments, teleology, solution_options,
-        │                          initiatives, audit) + OpenRouter primary /
-        │                          Claude fallback LLM (gaps, drafting agents)
-        └── failed HTTP throws; UI shows Sign in / Couldn't load / write error
-            (no sample-record fallback)
+| Person | What the app allows |
+|--------|---------------------|
+| Consultant | Edit the engagement, run drafts, accept an initiative, add a participant |
+| Stakeholder | Approve in Review, and edit only inside the function units on their participant row |
+| Administrator | Named when the token carries that role. Does not gain consultant edit or stakeholder approve. A platform super-user is [PB-080](docs/PRODUCT_BACKLOG.md) and is not built |
+| Anyone else | No access. A token with no OTS role is rejected. An outsider does not see the engagement |
 
-services/ingest (uv)  →  ReferenceDocs (APQC xlsx/PDF, TM Forum MODA crawl)
-                          → data/baselines/{industry}/{stream}.{ttl,bpmn}
-                          → data/thesaurus/{apqc,etom,sid,alignments}.ttl
-```
-
-- **Frontend:** Next.js 16 App Router, React 19, TypeScript strict, Tailwind, shadcn/ui (base-ui), Geist fonts
-- **OWL graph UI:** `@xyflow/react` + dagre layout for class nodes and relationship edges
-- **API:** FastAPI sidecar for SPARQL, graph init, class CRUD, BPMN↔OWL links, alignment report, solution/initiative lifecycle
-- **Semantic store:** Apache Jena Fuseki 5.1 (named graph per engagement stream)
-- **Baselines:** `data/baselines/{industry}/{stream}.ttl` + `.bpmn` — generated by `uv run ots-ingest` / the [industry-standards agent](#agents) from APQC PCF v8 (generic + 11 industry PCFs) and TM Forum eTOM (telecom), with provenance, `ots:precedes` flow edges, and function-unit tags. **13 industries** shipped; kept current by the agent
-- **Auth:** Keycloak dev realm + OIDC PKCE in web; API JWT verification; unsigned optional/off sessions use the header Role radio
-
-### Fuseki named graphs
-
-```
-urn:ots:engagement:{engagementId}:stream:{streamType}
-```
+Demo users in the dev realm are `alex` (consultant) and `jordan` (stakeholder). Passwords are in `infra/keycloak` and [OPERATIONS.md](docs/OPERATIONS.md). Neither user is an administrator.
 
 ---
 
-## Agents
+## What is left
 
-OTS has two kinds of agent.
+The groups below are the open work, against the original workshop: a person can run it on real baselines, and a draft is not an approval. PB-070 is archived. The backlog file has the current rows.
 
-### Reference-data agent — keeping the business processes up to date
+### The workshop is still false or blocked in these places
 
-The **industry-standards agent** (`services/ingest/industry_agent`, CLI
-`ots-industry-agent`) keeps the shared reference process baselines aligned with the
-source APQC industry PCF standards. When a standards body publishes a new PCF version
-(a refreshed PDF is added under `ReferenceDocs/Industries/`), the agent detects the
-change and regenerates that industry's baselines. It is deterministic — no LLM needed.
+These are required for the workshop above to mean what it says.
+
+- **PB-082.** The process a stakeholder reviews is still a linear activity list. Packs exist. Engagements do not clone them.
+- **PB-063.** Workshop keyboard handling takes Space and arrows away from buttons and selects.
+- **PB-076.** The connectors page can fail on the first load.
+- **PB-083 and PB-096.** Connector apply can write raw sample values into the process. File evidence, for clients with no system API, is not built.
+- **PB-092.** The ontology graph overlaps at template scale.
+- **PB-052.** On a P2P page, the stepper and the footer still open O2C when O2C is the first loaded stream. The stream tabs follow the page. PB-053 and PB-071 were re-checked and do not do the old thing.
+
+### Security and operations still open
+
+- **PB-064.** Deleting an engagement logs a Fuseki failure and can leave seed and custom graphs behind.
+- **PB-065.** Startup still serves after Postgres or Fuseki init fails. `/health` no longer calls that healthy. Empty production and staging deploys already fail closed, and auth off already refuses to start outside dev.
+- **PB-081.** Not every governance action is in the audit trail. Some of those actions are not built yet.
+- **PB-084.** Connector apply writes what the browser posts, and those routes are not limited to a consultant.
+- **PB-098.** The API image does not contain everything the API imports, and a fresh database disagrees with the models on a few columns.
+- **PB-104.** The governance CI steps no longer carry `continue-on-error` or `|| true`. The fairness eval still has its opt-in. Local knowledge-graph and rules checks still exit 1. GitHub has not run this `main`. The bypass sweep and the pre-commit and pre-push hooks stay a gap. The other slices are process work.
+- **PB-106.** Several security settings can be set in both `.env` and `tenant.yaml`. `.env` wins.
+- **PB-107.** A missing `tenant.id` warns and returns None. Name and owner already raise. None is not a successful empty tenant.
+
+### Good to have, and explicitly later
+
+The live path already has a review, comments, teleology text, a presenter, and Salesforce and Jira preview. These add to it:
+
+- A second review gate, versioned approvals, contract records, a required rejection reason, and an administrator (**PB-054, PB-056, PB-059, PB-061, PB-080**). Inside PB-056, approval status still accepts any string.
+- Structured corrections, provenance on each element, a prepared presenter, business language on stakeholder screens, objectives with measures, and a diagram-first process view (**PB-086 through PB-091, PB-093**). **PB-079** is the same jargon work as **PB-089**.
+- An async review pack, which a September decision called v1 and which is not the live workshop (**PB-094**).
+- ServiceNow and SAP, after the evidence contract (**PB-095**). A consultant review of the telecom draft mapping before that pack can be published (**PB-099**).
+- Search on the engagement list (**PB-078**). Sign-off and handoff as its own page (**PB-105**).
+- Docs, test style, unused lock extras, agent evals, remaining dataclass models, and API-wide tracing (**PB-066, PB-067, PB-068, PB-069, PB-077, PB-097, PB-102, PB-103**). Live Salesforce and Jira credentials when those accounts exist (**PB-001**).
+- Post-v1, and not this product: live crawl of standards bodies (**PB-040**), more frameworks (**PB-041**), unsupervised agents (**PB-042**), multi-tenant hosting (**PB-043**). This tree is one deployment per tenant.
+
+---
+
+## Run it
+
+Full stack. `npm run dev` alone shows Couldn't load. Commands and the demo passwords are in [OPERATIONS.md](docs/OPERATIONS.md) §2–§3. From the repo root:
 
 ```bash
-uv run ots-industry-agent list                 # discovered industry PDFs
-uv run ots-industry-agent check                # drift report; exits non-zero when a PCF changed
-uv run ots-industry-agent sync --all           # re-emit changed industries (idempotent)
-uv run ots-industry-agent sync --industry retail --force
-```
-
-Per industry it: parses the PDF → proposes a value-stream → PCF-subtree mapping
-(draft `streams_{slug}.yaml`) → derives the engagement profile (`data/profiles/{slug}.json`)
-→ emits OWL TTL + BPMN + SKOS thesaurus → validates. It never overwrites a human-reviewed
-mapping (files without the `AGENT-GENERATED DRAFT` marker) and emits from the on-disk
-YAML, so curated overrides win. A content-hash manifest (`data/baselines/.industry_manifest.json`)
-makes `check`/`sync` idempotent, so it can **run periodically** (cron, CI open-PR-on-drift,
-or a Claude Code routine) to track evolving standards. **13 industries** are kept in sync
-today; generic (APQC) and telecom (eTOM) refresh through the same `ots-ingest` pipeline the
-agent reuses. Details: [`services/ingest/industry_agent/README.md`](services/ingest/industry_agent/README.md).
-
-### Engagement drafting agents (LLM)
-
-In-app, LLM-backed agents draft engagement-specific artefacts for a consultant to verify
-(`services/api/agents_router.py` + `gaps_router.py`, via `llm.py`): gap analysis, draft
-process tags, draft ontology links, draft teleology, bridge-gaps solution options, and
-cross-stream initiatives. OpenRouter primary, Claude fallback, heuristics for gap analysis
-when no key is set. Every run is audit-logged (`agent.*` events). See [docs/SPECS.md §5](docs/SPECS.md).
-
----
-
-## Repository layout
-
-```
-OTS/
-├── apps/web/              # Next.js frontend
-│   ├── app/engagements/   # Routes (streams, process, ontology, teleology, alignment, initiatives, workshop, connectors, review)
-│   ├── app/auth/          # OIDC callback
-│   ├── components/        # shell, bpmn, ontology, teleology, alignment, initiatives, workshop, connectors, review, …
-│   └── lib/
-│       ├── api/           # FastAPI client (ontology, alignment, agents, …)
-│       ├── auth/          # OIDC PKCE + session headers
-│       └── services/      # engagement, process, teleology, review, connectors (apiFetch)
-├── services/api/          # FastAPI + Fuseki client
-├── data/baselines/        # Seed TTL per value stream (o2c, p2p, c2m, h2r, t2r)
-├── docker-compose.yml     # Fuseki + API
-└── docs/superpowers/specs/  # Design specs
-```
-
----
-
-## Getting started
-
-Full stack (Postgres + Fuseki + API + web). See [UserManual §1](docs/UserManual.md#1-starting-the-system-admin). `npm run dev` alone shows **Couldn't load**, not sample cards.
-
-```bash
-# Terminal 1 — infra
 docker compose up -d postgres fuseki keycloak
-
-# Terminal 2 — API from repo root
-OTS_DATABASE_URL=postgresql+psycopg://ots:ots@localhost:5434/ots \
-FUSEKI_URL=http://localhost:3030 \
-OTS_BASELINE_DIR=data/baselines OTS_THESAURUS_DIR=data/thesaurus \
-uv run --with fastapi --with "uvicorn[standard]" --with sqlmodel \
-  --with "psycopg[binary]" --with python-dotenv --with httpx \
-  --with alembic --with reportlab --with "pyjwt[crypto]" \
-  python -m uvicorn main:app --app-dir services/api --port 8000
-
-# Terminal 3 — UI
-cd apps/web && npm install && npm run dev
 ```
+
+Then the API (repo root) and the web app (`cd apps/web && npm install && npm run dev`).
 
 | Service | URL |
 |---------|-----|
 | Web | http://localhost:3001 |
-| FastAPI | http://localhost:8000 |
+| API | http://localhost:8000 |
 | Fuseki | http://localhost:3030 |
+| Keycloak | http://localhost:8081 |
 
-### Demo engagement (Acme Corp)
+Postgres from Compose is on host port **5434**. A Postgres already listening on 5432 is a different server. Do not point the app at it.
 
-Pre-seeded engagement `eng-acme-001` with O2C baseline loaded:
+```bash
+curl -f -s http://localhost:8000/health
+```
 
-| Page | URL |
-|------|-----|
-| Dashboard | `/engagements/eng-acme-001` |
-| Process (O2C) | `/engagements/eng-acme-001/streams/o2c/process` |
-| Ontology (O2C) | `/engagements/eng-acme-001/streams/o2c/ontology` |
-| Teleology | `/engagements/eng-acme-001/teleology` |
-| Alignment | `/engagements/eng-acme-001/alignment` |
-| Initiatives | `/engagements/eng-acme-001/initiatives` |
-| Workshop | `/engagements/eng-acme-001/workshop` |
-| Connectors | `/engagements/eng-acme-001/connectors` |
-| Review | `/engagements/eng-acme-001/review` |
+HTTP 200 is healthy only when the body says `"status":"ok"`. That is Postgres and Fuseki both answering. HTTP 503 is Postgres down or not measured. See [OPERATIONS §2.5](docs/OPERATIONS.md).
 
-**Review demo seed:** O2C stream in review, finance teleology row in review, open BPMN feedback on credit check. Switch role to **Stakeholder** to approve scoped items; switch to **Consultant** to resolve feedback.
+Tests, from [docs/review-levers.md](docs/review-levers.md):
 
-**Ontology note:** If a graph was loaded before edge support shipped, the API auto-reloads the baseline when classes exist but edges are empty. Force reload: `POST /api/v1/ontology/{engagementId}/{stream}/initialize?force=true`.
+```bash
+cd apps/web && npm test
+uv run --with-requirements services/api/requirements.txt --with pytest -- python -m pytest services/api/tests
+```
+
+A bare `pytest` at the repo root fails collection because `psycopg` is not on that path.
 
 ---
 
-## Service layer
+## Layout
 
-Production UI calls FastAPI. Failed HTTP throws `BackendApiError`. Remaining files under `lib/mock/` are fixtures/stores for tests, not a live fallback.
+```
+apps/web/          Next.js 16. The wizard, workshop, and connectors
+services/api/      FastAPI. Engagements, process, ontology, agents, connectors
+services/ingest/   APQC and telecom baselines, and the industry-standards agent
+services/templates/  Pack model, APQC import, and the clone refusal
+data/baselines/    TTL and BPMN the running app reads
+data/profiles/     Industry function units and streams
+infra/keycloak/    Dev realm
+docs/              Spec, manual, operations, backlog, archive
+```
 
-| Service | Location | Responsibility |
-|---------|----------|----------------|
-| `engagementService` | `lib/services/engagement-service.ts` | CRUD engagements |
-| `streamService` | `lib/services/stream-service.ts` | Load baseline |
-| `processService` / `commentService` / `aiGapService` | `lib/services/process-service.ts` | BPMN, comments, gap analysis |
-| `ontologyService` | `lib/api/ontology-service.ts` | Graph CRUD, goal links via FastAPI |
-| `alignmentService` | `lib/api/alignment-service.ts` | Current vs teleology report |
-| `solutionsService` | `lib/api/solutions-service.ts` | Solution options + initiatives |
-| `agentService` | `lib/api/agent-service.ts` | Draft teleology, process tags, ontology links, bridge gaps, initiatives |
-| `auditService` | `lib/api/audit-service.ts` | Audit event list + CSV export |
-| `engagementExportService` | `lib/api/engagement-export-service.ts` | Watermarked PDF download |
-| `teleologyService` | `lib/services/teleology-service.ts` | Matrix, drill-down, approvals |
-| `connectorService` | `lib/services/connector-service.ts` | Connect, field map, preview, apply |
-| `reviewService` | `lib/services/review-service.ts` | Approval queue (+ accepted options/initiatives) |
+Reference baselines are regenerated with `uv run ots-industry-agent`. It will not overwrite a mapping file that a person has already reviewed. Detail: [services/ingest/industry_agent/README.md](services/ingest/industry_agent/README.md).
 
----
-
-## Documentation
-
-| Document | Role |
-|----------|------|
-| [README.md](README.md) | **Introduction** — vision, workflow overview, quick start |
-| [docs/SPECS.md](docs/SPECS.md) | **Formal specification** — architecture, layers, integration |
-| [docs/UserManual.md](docs/UserManual.md) | **User manual** — day-to-day usage + command reference |
-| [docs/OPERATIONS.md](docs/OPERATIONS.md) | **Operations** — provision → bootstrap → operate → maintain → verify → retire |
-| [docs/PRODUCT_BACKLOG.md](docs/PRODUCT_BACKLOG.md) | **Open backlog** — remaining product items |
-| [docs/PRODUCT_ARCHIVE.md](docs/PRODUCT_ARCHIVE.md) | **Archive** — completed backlog items |
-| Playwright `e2e/consultant-parallel-discovery.spec.ts` | Live consultant demo: value stream, ontology, and teleology in one engagement |
-| [docs/manual-test-script.md](docs/manual-test-script.md) | Hands-on QA checklist |
-
-**Backlog rule:** When an item is finished, move it from [PRODUCT_BACKLOG.md](docs/PRODUCT_BACKLOG.md) → [PRODUCT_ARCHIVE.md](docs/PRODUCT_ARCHIVE.md).
-
-Open work and post-v1 ideas: [docs/PRODUCT_BACKLOG.md](docs/PRODUCT_BACKLOG.md). Session history: [docs/TODO-implementation-plan.md](docs/TODO-implementation-plan.md).
+Engagement drafts (gap analysis, tags, ontology links, teleology, solution options, initiatives) go through `services/api`. OpenRouter is primary, Claude is the fallback, and gap analysis has a heuristic when no key is set. A failed draft is an error, not a saved acceptance.
