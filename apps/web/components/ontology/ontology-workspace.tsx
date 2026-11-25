@@ -28,6 +28,7 @@ import { OwlClassTree } from "@/components/ontology/owl-class-tree";
 import { OwlClassPanel } from "@/components/ontology/owl-class-panel";
 import { ShaclViolationsPanel } from "@/components/ontology/shacl-violations-panel";
 import { BpmnLinkPanel } from "@/components/ontology/bpmn-link-panel";
+import { missingProcessLinks } from "@/lib/process/process-targets";
 import { GoalLinkPanel } from "@/components/ontology/goal-link-panel";
 import { ThesaurusPanel } from "@/components/ontology/thesaurus-panel";
 import { AiLinkSuggestionsPanel } from "@/components/ontology/ai-link-suggestions-panel";
@@ -801,6 +802,10 @@ export function OntologyWorkspace({
                 classes={graph.classes}
                 selectedClassUri={selectedClass?.uri ?? null}
                 selectedTaskId={selectedTaskId}
+                missingLinks={missingProcessLinks(
+                  selectedClass?.linkedBpmnElements ?? [],
+                  new Set(tasks.map((task) => task.id)),
+                )}
                 canEdit={selectedClassEditable}
                 linking={linking}
                 onSelectTask={(taskId) => {

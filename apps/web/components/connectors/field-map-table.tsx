@@ -80,6 +80,7 @@ export function FieldMapTable({
                   {canEdit ? (
                     <Input
                       defaultValue={mapping.targetField}
+                      placeholder="Not mapped"
                       key={`${mapping.id}-target-${mapping.targetField}`}
                       disabled={savingId === mapping.id}
                       className="h-8 font-mono text-xs"
@@ -91,7 +92,9 @@ export function FieldMapTable({
                       }
                     />
                   ) : (
-                    <span className="font-mono text-xs">{mapping.targetField}</span>
+                    <span className="font-mono text-xs">
+                      {mapping.targetField || "Not mapped"}
+                    </span>
                   )}
                 </td>
                 <td className="px-3 py-2">

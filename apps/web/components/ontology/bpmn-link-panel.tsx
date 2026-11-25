@@ -14,6 +14,7 @@ interface BpmnLinkPanelProps {
   selectedTaskId: string | null;
   canEdit: boolean;
   linking: boolean;
+  missingLinks: string[];
   onSelectTask: (taskId: string) => void;
   onLink: (taskId: string) => void;
   onUnlink: (taskId: string, classUri: string) => void;
@@ -35,6 +36,7 @@ export function BpmnLinkPanel({
   selectedTaskId,
   canEdit,
   linking,
+  missingLinks,
   onSelectTask,
   onLink,
   onUnlink,
@@ -52,6 +54,14 @@ export function BpmnLinkPanel({
       </div>
 
       <div className="flex-1 space-y-2 overflow-auto p-3">
+        {tasks.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No steps in this process.</p>
+        ) : null}
+        {missingLinks.length > 0 ? (
+          <p className="text-sm text-muted-foreground">
+            Not in this process: {missingLinks.join(", ")}
+          </p>
+        ) : null}
         {tasks.map((task) => {
           const linkedClass = findLinkedClass(classes, task.id);
           const unit = task.functionUnit

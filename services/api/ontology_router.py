@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import asyncio
+
 from audit import Actor, ActorDep
 from db import get_session
 from db_models import EngagementRow, ProcessStateRow
@@ -8,6 +10,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from membership import gate_engagement_access
 from fastapi.responses import Response
 from fuseki_client import DEFAULT_INDUSTRY, FusekiClient, FusekiError
+from bpmn_utils import extract_tasks
+from process_targets import bpmn_step_status
 from models import (
     BaselineCatalogResponse,
     ConceptMappingRequest,
@@ -310,6 +314,33 @@ async def validate_ontology_stream(
         raise HTTPException(status_code=error.status_code, detail=str(error)) from error
 
 
+def _process_task_ids(engagement_id: str, stream_type: str) -> set[str]:
+    """Ids in the stored process, or in the baseline file when nothing is stored."""
+    with get_session() as session:
+        state = session.get(ProcessStateRow, (engagement_id, stream_type))
+        if state and state.bpmn_xml:
+            return {task["id"] for task in extract_tasks(state.bpmn_xml)}
+        engagement = session.get(EngagementRow, engagement_id)
+        if not engagement:
+            return set()
+        stream_cfg = next(
+            (
+                item
+                for item in (engagement.value_streams_config or [])
+                if isinstance(item, dict) and item.get("type") == stream_type
+            ),
+            None,
+        )
+        origin = stream_cfg.get("origin") if stream_cfg else None
+        if origin == "custom" or is_custom_stream_type(stream_type):
+            return set()
+        industry = (stream_cfg or {}).get("sourceIndustry") or engagement.industry
+    bpmn_path = fuseki.baseline_path(stream_type, str(industry)).with_suffix(".bpmn")
+    if not bpmn_path.exists():
+        return set()
+    return {task["id"] for task in extract_tasks(bpmn_path.read_text(encoding="utf-8"))}
+
+
 def _step_function_unit(
     engagement_id: str, stream_type: str, bpmn_element_id: str
 ) -> str | None:
@@ -335,6 +366,14 @@ async def create_link(
 
     try:
         await _require_class_scope(actor, graph_uri, payload.class_uri)
+        task_ids = await asyncio.to_thread(
+            _process_task_ids, engagement_id, stream_type
+        )
+        if bpmn_step_status(payload.bpmn_element_id, task_ids) != "ready":
+            raise HTTPException(
+                status_code=422,
+                detail="That step is not in this stream's process.",
+            )
         require_edit_element(
             actor,
             _step_function_unit(engagement_id, stream_type, payload.bpmn_element_id),

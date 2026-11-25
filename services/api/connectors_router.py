@@ -25,6 +25,7 @@ from sqlmodel import select
 import connector_clients
 from audit import Actor, ActorDep, record_audit
 from bpmn_utils import extract_tasks
+from process_targets import apply_message, bpmn_step_status
 from db import get_session, now_iso
 from db_models import (
     ConnectorConnectionRow,
@@ -52,41 +53,41 @@ DEFAULT_MAPPINGS: list[dict] = [
     {
         "connector_type": "salesforce",
         "source_field": "Opportunity.StageName",
-        "target_field": "Task_validate",
+        "target_field": "",
         "target_type": "bpmn_task",
-        "target_label": "Validate order",
+        "target_label": "",
         "stream_type": "o2c",
     },
     {
         "connector_type": "salesforce",
         "source_field": "Account.CreditScore",
-        "target_field": "Task_credit",
+        "target_field": "",
         "target_type": "bpmn_task",
-        "target_label": "Credit assessment",
+        "target_label": "",
         "stream_type": "o2c",
     },
     {
         "connector_type": "salesforce",
         "source_field": "Order.FulfillmentStatus",
-        "target_field": "Task_fulfil",
+        "target_field": "",
         "target_type": "bpmn_task",
-        "target_label": "Fulfillment",
+        "target_label": "",
         "stream_type": "o2c",
     },
     {
         "connector_type": "salesforce",
         "source_field": "Invoice.Status",
-        "target_field": "Task_invoice",
+        "target_field": "",
         "target_type": "bpmn_task",
-        "target_label": "Invoice",
+        "target_label": "",
         "stream_type": "o2c",
     },
     {
         "connector_type": "salesforce",
         "source_field": "Payment.AmountReceived",
-        "target_field": "Task_collect",
+        "target_field": "",
         "target_type": "bpmn_task",
-        "target_label": "Payment collection",
+        "target_label": "",
         "stream_type": "o2c",
     },
     {
@@ -100,49 +101,49 @@ DEFAULT_MAPPINGS: list[dict] = [
     {
         "connector_type": "jira",
         "source_field": "IssueType.name",
-        "target_field": "Task_intake",
+        "target_field": "",
         "target_type": "bpmn_task",
-        "target_label": "Incident intake",
+        "target_label": "",
         "stream_type": "t2r",
     },
     {
         "connector_type": "jira",
         "source_field": "Priority.name",
-        "target_field": "Task_triage",
+        "target_field": "",
         "target_type": "bpmn_task",
-        "target_label": "Triage",
+        "target_label": "",
         "stream_type": "t2r",
     },
     {
         "connector_type": "jira",
         "source_field": "Status.name",
-        "target_field": "Task_diagnose",
+        "target_field": "",
         "target_type": "bpmn_task",
-        "target_label": "Diagnose",
+        "target_label": "",
         "stream_type": "t2r",
     },
     {
         "connector_type": "jira",
         "source_field": "Resolution.name",
-        "target_field": "Task_resolve",
+        "target_field": "",
         "target_type": "bpmn_task",
-        "target_label": "Resolve",
+        "target_label": "",
         "stream_type": "t2r",
     },
     {
         "connector_type": "jira",
         "source_field": "CustomField.slaBreached",
-        "target_field": "Task_close",
+        "target_field": "",
         "target_type": "bpmn_task",
-        "target_label": "Close incident",
+        "target_label": "",
         "stream_type": "t2r",
     },
     {
         "connector_type": "jira",
         "source_field": "IssueType.name",
-        "target_field": "Task_onboard",
+        "target_field": "",
         "target_type": "bpmn_task",
-        "target_label": "Onboard employee",
+        "target_label": "",
         "stream_type": "h2r",
     },
 ]
@@ -500,25 +501,26 @@ async def preview(
         )
 
     task_ids = {t["id"] for t in tasks}
-    task_names = {t["name"].lower() for t in tasks}
     items: list[PreviewItemModel] = []
     for mapping in mappings:
         value = samples.get(mapping.source_field)
         status, note = "ready", None
-        if value is None:
-            status = "unmapped"
-            note = "No live value returned for this field."
-            value = f"— ({mapping.source_field})"
-        elif (
-            mapping.target_type == "bpmn_task"
-            and tasks
-            and (
-                mapping.target_field not in task_ids
-                and mapping.target_label.lower() not in task_names
-            )
-        ):
+        step_status = (
+            bpmn_step_status(mapping.target_field, task_ids)
+            if mapping.target_type == "bpmn_task"
+            else None
+        )
+        if step_status == "conflict":
             status = "conflict"
             note = "Target BPMN element not found in this stream's process map."
+        elif step_status == "unmapped":
+            status = "unmapped"
+            note = "No process step is mapped."
+        elif value is None:
+            status = "unmapped"
+            note = "No live value returned for this field."
+        if value is None:
+            value = f"— ({mapping.source_field})"
         items.append(
             PreviewItemModel(
                 id=f"preview-{mapping.id}",
@@ -585,17 +587,20 @@ def apply_preview(
         connection = _connection_or_404(session, engagement_id, connector_type)
         state = session.get(ProcessStateRow, (engagement_id, payload.stream_type))
         applied = 0
-        if state:
-            tasks = extract_tasks(state.bpmn_xml)
-            by_id = {t["id"] for t in tasks}
-            by_name = {t["name"].lower(): t["id"] for t in tasks}
+        if not state:
+            skipped += len(ready)
+        else:
+            task_ids = {t["id"] for t in extract_tasks(state.bpmn_xml)}
             meta = dict(state.element_meta or {})
             for item in ready:
-                element_id = (
-                    item.target_field
-                    if item.target_field in by_id
-                    else by_name.get(item.target_label.lower())
-                )
+                if item.target_type == "bpmn_task":
+                    element_id = (
+                        item.target_field
+                        if bpmn_step_status(item.target_field, task_ids) == "ready"
+                        else None
+                    )
+                else:
+                    element_id = item.target_field or None
                 if not element_id:
                     skipped += 1
                     continue
@@ -605,11 +610,11 @@ def apply_preview(
                 entry["connectorData"] = connector_data
                 meta[element_id] = entry
                 applied += 1
-            state.element_meta = meta
-            state.updated_at = now_iso()
-            session.add(state)
-
-        connection.last_applied_at = now_iso()
+            if applied > 0:
+                state.element_meta = meta
+                state.updated_at = now_iso()
+                session.add(state)
+                connection.last_applied_at = now_iso()
         session.add(connection)
         record_audit(
             session,
@@ -629,9 +634,5 @@ def apply_preview(
     return ApplyResultModel(
         applied=applied,
         skipped=skipped,
-        message=(
-            f"Applied {applied} live value(s) to "
-            f"{payload.stream_type.upper()} process metadata. "
-            "Consultant validation still required in Process and Ontology."
-        ),
+        message=apply_message(applied, payload.stream_type),
     )

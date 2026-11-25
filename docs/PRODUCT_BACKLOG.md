@@ -68,7 +68,6 @@ The 2026-09-15 "Historical order" below is not this plan.
 
 | ID | Item | Status | Notes |
 |----|------|--------|-------|
-| PB-051 | Fixture BPMN task ids used where the engagement's real process belongs (Ontology link panel, connector default mappings) | Open | Review 2026-09-15 (R-05 + R-29, both confirmed in UI). Links and connector Apply target element ids that don't exist in the stored/baseline BPMN |
 | PB-052 | Stream context lost when moving between Process ↔ Ontology ↔ stepper | Open | Review 2026-09-15 (R-06). 2026-11-25: the sidebar is gone, and the stream tabs follow the URL. The stepper and the wizard footer do not. Process and ontology pages pass `firstLoadedStream(engagement) ?? streamType`. When O2C is loaded ahead of P2P, the P2P page's Current Flow and Data Model links open O2C. Not closed |
 | PB-054 | Two-gate review journey: Gate 1 after current-state discovery, Gate 2 after initiatives | Open | Review 2026-09-15 (R-08). PO decision 2026-09-15: review is two-fold. Nav, stepper, submit actions and review queue restructure around the two gates. PO round 4: consultant self-approves each gate (incl. cross-stream initiatives), recording per-stream "who approved" attestation + remarks |
 | PB-056 | Versioned approvals: snapshot on approve; later edits open a new draft version | Open | Review 2026-09-15 (R-10). PO decision 2026-09-15. Also: approval status accepts any string / transition. Who-approves rules unchanged |
@@ -229,6 +228,7 @@ Not in that list, and open since 2026-11-22: **PB-105** (wizard step 7), **PB-10
   - `OntologyWorkspace` loads its task list through `processService.listTasks`, which reads `lib/mock/process-store`'s in-memory cache.
   - On a fresh page load (a deep link, the stepper, or sidebar Ontology before Process was opened in this tab), `ensureProcessState` seeds the **fixture** baseline (`Task_credit`, …).
   - The BPMN-link panel then offers tasks that aren't in the engagement's stored BPMN. Links and alignment evidence can point at ids that don't exist.
+  - 2026-11-25: a BPMN link is refused when the id is not in the stored process, or in the baseline file when nothing is stored. A stored link that is not in the process is named on the panel. The local process seed is empty, not the fixture catalog. A fresh demo comment uses `Task_9_2_1_3`. Existing databases are not rewritten. PB-051 is archived.
 - **R-06 → PB-052** · `intuitive-journey`, `no-copy-paste`, `test-the-contract`
   - The Process and Ontology pages pass `firstLoadedStream(engagement)` to the shell, so stepper and sidebar links always target the first loaded stream, not the one on screen.
   - Breadcrumbs disagree: Ontology's stream crumb goes to `/process`, while Process's stream crumb goes to the stream detail page.
@@ -369,6 +369,7 @@ Walked the consultant flow on a new engagement, `eng-1b3bd9c5` ("BA review walkt
   - 2026-11-25: no comments score 0 and the breakdown says "No feedback filed". Resolved comments still score 10. Bridge gaps returns 409 when the stream has no goals, and the button is disabled for the same fact. Reality says "No teleology yet" when none is recorded. PB-074 is archived. PB-077 stays open.
 - **R-29 → PB-051 / PB-076** · `grep-for-siblings`, `out-of-order-and-repeated`
   - The default Salesforce field mappings target `Task_validate/credit/fulfil/invoice/collect`. None exist in `data/baselines/generic/o2c.bpmn` (whose ids look like `Task_3_4_1_1`), so Apply writes into nothing. This is a sibling of R-05.
+  - 2026-11-25: a new mapping leaves the process step blank. A `bpmn_task` id that is not in the process is a conflict, including when the process has no steps, and Apply does not write it or call that a completed import. A matching label does not count. Rows already stored on an existing database are not rewritten; preview and apply still refuse them. PB-076 stays open.
   - The Connectors page shows "Couldn't load this workspace" on first visit:
     - The list and mappings GETs run concurrently, and both call `_ensure_state`, which inserts connection rows keyed on (engagement, type).
     - One request fails (browser status 0: the unhandled error response carries no CORS header).

@@ -1,19 +1,14 @@
-import { parseValueStreamId } from "@/lib/constants/value-streams";
-import {
-  getBaselineBpmnXml,
-  getDefaultElementMeta,
-} from "@/lib/mock/fixtures/bpmn-baselines";
+import type {
+  AiGapSuggestion,
+  ProcessComment,
+  ProcessState,
+} from "@/lib/types";
 import {
   extractTasksFromXml,
   tasksFromStoredProcess,
 } from "@/lib/process/stored-tasks";
 
 export { extractTasksFromXml };
-import type {
-  AiGapSuggestion,
-  ProcessComment,
-  ProcessState,
-} from "@/lib/types";
 
 function stateKey(engagementId: string, streamType: string): string {
   return `${engagementId}:${streamType}`;
@@ -40,8 +35,8 @@ const seedComments: ProcessComment[] = [
     authorName: "Jordan Lee",
     role: "stakeholder",
     targetType: "bpmn_element",
-    targetId: "Task_credit",
-    targetLabel: "Credit check",
+    targetId: "Task_9_2_1_3",
+    targetLabel: "Analyze credit scoring history",
     functionUnit: "finance",
     body: "Credit check still manual — finance team uses spreadsheet today.",
     createdAt: "2026-06-07T10:15:00.000Z",
@@ -66,12 +61,11 @@ export function ensureProcessState(
     return structuredClone(existing);
   }
 
-  const canonical = parseValueStreamId(streamType);
   const state: ProcessState = {
     engagementId,
     streamType,
-    bpmnXml: canonical ? getBaselineBpmnXml(canonical) : "",
-    elementMeta: canonical ? getDefaultElementMeta(canonical) : {},
+    bpmnXml: "",
+    elementMeta: {},
   };
 
   processStates.set(key, state);
@@ -82,10 +76,8 @@ const API_BASE =
   process.env.NEXT_PUBLIC_OTS_API_URL ?? "http://localhost:8000";
 
 /**
- * Load process state, preferring the generated baseline BPMN served by the
- * API (industry-aware, from the ingestion agent). Falls back to the local
- * fixture when the API is unreachable. Function-unit tagging starts empty
- * for generated baselines — consultants tag in the workshop.
+ * Load process state from the generated baseline BPMN. When that endpoint
+ * is unreachable the result is an empty process, not the fixture catalog.
  */
 export async function loadProcessState(
   engagementId: string,
@@ -114,7 +106,7 @@ export async function loadProcessState(
       return structuredClone(state);
     }
   } catch {
-    // API offline — fall through to fixture
+    // API offline — an empty process is not the fixture catalog.
   }
 
   return ensureProcessState(engagementId, streamType);
