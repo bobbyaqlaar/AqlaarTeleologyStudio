@@ -90,7 +90,6 @@ The 2026-09-15 "Historical order" below is not this plan.
 | ID | Item | Status | Notes |
 |----|------|--------|-------|
 | PB-061 | Mandatory rejection reason; confirmation on Reject / Dismiss / Demote / Apply-edit; AI drafts not pre-gated | Open | Review 2026-09-15 (R-15). PO decision 2026-09-15: reason mandatory. Proposed form: required category + required free text — confirm |
-| PB-064 | Engagement delete leaves Fuseki seeds + non-default stream graphs; errors swallowed | Open | Review 2026-09-15 (R-18) |
 | PB-065 | API startup still serves after Postgres or Fuseki init fails | Open | Review 2026-09-15 (R-19). 2026-11-25: `/health` returns 503 when Postgres is down or not measured (PB-070). Fuseki down with Postgres up is HTTP 200 `degraded`, not `ok`. Startup still logs and continues. That log is not a health result |
 | PB-066 | Docs drift (SPECS, UserManual, README, CD workflow pointers) | Open | Review 2026-09-15 (R-20). Includes UserManual approval wording (PO: current approval behaviour intended) |
 | PB-067 | Backlog/archive discipline: shipped UI slices + open critical-review items untracked | Open | Review 2026-09-15 (R-21) |
@@ -292,6 +291,7 @@ Not in that list, and open since 2026-11-22: **PB-105** (wizard step 7), **PB-10
 - **R-18 → PB-064** · `when-the-fallback-fails`, `failure-mode-visibility`
   - `delete_engagement` clears Fuseki graphs only for the 5 `STREAM_TYPES`. It never clears `urn:ots:engagement:{id}:seeds`, and `except Exception: pass` hides failures.
   - `AgentScheduleRow` has no `ondelete` in `db_models`; only the migration adds CASCADE. That is a parity risk for `create_all` databases.
+  - 2026-11-25: delete clears the seeds graph and every stream type the engagement's config and stream rows name, so a custom stream goes too, and then clears whatever the store still holds under `urn:ots:engagement:{id}:` — which catches a graph whose stream row was already gone. The listing query interpolates nothing; the prefix match is a pure function, and the trailing colon keeps `eng-1` off `eng-10`'s graphs. A clear that fails keeps its warning log and is named in an `engagement.graphs_not_cleared` audit event, with `listed` recorded separately so "nothing failed" and "the store could not be read" stay apart; the endpoint still answers 204 because the engagement is committed as deleted before Fuseki is touched. Schedule rows are now deleted explicitly alongside the other twelve tables, and `AgentScheduleRow` declares `ondelete="CASCADE"`, so `create_all` emits the same constraint and index name as migration `e1a2b3c4d5f6` — verified by compiling the DDL; no new migration. Not fixed, recorded in the review: `graph_uri` still interpolates an engagement id into SPARQL elsewhere in `fuseki_client`. PB-064 is archived.
 - **R-19 → PB-065** · `failure-mode-visibility`, `ambiguous-signals`
   - `main.lifespan` swallows both the `init_db` and the Fuseki errors.
   - `/health` returned `status: "ok"` without checking Postgres. 2026-11-25: that half is archived with PB-070. `/health` is HTTP 503 when Postgres is down or not measured. The swallow remains this row.

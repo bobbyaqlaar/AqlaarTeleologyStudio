@@ -53,7 +53,17 @@ class AgentScheduleRow(SQLModel, table=True):
     )
 
     id: str = Field(primary_key=True)
-    engagement_id: str = Field(foreign_key="engagements.id", index=True)
+    # The cascade the `e1a2b3c4d5f6` migration declares, declared here too, so
+    # a `create_all` database gets the same constraint as a migrated one.
+    # `delete_engagement` removes these rows itself; this is the backstop.
+    engagement_id: str = Field(
+        sa_column=Column(
+            sa.String,
+            sa.ForeignKey("engagements.id", ondelete="CASCADE"),
+            nullable=False,
+            index=True,
+        )
+    )
     stream_type: str
     job_type: str
     enabled: bool = False

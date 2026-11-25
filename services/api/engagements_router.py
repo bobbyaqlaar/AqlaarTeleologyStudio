@@ -35,7 +35,7 @@ from db_models import (
     TeleologyRowDB,
     ValueStreamRow,
 )
-from fuseki_client import FusekiClient
+from fuseki_client import FusekiClient, engagement_graph_prefix
 from fuseki_safe import fetch_graph_or_empty
 from membership import gate_engagement_access
 from services.templates.publish_gate import (
@@ -1325,12 +1325,97 @@ def set_stream_approval(
         )
 
 
+def _stream_types_to_clear(
+    session, engagement_id: str, row: EngagementRow
+) -> list[str]:
+    """Every stream type this engagement could own a graph for.
+
+    The five generic types, plus whatever its own config and stream rows name,
+    so a custom stream is included. Collected before the rows are deleted,
+    because afterwards there is nothing left to read them from.
+    """
+    found: set[str] = set(STREAM_TYPES)
+    for item in row.value_streams_config or []:
+        if isinstance(item, dict):
+            stream_type = item.get("type")
+            if isinstance(stream_type, str) and stream_type.strip():
+                found.add(stream_type)
+    for stream in session.exec(
+        select(ValueStreamRow).where(ValueStreamRow.engagement_id == engagement_id)
+    ).all():
+        if stream.type:
+            found.add(stream.type)
+    return sorted(found)
+
+
+async def _clear_engagement_graphs(
+    engagement_id: str, stream_types: list[str]
+) -> tuple[list[str], bool]:
+    """Clear this engagement's graphs.
+
+    Returns the graphs that would not clear, and whether the store could be
+    listed. "Nothing failed" and "nothing was listed" are different answers,
+    so the caller gets both rather than one list standing for both.
+
+    The known names go first, so a store that cannot be listed still loses its
+    stream and seeds graphs. Then the store is asked what it still holds under
+    this engagement's prefix, which catches a graph whose stream row was
+    already gone. Each graph is attempted once, so a name that appears in both
+    is reported once.
+    """
+    targets = [fuseki.graph_uri(engagement_id, t) for t in stream_types]
+    targets.append(fuseki.seeds_graph_uri(engagement_id))
+
+    failed: list[str] = []
+    attempted: set[str] = set()
+
+    async def clear(graph_uri: str) -> None:
+        if graph_uri in attempted:
+            return
+        attempted.add(graph_uri)
+        try:
+            await fuseki.clear_graph(graph_uri)
+        except Exception:
+            logger.warning(
+                "fuseki clear failed for %s graph %s",
+                engagement_id,
+                graph_uri,
+                exc_info=True,
+            )
+            failed.append(graph_uri)
+
+    for graph_uri in targets:
+        await clear(graph_uri)
+
+    try:
+        remaining = await fuseki.engagement_graph_uris(engagement_id)
+    except Exception:
+        logger.warning(
+            "fuseki graph listing failed for %s", engagement_id, exc_info=True
+        )
+        return failed, False
+
+    for graph_uri in remaining:
+        await clear(graph_uri)
+
+    return failed, True
+
+
 @router.delete("/{engagement_id}", status_code=204)
 async def delete_engagement(engagement_id: str, actor: Actor = ConsultantDep) -> None:
     """Delete engagement and all child rows (FK-first). Audit events are kept;
-    engagement.deleted is recorded before removal. Fuseki graphs cleared best-effort."""
+    engagement.deleted is recorded before removal.
+
+    The graphs are cleared afterwards: the engagement's stream graphs including
+    any custom stream, its seeds graph, and anything else the store still holds
+    under its prefix. A clear that fails is logged and named in an
+    `engagement.graphs_not_cleared` audit event — the engagement itself is
+    already gone by then, so this still answers 204, and the leftover is a
+    cleanup fact an operator can find rather than a delete that failed.
+    """
     with get_session() as session:
         row = _get_or_404(session, engagement_id)
+        stream_types = _stream_types_to_clear(session, engagement_id, row)
 
         record_audit(
             session,
@@ -1406,18 +1491,31 @@ async def delete_engagement(engagement_id: str, actor: Actor = ConsultantDep) ->
             select(ActorRow).where(ActorRow.engagement_id == engagement_id)
         ).all():
             session.delete(actor_row)
+        for schedule in session.exec(
+            select(AgentScheduleRow).where(
+                AgentScheduleRow.engagement_id == engagement_id
+            )
+        ).all():
+            session.delete(schedule)
 
         session.flush()
         session.delete(row)
         session.commit()
 
-    for stream_type in STREAM_TYPES:
-        try:
-            await fuseki.clear_graph(fuseki.graph_uri(engagement_id, stream_type))
-        except Exception:
-            logger.warning(
-                "fuseki clear failed for %s %s",
-                engagement_id,
-                stream_type,
-                exc_info=True,
+    left_behind, listed = await _clear_engagement_graphs(engagement_id, stream_types)
+    if left_behind or not listed:
+        with get_session() as session:
+            record_audit(
+                session,
+                actor,
+                action="engagement.graphs_not_cleared",
+                artefact_type="engagement",
+                artefact_id=engagement_id,
+                engagement_id=engagement_id,
+                detail={
+                    "graphs": left_behind,
+                    "listed": listed,
+                    "prefix": engagement_graph_prefix(engagement_id),
+                },
             )
+            session.commit()

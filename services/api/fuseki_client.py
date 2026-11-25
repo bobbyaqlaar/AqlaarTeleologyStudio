@@ -26,6 +26,20 @@ class FusekiError(Exception):
         self.status_code = status_code
 
 
+def engagement_graph_prefix(engagement_id: str) -> str:
+    """Every graph this engagement owns starts with this.
+
+    The trailing colon matters: without it `eng-1` would claim `eng-10`'s
+    graphs.
+    """
+    return f"urn:ots:engagement:{engagement_id}:"
+
+
+def is_engagement_graph(graph_uri: str, engagement_id: str) -> bool:
+    """Whether this named graph belongs to this engagement, by name alone."""
+    return graph_uri.startswith(engagement_graph_prefix(engagement_id))
+
+
 class FusekiClient:
     def __init__(self) -> None:
         self._auth = (FUSEKI_USER, FUSEKI_PASSWORD)
@@ -90,6 +104,30 @@ class FusekiClient:
         CLEAR SILENT GRAPH <{graph_uri}>
         """
         await self.update(update)
+
+    async def list_graph_uris(self) -> list[str]:
+        """Every named graph in the dataset that holds at least one triple."""
+        result = await self.query("SELECT DISTINCT ?g WHERE { GRAPH ?g { ?s ?p ?o } }")
+        bindings = result.get("results", {}).get("bindings", [])
+        return [
+            binding["g"]["value"]
+            for binding in bindings
+            if binding.get("g", {}).get("value")
+        ]
+
+    async def engagement_graph_uris(self, engagement_id: str) -> list[str]:
+        """This engagement's named graphs, as the store actually holds them.
+
+        Nothing is interpolated into the query: every graph is listed and the
+        prefix match happens here, so an engagement id can never reach SPARQL.
+        Catches a graph whose stream row is already gone, and a custom stream
+        nobody recorded.
+        """
+        return [
+            uri
+            for uri in await self.list_graph_uris()
+            if is_engagement_graph(uri, engagement_id)
+        ]
 
     @staticmethod
     def baseline_path(stream_type: str, industry: str = DEFAULT_INDUSTRY) -> Path:
