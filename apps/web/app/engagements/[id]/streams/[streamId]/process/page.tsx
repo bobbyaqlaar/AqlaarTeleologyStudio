@@ -6,7 +6,7 @@ import {
   parseProcessStreamId,
   resolveStreamDisplay,
 } from "@/lib/process/current-flow-model";
-import { engagementService } from "@/lib/services/engagement-service";
+import { requireEngagement } from "@/lib/engagement/require-engagement";
 
 interface ProcessPageProps {
   params: Promise<{ id: string; streamId: string }>;
@@ -25,10 +25,7 @@ export default async function ProcessPage({
     notFound();
   }
 
-  const engagement = await engagementService.get(id);
-  if (!engagement) {
-    notFound();
-  }
+  const engagement = await requireEngagement(id);
 
   const stream = engagement.valueStreams.find(
     (item) => item.type === streamType,

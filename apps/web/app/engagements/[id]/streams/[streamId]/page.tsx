@@ -15,7 +15,8 @@ import {
   parseValueStreamId,
   VALUE_STREAM_META,
 } from "@/lib/constants/value-streams";
-import { engagementService } from "@/lib/services/engagement-service";
+import { streamDetailAvailability } from "@/lib/engagement/engagement-error-kind";
+import { requireEngagement } from "@/lib/engagement/require-engagement";
 import { cn } from "@/lib/utils";
 
 interface StreamDetailPageProps {
@@ -32,19 +33,12 @@ export default async function StreamDetailPage({
     notFound();
   }
 
-  const engagement = await engagementService.get(id);
-
-  if (!engagement) {
-    notFound();
-  }
+  const engagement = await requireEngagement(id);
 
   const stream = engagement.valueStreams.find((item) => item.type === streamType);
+  const availability = streamDetailAvailability(stream);
 
-  if (!stream) {
-    notFound();
-  }
-
-  if (!stream.baselineLoaded) {
+  if (availability === "missing") {
     notFound();
   }
 
@@ -76,10 +70,13 @@ export default async function StreamDetailPage({
     >
       <Card className="mx-auto max-w-3xl">
         <CardHeader>
-          <CardTitle>Baseline loaded</CardTitle>
+          <CardTitle>
+            {availability === "unloaded" ? "Baseline not loaded" : "Baseline loaded"}
+          </CardTitle>
           <CardDescription>
-            Generic template ready. Customize the BPMN process map in the
-            process editor.
+            {availability === "unloaded"
+              ? "This process is on the engagement. Load its baseline from the streams page. It is not missing."
+              : "Generic template ready. Customize the BPMN process map in the process editor."}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">

@@ -1,9 +1,8 @@
-import { notFound } from "next/navigation";
 import { AppShell } from "@/components/shell/app-shell";
 import { TeleologyWorkspace } from "@/components/teleology/teleology-workspace";
 import { firstLoadedStream } from "@/lib/constants/navigation";
 import { resolveStreamDisplay } from "@/lib/process/current-flow-model";
-import { engagementService } from "@/lib/services/engagement-service";
+import { requireEngagement } from "@/lib/engagement/require-engagement";
 
 interface TeleologyPageProps {
   params: Promise<{ id: string }>;
@@ -13,11 +12,7 @@ export default async function TeleologyPage({
   params,
 }: TeleologyPageProps): Promise<React.ReactNode> {
   const { id } = await params;
-  const engagement = await engagementService.get(id);
-
-  if (!engagement) {
-    notFound();
-  }
+  const engagement = await requireEngagement(id);
 
   const loadedStreams = engagement.valueStreams
     .filter(

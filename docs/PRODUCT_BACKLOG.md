@@ -71,7 +71,6 @@ The 2026-09-15 "Historical order" below is not this plan.
 | PB-052 | Stream context lost when moving between Process ↔ Ontology ↔ stepper | Open | Review 2026-09-15 (R-06). 2026-11-25: the sidebar is gone, and the stream tabs follow the URL. The stepper and the wizard footer do not. Process and ontology pages pass `firstLoadedStream(engagement) ?? streamType`. When O2C is loaded ahead of P2P, the P2P page's Current Flow and Data Model links open O2C. Not closed |
 | PB-054 | Two-gate review journey: Gate 1 after current-state discovery, Gate 2 after initiatives | Open | Review 2026-09-15 (R-08). PO decision 2026-09-15: review is two-fold. Nav, stepper, submit actions and review queue restructure around the two gates. PO round 4: consultant self-approves each gate (incl. cross-stream initiatives), recording per-stream "who approved" attestation + remarks |
 | PB-056 | Versioned approvals: snapshot on approve; later edits open a new draft version | Open | Review 2026-09-15 (R-10). PO decision 2026-09-15. Also: approval status accepts any string / transition. Who-approves rules unchanged |
-| PB-058 | Missing vs denied vs failed engagement render the same "Could not load" screen | Open | Review 2026-09-15 (R-12, confirmed in UI: unknown id → "Try again when the service is up", no shell) |
 | PB-059 | Engagement contract records + status, updated by the consultant | Open | Review 2026-09-15 (R-13). PO decisions 2026-09-15: status = contract with customer/department; consultant-editable; completed/cancelled are read-only until set to "Re-draft"; contract start/end dates + reference captured; a restart from draft starts a new contract record |
 | PB-080 | Administrator (super-user) role: platform-level, can update anything | Open | PO decision 2026-09-15 (round 4). Also curates template + binding packs, alongside named template-curator consultants (PB-082). Third IdP role; may edit read-only (completed/cancelled) engagements, participants, contracts, approvals; every action audit-logged (PB-081); never a role-mapping default (PB-049) |
 | PB-081 | Audit coverage for governance actions | Open | PO decision 2026-09-15 (round 4). Log: approval attestations (consultant actor + named per-stream approver + remarks), administrator actions, contract status changes + new contract records, participant/scope changes, version creation, failed agent runs, graph initialisation (R-32). Show in audit UI, CSV and PDF |
@@ -265,6 +264,7 @@ Not in that list, and open since 2026-11-22: **PB-105** (wizard step 7), **PB-10
 - **R-12 → PB-058** · `denied-vs-missing`
   - `apiFetch` throws on 404 and 403, so every page's `if (!engagement) notFound()` is unreachable. An unknown id shows "Could not load engagement" with **Retry**.
   - The stream detail page calls `notFound()` ("does not exist") for a stream that exists but isn't loaded, while the Process page doesn't gate on it.
+  - 2026-11-25: a 404 calls `notFound()` and links back to engagements. It is not "Try again when the service is up". A 403 says "You cannot see this". A 401 stays sign-in. Any other failure keeps the retry. The membership gate still uses one 404 for a missing engagement and a non-participant, so that 404 is not labelled denied. A stream on the engagement with no baseline says "Baseline not loaded". PB-058 is archived.
 - **R-13 → PB-059** · `declared-vs-enforced`, `ambiguous-signals`
   - `create_engagement` always writes `status="draft"`. No endpoint or UI changes it (only the seed sets `active`), yet the list and dashboard both show the status as a badge.
   - The "Participants" card counts the hard-coded consultant.
@@ -345,7 +345,7 @@ Walked the consultant flow on a new engagement, `eng-1b3bd9c5` ("BA review walkt
 - **R-06:** on the P2P process page, the stepper's Ontology and the sidebar's Process/Ontology all go to O2C. 2026-11-25: the sidebar is gone. The stream tabs follow the URL. The stepper and the footer still use the first loaded stream, so a P2P page opens O2C when O2C is loaded ahead of it. PB-052 stays open.
 - **R-07:** four sidebar items are marked current at once on the Streams page. 2026-11-25: that sidebar is gone. The stepper marks one step. PB-053 is archived.
 - **R-11:** stream cards show 12/28, 15/33… before loading. Connectors show "Simulate preview error" and acme instance URLs. 2026-11-25: PB-057 is archived. Those counts are not on the catalog. The connector form does not start on an Acme URL.
-- **R-12:** an unknown engagement id shows "Could not load engagement… Try again when the service is up", with no shell and no way back.
+- **R-12:** an unknown engagement id shows "Could not load engagement… Try again when the service is up", with no shell and no way back. 2026-11-25: that id is not found, with a way back. PB-058 is archived.
 
 **New findings:**
 - **R-25 → PB-071** · `stale-data-is-labelled`, `intuitive-journey`

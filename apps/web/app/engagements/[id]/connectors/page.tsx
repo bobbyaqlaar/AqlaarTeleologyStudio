@@ -1,9 +1,8 @@
-import { notFound } from "next/navigation";
 import { AppShell } from "@/components/shell/app-shell";
 import { firstLoadedStream } from "@/lib/constants/navigation";
 import { ConnectorsWorkspace } from "@/components/connectors/connectors-workspace";
 import { streamIsEnabled } from "@/lib/scope/stream-scope";
-import { engagementService } from "@/lib/services/engagement-service";
+import { requireEngagement } from "@/lib/engagement/require-engagement";
 
 interface ConnectorsPageProps {
   params: Promise<{ id: string }>;
@@ -13,11 +12,7 @@ export default async function ConnectorsPage({
   params,
 }: ConnectorsPageProps): Promise<React.ReactNode> {
   const { id } = await params;
-  const engagement = await engagementService.get(id);
-
-  if (!engagement) {
-    notFound();
-  }
+  const engagement = await requireEngagement(id);
 
   const loadedStreams = engagement.valueStreams
     .filter((stream) => streamIsEnabled(stream) && stream.baselineLoaded)

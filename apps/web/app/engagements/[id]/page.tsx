@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { ArrowRight, Building2, Compass, Layers } from "lucide-react";
 import { AppShell } from "@/components/shell/app-shell";
 import { Badge } from "@/components/ui/badge";
@@ -15,7 +14,7 @@ import { resolveEnterpriseFunctions } from "@/lib/constants/function-units";
 import { industryLabel } from "@/lib/constants/industries";
 import { WORKFLOW_STEPS, firstLoadedStream } from "@/lib/constants/navigation";
 import { VALUE_STREAM_META, parseValueStreamId } from "@/lib/constants/value-streams";
-import { engagementService } from "@/lib/services/engagement-service";
+import { requireEngagement } from "@/lib/engagement/require-engagement";
 import { cn } from "@/lib/utils";
 
 interface EngagementDashboardPageProps {
@@ -26,11 +25,7 @@ export default async function EngagementDashboardPage({
   params,
 }: EngagementDashboardPageProps): Promise<React.ReactNode> {
   const { id } = await params;
-  const engagement = await engagementService.get(id);
-
-  if (!engagement) {
-    notFound();
-  }
+  const engagement = await requireEngagement(id);
 
   const activeProcesses = engagement.valueStreams.filter(
     (stream) => stream.enabled ?? true,

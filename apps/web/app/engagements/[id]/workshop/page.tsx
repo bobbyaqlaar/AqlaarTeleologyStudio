@@ -1,6 +1,5 @@
-import { notFound } from "next/navigation";
 import { WorkshopWorkspace } from "@/components/workshop/workshop-workspace";
-import { engagementService } from "@/lib/services/engagement-service";
+import { requireEngagement } from "@/lib/engagement/require-engagement";
 
 interface WorkshopPageProps {
   params: Promise<{ id: string }>;
@@ -12,11 +11,7 @@ export default async function WorkshopPage({
   params,
 }: WorkshopPageProps): Promise<React.ReactNode> {
   const { id } = await params;
-  const engagement = await engagementService.get(id);
-
-  if (!engagement) {
-    notFound();
-  }
+  const engagement = await requireEngagement(id);
 
   return <WorkshopWorkspace engagement={engagement} />;
 }

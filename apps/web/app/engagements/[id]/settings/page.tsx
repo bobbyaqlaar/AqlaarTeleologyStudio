@@ -1,11 +1,10 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { SettingsGovernanceWorkspace } from "@/components/settings/settings-governance-workspace";
 import { AppShell } from "@/components/shell/app-shell";
 import { buttonVariants } from "@/components/ui/button";
 import { firstLoadedStream } from "@/lib/constants/navigation";
-import { engagementService } from "@/lib/services/engagement-service";
+import { requireEngagement } from "@/lib/engagement/require-engagement";
 import { cn } from "@/lib/utils";
 
 interface SettingsPageProps {
@@ -16,11 +15,7 @@ export default async function EngagementSettingsPage({
   params,
 }: SettingsPageProps): Promise<React.ReactNode> {
   const { id } = await params;
-  const engagement = await engagementService.get(id);
-
-  if (!engagement) {
-    notFound();
-  }
+  const engagement = await requireEngagement(id);
 
   return (
     <AppShell

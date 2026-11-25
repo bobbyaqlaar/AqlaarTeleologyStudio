@@ -1,8 +1,7 @@
-import { notFound } from "next/navigation";
 import { ScopeDirectoryWorkspace } from "@/components/scope/scope-directory-workspace";
 import { AppShell } from "@/components/shell/app-shell";
 import { firstLoadedStream } from "@/lib/constants/navigation";
-import { engagementService } from "@/lib/services/engagement-service";
+import { requireEngagement } from "@/lib/engagement/require-engagement";
 
 interface StreamsPageProps {
   params: Promise<{ id: string }>;
@@ -12,11 +11,7 @@ export default async function StreamsPage({
   params,
 }: StreamsPageProps): Promise<React.ReactNode> {
   const { id } = await params;
-  const engagement = await engagementService.get(id);
-
-  if (!engagement) {
-    notFound();
-  }
+  const engagement = await requireEngagement(id);
 
   return (
     <AppShell
