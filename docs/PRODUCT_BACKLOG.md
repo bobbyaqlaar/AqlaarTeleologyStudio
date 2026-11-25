@@ -74,7 +74,6 @@ The 2026-09-15 "Historical order" below is not this plan.
 | PB-056 | Versioned approvals: snapshot on approve; later edits open a new draft version | Open | Review 2026-09-15 (R-10). PO decision 2026-09-15. Also: approval status accepts any string / transition. Who-approves rules unchanged |
 | PB-058 | Missing vs denied vs failed engagement render the same "Could not load" screen | Open | Review 2026-09-15 (R-12, confirmed in UI: unknown id → "Try again when the service is up", no shell) |
 | PB-059 | Engagement contract records + status, updated by the consultant | Open | Review 2026-09-15 (R-13). PO decisions 2026-09-15: status = contract with customer/department; consultant-editable; completed/cancelled are read-only until set to "Re-draft"; contract start/end dates + reference captured; a restart from draft starts a new contract record |
-| PB-060 | Stepper checkmarks overstate completion | Open | Review 2026-09-15 (R-14) |
 | PB-075 | Workshop mode is unscoped: 243 slides for two streams | Open | Walkthrough 2026-09-15 (R-30). One slide per APQC step; no agenda selection by sub-process, function unit or change |
 | PB-080 | Administrator (super-user) role: platform-level, can update anything | Open | PO decision 2026-09-15 (round 4). Also curates template + binding packs, alongside named template-curator consultants (PB-082). Third IdP role; may edit read-only (completed/cancelled) engagements, participants, contracts, approvals; every action audit-logged (PB-081); never a role-mapping default (PB-049) |
 | PB-081 | Audit coverage for governance actions | Open | PO decision 2026-09-15 (round 4). Log: approval attestations (consultant actor + named per-stream approver + remarks), administrator actions, contract status changes + new contract records, participant/scope changes, version creation, failed agent runs, graph initialisation (R-32). Show in audit UI, CSV and PDF |
@@ -277,6 +276,7 @@ Not in that list, and open since 2026-11-22: **PB-105** (wizard step 7), **PB-10
     - `teleology`: any non-empty row
     - `ontology`: any mapped class in any stream
   - It also ignores `enabled`. One tag on O2C checks "Process" for a five-stream engagement.
+  - 2026-11-25: enabled streams were already the progress set (PB-055). A Current Flow, Data Model, or Target State check now requires every enabled loaded stream, and the stepper says "complete for every loaded stream in scope". No loaded streams is not complete. PB-060 is archived.
 
 ### P2 — quality and platform
 

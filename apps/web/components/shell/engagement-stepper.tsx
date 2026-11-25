@@ -12,6 +12,7 @@ import {
   normalizeWizardStep,
   workflowStepHref,
 } from "@/lib/constants/navigation";
+import { stepCompleteLabel } from "@/lib/scope/step-complete-label";
 import { engagementService } from "@/lib/services/engagement-service";
 import {
   runWorkspaceLoad,
@@ -100,6 +101,11 @@ export function EngagementStepper({
         {WORKFLOW_STEPS.map((item, index) => {
           const isComplete = isWizardStepComplete(item, progress);
           const isCurrent = item.step === activeStep;
+          const completeLabel = stepCompleteLabel(
+            item.step,
+            item.shortLabel,
+            isComplete,
+          );
           const enabled =
             item.step === "scope" ||
             item.step === "handoff" ||
@@ -125,6 +131,8 @@ export function EngagementStepper({
                     resolvedStream,
                   )}
                   aria-current={isCurrent ? "step" : undefined}
+                  aria-label={completeLabel ?? undefined}
+                  title={completeLabel ?? undefined}
                   className={cn(
                     "flex items-center gap-2 rounded-lg px-2 py-1 transition-colors",
                     isCurrent && "bg-primary/10 ring-1 ring-primary/30",

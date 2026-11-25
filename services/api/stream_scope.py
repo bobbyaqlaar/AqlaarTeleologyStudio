@@ -20,3 +20,14 @@ def stream_is_enabled(config: list[Any] | None, stream_type: str) -> bool:
 
 def enabled_stream_types(config: list[Any] | None, stream_types: list[str]) -> set[str]:
     return {stream_type for stream_type in stream_types if stream_is_enabled(config, stream_type)}
+
+
+def all_streams_covered(required: set[str], covered: set[str]) -> bool:
+    """True when every required stream is covered.
+
+    An empty required set is not complete. That is not the same fact as
+    every stream in a non-empty set being covered.
+    """
+    if not required:
+        return False
+    return required <= covered

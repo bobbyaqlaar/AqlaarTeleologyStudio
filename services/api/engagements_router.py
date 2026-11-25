@@ -47,7 +47,7 @@ from template_store import load_pack
 from models import AgentScheduleModel, AgentSchedulesPutRequest
 from profiles import FUNCTION_UNIT_LIBRARY, list_profiles, load_profile
 from scope import ConsultantDep, require_consultant, require_reviewer
-from stream_scope import stream_is_enabled
+from stream_scope import all_streams_covered, stream_is_enabled
 from stream_ids import (
     STREAM_LABELS,
     STREAM_TYPES,
@@ -977,30 +977,33 @@ async def get_progress(
                 s for s in streams if stream_is_enabled(config, s.type)
             ]
             loaded = [s for s in active_streams if s.baseline_loaded]
-            active_types = {s.type for s in active_streams}
+            loaded_types = [s.type for s in loaded]
+            required = set(loaded_types)
 
-            process_done = False
+            tagged: set[str] = set()
             for state in session.exec(
                 select(ProcessStateRow).where(
                     ProcessStateRow.engagement_id == engagement_id
                 )
             ).all():
-                if state.stream_type not in active_types:
+                if state.stream_type not in required:
                     continue
                 meta = state.element_meta or {}
                 if any(entry.get("functionUnit") for entry in meta.values()):
-                    process_done = True
-                    break
+                    tagged.add(state.stream_type)
+            process_done = all_streams_covered(required, tagged)
 
-            teleology_done = any(
-                t_row.stream_type in active_types
-                and (t_row.goals or t_row.gaps or t_row.ambitions)
-                for t_row in session.exec(
-                    select(TeleologyRowDB).where(
-                        TeleologyRowDB.engagement_id == engagement_id
-                    )
-                ).all()
-            )
+            filled: set[str] = set()
+            for t_row in session.exec(
+                select(TeleologyRowDB).where(
+                    TeleologyRowDB.engagement_id == engagement_id
+                )
+            ).all():
+                if t_row.stream_type not in required:
+                    continue
+                if t_row.goals or t_row.gaps or t_row.ambitions:
+                    filled.add(t_row.stream_type)
+            teleology_done = all_streams_covered(required, filled)
 
             initiatives_done = bool(
                 session.exec(
@@ -1013,7 +1016,6 @@ async def get_progress(
             review_done = bool(loaded) and all(
                 s.approval_status == "approved" for s in loaded
             )
-            loaded_types = [s.type for s in loaded]
             return (
                 bool(loaded),
                 process_done,
@@ -1032,14 +1034,17 @@ async def get_progress(
         loaded_types,
     ) = await asyncio.to_thread(_load_db_state)
 
-    ontology_done = False
-    for stream_type in loaded_types:
-        if is_custom_stream_type(stream_type):
-            continue
+    ontology_required = {
+        stream_type
+        for stream_type in loaded_types
+        if not is_custom_stream_type(stream_type)
+    }
+    ontology_covered: set[str] = set()
+    for stream_type in ontology_required:
         classes = await fetch_graph_or_empty(fuseki, engagement_id, stream_type)
         if any(c["mappedConcepts"] or c["linkedBpmnElements"] for c in classes):
-            ontology_done = True
-            break
+            ontology_covered.add(stream_type)
+    ontology_done = all_streams_covered(ontology_required, ontology_covered)
 
     gap_analysis_done = teleology_done and (process_done or ontology_done)
 
