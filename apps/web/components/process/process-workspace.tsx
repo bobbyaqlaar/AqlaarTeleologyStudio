@@ -34,6 +34,7 @@ import {
   aiGapService,
   processService,
 } from "@/lib/services/process-service";
+import { primaryBeforeDraft } from "@/lib/primary-before-draft";
 import { processModelService } from "@/lib/api/process-model-service";
 import {
   runWorkspaceLoad,
@@ -131,6 +132,7 @@ export function ProcessWorkspace({
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>("tag");
   const [loading, setLoading] = useState(true);
   const [loadKind, setLoadKind] = useState<WorkspaceLoadKind>("ok");
+  const loadGeneration = useRef(0);
 
   const directory = useMemo(
     () => resolveEnterpriseFunctions(enterpriseFunctions, functionUnits),
@@ -178,21 +180,42 @@ export function ProcessWorkspace({
   }, [engagementId, streamType]);
 
   const load = useCallback(async (): Promise<void> => {
+    const generation = loadGeneration.current + 1;
+    loadGeneration.current = generation;
     setLoading(true);
+    setSuggestions([]);
     await runWorkspaceLoad(async () => {
-      const state = await processService.load(
-        engagementId,
-        streamType,
-        industry,
+      const { primary, draftSettled } = await primaryBeforeDraft(
+        () => processService.load(engagementId, streamType, industry),
+        async () => {
+          setAnalyzing(true);
+          try {
+            const next = await aiGapService.analyze(engagementId, streamType);
+            if (generation !== loadGeneration.current) {
+              return;
+            }
+            setSuggestions(next);
+          } finally {
+            if (generation === loadGeneration.current) {
+              setAnalyzing(false);
+            }
+          }
+        },
       );
-      const suggestions = await aiGapService.analyze(engagementId, streamType);
-      setProcessState(state);
+      setProcessState(primary);
       setStructureProposals([]);
       setSelectedId(null);
       setSelectedName(null);
       setSelectedType(null);
-      setSuggestions(suggestions);
       await refreshTasks();
+      void draftSettled.then((message) => {
+        if (!message || generation !== loadGeneration.current) {
+          return;
+        }
+        const text = `Gap analysis failed: ${message}`;
+        setSaveMessage(text);
+        setBanner({ variant: "error", message: text });
+      });
     }, setLoadKind);
     setLoading(false);
   }, [engagementId, streamType, industry, refreshTasks]);

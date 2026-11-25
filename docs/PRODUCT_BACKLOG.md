@@ -41,7 +41,7 @@ Wizard steps 1–6 each have a design and a review whose last pass is findings 0
 
 **Commit gate.** Steps 1–6 were committed with their designs and reviews. Pass 3 of the Step 6 review is not the voucher. Pass 4 is.
 
-**Do not treat as closed without a re-check.** `PB-052`, `PB-053`, and `PB-071` were written against the sidebar. The sidebar is gone. They were not part of the Step 6 browser pass.
+**Re-checked 2026-11-25.** `PB-053` and `PB-071` do not do the old thing on this stepper. `PB-052` still does: the stepper and the footer use the first loaded stream, not the stream in the URL. The pages were not clicked. The web on port 3001 and the API on port 8000 did not answer.
 
 **Publish order, accepted 2026-11-23.** Track A, in order: land the tree; `PB-070` stop the false deploy together with `PB-050` and `PB-101`; `PB-049`, then `PB-047`, then `PB-048`; `PB-100`; `PB-070` one-tenant runbook, including `/health` not reporting ok when Postgres is down; `PB-104` T3 only. `PB-001` is not in this gate. Multi-tenant hosting stays `PB-043`.
 
@@ -69,8 +69,7 @@ The 2026-09-15 "Historical order" below is not this plan.
 | ID | Item | Status | Notes |
 |----|------|--------|-------|
 | PB-051 | Fixture BPMN task ids used where the engagement's real process belongs (Ontology link panel, connector default mappings) | Open | Review 2026-09-15 (R-05 + R-29, both confirmed in UI). Links and connector Apply target element ids that don't exist in the stored/baseline BPMN |
-| PB-052 | Stream context lost when moving between Process ↔ Ontology ↔ stepper | Open | Review 2026-09-15 (R-06, confirmed in UI against the old sidebar). From P2P process, "Ontology" opens O2C. 2026-11-22: `app-sidebar.tsx` is deleted in the uncommitted wizard. Re-verify on the stepper before scheduling. Not closed |
-| PB-053 | Stepper `currentStep` wrong on engagement pages | Open | Review 2026-09-15 (R-07, confirmed in UI: 4 sidebar items current at once on Streams). 2026-11-22: the sidebar is deleted in the uncommitted wizard. Re-verify the stepper. Not closed |
+| PB-052 | Stream context lost when moving between Process ↔ Ontology ↔ stepper | Open | Review 2026-09-15 (R-06). 2026-11-25: the sidebar is gone, and the stream tabs follow the URL. The stepper and the wizard footer do not. Process and ontology pages pass `firstLoadedStream(engagement) ?? streamType`. When O2C is loaded ahead of P2P, the P2P page's Current Flow and Data Model links open O2C. Not closed |
 | PB-054 | Two-gate review journey: Gate 1 after current-state discovery, Gate 2 after initiatives | Open | Review 2026-09-15 (R-08). PO decision 2026-09-15: review is two-fold. Nav, stepper, submit actions and review queue restructure around the two gates. PO round 4: consultant self-approves each gate (incl. cross-stream initiatives), recording per-stream "who approved" attestation + remarks |
 | PB-055 | Stream `enabled` / custom `label` config is declared but not enforced | Open | Review 2026-09-15 (R-09) |
 | PB-056 | Versioned approvals: snapshot on approve; later edits open a new draft version | Open | Review 2026-09-15 (R-10). PO decision 2026-09-15. Also: approval status accepts any string / transition. Who-approves rules unchanged |
@@ -78,8 +77,6 @@ The 2026-09-15 "Historical order" below is not this plan.
 | PB-058 | Missing vs denied vs failed engagement render the same "Could not load" screen | Open | Review 2026-09-15 (R-12, confirmed in UI: unknown id → "Try again when the service is up", no shell) |
 | PB-059 | Engagement contract records + status, updated by the consultant | Open | Review 2026-09-15 (R-13). PO decisions 2026-09-15: status = contract with customer/department; consultant-editable; completed/cancelled are read-only until set to "Re-draft"; contract start/end dates + reference captured; a restart from draft starts a new contract record |
 | PB-060 | Stepper checkmarks overstate completion | Open | Review 2026-09-15 (R-14) |
-| PB-071 | Shell (stepper, header count) goes stale after a client-side write; needs a reload | Open | Walkthrough 2026-09-15 (R-25). After loading O2C+P2P, Process/Ontology stayed disabled. 2026-11-22: wizard saves call `notifyWizardProgressChanged`. Not re-verified in a browser. Not closed |
-| PB-072 | AI calls gate primary views: Ontology awaits the link draft; Process BPMN awaits gap analysis | Open | Walkthrough 2026-09-15 (R-26) + design review (D-14). Ontology stuck >2 min; Process BPMN tab stuck >40 s on `aiGapService.analyze` inside `load()` — and a gap-analysis failure fails the whole process map |
 | PB-073 | Unopened stream reads as "every step REMOVED"; Steps tab empty after baseline load | Open | Walkthrough 2026-09-15 (R-27). Reality showed −140 steps on an untouched O2C baseline |
 | PB-074 | Alignment score is non-zero on an empty engagement ("feedback resolved 10/10" with no feedback) | Open | Walkthrough 2026-09-15 (R-28). Also feeds the LLM gap-bridge/initiative agents — see PB-077 |
 | PB-075 | Workshop mode is unscoped: 243 slides for two streams | Open | Walkthrough 2026-09-15 (R-30). One slide per APQC step; no agenda selection by sub-process, function unit or change |
@@ -349,20 +346,21 @@ Walked the consultant flow on a new engagement, `eng-1b3bd9c5` ("BA review walkt
 **Confirmed in the UI:**
 - **R-02:** the role menu has no function-unit scope control.
 - **R-05:** Ontology "BPMN links" lists "Create requisition / Approve spend / Issue purchase order". None of these exist in the stored P2P BPMN, which has 95 APQC tasks such as `Task_4_1_1_1`.
-- **R-06:** on the P2P process page, the stepper's Ontology and the sidebar's Process/Ontology all go to O2C.
-- **R-07:** four sidebar items are marked current at once on the Streams page.
+- **R-06:** on the P2P process page, the stepper's Ontology and the sidebar's Process/Ontology all go to O2C. 2026-11-25: the sidebar is gone. The stream tabs follow the URL. The stepper and the footer still use the first loaded stream, so a P2P page opens O2C when O2C is loaded ahead of it. PB-052 stays open.
+- **R-07:** four sidebar items are marked current at once on the Streams page. 2026-11-25: that sidebar is gone. The stepper marks one step. PB-053 is archived.
 - **R-11:** stream cards show 12/28, 15/33… before loading. Connectors show "Simulate preview error" and acme instance URLs.
 - **R-12:** an unknown engagement id shows "Could not load engagement… Try again when the service is up", with no shell and no way back.
 
 **New findings:**
 - **R-25 → PB-071** · `stale-data-is-labelled`, `intuitive-journey`
   - Loading baselines on Streams updates the cards only. The stepper keeps Process/Ontology/Teleology disabled and the sidebar Process link still points to `/streams`, until a full reload.
-  - The shell gets `loadedStream` from the server render, and the stepper refetches only when `engagementId` or `currentStep` changes.
+  - The shell gets `loadedStream` from the server render, and the stepper refetches only when `engagementId` or `currentStep` changes. 2026-11-25: the stepper also refetches on `ots:wizard-progress-changed`, and Step 1 save emits that event. PB-071 is archived. The page was not clicked.
 - **R-26 → PB-072** · `failure-mode-visibility`, `when-the-fallback-fails`
   - `OntologyWorkspace.loadData` awaits `agentTriggerService.onOntologyGraphReady`, an LLM call, before clearing its loading state. The page stayed on "Loading ontology from Fuseki…" for over 2 minutes while the provider was slow (`llm.py` timeout is 120 s per provider).
   - When the call returns 502, `catch { return null }` drops it with no message.
   - The 60 s debounce lives in module memory, so every new tab or reload re-fires the LLM call.
   - The draft should run in the background, after the graph renders.
+  - 2026-11-25: the graph and the process map are stored before the draft starts. A thrown draft is a warning on that page, not a failed load. A second ontology draft inside 60 seconds does not start, including after a reload when `localStorage` is available. PB-072 is archived.
 - **R-27 → PB-073** · `ambiguous-signals`, `failure-is-not-a-result`
   - Reality on an untouched, freshly loaded O2C shows "Enterprise reality · 0", marks all 140 baseline steps REMOVED, and reports the diff as +0 / −140.
   - The process state is only created when someone opens Process for that stream. "Not yet customised" is reported as "removed", which is misleading in a stakeholder interview.

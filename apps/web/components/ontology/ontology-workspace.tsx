@@ -18,6 +18,7 @@ import {
   type LinkProposal,
 } from "@/lib/api/agent-service";
 import { agentTriggerService } from "@/lib/api/agent-trigger-service";
+import { primaryBeforeDraft } from "@/lib/primary-before-draft";
 import { AgentTriggerBanner } from "@/components/ai/agent-trigger-banner";
 import { processService } from "@/lib/services/process-service";
 import { teleologyService } from "@/lib/services/teleology-service";
@@ -101,6 +102,7 @@ export function OntologyWorkspace({
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>("details");
   const [triggerBanner, setTriggerBanner] = useState<string | null>(null);
   const autoLinksTriggered = useRef(false);
+  const loadGeneration = useRef(0);
   const isCustomOrigin = streamOrigin === "custom";
 
   const showNeutralStatus = (message: string | null): void => {
@@ -116,6 +118,8 @@ export function OntologyWorkspace({
   };
 
   const loadData = useCallback(async (): Promise<void> => {
+    const generation = loadGeneration.current + 1;
+    loadGeneration.current = generation;
     setLoading(true);
     await runWorkspaceLoad(
       async () => {
@@ -132,35 +136,48 @@ export function OntologyWorkspace({
           teleologyService.getMatrix(engagementId),
         ]);
 
-        setGraph(graphData);
-        setTasks(taskData);
-        setTeleologyRows(
-          teleologyData.rows.filter((row) => row.streamType === streamType),
-        );
-        setSelectedClass((current) => {
-          if (!current) {
-            return graphData.classes[0] ?? null;
-          }
-          return (
-            graphData.classes.find((item) => item.uri === current.uri) ??
-            graphData.classes[0] ??
-            null
-          );
-        });
-
-        if (canEditAll && !autoLinksTriggered.current) {
-          autoLinksTriggered.current = true;
-          const trigger = await agentTriggerService.onOntologyGraphReady(
-            engagementId,
-            streamType,
-            graphData.classes.length,
-          );
-          if (trigger) {
+        const { primary, draftSettled } = await primaryBeforeDraft(
+          async () => ({ graphData, taskData, teleologyData }),
+          async (loaded) => {
+            if (!canEditAll || autoLinksTriggered.current) {
+              return;
+            }
+            autoLinksTriggered.current = true;
+            const trigger = await agentTriggerService.onOntologyGraphReady(
+              engagementId,
+              streamType,
+              loaded.graphData.classes.length,
+            );
+            if (!trigger || generation !== loadGeneration.current) {
+              return;
+            }
             setBpmnLinkSuggestions(trigger.bpmnLinks);
             setConceptMappingSuggestions(trigger.conceptMappings);
             setTriggerBanner(trigger.message);
+          },
+        );
+
+        setGraph(primary.graphData);
+        setTasks(primary.taskData);
+        setTeleologyRows(
+          primary.teleologyData.rows.filter((row) => row.streamType === streamType),
+        );
+        setSelectedClass((current) => {
+          if (!current) {
+            return primary.graphData.classes[0] ?? null;
           }
-        }
+          return (
+            primary.graphData.classes.find((item) => item.uri === current.uri) ??
+            primary.graphData.classes[0] ??
+            null
+          );
+        });
+        void draftSettled.then((message) => {
+          if (!message || generation !== loadGeneration.current) {
+            return;
+          }
+          showWarningStatus(`Link draft failed: ${message}`);
+        });
       },
       (kind) => {
         setLoadKind(kind);
