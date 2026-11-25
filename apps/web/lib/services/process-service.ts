@@ -1,5 +1,6 @@
 import { apiFetch } from "@/lib/api/backend";
-import { getTaskSummaries, saveProcessState } from "@/lib/mock/process-store";
+import { saveProcessState } from "@/lib/mock/process-store";
+import { tasksFromStoredProcess } from "@/lib/process/stored-tasks";
 import type {
   AiGapSuggestion,
   AiTagSuggestion,
@@ -8,8 +9,8 @@ import type {
 } from "@/lib/types";
 
 /** Postgres-backed via FastAPI. Reads and writes throw on failed HTTP
- * responses. Successful process bodies are mirrored into the local cache
- * so task lists and gap helpers see them. */
+ * responses. Successful writes are mirrored into the local cache. Task
+ * lists are parsed from the stored BPMN, not from that cache. */
 export const processService = {
   async load(
     engagementId: string,
@@ -111,8 +112,14 @@ export const processService = {
     return saveProcessState(state);
   },
 
-  listTasks(engagementId: string, streamType: string) {
-    return Promise.resolve(getTaskSummaries(engagementId, streamType));
+  async listTasks(
+    engagementId: string,
+    streamType: string,
+  ): Promise<ReturnType<typeof tasksFromStoredProcess>> {
+    const state = await apiFetch<ProcessState>(
+      `/api/v1/process/${engagementId}/${streamType}`,
+    );
+    return tasksFromStoredProcess(state);
   },
 };
 

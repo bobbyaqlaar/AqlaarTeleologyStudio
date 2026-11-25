@@ -4,7 +4,6 @@ export interface ConnectorFixture {
   connectorType: ConnectorType;
   label: string;
   description: string;
-  defaultInstanceUrl: string;
   supportedStreams: ValueStreamType[];
   defaultMappings: Omit<FieldMapping, "id" | "engagementId">[];
 }
@@ -15,7 +14,6 @@ export const CONNECTOR_FIXTURES: ConnectorFixture[] = [
     label: "Salesforce",
     description:
       "Pull opportunities, accounts, and orders to pre-fill O2C process steps.",
-    defaultInstanceUrl: "https://acme.my.salesforce.com",
     supportedStreams: ["o2c", "c2m"],
     defaultMappings: [
       {
@@ -73,7 +71,6 @@ export const CONNECTOR_FIXTURES: ConnectorFixture[] = [
     label: "Jira",
     description:
       "Import issue workflows to pre-fill T2R incident and resolution steps.",
-    defaultInstanceUrl: "https://acme.atlassian.net",
     supportedStreams: ["t2r", "h2r"],
     defaultMappings: [
       {

@@ -254,8 +254,6 @@ export interface BaselineTemplate {
   streamType: ValueStreamType;
   name: string;
   description: string;
-  processCount: number;
-  ontologyClasses: number;
 }
 
 export interface AiTagSuggestion {

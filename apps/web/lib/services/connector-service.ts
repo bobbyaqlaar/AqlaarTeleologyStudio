@@ -10,19 +10,6 @@ import type {
   ValueStreamType,
 } from "@/lib/types";
 
-function simulatedPreviewError(
-  connectorType: ConnectorType,
-  streamType: ValueStreamType,
-): ImportPreviewResult {
-  return {
-    connectorType,
-    streamType,
-    items: [],
-    summary: { ready: 0, conflict: 0, unmapped: 0 },
-    error: "Simulated connector error (demo toggle).",
-  };
-}
-
 /** Live Salesforce/Jira via FastAPI (Postgres-backed state, real HTTP
  * clients on the server). API-only — no in-memory mock fallback. */
 export const connectorService = {
@@ -80,17 +67,12 @@ export const connectorService = {
     );
   },
 
-  /** Live sample values per mapped source field. `simulateError` is a
-   * demo affordance that returns a client-side error payload. */
+  /** Live sample values per mapped source field. */
   async preview(
     engagementId: string,
     connectorType: ConnectorType,
     streamType: ValueStreamType,
-    simulateError = false,
   ): Promise<ImportPreviewResult> {
-    if (simulateError) {
-      return simulatedPreviewError(connectorType, streamType);
-    }
     try {
       return await apiFetch<ImportPreviewResult>(
         `/api/v1/connectors/${engagementId}/${connectorType}/preview`,

@@ -61,7 +61,5 @@ export const BASELINE_TEMPLATES: BaselineTemplate[] = VALUE_STREAM_ORDER.map(
     streamType: type,
     name: VALUE_STREAM_META[type].label,
     description: VALUE_STREAM_META[type].description,
-    processCount: 12 + VALUE_STREAM_ORDER.indexOf(type) * 3,
-    ontologyClasses: 28 + VALUE_STREAM_ORDER.indexOf(type) * 5,
   }),
 );

@@ -1,9 +1,14 @@
 import { parseValueStreamId } from "@/lib/constants/value-streams";
 import {
   getBaselineBpmnXml,
-  getBaselineTasks,
   getDefaultElementMeta,
 } from "@/lib/mock/fixtures/bpmn-baselines";
+import {
+  extractTasksFromXml,
+  tasksFromStoredProcess,
+} from "@/lib/process/stored-tasks";
+
+export { extractTasksFromXml };
 import type {
   AiGapSuggestion,
   ProcessComment,
@@ -14,42 +19,13 @@ function stateKey(engagementId: string, streamType: string): string {
   return `${engagementId}:${streamType}`;
 }
 
-const TASK_TAG_RE = /<bpmn:(?:task|userTask|serviceTask|manualTask|scriptTask|businessRuleTask|sendTask|receiveTask)\s+([^>]*?)\/?>/g;
-
-function attr(attrs: string, name: string): string | undefined {
-  const match = attrs.match(new RegExp(`${name}="([^"]*)"`));
-  return match?.[1];
-}
-
-/** Task id/name pairs straight from the BPMN XML (fixture or generated). */
-export function extractTasksFromXml(
-  xml: string,
-): Array<{ id: string; name: string }> {
-  const tasks: Array<{ id: string; name: string }> = [];
-  for (const match of xml.matchAll(TASK_TAG_RE)) {
-    const id = attr(match[1], "id");
-    if (id) {
-      tasks.push({ id, name: attr(match[1], "name") ?? id });
-    }
-  }
-  return tasks;
-}
-
 function tasksForState(
   state: ProcessState,
 ): Array<{ id: string; name: string }> {
-  const parsed = extractTasksFromXml(state.bpmnXml);
-  if (parsed.length > 0) {
-    return parsed;
-  }
-  const canonical = parseValueStreamId(state.streamType);
-  if (!canonical) {
-    return [];
-  }
-  if (state.bpmnXml.trim().length > 0) {
-    return [];
-  }
-  return getBaselineTasks(canonical);
+  return tasksFromStoredProcess(state).map((task) => ({
+    id: task.id,
+    name: task.name,
+  }));
 }
 
 const processStates = new Map<string, ProcessState>();
@@ -324,12 +300,9 @@ export function getTaskSummaries(
   functionUnit?: string;
   systems?: string[];
 }> {
-  const state = ensureProcessState(engagementId, streamType);
-
-  return tasksForState(state).map((task) => ({
-    id: task.id,
-    name: task.name,
-    functionUnit: state.elementMeta[task.id]?.functionUnit,
-    systems: state.elementMeta[task.id]?.systems,
-  }));
+  const state = processStates.get(stateKey(engagementId, streamType));
+  if (!state) {
+    return [];
+  }
+  return tasksFromStoredProcess(state);
 }

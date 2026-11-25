@@ -73,7 +73,6 @@ The 2026-09-15 "Historical order" below is not this plan.
 | PB-054 | Two-gate review journey: Gate 1 after current-state discovery, Gate 2 after initiatives | Open | Review 2026-09-15 (R-08). PO decision 2026-09-15: review is two-fold. Nav, stepper, submit actions and review queue restructure around the two gates. PO round 4: consultant self-approves each gate (incl. cross-stream initiatives), recording per-stream "who approved" attestation + remarks |
 | PB-055 | Stream `enabled` / custom `label` config is declared but not enforced | Open | Review 2026-09-15 (R-09) |
 | PB-056 | Versioned approvals: snapshot on approve; later edits open a new draft version | Open | Review 2026-09-15 (R-10). PO decision 2026-09-15. Also: approval status accepts any string / transition. Who-approves rules unchanged |
-| PB-057 | Fabricated numbers and demo controls still on product screens | Open | Review 2026-09-15 (R-11, confirmed in UI: stream-card counts, "Simulate preview error", acme instance URLs) |
 | PB-058 | Missing vs denied vs failed engagement render the same "Could not load" screen | Open | Review 2026-09-15 (R-12, confirmed in UI: unknown id → "Try again when the service is up", no shell) |
 | PB-059 | Engagement contract records + status, updated by the consultant | Open | Review 2026-09-15 (R-13). PO decisions 2026-09-15: status = contract with customer/department; consultant-editable; completed/cancelled are read-only until set to "Re-draft"; contract start/end dates + reference captured; a restart from draft starts a new contract record |
 | PB-060 | Stepper checkmarks overstate completion | Open | Review 2026-09-15 (R-14) |
@@ -265,6 +264,7 @@ Not in that list, and open since 2026-11-22: **PB-105** (wizard step 7), **PB-10
   - Stream cards show "Processes 12/15/18…" and "OWL classes 28/33/…". These are computed from list position (`value-streams.ts` L55–56), not from the baseline.
   - `processService` mirrors every load into `lib/mock/process-store`, and `tasksForState` falls back to fixture tasks.
   - Connectors ship a **"simulate error"** toggle and a pre-filled `https://acme.my.salesforce.com` instance URL.
+  - 2026-11-25: the catalog no longer carries position-based process or class counts. Task lists come from stored BPMN; a missing process is an empty list. The connector URL starts empty, and preview has no simulate-error branch. The stream-card screen that showed 12/28 is gone. PB-057 is archived.
 - **R-12 → PB-058** · `denied-vs-missing`
   - `apiFetch` throws on 404 and 403, so every page's `if (!engagement) notFound()` is unreachable. An unknown id shows "Could not load engagement" with **Retry**.
   - The stream detail page calls `notFound()` ("does not exist") for a stream that exists but isn't loaded, while the Process page doesn't gate on it.
@@ -346,7 +346,7 @@ Walked the consultant flow on a new engagement, `eng-1b3bd9c5` ("BA review walkt
 - **R-05:** Ontology "BPMN links" lists "Create requisition / Approve spend / Issue purchase order". None of these exist in the stored P2P BPMN, which has 95 APQC tasks such as `Task_4_1_1_1`.
 - **R-06:** on the P2P process page, the stepper's Ontology and the sidebar's Process/Ontology all go to O2C. 2026-11-25: the sidebar is gone. The stream tabs follow the URL. The stepper and the footer still use the first loaded stream, so a P2P page opens O2C when O2C is loaded ahead of it. PB-052 stays open.
 - **R-07:** four sidebar items are marked current at once on the Streams page. 2026-11-25: that sidebar is gone. The stepper marks one step. PB-053 is archived.
-- **R-11:** stream cards show 12/28, 15/33… before loading. Connectors show "Simulate preview error" and acme instance URLs.
+- **R-11:** stream cards show 12/28, 15/33… before loading. Connectors show "Simulate preview error" and acme instance URLs. 2026-11-25: PB-057 is archived. Those counts are not on the catalog. The connector form does not start on an Acme URL.
 - **R-12:** an unknown engagement id shows "Could not load engagement… Try again when the service is up", with no shell and no way back.
 
 **New findings:**

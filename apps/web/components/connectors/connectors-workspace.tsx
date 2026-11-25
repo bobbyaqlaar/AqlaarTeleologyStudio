@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Eye, RefreshCw } from "lucide-react";
+import { connectorInstanceUrl } from "@/lib/connectors/instance-url";
 import { CONNECTOR_FIXTURE_MAP } from "@/lib/mock/fixtures/connector-fixtures";
 import { WorkspaceLoadSwitch } from "@/components/engagements/workspace-load-switch";
 import { isAuthRequiredError } from "@/lib/api/auth-required-error";
@@ -45,8 +46,8 @@ export function ConnectorsWorkspace({
   const [activeConnector, setActiveConnector] = useState<ConnectorType>("salesforce");
   const [activeStream, setActiveStream] = useState<ValueStreamType>("o2c");
   const [instanceUrls, setInstanceUrls] = useState<Record<ConnectorType, string>>({
-    salesforce: CONNECTOR_FIXTURE_MAP.salesforce.defaultInstanceUrl,
-    jira: CONNECTOR_FIXTURE_MAP.jira.defaultInstanceUrl,
+    salesforce: "",
+    jira: "",
   });
   const [preview, setPreview] = useState<ImportPreviewResult | null>(null);
   const [loading, setLoading] = useState(true);
@@ -86,12 +87,13 @@ export function ConnectorsWorkspace({
       setConnections(connectionData);
       setMappings(mappingData);
       setInstanceUrls({
-        salesforce:
+        salesforce: connectorInstanceUrl(
           connectionData.find((item) => item.connectorType === "salesforce")
-            ?.instanceUrl ?? CONNECTOR_FIXTURE_MAP.salesforce.defaultInstanceUrl,
-        jira:
-          connectionData.find((item) => item.connectorType === "jira")?.instanceUrl ??
-          CONNECTOR_FIXTURE_MAP.jira.defaultInstanceUrl,
+            ?.instanceUrl,
+        ),
+        jira: connectorInstanceUrl(
+          connectionData.find((item) => item.connectorType === "jira")?.instanceUrl,
+        ),
       });
     }, setLoadKind);
     setLoading(false);
