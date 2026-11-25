@@ -470,3 +470,54 @@ class TemplateAxiomRefRow(SQLModel, table=True):
         )
     )
     ref_id: str = Field(primary_key=True, index=True)
+
+
+class EvidenceSnapshotRow(SQLModel, table=True):
+    """One extract from one source, with the provenance that makes it evidence.
+
+    Immutable: a re-upload is a new snapshot, so provenance is never rewritten.
+    See `.agent-rfc/designs/pb-083-evidence-architecture.md`.
+    """
+
+    __tablename__ = "evidence_snapshots"
+
+    id: str = Field(primary_key=True)
+    engagement_id: str = Field(
+        sa_column=Column(
+            sa.String,
+            sa.ForeignKey("engagements.id", ondelete="CASCADE"),
+            nullable=False,
+            index=True,
+        )
+    )
+    stream_type: str
+    contract_version: str
+    source_kind: str
+    source_system: str
+    source_name: str
+    extract_id: str
+    extracted_at: str
+    extracted_by: str
+    summary: dict = Field(default_factory=dict, sa_column=Column(JSONB))
+    created_at: str
+
+
+class EvidenceEventRow(SQLModel, table=True):
+    """One event-log row of a snapshot. `case_key` is opaque by the time it
+    reaches here: the source's own case identifier is dropped at the adapter."""
+
+    __tablename__ = "evidence_events"
+
+    id: int | None = Field(default=None, primary_key=True)
+    snapshot_id: str = Field(
+        sa_column=Column(
+            sa.String,
+            sa.ForeignKey("evidence_snapshots.id", ondelete="CASCADE"),
+            nullable=False,
+            index=True,
+        )
+    )
+    case_key: str
+    activity: str
+    occurred_at: str
+    ordinal: int

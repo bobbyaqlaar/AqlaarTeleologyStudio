@@ -22,6 +22,7 @@ from comments_router import router as comments_router
 from connectors_router import router as connectors_router
 from db import init_db, postgres_state
 from engagements_router import router as engagements_router
+from evidence_router import router as evidence_router
 from export_router import router as export_router
 from fuseki_client import FusekiClient
 from gaps_router import router as gaps_router
@@ -79,6 +80,7 @@ app.include_router(reality_router)
 app.include_router(solutions_router)
 app.include_router(profiles_router)
 app.include_router(process_model_router)
+app.include_router(evidence_router)
 
 
 def health_verdict(fuseki_up: bool, postgres: str) -> tuple[str, int]:

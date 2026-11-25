@@ -107,7 +107,13 @@ unaudited write path, which is the opposite of the point.
 
 1. **Evidence v1 contract + store, with one file adapter** (event-log CSV).
    Deterministic conformance findings only, read-only list. Lands without
-   PB-056/061/081, and immediately lets apply stop re-calling the system.
+   PB-056/061/081. **Built 2026-11-26** —
+   `.agent-rfc/designs/pb-096-evidence-slice-1.md`.
+   *Correction:* this entry first claimed the slice would "immediately let
+   apply stop re-calling the system". It does not and could not: apply
+   re-samples because no stored snapshot answers for a connector, and that
+   needs Salesforce and Jira to emit Evidence v1, which is slice 3. The claim
+   was wrong when written, not descoped.
 2. **Remaining file adapters** (XES, KPI spreadsheets, schema exports,
    redacted samples) against the same contract.
 3. **Salesforce and Jira re-expressed as adapters** emitting Evidence v1,
