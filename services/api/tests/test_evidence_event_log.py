@@ -10,12 +10,8 @@ from __future__ import annotations
 import pytest
 
 from evidence_contract import EVIDENCE_CONTRACT_VERSION
-from evidence_event_log import (
-    MAX_CSV_BYTES,
-    MAX_CSV_ROWS,
-    EventLogError,
-    parse_event_log,
-)
+from evidence_event_log import parse_event_log
+from evidence_tabular import MAX_CSV_ROWS, MAX_FILE_BYTES, EvidenceFileError
 
 GOOD = """case,activity,timestamp
 ORD-1001,Receive order,2026-11-01T09:00:00Z
@@ -97,7 +93,7 @@ def test_headers_are_matched_case_insensitively_after_trimming() -> None:
 
 
 def test_a_missing_header_names_what_was_missing_and_what_was_found() -> None:
-    with pytest.raises(EventLogError) as caught:
+    with pytest.raises(EvidenceFileError) as caught:
         _parse("case,step,when\nA,Do it,2026-11-01T09:00:00Z\n")
 
     message = str(caught.value)
@@ -107,18 +103,18 @@ def test_a_missing_header_names_what_was_missing_and_what_was_found() -> None:
 
 
 def test_an_empty_file_is_refused() -> None:
-    with pytest.raises(EventLogError):
+    with pytest.raises(EvidenceFileError):
         _parse("")
 
 
 def test_a_header_only_file_is_refused() -> None:
-    with pytest.raises(EventLogError) as caught:
+    with pytest.raises(EvidenceFileError) as caught:
         _parse("case,activity,timestamp\n")
     assert "no rows" in str(caught.value).lower()
 
 
 def test_a_blank_activity_refuses_the_upload_and_names_the_row() -> None:
-    with pytest.raises(EventLogError) as caught:
+    with pytest.raises(EvidenceFileError) as caught:
         _parse(
             "case,activity,timestamp\n"
             "A,Receive order,2026-11-01T09:00:00Z\n"
@@ -130,13 +126,13 @@ def test_a_blank_activity_refuses_the_upload_and_names_the_row() -> None:
 
 
 def test_a_blank_case_refuses_the_upload_and_names_the_row() -> None:
-    with pytest.raises(EventLogError) as caught:
+    with pytest.raises(EvidenceFileError) as caught:
         _parse("case,activity,timestamp\n,Receive order,2026-11-01T09:00:00Z\n")
     assert "row 2" in str(caught.value)
 
 
 def test_an_unparseable_timestamp_refuses_the_upload_and_names_the_row() -> None:
-    with pytest.raises(EventLogError) as caught:
+    with pytest.raises(EvidenceFileError) as caught:
         _parse("case,activity,timestamp\nA,Receive order,last Tuesday\n")
     message = str(caught.value)
     assert "row 2" in message
@@ -146,25 +142,25 @@ def test_an_unparseable_timestamp_refuses_the_upload_and_names_the_row() -> None
 def test_too_many_bytes_is_refused_with_the_limit() -> None:
     header = "case,activity,timestamp\n"
     row = "A,Receive order,2026-11-01T09:00:00Z\n"
-    oversized = header + row * (MAX_CSV_BYTES // len(row) + 2)
+    oversized = header + row * (MAX_FILE_BYTES // len(row) + 2)
 
-    with pytest.raises(EventLogError) as caught:
+    with pytest.raises(EvidenceFileError) as caught:
         _parse(oversized)
-    assert str(MAX_CSV_BYTES) in str(caught.value)
+    assert str(MAX_FILE_BYTES) in str(caught.value)
 
 
 def test_too_many_rows_is_refused_with_the_limit() -> None:
     rows = "\n".join(
         f"A,Step {n},2026-11-01T09:00:00Z" for n in range(MAX_CSV_ROWS + 1)
     )
-    with pytest.raises(EventLogError) as caught:
+    with pytest.raises(EvidenceFileError) as caught:
         _parse(f"case,activity,timestamp\n{rows}\n")
     assert str(MAX_CSV_ROWS) in str(caught.value)
 
 
 def test_a_refusal_carries_no_file_content() -> None:
     """An error message is shown to a user; it should not echo the row back."""
-    with pytest.raises(EventLogError) as caught:
+    with pytest.raises(EvidenceFileError) as caught:
         _parse("case,activity,timestamp\nORD-SECRET-9,  ,2026-11-01T09:00:00Z\n")
     assert "ORD-SECRET-9" not in str(caught.value)
 

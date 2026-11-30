@@ -20,7 +20,7 @@ Architecture: `.agent-rfc/designs/pb-083-evidence-architecture.md`
 
 ## Pass 2 — findings: 0
 
-- Both fixes hold. 308 API tests pass, 42 of them new (18 adapter, 11 conformance, 13 store). `ruff check` and `ruff format --check` clean on all ten files at the pinned 0.15.20, with no unrelated reformatting in the diff.
+- Both fixes hold. 308 API tests pass, 42 of them new (17 adapter, 12 conformance, 13 store — corrected 2026-12-01 from "18 adapter, 11 conformance", which was miscounted here; the total of 42 was right). `ruff check` and `ruff format --check` clean on all ten files at the pinned 0.15.20, with no unrelated reformatting in the diff.
 - The ordering within a case is deterministic: rows sort by `(case, timestamp, position in file)`, so equal timestamps keep file order, and `test_equal_timestamps_keep_the_order_of_the_file` and `test_rows_out_of_order_are_sorted_within_the_case` pin both directions.
 - The row cap is checked before a row is appended, so a file of exactly `MAX_CSV_ROWS` is accepted and one more is refused with the limit in the message.
 - `upload_event_log` is a sync `def` on purpose: FastAPI runs it in a threadpool, so parsing a large file does not block the event loop, and the handler needs no `await`.

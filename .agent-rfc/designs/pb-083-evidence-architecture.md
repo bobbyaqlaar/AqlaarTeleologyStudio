@@ -115,7 +115,10 @@ unaudited write path, which is the opposite of the point.
    needs Salesforce and Jira to emit Evidence v1, which is slice 3. The claim
    was wrong when written, not descoped.
 2. **Remaining file adapters** (XES, KPI spreadsheets, schema exports,
-   redacted samples) against the same contract.
+   redacted samples) against the same contract. **Built 2026-12-01** —
+   `.agent-rfc/designs/pb-096-evidence-slice-2.md`. A KPI spreadsheet is read
+   as CSV: `.xlsx` would need `openpyxl` and that is an owner-visible
+   dependency decision, not a detail of this slice.
 3. **Salesforce and Jira re-expressed as adapters** emitting Evidence v1,
    including the schema discovery PB-084 left open; the current sampler retires.
 4. **Semantic matchers** — after an LLM routing home exists.

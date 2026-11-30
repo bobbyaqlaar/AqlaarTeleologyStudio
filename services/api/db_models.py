@@ -490,8 +490,13 @@ class EvidenceSnapshotRow(SQLModel, table=True):
             index=True,
         )
     )
-    stream_type: str
+    #: None for evidence that is not stream-scoped: a data dictionary and a
+    #: record sample describe the client's systems, not one value stream.
+    stream_type: str | None = None
     contract_version: str
+    #: "declared_by_uploader" where a claim was made; None where none was.
+    #: Never a verified value — nothing here inspects a sample.
+    redaction: str | None = None
     source_kind: str
     source_system: str
     source_name: str
@@ -521,3 +526,64 @@ class EvidenceEventRow(SQLModel, table=True):
     activity: str
     occurred_at: str
     ordinal: int
+
+
+class EvidenceMetricRow(SQLModel, table=True):
+    """One measured number of a snapshot."""
+
+    __tablename__ = "evidence_metrics"
+
+    id: int | None = Field(default=None, primary_key=True)
+    snapshot_id: str = Field(
+        sa_column=Column(
+            sa.String,
+            sa.ForeignKey("evidence_snapshots.id", ondelete="CASCADE"),
+            nullable=False,
+            index=True,
+        )
+    )
+    name: str
+    value: float
+    unit: str | None = None
+    period_start: str | None = None
+    period_end: str | None = None
+
+
+class EvidenceSchemaFieldRow(SQLModel, table=True):
+    """One field of one object, as the client's data dictionary reports it."""
+
+    __tablename__ = "evidence_schema_fields"
+
+    id: int | None = Field(default=None, primary_key=True)
+    snapshot_id: str = Field(
+        sa_column=Column(
+            sa.String,
+            sa.ForeignKey("evidence_snapshots.id", ondelete="CASCADE"),
+            nullable=False,
+            index=True,
+        )
+    )
+    object_name: str
+    field_name: str
+    data_type: str | None = None
+    nullable: bool | None = None
+    relates_to: str | None = None
+
+
+class EvidenceSampleRow(SQLModel, table=True):
+    """One sample record, redacted by its uploader and not by this code."""
+
+    __tablename__ = "evidence_samples"
+
+    id: int | None = Field(default=None, primary_key=True)
+    snapshot_id: str = Field(
+        sa_column=Column(
+            sa.String,
+            sa.ForeignKey("evidence_snapshots.id", ondelete="CASCADE"),
+            nullable=False,
+            index=True,
+        )
+    )
+    object_name: str
+    ordinal: int
+    values: dict = Field(default_factory=dict, sa_column=Column(JSONB))

@@ -40,7 +40,13 @@ MODULE_NAMES = [
     "fuseki_safe",
     "bpmn_utils",
     "evidence_contract",
+    "evidence_tabular",
+    "evidence_event_shared",
     "evidence_event_log",
+    "evidence_xes",
+    "evidence_kpi",
+    "evidence_schema",
+    "evidence_samples",
     "evidence_conformance",
     "evidence_router",
     "engagements_router",
@@ -215,7 +221,9 @@ def test_an_upload_stores_a_snapshot_with_its_provenance(
 
     assert response.status_code == 200
     body = response.json()
-    assert body["contractVersion"] == "1.0"
+    # Written at the current contract version. Slice 2 added sections, so a
+    # new document is 1.1; a stored 1.0 one is still readable, below.
+    assert body["contractVersion"] == "1.1"
     assert body["sourceKind"] == "file"
     assert body["sourceSystem"] == "event_log_csv"
     assert body["sourceName"] == "acme-o2c.csv"
@@ -441,3 +449,417 @@ def test_an_unknown_stream_is_refused(evidence_api: SimpleNamespace) -> None:
     response = _upload(api, engagement_id, stream_type="not-a-stream!!")
 
     assert response.status_code in (400, 422)
+
+
+# --- slice 2: the other three file kinds, and the new read ------------------
+
+XES = """<?xml version="1.0" encoding="UTF-8"?>
+<log xes.version="1.0">
+  <trace>
+    <string key="concept:name" value="ORD-9"/>
+    <event>
+      <string key="concept:name" value="Receive order"/>
+      <date key="time:timestamp" value="2026-11-01T09:00:00Z"/>
+    </event>
+    <event>
+      <string key="concept:name" value="Chase payment"/>
+      <date key="time:timestamp" value="2026-11-01T11:00:00Z"/>
+    </event>
+  </trace>
+</log>
+"""
+
+KPI = """metric,value,unit
+Order cycle time,4.2,days
+"""
+
+SCHEMA = """object,field,type,nullable,relates_to
+Order,Id,string,false,
+Order,CustomerId,string,false,Customer
+"""
+
+SAMPLES = """object,status,amount
+Order,Closed Won,1200
+"""
+
+
+def _post(
+    api,
+    engagement_id: str,
+    path: str,
+    body: dict,
+    user: str = CONSULTANT,
+    role: str = "consultant",
+):
+    return api.client.post(
+        f"/api/v1/evidence/{engagement_id}/{path}",
+        json=body,
+        headers=_headers(user, role),
+    )
+
+
+def test_an_xes_upload_fills_the_same_section_as_a_csv(
+    evidence_api: SimpleNamespace,
+) -> None:
+    api = evidence_api
+    engagement_id = _seed(api)
+
+    response = _post(
+        api,
+        engagement_id,
+        "xes",
+        {"streamType": STREAM, "filename": "acme.xes", "xes": XES},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["sourceSystem"] == "event_log_xes"
+    assert body["contractVersion"] == "1.1"
+    assert body["summary"] == {"cases": 1, "events": 2, "activities": 2}
+
+
+def test_an_xes_snapshot_gets_conformance_like_a_csv_one(
+    evidence_api: SimpleNamespace,
+) -> None:
+    api = evidence_api
+    engagement_id = _seed(api)
+    snapshot_id = _post(
+        api,
+        engagement_id,
+        "xes",
+        {"streamType": STREAM, "filename": "acme.xes", "xes": XES},
+    ).json()["id"]
+
+    body = api.client.get(
+        f"/api/v1/evidence/{engagement_id}/{snapshot_id}/findings",
+        headers=_headers(CONSULTANT),
+    ).json()
+
+    assert body["compared"] is True
+    assert body["summary"]["confirms"] == 1
+    assert body["summary"]["missing_in_template"] == 1
+
+
+def test_a_kpi_upload_stores_metrics(evidence_api: SimpleNamespace) -> None:
+    api = evidence_api
+    engagement_id = _seed(api)
+
+    body = _post(
+        api,
+        engagement_id,
+        "kpi",
+        {"streamType": STREAM, "filename": "kpi.csv", "csv": KPI},
+    ).json()
+
+    assert body["summary"] == {"metrics": 1}
+    document = api.client.get(
+        f"/api/v1/evidence/{engagement_id}/{body['id']}",
+        headers=_headers(CONSULTANT),
+    ).json()
+    assert document["metrics"][0]["name"] == "Order cycle time"
+    assert document["metrics"][0]["value"] == 4.2
+    assert document["events"] == []
+
+
+def test_a_kpi_snapshot_is_not_reported_as_every_step_missing(
+    evidence_api: SimpleNamespace,
+) -> None:
+    """The slice 1 matcher would have answered conformance for a KPI file."""
+    api = evidence_api
+    engagement_id = _seed(api)
+    snapshot_id = _post(
+        api,
+        engagement_id,
+        "kpi",
+        {"streamType": STREAM, "filename": "kpi.csv", "csv": KPI},
+    ).json()["id"]
+
+    body = api.client.get(
+        f"/api/v1/evidence/{engagement_id}/{snapshot_id}/findings",
+        headers=_headers(CONSULTANT),
+    ).json()
+
+    assert body["compared"] is False
+    assert body["findings"] == []
+    assert body["summary"] == {}
+    assert "no event log" in body["reason"]
+
+
+def test_a_schema_upload_needs_no_stream(evidence_api: SimpleNamespace) -> None:
+    api = evidence_api
+    engagement_id = _seed(api)
+
+    body = _post(
+        api,
+        engagement_id,
+        "schema",
+        {"filename": "dictionary.csv", "csv": SCHEMA},
+    ).json()
+
+    assert body["streamType"] is None
+    assert body["summary"] == {"objects": 1, "fields": 2}
+    document = api.client.get(
+        f"/api/v1/evidence/{engagement_id}/{body['id']}",
+        headers=_headers(CONSULTANT),
+    ).json()
+    assert document["schemaFields"][1]["relatesTo"] == "Customer"
+    assert document["schemaFields"][0]["nullable"] is False
+
+
+def test_a_snapshot_with_no_stream_says_so_rather_than_comparing(
+    evidence_api: SimpleNamespace,
+) -> None:
+    api = evidence_api
+    engagement_id = _seed(api)
+    snapshot_id = _post(
+        api,
+        engagement_id,
+        "schema",
+        {"filename": "dictionary.csv", "csv": SCHEMA},
+    ).json()["id"]
+
+    body = api.client.get(
+        f"/api/v1/evidence/{engagement_id}/{snapshot_id}/findings",
+        headers=_headers(CONSULTANT),
+    ).json()
+
+    assert body["compared"] is False
+    assert body["findings"] == []
+
+
+def test_samples_need_the_redaction_declaration(
+    evidence_api: SimpleNamespace,
+) -> None:
+    api = evidence_api
+    engagement_id = _seed(api)
+
+    refused = _post(
+        api,
+        engagement_id,
+        "samples",
+        {"filename": "samples.csv", "csv": SAMPLES},
+    )
+
+    assert refused.status_code == 422
+    assert "redacted" in refused.json()["detail"]
+    listed = api.client.get(
+        f"/api/v1/evidence/{engagement_id}", headers=_headers(CONSULTANT)
+    ).json()
+    assert listed == []
+
+
+def test_declared_samples_are_stored_and_labelled_as_declared(
+    evidence_api: SimpleNamespace,
+) -> None:
+    api = evidence_api
+    engagement_id = _seed(api)
+
+    body = _post(
+        api,
+        engagement_id,
+        "samples",
+        {"filename": "samples.csv", "csv": SAMPLES, "redactionDeclared": True},
+    ).json()
+
+    assert body["redaction"] == "declared_by_uploader"
+    assert body["summary"] == {"samples": 1}
+    document = api.client.get(
+        f"/api/v1/evidence/{engagement_id}/{body['id']}",
+        headers=_headers(CONSULTANT),
+    ).json()
+    assert document["samples"][0]["objectName"] == "Order"
+    assert document["samples"][0]["values"] == {
+        "status": "Closed Won",
+        "amount": "1200",
+    }
+
+
+def test_an_event_log_snapshot_carries_no_redaction_claim(
+    evidence_api: SimpleNamespace,
+) -> None:
+    api = evidence_api
+    engagement_id = _seed(api)
+
+    body = _upload(api, engagement_id).json()
+
+    assert body["redaction"] is None
+
+
+def test_a_stakeholder_cannot_upload_any_of_the_file_kinds(
+    evidence_api: SimpleNamespace,
+) -> None:
+    api = evidence_api
+    engagement_id = _seed(api)
+
+    refused = [
+        _post(
+            api,
+            engagement_id,
+            "xes",
+            {"streamType": STREAM, "filename": "a.xes", "xes": XES},
+            user=STAKEHOLDER,
+            role="stakeholder",
+        ),
+        _post(
+            api,
+            engagement_id,
+            "kpi",
+            {"streamType": STREAM, "filename": "k.csv", "csv": KPI},
+            user=STAKEHOLDER,
+            role="stakeholder",
+        ),
+        _post(
+            api,
+            engagement_id,
+            "schema",
+            {"filename": "d.csv", "csv": SCHEMA},
+            user=STAKEHOLDER,
+            role="stakeholder",
+        ),
+        _post(
+            api,
+            engagement_id,
+            "samples",
+            {"filename": "s.csv", "csv": SAMPLES, "redactionDeclared": True},
+            user=STAKEHOLDER,
+            role="stakeholder",
+        ),
+    ]
+
+    assert [r.status_code for r in refused] == [403, 403, 403, 403]
+
+
+def test_every_section_dies_with_the_engagement(
+    evidence_api: SimpleNamespace,
+) -> None:
+    api = evidence_api
+    engagement_id = _seed(api)
+    kpi_id = _post(
+        api,
+        engagement_id,
+        "kpi",
+        {"streamType": STREAM, "filename": "kpi.csv", "csv": KPI},
+    ).json()["id"]
+    schema_id = _post(
+        api,
+        engagement_id,
+        "schema",
+        {"filename": "d.csv", "csv": SCHEMA},
+    ).json()["id"]
+    samples_id = _post(
+        api,
+        engagement_id,
+        "samples",
+        {"filename": "s.csv", "csv": SAMPLES, "redactionDeclared": True},
+    ).json()["id"]
+
+    assert (
+        api.client.delete(
+            f"/api/v1/engagements/{engagement_id}", headers=_headers(CONSULTANT)
+        ).status_code
+        == 204
+    )
+
+    models = api.db_models
+    with Session(api.db.engine) as session:
+        assert (
+            session.exec(
+                select(models.EvidenceMetricRow).where(
+                    models.EvidenceMetricRow.snapshot_id == kpi_id
+                )
+            ).all()
+            == []
+        )
+        assert (
+            session.exec(
+                select(models.EvidenceSchemaFieldRow).where(
+                    models.EvidenceSchemaFieldRow.snapshot_id == schema_id
+                )
+            ).all()
+            == []
+        )
+        assert (
+            session.exec(
+                select(models.EvidenceSampleRow).where(
+                    models.EvidenceSampleRow.snapshot_id == samples_id
+                )
+            ).all()
+            == []
+        )
+
+
+def test_another_engagements_snapshot_cannot_be_read(
+    evidence_api: SimpleNamespace,
+) -> None:
+    api = evidence_api
+    mine = _seed(api)
+    theirs = _seed(api)
+    snapshot_id = _upload(api, theirs).json()["id"]
+
+    response = api.client.get(
+        f"/api/v1/evidence/{mine}/{snapshot_id}", headers=_headers(CONSULTANT)
+    )
+
+    assert response.status_code == 404
+
+
+def test_a_stored_1_0_snapshot_is_still_readable(
+    evidence_api: SimpleNamespace,
+) -> None:
+    """The compatibility window, exercised rather than asserted.
+
+    A 1.0 document is an event log and no other section — not a 1.1 document
+    with data missing. It must read back as what it was written as.
+    """
+    api = evidence_api
+    engagement_id = _seed(api)
+    models = api.db_models
+    snapshot_id = "ev-legacy010101"
+    with Session(api.db.engine) as session:
+        session.add(
+            models.EvidenceSnapshotRow(
+                id=snapshot_id,
+                engagement_id=engagement_id,
+                stream_type=STREAM,
+                contract_version="1.0",
+                source_kind="file",
+                source_system="event_log_csv",
+                source_name="old.csv",
+                extract_id="extract-old",
+                extracted_at="2026-11-25T09:00:00+00:00",
+                extracted_by=CONSULTANT,
+                summary={"cases": 1, "events": 1, "activities": 1},
+                created_at=api.db.now_iso(),
+            )
+        )
+        session.commit()
+    with Session(api.db.engine) as session:
+        session.add(
+            models.EvidenceEventRow(
+                snapshot_id=snapshot_id,
+                case_key="case-1",
+                activity="Receive order",
+                occurred_at="2026-11-25T09:00:00+00:00",
+                ordinal=0,
+            )
+        )
+        session.commit()
+
+    document = api.client.get(
+        f"/api/v1/evidence/{engagement_id}/{snapshot_id}",
+        headers=_headers(CONSULTANT),
+    ).json()
+    findings = api.client.get(
+        f"/api/v1/evidence/{engagement_id}/{snapshot_id}/findings",
+        headers=_headers(CONSULTANT),
+    ).json()
+
+    assert document["contractVersion"] == "1.0"
+    assert document["redaction"] is None
+    assert len(document["events"]) == 1
+    assert document["metrics"] == []
+    assert document["schemaFields"] == []
+    assert document["samples"] == []
+    # And the matcher still works on it.
+    assert findings["compared"] is True
+    assert findings["summary"]["confirms"] == 1
