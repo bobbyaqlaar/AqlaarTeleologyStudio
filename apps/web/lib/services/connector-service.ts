@@ -96,9 +96,10 @@ export const connectorService = {
   },
 
   /**
-   * `preview` is not sent: the API derives what it writes from the stored
-   * mappings and its own sample, so a posted item would not be trusted. It is
-   * still taken here to count what this screen was showing if the call fails.
+   * The preview's items are not sent — a posted item is not evidence the
+   * server agreed to write it. Its `snapshotId` is, because that names the
+   * stored extract this screen displayed, so the import writes the values
+   * the consultant actually looked at rather than whatever is newest.
    */
   async applyPreview(
     engagementId: string,
@@ -109,7 +110,13 @@ export const connectorService = {
     try {
       return await apiFetch<ApplyImportResult>(
         `/api/v1/connectors/${engagementId}/${connectorType}/apply`,
-        { method: "POST", body: JSON.stringify({ streamType }) },
+        {
+          method: "POST",
+          body: JSON.stringify({
+            streamType,
+            snapshotId: preview.snapshotId ?? null,
+          }),
+        },
       );
     } catch (error) {
       if (isAuthRequiredError(error)) {

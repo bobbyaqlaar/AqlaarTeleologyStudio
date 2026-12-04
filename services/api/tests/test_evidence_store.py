@@ -223,7 +223,7 @@ def test_an_upload_stores_a_snapshot_with_its_provenance(
     body = response.json()
     # Written at the current contract version. Slice 2 added sections, so a
     # new document is 1.1; a stored 1.0 one is still readable, below.
-    assert body["contractVersion"] == "1.1"
+    assert body["contractVersion"] == "1.2"
     assert body["sourceKind"] == "file"
     assert body["sourceSystem"] == "event_log_csv"
     assert body["sourceName"] == "acme-o2c.csv"
@@ -514,7 +514,7 @@ def test_an_xes_upload_fills_the_same_section_as_a_csv(
     assert response.status_code == 200
     body = response.json()
     assert body["sourceSystem"] == "event_log_xes"
-    assert body["contractVersion"] == "1.1"
+    assert body["contractVersion"] == "1.2"
     assert body["summary"] == {"cases": 1, "events": 2, "activities": 2}
 
 

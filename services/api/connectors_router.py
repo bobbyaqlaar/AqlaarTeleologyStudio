@@ -24,6 +24,9 @@ from sqlalchemy.exc import IntegrityError
 from sqlmodel import select
 
 import connector_clients
+import evidence_jira
+import evidence_salesforce
+import evidence_store
 from audit import Actor, ActorDep, record_audit
 from bpmn_utils import extract_tasks
 from process_targets import apply_message, bpmn_step_status
@@ -222,24 +225,32 @@ class PreviewResultModel(BaseModel):
 
     connector_type: str = Field(alias="connectorType")
     stream_type: str = Field(alias="streamType")
+    #: The extract this preview was matched against. Apply quotes it back so
+    #: the import writes the evidence the consultant looked at.
+    snapshot_id: str | None = Field(default=None, alias="snapshotId")
     items: list[PreviewItemModel]
     summary: PreviewSummaryModel
     error: str | None = None
 
 
 class ApplyRequest(BaseModel):
-    """What apply is allowed to be told: which stream, and nothing else.
+    """What apply is allowed to be told: which stream and which extract.
 
     There is no `preview` field. A client-posted item is not evidence that the
-    server agreed to write it, so apply derives what it writes from the stored
-    mappings and its own sample. An older build still posts `preview`; the
-    model ignores unknown keys, so that request keeps working and the payload
-    is never read.
+    server agreed to write it, so apply reads the named snapshot's own rows.
+    An older build still posts `preview`; the model ignores unknown keys, so
+    that request keeps working and the payload is never read.
+
+    `snapshotId` is an identifier, not content: it chooses which stored
+    extract to import, and every value written still comes from that
+    extract's rows. Omitting it takes the newest extract for this connector
+    and stream.
     """
 
     model_config = ConfigDict(populate_by_name=True)
 
     stream_type: str = Field(alias="streamType")
+    snapshot_id: str | None = Field(default=None, alias="snapshotId")
 
 
 class ApplyResultModel(BaseModel):
@@ -488,56 +499,70 @@ def _stream_tasks(session, engagement_id: str, stream_type: str) -> list[dict]:
     return extract_tasks(state.bpmn_xml) if state else []
 
 
-async def _derive_preview(
-    engagement_id: str, connector_type: str, stream_type: str
+#: Which adapter reads which system, and how each reads its own mapping
+#: strings. Replaces the SAMPLERS table that read a system without storing
+#: anything.
+EXTRACTORS = {
+    "salesforce": evidence_salesforce.extract_salesforce,
+    "jira": evidence_jira.extract_jira,
+}
+MAPPING_RESOLVERS = {
+    "salesforce": evidence_salesforce.resolve_mapping,
+    "jira": evidence_jira.resolve_mapping,
+}
+SOURCE_SYSTEMS = {
+    "salesforce": evidence_salesforce.SOURCE_SYSTEM,
+    "jira": evidence_jira.SOURCE_SYSTEM,
+}
+
+
+def _blank_preview(
+    connector_type: str, stream_type: str, error: str
 ) -> PreviewResultModel:
-    """What this engagement's own rows and a live sample say, and nothing else.
+    return PreviewResultModel(
+        connector_type=connector_type,
+        stream_type=stream_type,
+        items=[],
+        summary=PreviewSummaryModel(ready=0, conflict=0, unmapped=0),
+        error=error,
+    )
 
-    Both preview and apply derive from here, so a write can never be wider
-    than what a preview of the same engagement would show. Nothing from the
-    request reaches it but the engagement, connector and stream.
+
+def _match_snapshot(
+    session,
+    *,
+    engagement_id: str,
+    connector_type: str,
+    stream_type: str,
+    snapshot_id: str,
+) -> PreviewResultModel:
+    """Match this engagement's mappings against one stored snapshot.
+
+    Reads evidence and artefacts; calls no system. Both preview and apply go
+    through here, so a write can never be wider than the preview of the same
+    snapshot, and apply writes the values the consultant actually saw.
     """
-    with get_session() as session:
-        _ensure_state(session, engagement_id)
-        connection = _connection_or_404(session, engagement_id, connector_type)
-        if not connection.connected:
-            return PreviewResultModel(
-                connector_type=connector_type,
-                stream_type=stream_type,
-                items=[],
-                summary=PreviewSummaryModel(ready=0, conflict=0, unmapped=0),
-                error="Connect to the system before importing.",
-            )
-        instance_url = connection.instance_url
-        mappings = session.exec(
-            select(ConnectorMappingRow).where(
-                ConnectorMappingRow.engagement_id == engagement_id,
-                ConnectorMappingRow.connector_type == connector_type,
-                ConnectorMappingRow.stream_type == stream_type,
-            )
-        ).all()
-        tasks = _stream_tasks(session, engagement_id, stream_type)
-        for mapping in mappings:
-            session.expunge(mapping)
-
-    try:
-        samples = await connector_clients.SAMPLERS[connector_type](
-            instance_url, [m.source_field for m in mappings]
+    mappings = session.exec(
+        select(ConnectorMappingRow).where(
+            ConnectorMappingRow.engagement_id == engagement_id,
+            ConnectorMappingRow.connector_type == connector_type,
+            ConnectorMappingRow.stream_type == stream_type,
         )
-    except connector_clients.ConnectorError as exc:
-        return PreviewResultModel(
-            connector_type=connector_type,
-            stream_type=stream_type,
-            items=[],
-            summary=PreviewSummaryModel(ready=0, conflict=0, unmapped=0),
-            error=f"Connector error — no merge performed. {exc}",
-        )
+    ).all()
+    task_ids = {t["id"] for t in _stream_tasks(session, engagement_id, stream_type)}
+    schema = evidence_store.schema_index(session, snapshot_id)
+    resolve = MAPPING_RESOLVERS[connector_type]
 
-    task_ids = {t["id"] for t in tasks}
     items: list[PreviewItemModel] = []
     for mapping in mappings:
-        value = samples.get(mapping.source_field)
         status, note = "ready", None
+        value: str | None = None
+
+        key = resolve(mapping.source_field)
+        field = schema.get(key) if key else None
+        if field is not None:
+            value = field.example_value
+
         step_status = (
             bpmn_step_status(mapping.target_field, task_ids)
             if mapping.target_type == "bpmn_task"
@@ -549,16 +574,25 @@ async def _derive_preview(
         elif step_status == "unmapped":
             status = "unmapped"
             note = "No process step is mapped."
+        elif key is None:
+            status = "unmapped"
+            note = "Source field is not written as a field of an object."
+        elif field is None:
+            # Discovery ran and this field was not in it. That is a different
+            # fact from "the field is there and this extract saw no value".
+            status = "unmapped"
+            note = "Field is not in the system's schema."
         elif value is None:
             status = "unmapped"
-            note = "No live value returned for this field."
-        if value is None:
-            value = f"— ({mapping.source_field})"
+            note = "Field is in the schema, and this extract carried no value."
+
         items.append(
             PreviewItemModel(
                 id=f"preview-{mapping.id}",
                 source_field=mapping.source_field,
-                source_value=str(value),
+                source_value=(
+                    value if value is not None else f"— ({mapping.source_field})"
+                ),
                 target_field=mapping.target_field,
                 target_label=mapping.target_label,
                 target_type=mapping.target_type,
@@ -568,17 +602,16 @@ async def _derive_preview(
             )
         )
 
-    summary = PreviewSummaryModel(
-        ready=sum(1 for i in items if i.status == "ready"),
-        conflict=sum(1 for i in items if i.status == "conflict"),
-        unmapped=sum(1 for i in items if i.status == "unmapped"),
-    )
-
     return PreviewResultModel(
         connector_type=connector_type,
         stream_type=stream_type,
+        snapshot_id=snapshot_id,
         items=items,
-        summary=summary,
+        summary=PreviewSummaryModel(
+            ready=sum(1 for i in items if i.status == "ready"),
+            conflict=sum(1 for i in items if i.status == "conflict"),
+            unmapped=sum(1 for i in items if i.status == "unmapped"),
+        ),
     )
 
 
@@ -591,13 +624,49 @@ async def preview(
     payload: PreviewRequest,
     actor: Actor = ActorDep,
 ) -> PreviewResultModel:
+    """Extract evidence from the system, store it, and match this stream.
+
+    One live call. The stored snapshot is what apply then writes from, so an
+    import no longer reads the system twice and no longer risks writing a
+    value that changed since the consultant looked at it.
+    """
     require_consultant(actor, "Only consultants may run connector preview")
     stream_type = payload.stream_type
-    result = await _derive_preview(engagement_id, connector_type, stream_type)
-    if result.error:
-        return result
 
     with get_session() as session:
+        _ensure_state(session, engagement_id)
+        connection = _connection_or_404(session, engagement_id, connector_type)
+        if not connection.connected:
+            return _blank_preview(
+                connector_type, stream_type, "Connect to the system before importing."
+            )
+        instance_url = connection.instance_url
+
+    try:
+        document = await EXTRACTORS[connector_type](instance_url, extracted_by=actor.id)
+    except connector_clients.ConnectorError as exc:
+        # Nothing was stored, so there is nothing half-read to match against.
+        return _blank_preview(
+            connector_type,
+            stream_type,
+            f"Connector error — no merge performed. {exc}",
+        )
+
+    with get_session() as session:
+        snapshot_id = evidence_store.store_document(
+            session,
+            document,
+            engagement_id=engagement_id,
+            stream_type=stream_type,
+            actor=actor,
+        )
+        result = _match_snapshot(
+            session,
+            engagement_id=engagement_id,
+            connector_type=connector_type,
+            stream_type=stream_type,
+            snapshot_id=snapshot_id,
+        )
         row = _connection_or_404(session, engagement_id, connector_type)
         row.last_preview_at = now_iso()
         session.add(row)
@@ -608,7 +677,11 @@ async def preview(
             artefact_type="connector",
             artefact_id=f"{engagement_id}/{connector_type}",
             engagement_id=engagement_id,
-            detail={"streamType": stream_type, **result.summary.model_dump()},
+            detail={
+                "streamType": stream_type,
+                "snapshotId": snapshot_id,
+                **result.summary.model_dump(),
+            },
         )
         session.commit()
 
@@ -616,24 +689,71 @@ async def preview(
 
 
 @router.post("/{engagement_id}/{connector_type}/apply", response_model=ApplyResultModel)
-async def apply_preview(
+def apply_preview(
     engagement_id: str,
     connector_type: str,
     payload: ApplyRequest,
     actor: Actor = ActorDep,
 ) -> ApplyResultModel:
+    """Write from a stored snapshot. No system is called.
+
+    The request names a snapshot; the values come from that snapshot's rows,
+    never from the request. That is D-16's "decisions reference server-held
+    evidence by id" in the shape this product has today.
+    """
     require_consultant(actor, "Only consultants may import connector data")
 
-    # Derived here, from this engagement's stored mappings and a fresh sample.
-    # Nothing the request carried but the stream reaches the write.
-    preview_result = await _derive_preview(
-        engagement_id, connector_type, payload.stream_type
-    )
-    if preview_result.error:
-        return ApplyResultModel(
-            applied=0,
-            skipped=len(preview_result.items),
-            message=f"Import blocked — no merge performed. {preview_result.error}",
+    with get_session() as session:
+        _ensure_state(session, engagement_id)
+        # Apply reads stored evidence and calls no system, but a disconnected
+        # connector still means "stop importing from this system", so the
+        # refusal PB-084 added stays.
+        connection = _connection_or_404(session, engagement_id, connector_type)
+        if not connection.connected:
+            return ApplyResultModel(
+                applied=0,
+                skipped=0,
+                message=(
+                    "Import blocked — no merge performed. Connect to the system "
+                    "before importing."
+                ),
+            )
+        if payload.snapshot_id:
+            snapshot = evidence_store.snapshot_in_engagement(
+                session, engagement_id, payload.snapshot_id
+            )
+            if snapshot is None or snapshot.source_system != SOURCE_SYSTEMS.get(
+                connector_type
+            ):
+                raise HTTPException(
+                    status_code=404,
+                    detail="Evidence snapshot not found for this connector",
+                )
+        else:
+            # An older client posts no id. Fall back to the newest extract for
+            # this connector and stream rather than calling the system.
+            snapshot = evidence_store.latest_snapshot(
+                session,
+                engagement_id,
+                source_system=SOURCE_SYSTEMS[connector_type],
+                stream_type=payload.stream_type,
+            )
+            if snapshot is None:
+                return ApplyResultModel(
+                    applied=0,
+                    skipped=0,
+                    message=(
+                        "Import blocked — no merge performed. Run preview first so "
+                        "there is an extract to import."
+                    ),
+                )
+
+        preview_result = _match_snapshot(
+            session,
+            engagement_id=engagement_id,
+            connector_type=connector_type,
+            stream_type=payload.stream_type,
+            snapshot_id=snapshot.id,
         )
 
     ready = [item for item in preview_result.items if item.status == "ready"]

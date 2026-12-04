@@ -455,6 +455,12 @@ export interface ImportPreviewItem {
 export interface ImportPreviewResult {
   connectorType: ConnectorType;
   streamType: ValueStreamType;
+  /**
+   * The stored extract this preview was matched against. Apply sends it back
+   * so the import writes the evidence shown here. Null when the extract
+   * failed, in which case nothing was stored and there is nothing to import.
+   */
+  snapshotId?: string | null;
   items: ImportPreviewItem[];
   summary: {
     ready: number;

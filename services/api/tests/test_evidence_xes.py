@@ -54,7 +54,7 @@ def _parse(xes_text: str):
 def test_a_good_log_becomes_a_document_with_provenance() -> None:
     doc = _parse(GOOD)
 
-    assert doc.contract_version == "1.1"
+    assert doc.contract_version == "1.2"
     assert doc.source_kind == "file"
     assert doc.source_system == "event_log_xes"
     assert doc.source_name == "acme.xes"

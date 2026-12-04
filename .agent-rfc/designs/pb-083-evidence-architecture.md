@@ -121,6 +121,9 @@ unaudited write path, which is the opposite of the point.
    dependency decision, not a detail of this slice.
 3. **Salesforce and Jira re-expressed as adapters** emitting Evidence v1,
    including the schema discovery PB-084 left open; the current sampler retires.
+   **Built 2026-12-04** — `.agent-rfc/designs/pb-083-evidence-slice-3.md`. This
+   is where apply stopped re-calling the system, which slice 1's entry wrongly
+   claimed for itself. Neither adapter has run against a real org or site.
 4. **Semantic matchers** — after an LLM routing home exists.
 5. **Triage ground** — after PB-056, PB-061 and PB-081.
 6. **PB-095** ServiceNow and SAP adapters.

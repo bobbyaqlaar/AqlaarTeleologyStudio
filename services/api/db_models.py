@@ -568,6 +568,9 @@ class EvidenceSchemaFieldRow(SQLModel, table=True):
     data_type: str | None = None
     nullable: bool | None = None
     relates_to: str | None = None
+    #: One observed value, where an adapter saw one. None is "none observed",
+    #: not "the field is empty".
+    example_value: str | None = None
 
 
 class EvidenceSampleRow(SQLModel, table=True):

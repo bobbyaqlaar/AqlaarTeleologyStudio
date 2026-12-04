@@ -17,6 +17,7 @@ and a matcher that ship apart need.
 
 - `1.0` — `events` (slice 1).
 - `1.1` — adds `metrics`, `schema_fields` and `samples` (slice 2).
+- `1.2` — adds `example_value` to a schema field (slice 3).
 """
 
 from __future__ import annotations
@@ -25,7 +26,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-EVIDENCE_CONTRACT_VERSION = "1.1"
+EVIDENCE_CONTRACT_VERSION = "1.2"
 
 SourceKind = Literal["file", "api"]
 
@@ -65,7 +66,13 @@ class EvidenceMetric(BaseModel):
 
 
 class EvidenceSchemaField(BaseModel):
-    """One field of one object in the client's system, as its export says."""
+    """One field of one object in the client's system.
+
+    From a data-dictionary export, or from an adapter's schema discovery.
+    `example_value` is an observation about this field, which is why it sits
+    here rather than in `samples`: a sample is a record, and one value per
+    field is not one.
+    """
 
     model_config = ConfigDict(populate_by_name=True, ser_json_by_alias=True)
 
@@ -74,6 +81,8 @@ class EvidenceSchemaField(BaseModel):
     data_type: str | None = Field(default=None, alias="dataType")
     nullable: bool | None = None
     relates_to: str | None = Field(default=None, alias="relatesTo")
+    #: None means no example was observed, which is not "the field is empty".
+    example_value: str | None = Field(default=None, alias="exampleValue")
 
 
 class EvidenceSample(BaseModel):

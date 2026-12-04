@@ -1,4 +1,4 @@
-"""Live Salesforce + Jira clients for the connector import preview.
+"""Credentials and connection checks for the Salesforce and Jira connectors.
 
 Credentials come from the environment (root .env is loaded by main.py):
 
@@ -6,25 +6,24 @@ Credentials come from the environment (root .env is loaded by main.py):
 - Salesforce:   OTS_SF_CLIENT_ID + OTS_SF_CLIENT_SECRET
                 (OAuth 2.0 client-credentials flow on the instance URL)
 
-Each client validates credentials on connect and fetches live sample values
-for the engagement's mapped source fields during preview. Failures raise
-ConnectorError with a workshop-friendly message; the router surfaces them
-as the preview `error` field (mirroring the mock contract).
+This module is credentials and reachability only. It validates them on
+connect and hands the token or basic auth to the evidence adapters, which do
+the reading: `evidence_salesforce.py` and `evidence_jira.py`. Nothing here
+reads a client system for the preview any more — that produced no evidence
+and no provenance, which is what slice 3 of the PB-083 architecture removed.
+
+Failures raise ConnectorError with a workshop-friendly message; the router
+surfaces them as the preview `error` field.
 """
 
 from __future__ import annotations
 
 import os
-import re
 
 import httpx
 
 SF_API_VERSION = "v61.0"
 TIMEOUT = 20.0
-
-# A Salesforce object or field name: a letter, then letters, digits or
-# underscores, up to the platform's 80-character limit.
-_SF_IDENTIFIER_RE = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,79}")
 
 
 class ConnectorError(Exception):
@@ -72,51 +71,19 @@ async def jira_validate(instance_url: str) -> None:
     raise ConnectorError(f"Jira returned HTTP {response.status_code} for {url}.")
 
 
-def _jira_extract(source_field: str, issues: list[dict]) -> str | None:
-    """Resolve e.g. 'Priority.name' against the most recent issue that has it."""
-    head, _, tail = source_field.partition(".")
-    key = head.lower()  # IssueType -> issuetype, Priority -> priority, ...
-    for issue in issues:
-        fields = issue.get("fields", {})
-        value = fields.get(key)
-        if key == "customfield":
-            value = next(
-                (v for k, v in fields.items() if k.startswith("customfield_") and v),
-                None,
-            )
-        if isinstance(value, dict):
-            value = value.get(tail or "name")
-        if value not in (None, ""):
-            return str(value)
-    return None
-
-
-async def jira_fetch_samples(
-    instance_url: str, source_fields: list[str]
-) -> dict[str, str | None]:
-    """Live sample value per source field from the latest issues."""
-    url = f"{instance_url.rstrip('/')}/rest/api/3/search/jql"
-    params = {
-        "jql": "ORDER BY updated DESC",
-        "maxResults": "10",
-        "fields": "issuetype,priority,status,resolution,summary,*all",
-    }
-    try:
-        async with httpx.AsyncClient(timeout=TIMEOUT) as client:
-            response = await client.get(url, params=params, auth=_jira_auth())
-    except httpx.HTTPError as exc:
-        raise ConnectorError(f"Jira unreachable: {exc}") from exc
-    if response.status_code != 200:
-        raise ConnectorError(f"Jira issue search failed (HTTP {response.status_code}).")
-    issues = response.json().get("issues", [])
-    return {field: _jira_extract(field, issues) for field in source_fields}
-
-
 # ---------------------------------------------------------------------------
 # Salesforce
 
 
-async def _sf_token(instance_url: str) -> str:
+async def _sf_token(
+    instance_url: str, *, transport: httpx.AsyncBaseTransport | None = None
+) -> str:
+    """An access token for this instance.
+
+    `transport` exists so a caller's tests can drive the whole extract,
+    token call included, through one `httpx.MockTransport`. Without it a
+    test of an adapter would reach the real network on this call alone.
+    """
     url = f"{instance_url.rstrip('/')}/services/oauth2/token"
     data = {
         "grant_type": "client_credentials",
@@ -124,7 +91,7 @@ async def _sf_token(instance_url: str) -> str:
         "client_secret": os.environ["OTS_SF_CLIENT_SECRET"],
     }
     try:
-        async with httpx.AsyncClient(timeout=TIMEOUT) as client:
+        async with httpx.AsyncClient(timeout=TIMEOUT, transport=transport) as client:
             response = await client.post(url, data=data)
     except httpx.HTTPError as exc:
         raise ConnectorError(
@@ -140,54 +107,9 @@ async def salesforce_validate(instance_url: str) -> None:
     await _sf_token(instance_url)
 
 
-def _is_sf_identifier(name: str) -> bool:
-    """True for a bare Salesforce object or field name.
-
-    The query text is built from mapping `source_field` values, which a PATCH
-    can edit, so each half is checked before it reaches SOQL. A name that is
-    not an identifier is not queried at all: no quoting, no escaping, no
-    attempt to make arbitrary text safe. Allowlisting against real schema
-    discovery is the stronger check D-16 asks for and needs discovery that
-    does not exist yet (PB-083 / PB-095).
-    """
-    return _SF_IDENTIFIER_RE.fullmatch(name) is not None
-
-
-async def salesforce_fetch_samples(
-    instance_url: str, source_fields: list[str]
-) -> dict[str, str | None]:
-    """One SOQL query per source object; missing objects/fields → None
-    (surfaces as 'unmapped' in the preview, matching real-org variance)."""
-    token = await _sf_token(instance_url)
-    base = instance_url.rstrip("/")
-    samples: dict[str, str | None] = {}
-
-    async with httpx.AsyncClient(timeout=TIMEOUT) as client:
-        for source_field in source_fields:
-            obj, _, field = source_field.partition(".")
-            if not _is_sf_identifier(obj) or not _is_sf_identifier(field):
-                samples[source_field] = None
-                continue
-            soql = f"SELECT {field} FROM {obj} ORDER BY LastModifiedDate DESC LIMIT 5"
-            response = await client.get(
-                f"{base}/services/data/{SF_API_VERSION}/query",
-                params={"q": soql},
-                headers={"Authorization": f"Bearer {token}"},
-            )
-            if response.status_code != 200:
-                samples[source_field] = None  # object/field absent in this org
-                continue
-            records = response.json().get("records", [])
-            samples[source_field] = next(
-                (
-                    str(record[field])
-                    for record in records
-                    if record.get(field) not in (None, "")
-                ),
-                None,
-            )
-    return samples
-
-
 VALIDATORS = {"jira": jira_validate, "salesforce": salesforce_validate}
-SAMPLERS = {"jira": jira_fetch_samples, "salesforce": salesforce_fetch_samples}
+
+# There is no SAMPLERS any more. Reading a client system without producing
+# evidence is what slice 3 of the PB-083 architecture removed: extraction now
+# lives in evidence_salesforce.py and evidence_jira.py, which store a snapshot
+# with provenance. See .agent-rfc/designs/pb-083-evidence-slice-3.md.

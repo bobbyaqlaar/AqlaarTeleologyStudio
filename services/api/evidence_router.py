@@ -12,15 +12,13 @@ about one to live until the triage ground is built.
 
 from __future__ import annotations
 
-import uuid
-
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 from sqlmodel import select
 
-from audit import Actor, ActorDep, record_audit
+from audit import Actor, ActorDep
 from bpmn_utils import extract_tasks
-from db import get_session, now_iso
+from db import get_session
 from db_models import (
     EngagementRow,
     EvidenceEventRow,
@@ -31,6 +29,7 @@ from db_models import (
     ProcessStateRow,
 )
 from evidence_conformance import ConformanceFinding, conformance_findings
+import evidence_store
 from evidence_contract import (
     EvidenceDocument,
     EvidenceEvent,
@@ -176,94 +175,23 @@ def _store(
     stream_type: str | None,
     actor: Actor,
 ) -> SnapshotModel:
-    """Write one snapshot and the rows of whichever sections it carries.
+    """Write one snapshot through the shared store path.
 
-    One path for every adapter, so a new file kind cannot quietly store its
-    provenance differently from the others.
+    `evidence_store.store_document` is the only writer, so a file snapshot
+    and an API snapshot from the connectors router cannot record their
+    provenance differently.
     """
-    snapshot_id = f"ev-{uuid.uuid4().hex[:12]}"
-    summary = document.summary()
     with get_session() as session:
         _engagement_or_404(session, engagement_id)
-        row = EvidenceSnapshotRow(
-            id=snapshot_id,
+        snapshot_id = evidence_store.store_document(
+            session,
+            document,
             engagement_id=engagement_id,
             stream_type=stream_type,
-            contract_version=document.contract_version,
-            redaction=document.redaction,
-            source_kind=document.source_kind,
-            source_system=document.source_system,
-            source_name=document.source_name,
-            extract_id=document.extract_id,
-            extracted_at=document.extracted_at,
-            extracted_by=document.extracted_by,
-            summary=summary,
-            created_at=now_iso(),
-        )
-        session.add(row)
-        session.flush()
-
-        for event in document.events:
-            session.add(
-                EvidenceEventRow(
-                    snapshot_id=snapshot_id,
-                    case_key=event.case_key,
-                    activity=event.activity,
-                    occurred_at=event.occurred_at,
-                    ordinal=event.ordinal,
-                )
-            )
-        for metric in document.metrics:
-            session.add(
-                EvidenceMetricRow(
-                    snapshot_id=snapshot_id,
-                    name=metric.name,
-                    value=metric.value,
-                    unit=metric.unit,
-                    period_start=metric.period_start,
-                    period_end=metric.period_end,
-                )
-            )
-        for field in document.schema_fields:
-            session.add(
-                EvidenceSchemaFieldRow(
-                    snapshot_id=snapshot_id,
-                    object_name=field.object_name,
-                    field_name=field.field_name,
-                    data_type=field.data_type,
-                    nullable=field.nullable,
-                    relates_to=field.relates_to,
-                )
-            )
-        for sample in document.samples:
-            session.add(
-                EvidenceSampleRow(
-                    snapshot_id=snapshot_id,
-                    object_name=sample.object_name,
-                    ordinal=sample.ordinal,
-                    values=dict(sample.values),
-                )
-            )
-
-        record_audit(
-            session,
-            actor,
-            action="evidence.uploaded",
-            artefact_type="evidence_snapshot",
-            artefact_id=snapshot_id,
-            engagement_id=engagement_id,
-            detail={
-                "streamType": stream_type,
-                "sourceSystem": document.source_system,
-                "sourceName": document.source_name,
-                "extractId": document.extract_id,
-                "contractVersion": document.contract_version,
-                "redaction": document.redaction,
-                **summary,
-            },
+            actor=actor,
         )
         session.commit()
-        session.refresh(row)
+        row = session.get(EvidenceSnapshotRow, snapshot_id)
         return _to_snapshot(row)
 
 

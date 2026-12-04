@@ -41,6 +41,11 @@ MODULE_NAMES = [
     "bpmn_utils",
     "process_targets",
     "connector_clients",
+    "evidence_contract",
+    "evidence_api_extract",
+    "evidence_store",
+    "evidence_salesforce",
+    "evidence_jira",
     "connectors_router",
 ]
 
@@ -117,6 +122,7 @@ def connector_api() -> Iterator[SimpleNamespace]:
             db_models=imported["db_models"],
             router=imported["connectors_router"],
             clients=imported["connector_clients"],
+            contract=imported["evidence_contract"],
         )
     finally:
         client.close()
@@ -218,11 +224,43 @@ def _element_meta(api: SimpleNamespace, engagement_id: str) -> dict:
         return dict(state.element_meta or {})
 
 
-def _sampler(value: str | None):
-    async def sample(instance_url: str, source_fields: list[str]) -> dict:
-        return {field: value for field in source_fields}
+def _extractor(api: SimpleNamespace, value: str | None):
+    """A fake Salesforce extract: one discovered field, with this value."""
+    contract = api.contract
+    object_name, _, field_name = MAPPED_FIELD.partition(".")
 
-    return sample
+    async def extract(instance_url: str, *, extracted_by: str, **kwargs):
+        return contract.EvidenceDocument(
+            source_kind="api",
+            source_system="salesforce",
+            source_name=instance_url,
+            extract_id="extract-test",
+            extracted_at="2026-12-01T09:00:00+00:00",
+            extracted_by=extracted_by,
+            schema_fields=[
+                contract.EvidenceSchemaField(
+                    object_name=object_name,
+                    field_name=field_name,
+                    data_type="picklist",
+                    example_value=value,
+                )
+            ],
+        )
+
+    return extract
+
+
+def _use_extractor(api, monkeypatch, value: str | None) -> None:
+    monkeypatch.setitem(api.router.EXTRACTORS, "salesforce", _extractor(api, value))
+
+
+def _preview(api: SimpleNamespace, engagement_id: str):
+    """Preview extracts and stores; its snapshot id is what apply quotes."""
+    return api.client.post(
+        f"/api/v1/connectors/{engagement_id}/salesforce/preview",
+        json={"streamType": STREAM},
+        headers=_headers(CONSULTANT, "consultant"),
+    )
 
 
 def _crafted_payload() -> dict:
@@ -292,16 +330,20 @@ def test_a_stakeholder_may_still_read_the_connector_list(
     assert mappings.status_code == 200
 
 
-def test_apply_ignores_a_crafted_payload_and_writes_what_it_derived(
+def test_apply_ignores_a_crafted_payload_and_writes_what_the_extract_held(
     connector_api: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """The PB-084 property, now against stored evidence."""
     api = connector_api
     engagement_id = _seed(api)
-    monkeypatch.setitem(api.clients.SAMPLERS, "salesforce", _sampler("Closed Won"))
+    _use_extractor(api, monkeypatch, "Closed Won")
+    snapshot_id = _preview(api, engagement_id).json()["snapshotId"]
 
+    crafted = _crafted_payload()
+    crafted["snapshotId"] = snapshot_id
     response = api.client.post(
         f"/api/v1/connectors/{engagement_id}/salesforce/apply",
-        json=_crafted_payload(),
+        json=crafted,
         headers=_headers(CONSULTANT, "consultant"),
     )
 
@@ -312,12 +354,133 @@ def test_apply_ignores_a_crafted_payload_and_writes_what_it_derived(
     assert "pwned" not in written.values()
 
 
+def test_preview_stores_one_snapshot_that_apply_then_reads(
+    connector_api: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    api = connector_api
+    engagement_id = _seed(api)
+    _use_extractor(api, monkeypatch, "Closed Won")
+
+    preview = _preview(api, engagement_id).json()
+
+    assert preview["snapshotId"]
+    assert preview["summary"]["ready"] == 1
+    with Session(api.db.engine) as session:
+        snapshot = session.get(api.db_models.EvidenceSnapshotRow, preview["snapshotId"])
+    assert snapshot.source_kind == "api"
+    assert snapshot.source_system == "salesforce"
+    assert snapshot.extracted_by == CONSULTANT
+
+
+def test_apply_calls_no_system(
+    connector_api: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The double live call PB-084 had to accept is gone."""
+    api = connector_api
+    engagement_id = _seed(api)
+    calls: list[str] = []
+
+    async def counting_extract(instance_url: str, *, extracted_by: str, **kwargs):
+        calls.append(instance_url)
+        return await _extractor(api, "Closed Won")(
+            instance_url, extracted_by=extracted_by
+        )
+
+    monkeypatch.setitem(api.router.EXTRACTORS, "salesforce", counting_extract)
+    snapshot_id = _preview(api, engagement_id).json()["snapshotId"]
+    assert len(calls) == 1
+
+    api.client.post(
+        f"/api/v1/connectors/{engagement_id}/salesforce/apply",
+        json={"streamType": STREAM, "snapshotId": snapshot_id},
+        headers=_headers(CONSULTANT, "consultant"),
+    )
+
+    assert len(calls) == 1
+
+
+def test_apply_writes_the_extract_it_was_given_not_the_newest(
+    connector_api: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A value that changed after the preview does not land instead."""
+    api = connector_api
+    engagement_id = _seed(api)
+    _use_extractor(api, monkeypatch, "Closed Won")
+    first = _preview(api, engagement_id).json()["snapshotId"]
+    _use_extractor(api, monkeypatch, "Changed Since")
+    _preview(api, engagement_id)
+
+    api.client.post(
+        f"/api/v1/connectors/{engagement_id}/salesforce/apply",
+        json={"streamType": STREAM, "snapshotId": first},
+        headers=_headers(CONSULTANT, "consultant"),
+    )
+
+    written = _element_meta(api, engagement_id)["Task_1"]["connectorData"]
+    assert written == {MAPPED_FIELD: "Closed Won"}
+
+
+def test_apply_with_no_extract_refuses_instead_of_calling_the_system(
+    connector_api: SimpleNamespace,
+) -> None:
+    api = connector_api
+    engagement_id = _seed(api)
+
+    body = api.client.post(
+        f"/api/v1/connectors/{engagement_id}/salesforce/apply",
+        json={"streamType": STREAM},
+        headers=_headers(CONSULTANT, "consultant"),
+    ).json()
+
+    assert body["applied"] == 0
+    assert "Run preview first" in body["message"]
+    assert _element_meta(api, engagement_id) == {}
+
+
+def test_a_snapshot_from_another_connector_is_refused(
+    connector_api: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    api = connector_api
+    engagement_id = _seed(api)
+    _use_extractor(api, monkeypatch, "Closed Won")
+    snapshot_id = _preview(api, engagement_id).json()["snapshotId"]
+
+    response = api.client.post(
+        f"/api/v1/connectors/{engagement_id}/jira/apply",
+        json={"streamType": STREAM, "snapshotId": snapshot_id},
+        headers=_headers(CONSULTANT, "consultant"),
+    )
+
+    assert response.status_code == 404
+    assert _element_meta(api, engagement_id) == {}
+
+
+def test_a_snapshot_from_another_engagement_is_refused(
+    connector_api: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    api = connector_api
+    mine = _seed(api)
+    theirs = _seed(api)
+    _use_extractor(api, monkeypatch, "Closed Won")
+    theirs_snapshot = _preview(api, theirs).json()["snapshotId"]
+
+    response = api.client.post(
+        f"/api/v1/connectors/{mine}/salesforce/apply",
+        json={"streamType": STREAM, "snapshotId": theirs_snapshot},
+        headers=_headers(CONSULTANT, "consultant"),
+    )
+
+    assert response.status_code == 404
+    assert _element_meta(api, mine) == {}
+
+
 def test_apply_writes_nothing_when_no_mapping_backs_it(
     connector_api: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     api = connector_api
     engagement_id = _seed(api)
-    monkeypatch.setitem(api.clients.SAMPLERS, "salesforce", _sampler("Closed Won"))
+    _use_extractor(api, monkeypatch, "Closed Won")
+    snapshot_id = _preview(api, engagement_id).json()["snapshotId"]
     with Session(api.db.engine) as session:
         session.exec(
             delete(api.db_models.ConnectorMappingRow).where(
@@ -326,9 +489,11 @@ def test_apply_writes_nothing_when_no_mapping_backs_it(
         )
         session.commit()
 
+    crafted = _crafted_payload()
+    crafted["snapshotId"] = snapshot_id
     response = api.client.post(
         f"/api/v1/connectors/{engagement_id}/salesforce/apply",
-        json=_crafted_payload(),
+        json=crafted,
         headers=_headers(CONSULTANT, "consultant"),
     )
 
@@ -340,53 +505,114 @@ def test_apply_writes_nothing_when_no_mapping_backs_it(
 def test_apply_refuses_when_the_connector_is_not_connected(
     connector_api: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """Disconnect still stops an import, even though apply reads stored rows."""
     api = connector_api
     engagement_id = _seed(api, connected=False)
-    monkeypatch.setitem(api.clients.SAMPLERS, "salesforce", _sampler("Closed Won"))
+    _use_extractor(api, monkeypatch, "Closed Won")
 
-    response = api.client.post(
+    body = api.client.post(
         f"/api/v1/connectors/{engagement_id}/salesforce/apply",
         json={"streamType": STREAM},
         headers=_headers(CONSULTANT, "consultant"),
-    )
+    ).json()
 
-    body = response.json()
-    assert response.status_code == 200
     assert body["applied"] == 0
     assert "Connect" in body["message"]
     assert _element_meta(api, engagement_id) == {}
 
 
-def test_apply_writes_nothing_when_the_system_cannot_be_reached(
+def test_an_unreachable_system_stores_no_snapshot_and_writes_nothing(
     connector_api: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     api = connector_api
     engagement_id = _seed(api)
 
-    async def boom(instance_url: str, source_fields: list[str]) -> dict:
+    async def boom(instance_url: str, *, extracted_by: str, **kwargs):
         raise api.clients.ConnectorError("Salesforce unreachable")
 
-    monkeypatch.setitem(api.clients.SAMPLERS, "salesforce", boom)
+    monkeypatch.setitem(api.router.EXTRACTORS, "salesforce", boom)
 
-    response = api.client.post(
+    preview = _preview(api, engagement_id).json()
+    apply_body = api.client.post(
         f"/api/v1/connectors/{engagement_id}/salesforce/apply",
         json={"streamType": STREAM},
         headers=_headers(CONSULTANT, "consultant"),
-    )
+    ).json()
 
-    body = response.json()
-    assert response.status_code == 200
-    assert body["applied"] == 0
-    assert "no merge" in body["message"].lower()
+    assert "no merge" in preview["error"].lower()
+    assert preview["snapshotId"] is None
+    with Session(api.db.engine) as session:
+        assert (
+            session.exec(
+                select(api.db_models.EvidenceSnapshotRow).where(
+                    api.db_models.EvidenceSnapshotRow.engagement_id == engagement_id
+                )
+            ).all()
+            == []
+        )
+    assert apply_body["applied"] == 0
     assert _element_meta(api, engagement_id) == {}
 
 
-def test_apply_without_a_posted_preview_still_works(
+def test_a_field_absent_from_the_schema_is_not_written(
+    connector_api: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """ "Not in the schema" and "no value in this extract" are different."""
+    api = connector_api
+    engagement_id = _seed(api)
+    contract = api.contract
+
+    async def other_field_only(instance_url: str, *, extracted_by: str, **kwargs):
+        return contract.EvidenceDocument(
+            source_kind="api",
+            source_system="salesforce",
+            source_name=instance_url,
+            extract_id="extract-test",
+            extracted_at="2026-12-01T09:00:00+00:00",
+            extracted_by=extracted_by,
+            schema_fields=[
+                contract.EvidenceSchemaField(
+                    object_name="Opportunity",
+                    field_name="Amount",
+                    example_value="1200",
+                )
+            ],
+        )
+
+    monkeypatch.setitem(api.router.EXTRACTORS, "salesforce", other_field_only)
+    preview = _preview(api, engagement_id).json()
+
+    assert preview["summary"]["unmapped"] == 1
+    assert "not in the system's schema" in preview["items"][0]["note"]
+    api.client.post(
+        f"/api/v1/connectors/{engagement_id}/salesforce/apply",
+        json={"streamType": STREAM, "snapshotId": preview["snapshotId"]},
+        headers=_headers(CONSULTANT, "consultant"),
+    )
+    assert _element_meta(api, engagement_id) == {}
+
+
+def test_a_discovered_field_with_no_value_says_so(
     connector_api: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     api = connector_api
     engagement_id = _seed(api)
-    monkeypatch.setitem(api.clients.SAMPLERS, "salesforce", _sampler("Closed Won"))
+    _use_extractor(api, monkeypatch, None)
+
+    preview = _preview(api, engagement_id).json()
+
+    assert preview["summary"]["unmapped"] == 1
+    assert "carried no value" in preview["items"][0]["note"]
+
+
+def test_apply_without_a_snapshot_id_uses_the_newest_extract(
+    connector_api: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An older client posts no id and still gets a correct answer."""
+    api = connector_api
+    engagement_id = _seed(api)
+    _use_extractor(api, monkeypatch, "Closed Won")
+    _preview(api, engagement_id)
 
     response = api.client.post(
         f"/api/v1/connectors/{engagement_id}/salesforce/apply",
@@ -394,7 +620,6 @@ def test_apply_without_a_posted_preview_still_works(
         headers=_headers(CONSULTANT, "consultant"),
     )
 
-    assert response.status_code == 200
     assert response.json()["applied"] == 1
     assert _element_meta(api, engagement_id)["Task_1"]["connectorData"] == {
         MAPPED_FIELD: "Closed Won"
@@ -406,7 +631,8 @@ def test_a_mapping_whose_step_is_gone_is_not_written(
 ) -> None:
     api = connector_api
     engagement_id = _seed(api)
-    monkeypatch.setitem(api.clients.SAMPLERS, "salesforce", _sampler("Closed Won"))
+    _use_extractor(api, monkeypatch, "Closed Won")
+    snapshot_id = _preview(api, engagement_id).json()["snapshotId"]
     with Session(api.db.engine) as session:
         mapping = session.exec(
             select(api.db_models.ConnectorMappingRow).where(
@@ -419,29 +645,9 @@ def test_a_mapping_whose_step_is_gone_is_not_written(
 
     response = api.client.post(
         f"/api/v1/connectors/{engagement_id}/salesforce/apply",
-        json={"streamType": STREAM},
+        json={"streamType": STREAM, "snapshotId": snapshot_id},
         headers=_headers(CONSULTANT, "consultant"),
     )
 
     assert response.json()["applied"] == 0
     assert _element_meta(api, engagement_id) == {}
-
-
-def test_a_soql_identifier_must_be_an_identifier(
-    connector_api: SimpleNamespace,
-) -> None:
-    is_identifier = connector_api.clients._is_sf_identifier
-
-    assert is_identifier("Opportunity") is True
-    assert is_identifier("StageName") is True
-    assert is_identifier("Custom_Field__c") is True
-
-    assert is_identifier("") is False
-    assert is_identifier("  ") is False
-    assert is_identifier("1Opportunity") is False
-    assert is_identifier("Name FROM User") is False
-    assert is_identifier("Name, Id") is False
-    assert is_identifier("Id WHERE Id != null") is False
-    assert is_identifier("Id) OR (1=1") is False
-    assert is_identifier("Id'--") is False
-    assert is_identifier("a" * 81) is False
