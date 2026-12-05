@@ -1447,7 +1447,7 @@
       "node_type": "CodebaseFile",
       "language": "typescript",
       "symbols": [],
-      "last_modified": "2026-11-23T04:16:21Z",
+      "last_modified": "2026-12-05T18:43:49Z",
       "id": "apps/web/lib/nav-truth.test.ts"
     },
     {
@@ -1464,7 +1464,7 @@
         "isWizardStepComplete",
         "adjacentWizardSteps"
       ],
-      "last_modified": "2026-11-25T09:04:54Z",
+      "last_modified": "2026-12-05T18:44:28Z",
       "id": "apps/web/lib/constants/navigation.ts"
     },
     {
@@ -2621,7 +2621,7 @@
       "symbols": [
         "AppHeader"
       ],
-      "last_modified": "2026-11-23T04:16:21Z",
+      "last_modified": "2026-12-05T18:44:13Z",
       "id": "apps/web/components/shell/app-header.tsx"
     },
     {
@@ -2669,15 +2669,6 @@
       ],
       "last_modified": "2026-11-23T09:45:05Z",
       "id": "apps/web/components/teleology/teleology-workspace.tsx"
-    },
-    {
-      "node_type": "CodebaseFile",
-      "language": "typescript",
-      "symbols": [
-        "ObjectivesContextPanel"
-      ],
-      "last_modified": "2026-11-23T04:16:21Z",
-      "id": "apps/web/components/teleology/objectives-context-panel.tsx"
     },
     {
       "node_type": "CodebaseFile",
@@ -2988,7 +2979,7 @@
       "symbols": [
         "AlignmentWorkspace"
       ],
-      "last_modified": "2026-11-25T05:46:14Z",
+      "last_modified": "2026-12-05T18:44:14Z",
       "id": "apps/web/components/alignment/alignment-workspace.tsx"
     },
     {

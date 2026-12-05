@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Layers3, Settings } from "lucide-react";
+import { Layers3, Presentation, Settings } from "lucide-react";
 import { EngagementStepper } from "@/components/shell/engagement-stepper";
 import { FunctionDirectoryPopover } from "@/components/shell/function-directory-popover";
 import { RoleSwitcher } from "@/components/shell/role-switcher";
@@ -84,6 +84,21 @@ export function AppHeader({
               enterpriseFunctions={enterpriseFunctions}
               functionUnits={functionUnits}
             />
+            {engagementId ? (
+              <Link
+                href={`/engagements/${engagementId}/workshop`}
+                data-slot="present-link"
+                aria-label="Present this engagement"
+                title="Present this engagement"
+                className={cn(
+                  buttonVariants({ variant: "ghost", size: "sm" }),
+                  "gap-1.5",
+                )}
+              >
+                <Presentation className="size-4" aria-hidden />
+                Present
+              </Link>
+            ) : null}
             {engagementId ? (
               <Link
                 href={`/engagements/${engagementId}/settings`}

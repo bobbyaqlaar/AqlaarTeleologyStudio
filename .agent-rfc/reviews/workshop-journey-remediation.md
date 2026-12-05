@@ -296,54 +296,217 @@ a `node_modules/next/dist/docs/` guide before writing apps/web **code**. S5 adds
 one JSON file under `apps/web` and no TypeScript, TSX or config that Next reads.
 Declared rather than left to inference.
 
+## Pass 3 — findings: 0
+
+**Slice S6 (F1)** — `apps/web/components/shell/app-header.tsx`,
+`apps/web/components/alignment/alignment-workspace.tsx`, the deletion of
+`apps/web/components/teleology/objectives-context-panel.tsx`, and four tests in
+`apps/web/lib/nav-truth.test.ts`. **The first slice under this design with a
+screen in it**, so the three levers this record obliges every pass to declare
+are, for the first time, *checked* rather than n/a — in a browser, against a
+running app, and the evidence is below rather than a claim that they were
+considered.
+
+- `intuitive-journey` — OK. Every `file:line` in the plan's evidence block was
+  re-verified at `78df674`, not taken from the plan: `WORKFLOW_STEPS`
+  (`lib/constants/navigation.ts:32`) holds seven entries, none of them
+  `workshop` or `reality`; `workflowStepHref` (`:139`) has a case per step and
+  the `connectors` early return, and no case for either; the route grep returns
+  the same five hits the plan lists. Reality is now reachable from Step 5 and
+  the presenter from the header, both by clicking.
+- **A route the plan did not mention.** `components/reality/reality-workspace.tsx:235`
+  *already* linked to `/engagements/${engagementId}/workshop` ("Present this
+  stream"). So the presenter was never orphaned from Reality — Reality was
+  orphaned from everything, and the presenter with it. After S6 the presenter
+  has two doors: the header, everywhere an engagement is in scope, and Reality.
+  That is not a duplicate to remove; the header entry is the one that works from
+  the step a consultant is standing on. It does mean the "unreachable" in F1 was
+  one link short of the full story, and the Step-5 link alone would have fixed
+  the chain.
+- `implemented-not-invoked` / `no-redundant-artifacts` — OK, and the orphan is
+  **deleted**, not re-wired. The grep was re-run immediately before
+  `git rm`: three hits, all inside `objectives-context-panel.tsx` itself
+  (`:9`, `:21`, `:30`). The plan is right that the review's proposed fix would
+  revert two approved designs — `wizard-step2-current-flow.md:72` ("Removes
+  premature `ObjectivesContextPanel` from Step 2") and
+  `wizard-step3-data-model-graph.md:42` ("Remove `ObjectivesContextPanel` from
+  Step 3") — both read at their cited lines, not quoted from the plan.
+- `matches-the-existing-component-language` — **checked, in the browser, not
+  by reading class names.** The Present entry is `buttonVariants({ variant:
+  "ghost", size: "sm" })` + `gap-1.5`, which is what the header's other controls
+  are; the Step-5 entry is `variant: "outline", size: "sm"`, which is exactly
+  what `reality-workspace.tsx:235-243` already uses for its own "Present this
+  stream" link. Computed at runtime, both render `h-7` (28px) with the design
+  system's `focus-visible:ring-3 focus-visible:ring-ring/50` — identical to
+  Settings, Refresh and "Bridge gaps with AI" beside them. No new primitive, no
+  one-off.
+- `keyboard-and-screen-reader-operable` — **checked, by operating it.** Both are
+  real `<a href>` with `tabIndex 0`. Tabbing from the top of the document
+  reaches Present as a header stop between "Enterprise functions directory (10)"
+  and "Engagement settings and governance"; `getComputedStyle` on the focused
+  element reports a 3px ring and it is visible in the screenshot taken at that
+  moment. **Enter on the focused link navigated to
+  `/engagements/eng-f27e122e/workshop`** — the keyboard path was walked, not
+  assumed. The Step-5 link is tab stop 25 of 27, after "Bridge gaps with AI" and
+  before the footer. Accessible names: `aria-label="Present this engagement"`
+  (the visible text is just "Present", which is thin on its own) and the
+  Step-5 link's own text, which already says what it compares.
+- `works-at-real-viewport-sizes` — **checked, at two.** At **1280×800** — the
+  projector width F16 names as where the Ask rail vanishes — both controls are
+  in view, and `document.elementFromPoint` at each control's centre returns that
+  control, so neither is overlapped: Present at x=954..1044 y=25, Compare at
+  x=989..1256 y=195. At **375×812** both still render, `documentElement
+  .scrollWidth` is exactly 375 (no horizontal overflow), and the Compare link
+  wraps onto its own full-width row under the paragraph — the row is
+  `flex-col sm:flex-row`, written that way for this reason.
+- **One honest qualification on those two levers.** Both controls are 28px
+  tall, which is under the 44px touch-target guidance. That is the design
+  system's `size-sm`, shared with Settings, Refresh, "Bridge gaps with AI" and
+  the stream chips on the same screen — so it is **the existing component
+  language, and changing it here would be the one-off the lever forbids**. It is
+  recorded as an observation about the system, not as a finding against S6, and
+  it is not filed: a touch-target pass over the whole design system is a
+  different piece of work from F1.
+- `gate-integrity` / `guards-must-be-able-to-fail` — OK. Four tests added, all
+  three of the plan's plus one it omits, and **every one of them mutation-checked
+  against a deliberate break, seven in all, each restored afterwards**: the
+  header's `data-slot` removed → test 4 fires; its `aria-label` removed → fires;
+  its href pointed at `/settings` → fires; the Step-5 href pointed at
+  `/initiatives` → fires; its label shortened → fires; the whole `initiatives`
+  entry cut out of `WORKFLOW_STEPS` → test 3 fires with `expected: 7, actual: 6`;
+  the deleted panel restored from `git show` → test 6 fires. Before the
+  implementation, three of the four were red; `git diff` is clean of every
+  mutation.
+- **A fourth test the plan does not ask for.** The plan's Tests block pins the
+  header link and the deletion but not the Step-5 link, which is the other half
+  of F1 and the half the e2e journey in S14 depends on. `test("the gap-analysis
+  screen offers a route to the baseline comparison")` pins the href and the
+  label. An unasserted link is the next regression.
+- `test-that-cannot-fail` — OK, and one real instance was caught and fixed
+  mid-slice. The deletion sweep first read `lib/`, which includes the test file
+  naming the strings it searches for, so it failed against itself. The fix is
+  **not** an exemption for that file — a guard exempting itself is the lever's
+  own example — but needles **built** at runtime
+  (`["objectives","context","panel"].join("-")`, `` `Objectives${"Context"}Panel` ``),
+  so the file contains neither literal and the sweep still reads every source
+  file including its own. The sweep also asserts it walked more than 100 files
+  before reporting clean.
+- `test-the-contract` — partly, and the limit is stated rather than implied.
+  `npm test` is `tsx --test` over `lib/` with **no DOM renderer**, so no test
+  here mounts `AppHeader` and reads a rendered anchor; tests 4 and 5 assert on
+  the component source text. What a rendered check would have added — focus
+  order, the ring, the accessible name, the two viewports, Enter navigating —
+  was done **by hand in a browser** and is recorded above. The two are not
+  interchangeable and this pass does not pretend they are.
+- `search-before-writing` / `no-copy-paste` — **a deliberate departure from the
+  plan's file names, recorded here because the plan is specific.** It asks for
+  the tests in `lib/constants/navigation.test.ts` (new) and
+  `lib/shell/present-link.test.ts` (new). `lib/nav-truth.test.ts` already exists,
+  already owns "the navigation tells the truth", and already has the `src()`
+  helper both new files would need; `lib/shell/` does not exist at all. Two new
+  files would have been a third and fourth copy of the same boilerplate, so all
+  four tests went into `nav-truth.test.ts` **under the exact test names the plan
+  specifies**, so its done-when stays checkable by name.
+- `run-the-gates-ci-lists` — the three gate steps of `ci-web.yml` were run as
+  CI will run them, extracted from the workflow: `npm test` **172 pass, 0 fail**
+  (168 + 4); `tsc errors: 45 baseline: 45`; `eslint errors: 543 baseline: 543`.
+  **Neither ratchet rose**, so the new code adds no type or lint error. The API
+  suite is **401 passed**, unchanged — no Python file is touched by this slice.
+- **The browser walk, stated plainly.** Run against `next dev` on
+  **localhost:3001** and the API on **8000**, both started for this pass, on
+  engagement `eng-f27e122e` ("Zeta"), which has six streams with `o2c` loaded.
+  Not Playwright: `sso-required` still fails closed without Keycloak on 8081 and
+  `ots-keycloak-1` is still stopped, so **no e2e run is claimed**. Two things
+  seen and chased down rather than reported as defects: the presenter's first
+  load showed "Couldn't load this workspace" with a CORS error on
+  `/api/v1/teleology/...`, which was the client racing uvicorn's boot and did not
+  recur once both were warm; and from a cold click the presenter sits on
+  "Preparing workshop session…" for **about ten seconds** on this dev build
+  before rendering "Prepare the session", because it loads process, ontology,
+  comments and reality for every loaded stream plus the alignment report. That
+  is a dev-build timing observation, not a defect, and not something this slice
+  changes.
+- `docs-match-behaviour` — the two open questions this slice touches are
+  answered by evidence, not settled: **Q1** (is Reality a step, a tab, or an
+  action on step 5?) and **Q2** (is the presenter a step or a mode?). S6 follows
+  the plan: Reality is linked from Step 5 because
+  `wizard-step5-gap-analysis.md:3-14` already lists
+  `apps/web/components/reality/**` in step 5's own scope, and the presenter is a
+  header action because `workshop-workspace.tsx:647-656` is a full-screen deck
+  with its own header and an `Exit` back to the engagement home — read at those
+  lines. If the owner answers differently, S6 is reworked and `WORKFLOW_STEPS`
+  gains an entry; neither question blocks it.
+- **Noticed, out of scope, not filed.** On the Gap Analysis screen the
+  breadcrumb trail reads `Engagements › Zeta › Scope & Directory › Target State`
+  while the heading and the stepper both say **Gap Analysis** (step 5). That is
+  a nav-truth defect of the breadcrumb, not of S6's two links, and no slice of
+  this plan owns it. Recorded here so the next pass over
+  `components/shell/**` has it; left unfiled rather than minting a backlog id
+  for something seen in passing.
+
+**Next.js guide read:** `apps/web/node_modules/next/dist/docs/01-app/01-getting-started/04-linking-and-navigating.md`
+(next@16.2.9), per `apps/web/AGENTS.md`, because this slice adds two `next/link`
+navigations. It confirms `<Link href>` as the current API and that links are
+prefetched when they enter the viewport; nothing in it deprecates what the
+existing code and these two additions do.
+
 ## Sign-off
 
-Covers **S4 and S5**, cumulatively. S6–S15 have not landed under this design;
-this block is rewritten as each lands.
+Covers **S4, S5 and S6**, cumulatively. S7–S15 have not landed under this
+design; this block is rewritten as each lands.
 
 ```
-Group 1 · DRY & shared code           [x] checked — ci-web.yml copies ci-python-fastapi.yml's shape (concurrency, timeout, checkout, gate-tag placement) rather than inventing a second one; the workflow scanner stays separate from test_governance_ci.py's by intent
-Group 2 · Quality / safety            [x] checked — both ratchet steps shown to exit 1 on a rise and on an unreadable count, 0 on the committed baseline; no `|| true`, no continue-on-error anywhere in either workflow
-Group 3 · Architecture / hygiene      [x] checked — Pass 1's carried doc clause is closed; one NEW out-of-scope blocker (ruff format, 3 API files) is filed as PB-116, not hidden and not folded in
-Group 4 · Process                     [x] checked — two slices, two commits, both trailers each, design record pre-existing; the baseline mutation was discarded and is not committed
-Group 5 · Intuitive UI                [x] n/a — neither slice renders anything
-Group 6 · Signal integrity            [x] checked — four unreadable-baseline mutations and eight test mutations fired; the gate-tag sweep counts what it swept
-Group 7 · Auth & session integrity    [x] n/a — no cookie, header, session, scope or auth path touched
+Group 1 · DRY & shared code           [x] checked — the four S6 tests went into the existing lib/nav-truth.test.ts rather than two new files that would each re-copy its src() helper; the orphaned panel is deleted, not re-wired
+Group 2 · Quality / safety            [x] checked — ci-web's two ratchets did not rise (45/45, 543/543); both new controls are plain <a href> with the design system's own focus ring
+Group 3 · Architecture / hygiene      [x] checked — Pass 1's doc clause closed in S5; PB-116 filed in S5 and closed in its own commit; one breadcrumb defect noticed in S6, recorded in Pass 3, deliberately unfiled
+Group 4 · Process                     [x] checked — three slices, three commits, both trailers each; S6's departure from the plan's test-file names is recorded with the lever that drove it
+Group 5 · Intuitive UI                [x] checked — FIRST slice with a screen: both new routes walked in a browser at two viewports, Enter-navigated from the keyboard, screenshots taken
+Group 6 · Signal integrity            [x] checked — 7 mutations against S6's tests, 8 against S5's, 4 against the ratchet reader, 1 vacuity check in S4; all fired
+Group 7 · Auth & session integrity    [x] n/a — no cookie, header, session, scope or auth path touched by any of the three slices
 
-Unverifiable-by-machine levers:
-  keyboard-and-screen-reader-operable        n/a — nothing to operate
-  works-at-real-viewport-sizes               n/a — nothing renders
-  matches-the-existing-component-language    n/a — no component
-  Declared, not ticked, per this record's standing obligation. S5 makes them
-  ENFORCEABLE for S6 onward (npm test now runs in CI); it does not check them.
+Unverifiable-by-machine levers — S6 CHECKED them; S4 and S5 had no screen:
+  keyboard-and-screen-reader-operable     [x] checked (S6) — Present is a header tab stop between the
+                                          Functions popover and Settings, ring visible in the
+                                          screenshot, Enter navigated to /workshop. Compare is stop
+                                          25 of 27. aria-label "Present this engagement".
+                                          n/a for S4 and S5 — neither renders anything.
+  works-at-real-viewport-sizes            [x] checked (S6) — 1280x800 and 375x812: neither control
+                                          clipped, elementFromPoint returns each control at its own
+                                          centre (nothing overlaps), scrollWidth 375 at mobile.
+                                          QUALIFIED: both are 28px tall, under the 44px touch
+                                          guidance — the design system's size-sm, shared with every
+                                          control beside them. Recorded, not filed.
+  matches-the-existing-component-language [x] checked (S6) — ghost/sm in the header like Settings;
+                                          outline/sm on step 5, the same primitive and gap-1.5 that
+                                          reality-workspace.tsx:235 already uses. No new primitive.
 
-Tests added:           services/api/tests/test_ci_workflow_refs.py — 4 total
-                       S4: test_every_called_workflow_exists
-                       S5: test_web_ci_runs_the_unit_gate, test_web_ci_baseline_is_readable,
+Tests added:           S4: services/api/tests/test_ci_workflow_refs.py::test_every_called_workflow_exists
+                       S5: + test_web_ci_runs_the_unit_gate, test_web_ci_baseline_is_readable,
                            test_no_gate_step_is_tagged_on_a_uses_step
-Mutation-checked:      yes, twelve mutations, every one fired. S4: 1 (empty-walk vacuity) plus the
-                       real before/after. S5: 8 against the three new tests, and 4 against the
-                       ratchet's baseline reader. Plus the ratchet itself: exit 1 / exit 1 against
-                       a zeroed baseline, exit 0 / exit 0 against the committed one, bodies
-                       extracted from ci-web.yml rather than retyped.
-Fixtures re-pinned:    apps/web/ci-baseline.json is NEW and is the pinned baseline: tsc_errors 45,
-                       eslint_errors 543, both re-measured on 88868ae (npx tsc --noEmit | grep -c
-                       "error TS" → 45; npm run lint → 9256 problems, 543 errors, 8713 warnings).
-                       .agent-rfc/fixtures/knowledge_graph.json rebuilt for the new test file.
-Gates run:             cd apps/web && npm test                        168 pass, 0 fail
-                       API suite (Postgres 5434 + Fuseki 3030 up)     401 passed (397 + 4 new)
-                       ruff==0.15.20 check .                          All checks passed
-                       ruff format --check . (new/changed files)       clean
-                       gate_steps.gates()                             5 tagged steps, 3 of them new
-                       bash .githooks/process-gate kg check           green
-Not run:               Playwright — ots-keycloak-1 is stopped, sso-required fails closed without
-                       Keycloak on 8081, and ci-web.yml deliberately does not run it.
-                       No browser walk is claimed for either slice; neither renders.
-Known red, declared:   ruff format --check . over the WHOLE repo → 3 files (PB-116). Outside this
-                       design's scope globs; it fails ci-python-fastapi.yml on the first push.
-                       tsc 45 / eslint 543 absolute counts (PB-113). Ratcheted, not zeroed.
-GitHub Actions:        still has run nothing. 49 commits ahead of origin/main and unpushed. S4
-                       removed the reason the API workflow could not load and S5 adds the frontend
-                       job, but neither has executed on GitHub, and PB-116 says the API workflow
-                       will go red at the format step when it does.
+                       S6: apps/web/lib/nav-truth.test.ts — every WORKFLOW_STEPS entry resolves to a
+                           route; the header offers a route to the presenter on engagement routes;
+                           the gap-analysis screen offers a route to the baseline comparison; no
+                           component imports the deleted objectives context panel
+Mutation-checked:      yes — 20 mutations across the three slices, every one fired, every one
+                       restored. S6's seven are listed in Pass 3; git diff is clean of all of them.
+Fixtures re-pinned:    apps/web/ci-baseline.json (S5, new; unchanged by S6 — neither count moved).
+                       .agent-rfc/fixtures/knowledge_graph.json rebuilt in each slice's own commit.
+Gates run (S6):        ci-web.yml's three steps, extracted from the workflow and run as CI will:
+                         Unit (npm test)                 172 pass, 0 fail   exit 0
+                         Type errors do not increase     45  / baseline 45  exit 0
+                         Lint errors do not increase     543 / baseline 543 exit 0
+                       API suite (Postgres 5434 + Fuseki 3030 up)           401 passed
+                       bash .githooks/process-gate kg check                 green
+Browser walk (S6):     next dev on localhost:3001 + API on 8000, engagement eng-f27e122e, six
+                       streams with o2c loaded. Clicked Present from Gap Analysis; reached the
+                       presenter's "Prepare the session". Takes ~10s from a cold click on this dev
+                       build. A first load before uvicorn was ready showed "Couldn't load this
+                       workspace" (CORS on a refused connection); it did not recur once warm.
+Not run:               Playwright — ots-keycloak-1 is stopped and sso-required fails closed without
+                       Keycloak on 8081. NO e2e run is claimed for any of the three slices.
+                       Absolute tsc / eslint counts are not a gate (PB-113); the ratchet is.
+GitHub Actions:        still has executed nothing. 51 commits ahead of origin/main and unpushed.
+                       S4 removed the reason the API workflow could not load, S5 added the frontend
+                       job and PB-116 cleared the format step, but nothing here has run on GitHub
+                       and no row anywhere may be called green.
 ```

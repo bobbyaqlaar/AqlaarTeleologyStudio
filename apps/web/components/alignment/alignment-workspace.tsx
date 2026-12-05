@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Loader2, RefreshCw, Sparkles } from "lucide-react";
+import Link from "next/link";
+import { Loader2, RefreshCw, Scale, Sparkles } from "lucide-react";
 import { agentService } from "@/lib/api/agent-service";
 import { alignmentService } from "@/lib/api/alignment-service";
 import { solutionsService } from "@/lib/api/solutions-service";
@@ -28,7 +29,8 @@ import { AlignmentHeatmap } from "@/components/alignment/alignment-heatmap";
 import { SolutionOptionCard } from "@/components/alignment/solution-option-card";
 import { NoBaselinesEmptyState } from "@/components/streams/no-baselines-empty-state";
 import { StreamChipBar } from "@/components/streams/stream-chip-bar";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 type BannerState = {
   variant: "info" | "success" | "warning" | "error";
@@ -281,10 +283,23 @@ export function AlignmentWorkspace({
 
       {stream ? (
         <div className="space-y-4">
-          <p className="text-sm text-muted-foreground">
-            Lowest alignment scores first — close the biggest Reality vs Target
-            gaps before continuing to Initiatives.
-          </p>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm text-muted-foreground">
+              Lowest alignment scores first — close the biggest Reality vs
+              Target gaps before continuing to Initiatives.
+            </p>
+            <Link
+              href={`/engagements/${engagementId}/reality`}
+              data-slot="reality-compare-link"
+              className={cn(
+                buttonVariants({ variant: "outline", size: "sm" }),
+                "shrink-0 gap-1.5",
+              )}
+            >
+              <Scale className="size-4" aria-hidden />
+              Compare against the loaded baseline
+            </Link>
+          </div>
           <AlignmentHeatmap
             stream={stream}
             selectedUnit={selectedUnit}

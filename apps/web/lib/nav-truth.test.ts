@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
-import { workflowStepHref } from "./constants/navigation";
+import { WORKFLOW_STEPS, workflowStepHref } from "./constants/navigation";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -57,4 +57,102 @@ test("stepper and wizard footer reuse workflowStepHref; nav process path is not 
   assert.match(stepper, /workflowStepHref/);
   assert.doesNotMatch(stepper, /function stepHref/);
   assert.match(footer, /workflowStepHref/);
+});
+
+// ── F1 · the presenter and the standards comparison were unreachable ─────────
+//
+// Plan S6 of docs/superpowers/plans/2026-12-04-workshop-journey-remediation.md.
+// These live here, not in a new lib/constants/navigation.test.ts and
+// lib/shell/present-link.test.ts as that plan's Tests block names, because this
+// file already exists, already owns "the navigation tells the truth", and
+// already has `src()` — two new files would be a third and fourth copy of the
+// same boilerplate (`search-before-writing`, `no-copy-paste`). The test NAMES
+// are the plan's, so its done-when stays checkable by name.
+
+/** Every `.ts`/`.tsx` file under the app's own source roots, with its path. */
+function sourceFiles(): { path: string; text: string }[] {
+  const found: { path: string; text: string }[] = [];
+  const walk = (rel: string): void => {
+    for (const entry of readdirSync(join(root, rel), { withFileTypes: true })) {
+      const next = `${rel}/${entry.name}`;
+      if (entry.isDirectory()) {
+        walk(next);
+      } else if (entry.name.endsWith(".ts") || entry.name.endsWith(".tsx")) {
+        found.push({ path: next, text: src(next) });
+      }
+    }
+  };
+  for (const dir of ["app", "components", "lib"]) {
+    walk(dir);
+  }
+  return found;
+}
+
+test("every WORKFLOW_STEPS entry resolves to a route", () => {
+  // First, so an emptied array cannot pass the loop vacuously
+  // (`test-that-cannot-fail`). Seven is the locked order lib/nav-ia.test.ts pins.
+  assert.equal(WORKFLOW_STEPS.length, 7);
+  for (const meta of WORKFLOW_STEPS) {
+    const href = workflowStepHref("eng-x", meta.step, "o2c");
+    assert.equal(typeof href, "string", `${meta.step} returned no string`);
+    assert.ok(
+      href.startsWith("/engagements/eng-x/"),
+      `${meta.step} resolved to ${href}`,
+    );
+  }
+});
+
+test("the header offers a route to the presenter on engagement routes", () => {
+  // A source-text assertion on purpose: `npm test` is `tsx --test` over lib/
+  // with no DOM renderer, so nothing here can mount AppHeader and read the
+  // rendered anchor. This pins the href, the data-slot and the accessible name
+  // as written; whether the control is reachable by keyboard and visible at a
+  // real viewport is declared in the review record, not implied by this test.
+  const header = src("components/shell/app-header.tsx");
+  assert.match(header, /\/engagements\/\$\{engagementId\}\/workshop/);
+  assert.match(header, /data-slot="present-link"/);
+  assert.match(header, /aria-label="Present this engagement"/);
+  // Only on an engagement route: the header renders with no engagementId on
+  // /engagements, where a Present link would point at `/engagements/undefined`.
+  assert.match(header, /engagementId \? \(/);
+});
+
+test("the gap-analysis screen offers a route to the baseline comparison", () => {
+  // The other half of F1, and not in plan S6's Tests block: an unasserted link
+  // is the next regression (`gate-integrity`). Reality is step 5's "coupled
+  // compare" per wizard-step5-gap-analysis.md:50, so the route is asserted on
+  // the step-5 workspace, not on the header.
+  const workspace = src("components/alignment/alignment-workspace.tsx");
+  assert.match(workspace, /\/engagements\/\$\{engagementId\}\/reality/);
+  assert.match(workspace, /Compare against the loaded baseline/);
+});
+
+test("no component imports the deleted objectives context panel", () => {
+  // Both needles are BUILT, not written, so this file does not contain either
+  // literal and the sweep can read every source file including itself. The
+  // alternative — skipping this file by name — is a guard exempting itself
+  // (`test-that-cannot-fail`), and it would stop catching a real reference that
+  // someone later added to a test.
+  const modulePath = ["objectives", "context", "panel"].join("-");
+  const identifier = `Objectives${"Context"}Panel`;
+
+  const files = sourceFiles();
+  // `check-that-fires-on-everything`: an empty walk would report a clean sweep
+  // having read nothing. 100 is well under the real count and well over zero.
+  assert.ok(files.length > 100, `walked only ${files.length} source files`);
+
+  const byPath = files
+    .filter((file) => file.path.includes(modulePath))
+    .map((file) => file.path);
+  assert.deepEqual(byPath, [], "the orphaned panel is still on disk");
+
+  // Both spellings. The deleted file never contained the kebab-case form — only
+  // its filename did — so a text-only sweep read clean while it was still there.
+  const byText = files
+    .filter(
+      (file) =>
+        file.text.includes(identifier) || file.text.includes(modulePath),
+    )
+    .map((file) => file.path);
+  assert.deepEqual(byText, [], "something still references the orphaned panel");
 });
