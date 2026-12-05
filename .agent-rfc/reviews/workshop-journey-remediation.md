@@ -563,34 +563,213 @@ through an existing server component. The linking guide read for Pass 3
 (`01-app/01-getting-started/04-linking-and-navigating.md`, next@16.2.9) remains
 the one this work touched. Declared rather than left to inference.
 
+## Pass 5 — findings: 0
+
+**0 in the slice's files; one step of the plan refused on scope, and one
+pre-existing a11y defect observed in the browser and left unfiled.**
+Slice S8 (F7) — `apps/web/components/reality/reality-workspace.tsx`,
+`apps/web/components/alignment/alignment-workspace.tsx`,
+`apps/web/components/alignment/alignment-heatmap.tsx`,
+`apps/web/components/alignment/alignment-detail-panel.tsx`,
+`apps/web/e2e/reality-scoped-edit.spec.ts`, and a new
+`apps/web/lib/alignment/score-vocabulary.test.ts`.
+
+- `one-verdict` / `ambiguous-signals` — OK, and the point of the slice. Read at
+  `services/api/alignment_router.py:122-155`: every term `_score_unit` totals is
+  a capture-coverage ratio — `goals_defined` (goals present 10 + ambitions
+  present 10), `process_evidence` (`_ratio_points(step_count, 3, 20)`),
+  `system_coverage`, `ontology_coverage`, `goal_traceability`, `feedback_clear`.
+  None asks whether what was captured serves the stated purpose. The screens
+  nonetheless rendered the total under the word "alignment" and toned it like a
+  judgement (`score-badge.tsx:5-28`, ≥70 success / ≥40 warning / else error), so
+  one number carried two meanings: "nothing documented" and "not aligned". The
+  word is now reserved for the human verdict, which is **PB-109** (Open,
+  `docs/PRODUCT_BACKLOG.md:88`, blocked on PB-108) — named rather than implied.
+- `aggregates-name-their-scope` — OK. `alignment-detail-panel.tsx` now states
+  above the six bars that all six measure how much is captured, not whether it
+  serves the purpose. The six row labels are **unchanged**: `BREAKDOWN_ROWS`
+  (`:26-36`) already names them "Outcomes defined / Process steps mapped /
+  Systems on steps / Data model coverage / Concept → outcome links / Feedback
+  resolved", which the plan is right to leave alone.
+- `grep-for-siblings` — the plan's own sibling (`alignment-heatmap.tsx:88`, the
+  `Gap score` column header) is renamed. Walking the data rather than the
+  directory, `grep -rn "Alignment score\|alignment scores first" apps/web
+  --include="*.tsx" --include="*.ts"` was **five hits before, two after**. The
+  two that remain are `initiatives-workspace.tsx:213` and `:261`, which describe
+  **where a drafted initiative came from** — the heuristic read the scores — not
+  a verdict rendered about a unit. `initiative-card.tsx:39`
+  ("From alignment scores") and `initiatives-workspace.tsx:137,144` are the same
+  provenance family; all five were opened and read, not matched by pattern.
+  `lib/alignment/gap-priority.ts:3` carries the phrase in a code comment and
+  renders on no screen.
+  **Departure from the plan, found by mutation (3) below.** The plan's Tests
+  block says to allowlist `initiative-card.tsx:39` by exact path. Its string is
+  "From alignment scores" — lowercase, no "first" — so it matches **neither**
+  banned literal, and the entry could never fire. It is dropped rather than
+  carried, for the same reason `gap-priority.ts` is not listed: a dead
+  allowlist entry reads as coverage that does not exist (`test-that-cannot-fail`).
+  `initiatives-workspace.tsx` is the one real entry, and it earns it four times
+  over (`:137`, `:144`, `:213`, `:261`).
+- **`docs-match-behaviour` — the plan's step 5 is REFUSED on scope, not skipped
+  quietly.** Step 5 asks for a docstring line on `_score_unit` in
+  `services/api/alignment_router.py`. That file is gated — `services/**` in
+  `.agenticframework/process-gates.json` — and is **outside this design's scope
+  globs**, which on the API side are only `services/api/process_router.py`,
+  `services/api/process_model_router.py` and `services/api/tests/**`. Checked
+  with the gate's own matcher, not `fnmatch`:
+  `pg._any("services/api/alignment_router.py", pg.design_scope(design))` →
+  **False**. Widening a glob for one comment is the move this record has refused
+  twice already (PB-116 and PB-117 each took their own design record), so the
+  file is untouched and the gap is declared here instead. The user-facing half of
+  `docs-match-behaviour` — what the screens say the number is — is satisfied; the
+  server-side docstring is not, and nothing in this commit pretends otherwise.
+  **Also corrected:** the design declares **17** scope globs, not the sixteen
+  this record's header says. Counted with `len(pg.design_scope(text))`.
+- `guards-must-be-able-to-fail` — OK, four mutations, each fired, each restored,
+  `git diff` clean of all four: (1) the new test run **before** the renames went
+  red naming exactly
+  `components/alignment/alignment-workspace.tsx: alignment scores first` and
+  `components/reality/reality-workspace.tsx: Alignment score`; (2) re-adding
+  "Alignment score " to `reality-workspace.tsx` → red on that file alone;
+  (3) emptying `PROVENANCE_ALLOWED` → red naming
+  `components/initiatives/initiatives-workspace.tsx` against **both** banned
+  literals, so the one allowlist entry is load-bearing rather than decorative —
+  and this is the mutation that showed `initiative-card.tsx` would never have
+  fired at all; (4) pointing the walk at
+  a directory holding no `.tsx` → red on the ≥100 assertion
+  (`walked 0 .tsx files, expected at least 100`), not a vacuous pass.
+- `test-that-cannot-fail` — OK, and designed against it three ways. The
+  `files.length >= 100` assertion runs **first** (117 `.tsx` under
+  `apps/web/app` + `apps/web/components` today, counted with `find`), so a moved
+  folder cannot read as a clean sweep. The allowlist is one **exact path** in a
+  `Set`, never a pattern, so a new offender in a new file still fails. And the
+  walk covers `app/` and `components/` only — **not** `lib/`, where this test
+  lives: a guard that has to exempt itself is this lever's own example. The
+  banned literals are concatenated at runtime for the same reason, so the file
+  does not contain the strings it bans even if the roots are widened later.
+  `lib/alignment/gap-priority.ts` is deliberately **not** allowlisted: it is a
+  `.ts` outside the walk, and a dead entry would look like coverage it is not.
+- `search-before-writing` — the test is at
+  `apps/web/lib/alignment/score-vocabulary.test.ts`, **the path the plan names**,
+  beside the two tests that already own that folder (`gap-priority.test.ts`,
+  `feedback-label.test.ts`), and it reuses `nav-truth.test.ts`'s walk shape
+  rather than inventing a helper. `npm test` globs `lib/**/*.test.ts`, which `sh`
+  expands one level, so `lib/alignment/` is picked up — confirmed by the suite
+  rising **179 → 180**.
+- **The e2e selector moved in this commit**, as the plan requires:
+  `apps/web/e2e/reality-scoped-edit.spec.ts:59` now expects
+  `Capture completeness`. **Playwright was not run** — `ots-keycloak-1` is
+  stopped and `sso-required` fails closed without Keycloak on 8081
+  (`apps/web/playwright.config.ts:11-13`). The new string was instead confirmed
+  visible on the Reality screen in a real browser (below), which is what that
+  line asserts.
+- `run-the-gates-ci-lists` — `ci-web.yml`'s three steps, extracted from the
+  workflow and run as CI will: `npm test` **180 pass, 0 fail** exit 0;
+  `tsc errors: 38 baseline: 38` exit 0; `eslint errors: 543 baseline: 543`
+  exit 0. Neither ratchet moved, so `apps/web/ci-baseline.json` is unchanged.
+  API suite with Postgres 5434 and Fuseki 3030 up: **401 passed** — no Python
+  changed.
+- `backlog-discipline` — nothing to archive.
+  `grep -n "F7" docs/PRODUCT_BACKLOG.md docs/PRODUCT_ARCHIVE.md` returns **no
+  hits**: F7 is a `docs/UI_REVIEW_2026-12-04.md` finding (`:462`) with no backlog
+  row of its own, so there is no open row to remove and no archive entry to
+  write. PB-109, which this slice points the word "alignment" at, stays **Open**
+  and untouched — it is blocked on PB-108.
+
+**Observed in the browser, pre-existing, not filed.** Every heatmap scope row is
+a `<tr>` with `cursor-pointer` and an `onClick`, no `tabIndex` and no `role`:
+`document.querySelectorAll('table a,table button').length` is **0**, so those
+rows cannot be reached or activated from the keyboard. This predates S8 — the
+slice changes one `<th>`'s text in that file and adds no control — and no slice
+in this plan owns it. Recorded the way Pass 3 recorded the breadcrumb defect; no
+id minted, because fixing it is not intended here.
+
+**The three declared levers. S8 renames text on Gap Analysis and Reality, so
+none is n/a this time.** Walked with `api` on 8000 (`/health` →
+`{"status":"ok","fuseki":true,"postgres":"ok"}`) and `next dev` on 3001,
+engagement `eng-a774560a`.
+
+- `keyboard-and-screen-reader-operable` — **checked, with a limit stated.** All
+  four changed nodes are non-interactive text: a `<span>`, a `<p>`, a `<th>` and
+  a new `<p>`. The one that matters to a screen reader is the heatmap column
+  header, and it is a real `<th>` inside `<thead>` — read out of the live DOM the
+  header row is `["Scope", "Capture completeness", "Target", "Reality", "Rev",
+  "Cost", "CX", "TTM", "Status", ""]` — so each score cell is now announced as
+  "Capture completeness 0" rather than "Gap score 0". The new `<p>` in the detail
+  panel sits immediately before the six bars in DOM order, so it is read before
+  them, not after. **Limit:** this covers the text S8 changed. The rows'
+  keyboard unreachability, recorded above, is **not** fixed, so this lever is not
+  claimed for the heatmap as a whole.
+- `works-at-real-viewport-sizes` — **checked at 1280x800 and 375x812**, both
+  screens, nothing clipped, overlapped or scroll-trapped, and no page-level
+  horizontal overflow at either size (`document.documentElement.scrollWidth ===
+  clientWidth`: 1280/1280 and 375/375 on both routes). The string that grew most
+  is the heatmap header, "Gap score" → "Capture completeness": at 1280 the table
+  needs no inner scroll at all (`table.scrollWidth` 1230 = wrapper `clientWidth`
+  1230), and at 375 it wraps to two lines inside its own `overflow-x-auto`
+  wrapper without pushing the page wide. On Gap Analysis the replaced paragraph
+  sits on one line at 1280 and wraps to two at 375, where S6's
+  `flex-col sm:flex-row` row stacks and the "Compare against the loaded baseline"
+  link goes full width — that row and that link are **kept**. On Reality the
+  label measures 148px at x=33 inside a 375 viewport and reads
+  "Capture completeness 0" as one unit in the wrapping strip.
+- `matches-the-existing-component-language` — **checked.** No new primitive, no
+  new spacing, no new colour. The replaced paragraph keeps
+  `text-sm text-muted-foreground` verbatim; the new detail-panel line uses
+  `text-xs text-muted-foreground`, the class the sibling labels in that same
+  panel already use (`ListBlock`'s title, `:52`); the renamed `<th>` keeps
+  `px-3 py-2 font-medium` and inherits the header row's existing
+  `uppercase tracking-wide`, which is why it renders as CAPTURE COMPLETENESS.
+
+**Next.js guide read:** `01-app/03-api-reference/01-directives/use-client.md`
+(next@16.2.9), per `apps/web/AGENTS.md`. All four changed components already
+carry `"use client"` at the top of the file; S8 adds static JSX text and no
+state, no handler and no prop, so no client/server boundary moves and the
+directive's serializable-props rule is not engaged. Declared rather than left to
+inference.
+
 ## Sign-off
 
-Covers **S4, S5, S6 and S7**, cumulatively. S8–S15 have not landed under this
-design; this block is rewritten as each lands.
+Covers **S4, S5, S6, S7 and S8**, cumulatively. S9–S15 have not landed under
+this design; this block is rewritten as each lands.
 
 ```
-Group 1 · DRY & shared code           [x] checked — S7 copies alignment/page.tsx's exact prop expressions rather than inventing a shape; S6's tests went into the existing nav-truth.test.ts; S7's into the new lib/shell/ the plan names, because nothing in lib/ walked app/
-Group 2 · Quality / safety            [x] checked — ci-web's ratchets have not moved across three UI slices (45/45, 543/543); the review route's fallback to the standard library is closed at the caller, not by weakening the fallback
-Group 3 · Architecture / hygiene      [x] checked — three out-of-scope blockers surfaced and filed rather than folded in: PB-116 (closed), PB-117 (open), plus the breadcrumb defect recorded in Pass 3
-Group 4 · Process                     [x] checked — four slices, four commits, both trailers each; every departure from the plan recorded in the pass that made it
-Group 5 · Intuitive UI                [x] checked — S6 walked in a browser at two viewports; S7's before/after read off the running app (11 → 10)
-Group 6 · Signal integrity            [x] checked — 24 mutations across the four slices, every one fired and was restored
-Group 7 · Auth & session integrity    [x] n/a — no cookie, header, session, scope or auth path touched by any of the four slices
+Group 1 · DRY & shared code           [x] checked — S7 copies alignment/page.tsx's exact prop expressions rather than inventing a shape; S6's tests went into the existing nav-truth.test.ts; S7's into the new lib/shell/ the plan names; S8's into the existing lib/alignment/ beside gap-priority.test.ts, reusing nav-truth.test.ts's walk shape
+Group 2 · Quality / safety            [x] checked — ci-web's ratchets have not moved across four UI slices (45/45, then 38/38 once PB-117 cleared seven TS7053; 543/543 throughout); the review route's fallback to the standard library is closed at the caller, not by weakening the fallback; S8 changes no behaviour at all — words on two screens, one e2e selector, one new test
+Group 3 · Architecture / hygiene      [x] checked — four out-of-scope blockers surfaced and declared rather than folded in: PB-116 (closed), PB-117 (closed), the breadcrumb defect recorded in Pass 3, and S8's own step 5 refused on scope in Pass 5 (services/api/alignment_router.py is gated and outside this design's globs)
+Group 4 · Process                     [x] checked — five slices, five commits, both trailers each; every departure from the plan recorded in the pass that made it, including the one step of S8 that did not land
+Group 5 · Intuitive UI                [x] checked — S6 walked in a browser at two viewports; S7's before/after read off the running app (11 → 10); S8's three renamed strings read off Gap Analysis and Reality at two viewports each
+Group 6 · Signal integrity            [x] checked — 28 mutations across the five slices, every one fired and was restored. S8 is this lever as a slice: one number meaning both "nothing documented" and "not aligned" is now named for what it measures
+Group 7 · Auth & session integrity    [x] n/a — no cookie, header, session, scope or auth path touched by any of the five slices
 
 Unverifiable-by-machine levers:
-  keyboard-and-screen-reader-operable     [x] checked (S6, S7) — S6: Present is a header tab stop with a
+  keyboard-and-screen-reader-operable     [x] checked (S6, S7, S8) — S6: Present is a header tab stop with a
                                           visible ring, Enter navigated to /workshop. S7: the corrected
                                           count is inside the trigger's aria-label, so the wrong number
                                           was being read aloud; verified in the accessibility tree.
+                                          S8: the renamed heatmap column is a real <th>, so score cells are
+                                          announced "Capture completeness 0", and the new detail-panel
+                                          sentence precedes the six bars in DOM order. All four nodes S8
+                                          changed are non-interactive.
                                           n/a for S4 and S5 — neither renders anything.
-  works-at-real-viewport-sizes            [x] checked (S6) — 1280x800 and 375x812, nothing clipped or
-                                          overlapped, no horizontal overflow. n/a for S4, S5, S7 —
-                                          S7 changes no layout.
+                                          QUALIFIED (S8): the heatmap's scope rows are <tr> with onClick,
+                                          no tabIndex, no role — 0 focusable elements in the table, so they
+                                          cannot be reached by keyboard. PRE-EXISTING, not touched by S8,
+                                          owned by no slice in this plan. Recorded in Pass 5, not filed.
+  works-at-real-viewport-sizes            [x] checked (S6, S8) — 1280x800 and 375x812, nothing clipped or
+                                          overlapped, no horizontal overflow (scrollWidth === clientWidth
+                                          at both sizes on both S8 routes). S8's longest new string, the
+                                          heatmap header, needs no inner scroll at 1280 (1230 = 1230) and
+                                          wraps inside its own overflow-x-auto wrapper at 375.
+                                          n/a for S4, S5, S7 — S7 changes no layout.
                                           QUALIFIED (S6): both new controls are 28px tall, under the
                                           44px touch guidance — the design system's size-sm, shared
                                           with every control beside them. Recorded, not filed.
-  matches-the-existing-component-language [x] checked (S6, S7) — no new primitive in either; S7's two
-                                          lines are verbatim from a sibling route.
+  matches-the-existing-component-language [x] checked (S6, S7, S8) — no new primitive in any of them; S7's two
+                                          lines are verbatim from a sibling route; S8 keeps
+                                          text-sm text-muted-foreground on the replaced paragraph, reuses the
+                                          panel's own text-xs text-muted-foreground for the new line, and
+                                          leaves the renamed <th>'s classes untouched.
 
 Tests added:           S4: test_every_called_workflow_exists
                        S5: + test_web_ci_runs_the_unit_gate, test_web_ci_baseline_is_readable,
@@ -598,27 +777,38 @@ Tests added:           S4: test_every_called_workflow_exists
                        S6: apps/web/lib/nav-truth.test.ts — four
                        S7: apps/web/lib/shell/engagement-route-props.test.ts — every engagement route
                            passes the function directory to AppShell
-Mutation-checked:      yes — 24 across the four slices, every one fired, every one restored, git diff
-                       clean of all of them. S7's four are listed in Pass 4.
-Fixtures re-pinned:    apps/web/ci-baseline.json (S5, new; unmoved by S6 and S7).
+                       S8: apps/web/lib/alignment/score-vocabulary.test.ts — one,
+                           "no screen calls the coverage total an alignment score"
+Mutation-checked:      yes — 28 across the five slices, every one fired, every one restored, git diff
+                       clean of all of them. S8's four are listed in Pass 5.
+Fixtures re-pinned:    apps/web/ci-baseline.json (S5, new; unmoved by S6, S7 and S8 — S8 lowers no count).
                        .agent-rfc/fixtures/knowledge_graph.json rebuilt in each slice's own commit.
-Gates run (S7):        ci-web.yml's three steps, as CI will run them:
-                         Unit (npm test)                 173 pass, 0 fail   exit 0
-                         Type errors do not increase     45  / baseline 45  exit 0
+Gates run (S8):        ci-web.yml's three steps, as CI will run them:
+                         Unit (npm test)                 180 pass, 0 fail   exit 0
+                         Type errors do not increase     38  / baseline 38  exit 0
                          Lint errors do not increase     543 / baseline 543 exit 0
                        API suite (Postgres 5434 + Fuseki 3030 up)           401 passed
                        bash .githooks/process-gate kg check                 green
-                       the plan's grep row                                  review:1, siblings unchanged
-Browser walk (S7):     next dev on 3001 + API on 8000. eng-a774560a (no custom stream): /review header
-                       reads "Enterprise functions directory (11)" with the fix stashed and "(10)" with
-                       it applied, against the engagement's enterpriseFunctions: 10 and a standard
-                       library of 11. eng-f27e122e (custom stream): /review does not render at all —
-                       PB-117, pre-existing, reproduced with the fix stashed.
+                       the plan's grep row: "Alignment score" 3 hits → 1; with "alignment scores first",
+                         5 → 2. What remains is the initiative-provenance prose the plan itself
+                         allowlists by exact path, so the plan's literal "expect: no output" cannot
+                         hold as written — see Pass 5.
+Browser walk (S8):     next dev on 3001 + API on 8000, /health ok. eng-a774560a. Gap Analysis renders
+                       "Least-documented units first — the score is capture completeness, not a purpose
+                       verdict.", the heatmap column CAPTURE COMPLETENESS, and the detail-panel line
+                       "All six terms measure how much is captured, not whether it serves the stated
+                       purpose." Reality renders "Capture completeness 0". Both at 1280x800 and 375x812.
 Not run:               Playwright — ots-keycloak-1 is stopped and sso-required fails closed without
-                       Keycloak on 8081. NO e2e run is claimed for any of the four slices.
-Known red, declared:   PB-117 — the sign-off screen crashes on a custom stream and reports it as an API
-                       outage. Out of this design's scope; 34 unsafe VALUE_STREAM_META lookups in 16
-                       files, only one of them exercised.
-                       PB-113 — tsc 45 / eslint 543 absolute counts. Ratcheted, not zeroed.
-GitHub Actions:        still has executed nothing. 52 commits ahead of origin/main and unpushed.
+                       Keycloak on 8081. NO e2e run is claimed for any of the five slices, S8's own
+                       selector change included; the string it expects was confirmed in a real browser
+                       instead.
+Not done, declared:    S8 step 5 — the _score_unit docstring in services/api/alignment_router.py. The file
+                       is gated and outside this design's scope globs (pg._any → False). It needs its own
+                       design record, as PB-116 and PB-117 did. No behaviour depends on it.
+Known red, declared:   PB-113 — tsc 38 / eslint 543 absolute counts. Ratcheted, not zeroed.
+                       PB-109 — Open, blocked on PB-108. S8 reserves the word "alignment" for the verdict
+                       PB-109 will hold; it does not build it.
+                       The heatmap rows' keyboard unreachability (Pass 5), pre-existing and unfiled.
+GitHub Actions:        still has executed nothing. Measure the lead with
+                       `git rev-list --count origin/main..HEAD`; unpushed.
 ```

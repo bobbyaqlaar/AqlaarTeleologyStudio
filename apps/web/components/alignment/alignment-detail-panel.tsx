@@ -131,6 +131,10 @@ export function AlignmentDetailPanel({
       </div>
 
       <div className="space-y-1.5">
+        <p className="text-xs text-muted-foreground">
+          All six terms measure how much is captured, not whether it serves the
+          stated purpose.
+        </p>
         {BREAKDOWN_ROWS.map((row) => {
           const value = unit.scoreBreakdown[row.key];
           const noFeedback =

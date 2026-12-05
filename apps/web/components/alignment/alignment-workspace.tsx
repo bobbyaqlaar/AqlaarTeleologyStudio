@@ -285,8 +285,8 @@ export function AlignmentWorkspace({
         <div className="space-y-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm text-muted-foreground">
-              Lowest alignment scores first — close the biggest Reality vs
-              Target gaps before continuing to Initiatives.
+              Least-documented units first — the score is capture completeness,
+              not a purpose verdict.
             </p>
             <Link
               href={`/engagements/${engagementId}/reality`}

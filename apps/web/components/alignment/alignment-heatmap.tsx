@@ -85,7 +85,7 @@ export function AlignmentHeatmap({
           <thead className="border-b border-border bg-muted/30 text-xs uppercase tracking-wide text-muted-foreground">
             <tr>
               <th className="px-3 py-2 font-medium">Scope</th>
-              <th className="px-3 py-2 font-medium">Gap score</th>
+              <th className="px-3 py-2 font-medium">Capture completeness</th>
               <th className="px-3 py-2 font-medium">Target</th>
               <th className="px-3 py-2 font-medium">Reality</th>
               {THEMES.map((theme) => (

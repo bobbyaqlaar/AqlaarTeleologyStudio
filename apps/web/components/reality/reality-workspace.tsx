@@ -261,7 +261,7 @@ export function RealityWorkspace({
       {report ? (
         <div className="flex flex-wrap items-center gap-4 rounded-lg border border-border bg-card px-4 py-3 text-sm">
           <div>
-            <span className="text-muted-foreground">Alignment score </span>
+            <span className="text-muted-foreground">Capture completeness </span>
             <span className="font-semibold tabular-nums">
               {report.alignment.streamScore}
             </span>

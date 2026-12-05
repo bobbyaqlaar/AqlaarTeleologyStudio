@@ -56,7 +56,7 @@ test("reality panes load; stakeholder can edit in-scope element meta", async ({
   await expect(page.getByText("Baseline", { exact: true })).toBeVisible();
   await expect(page.getByText("Enterprise reality", { exact: true })).toBeVisible();
   await expect(page.getByText("Objectives", { exact: true })).toBeVisible();
-  await expect(page.getByText("Alignment score")).toBeVisible();
+  await expect(page.getByText("Capture completeness")).toBeVisible();
   await expect(page.getByText("Ship orders same day")).toBeVisible();
 
   // API: stakeholder with sales scope may PATCH systems on sales-tagged element
