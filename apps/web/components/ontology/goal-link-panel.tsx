@@ -1,8 +1,8 @@
 "use client";
 
 import { Link2, Target, Unlink } from "lucide-react";
-import { FUNCTION_UNIT_MAP } from "@/lib/constants/function-units";
-import { VALUE_STREAM_META } from "@/lib/constants/value-streams";
+import { functionUnitMeta } from "@/lib/constants/function-units";
+import { streamMetaFor } from "@/lib/constants/value-streams";
 import type { OwlClass, TeleologyRow } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -47,10 +47,8 @@ export function GoalLinkPanel({
         ) : (
           teleologyRows.map((row) => {
             const linked = selectedClass.supportsGoals.includes(row.id);
-            const functionMeta = row.functionUnit
-              ? FUNCTION_UNIT_MAP[row.functionUnit]
-              : null;
-            const streamMeta = VALUE_STREAM_META[row.streamType];
+            const functionMeta = functionUnitMeta(row.functionUnit);
+            const streamMeta = streamMetaFor(row.streamType);
 
             return (
               <div

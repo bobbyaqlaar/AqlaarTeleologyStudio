@@ -51,6 +51,26 @@ export default function EngagementErrorPage({
     return <AuthRequiredState title="Sign in required" />;
   }
 
+  if (kind === "unexpected") {
+    // Nothing here says the backend was involved, so do not say it was
+    // (PB-117). This is the branch a TypeError in our own render lands in.
+    return (
+      <NamedStateFrame
+        tone="error"
+        title="This screen failed to render"
+        description="The error is in the app, not the service. Retrying re-renders it; it does not retry a request."
+      >
+        <button
+          type="button"
+          onClick={() => reset()}
+          className={cn(buttonVariants({ variant: "outline" }))}
+        >
+          Try again
+        </button>
+      </NamedStateFrame>
+    );
+  }
+
   return (
     <LoadFailedState
       title="Could not load engagement"

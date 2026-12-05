@@ -1,6 +1,6 @@
 import { apiFetch } from "@/lib/api/backend";
 import { solutionsService } from "@/lib/api/solutions-service";
-import { FUNCTION_UNIT_MAP } from "@/lib/constants/function-units";
+import { functionUnitMeta } from "@/lib/constants/function-units";
 import { streamShortLabel } from "@/lib/constants/value-streams";
 import { resolveStreamDisplay } from "@/lib/process/current-flow-model";
 import { streamIsEnabled } from "@/lib/scope/stream-scope";
@@ -104,9 +104,7 @@ async function buildQueue(engagementId: string): Promise<ReviewQueue> {
           engagement.valueStreamConfig,
         )
       : null;
-    const functionMeta = row.functionUnit
-      ? FUNCTION_UNIT_MAP[row.functionUnit]
-      : null;
+    const functionMeta = functionUnitMeta(row.functionUnit);
     items.push({
       id: `teleology:${row.id}`,
       engagementId,

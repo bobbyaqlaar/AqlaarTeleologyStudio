@@ -7,6 +7,7 @@ import { industryLabel } from "@/lib/constants/industries";
 import {
   VALUE_STREAM_META,
   parseValueStreamId,
+  titleFromCustomSlug,
 } from "@/lib/constants/value-streams";
 import type {
   EnterpriseFunction,
@@ -38,15 +39,6 @@ export interface StreamDisplayInfo {
   origin: ProcessOrigin;
   sourceIndustry: string | null;
   provenanceLabel: string;
-}
-
-function titleFromCustomSlug(id: string): string {
-  return id
-    .replace(/^custom-/, "")
-    .split(/[-_]+/)
-    .filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(" ");
 }
 
 function shortLabelFor(id: string, label: string): string {

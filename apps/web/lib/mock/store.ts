@@ -1,4 +1,8 @@
-import { BASELINE_TEMPLATES, VALUE_STREAM_META } from "@/lib/constants/value-streams";
+import {
+  BASELINE_TEMPLATES,
+  streamMetaFor,
+  VALUE_STREAM_META,
+} from "@/lib/constants/value-streams";
 import { ensureProcessState } from "@/lib/mock/process-store";
 import type {
   Engagement,
@@ -11,7 +15,7 @@ function defaultValueStreamConfig(
 ): NonNullable<Engagement["valueStreamConfig"]> {
   return streams.map((stream) => ({
     type: stream.type,
-    label: stream.label ?? VALUE_STREAM_META[stream.type].label,
+    label: stream.label ?? streamMetaFor(stream.type).label,
     enabled: stream.enabled ?? true,
   }));
 }

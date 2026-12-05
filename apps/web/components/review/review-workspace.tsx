@@ -7,7 +7,7 @@ import { reviewService } from "@/lib/services/review-service";
 import { engagementService } from "@/lib/services/engagement-service";
 import { runWorkspaceLoad, workspaceKindForPayload, type WorkspaceLoadKind } from "@/lib/api/workspace-load";
 import { WorkspaceLoadSwitch } from "@/components/engagements/workspace-load-switch";
-import { VALUE_STREAM_META } from "@/lib/constants/value-streams";
+import { streamMetaFor } from "@/lib/constants/value-streams";
 import { streamIsEnabled } from "@/lib/scope/stream-scope";
 import { useRole } from "@/lib/context/role-context";
 import type { Engagement, ReviewQueue, ReviewQueueItem } from "@/lib/types";
@@ -151,7 +151,7 @@ export function ReviewWorkspace({
     try {
       refreshQueue(await reviewService.submitStream(engagementId, streamType));
       setStatusMessage(
-        `${VALUE_STREAM_META[streamType].shortLabel} submitted for review.`,
+        `${streamMetaFor(streamType).shortLabel} submitted for review.`,
       );
       try {
         const refreshedEngagement = await engagementService.get(engagementId);
@@ -308,7 +308,7 @@ export function ReviewWorkspace({
                 onClick={() => void handleSubmitStream(stream.type)}
               >
                 <Send className="size-3.5" />
-                Submit {VALUE_STREAM_META[stream.type].shortLabel}
+                Submit {streamMetaFor(stream.type).shortLabel}
               </Button>
             ))}
           </div>

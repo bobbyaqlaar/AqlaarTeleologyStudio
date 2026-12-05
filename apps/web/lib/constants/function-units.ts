@@ -113,6 +113,23 @@ export const FUNCTION_UNIT_MAP = Object.fromEntries(
 ) as Record<FunctionalUnit, FunctionUnitMeta>;
 
 /**
+ * Meta for a function-unit id that came from DATA, not from the union (PB-117).
+ *
+ * `FUNCTION_UNIT_MAP` is keyed by `FunctionalUnit`, but rows carry an open
+ * string, so `FUNCTION_UNIT_MAP[row.functionUnit]` is `undefined` for an id
+ * the library does not know — reported by `tsc` as TS7053 at three call
+ * sites. Null, not a fallback: every caller already writes
+ * `row.functionUnit ? ... : null` and renders the null case. What none of them
+ * handled was a present id that resolves to nothing.
+ */
+export function functionUnitMeta(id: string | null | undefined): FunctionUnitMeta | null {
+  if (!id) {
+    return null;
+  }
+  return FUNCTION_UNIT_MAP[id as FunctionalUnit] ?? null;
+}
+
+/**
  * The function units active for an engagement — the industry-appropriate subset
  * of the library declared by the engagement's profile. Falls back to the full
  * library when no config is present (mock/UI-only mode, or legacy engagements).

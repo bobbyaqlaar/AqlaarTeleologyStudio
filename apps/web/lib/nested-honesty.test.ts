@@ -93,9 +93,12 @@ test("review mutations catch and do not claim success without await completing",
   const submit = fnBody(body, "handleSubmitStream");
   assert.match(submit, /reviewService\.submitStream/);
   assert.match(submit, /engagementService\.get/);
+  // PB-117 renamed the lookup: VALUE_STREAM_META[streamType] threw on a custom
+  // stream, streamMetaFor(streamType) does not. What this line pins is
+  // unchanged — the success message is set only AFTER the awaited call returns.
   assert.match(
     submit,
-    /setStatusMessage\(\s*`\$\{VALUE_STREAM_META\[streamType\]\.shortLabel\} submitted for review\.`/,
+    /setStatusMessage\(\s*`\$\{streamMetaFor\(streamType\)\.shortLabel\} submitted for review\.`/,
   );
   assert.match(submit, /catch\s*\(submitError: unknown\)/);
   assert.match(submit, /catch\s*(?:\(\s*\)|\{\s*\/\* submit already succeeded \*\/\s*\})?/);

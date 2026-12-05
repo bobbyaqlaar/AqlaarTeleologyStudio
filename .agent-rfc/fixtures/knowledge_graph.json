@@ -1492,7 +1492,7 @@
       "node_type": "CodebaseFile",
       "language": "typescript",
       "symbols": [],
-      "last_modified": "2026-09-01T04:35:26Z",
+      "last_modified": "2026-12-05T19:38:07Z",
       "id": "apps/web/lib/nested-honesty.test.ts"
     },
     {
@@ -1946,10 +1946,11 @@
         "dotClassForToken",
         "FUNCTION_UNITS",
         "FUNCTION_UNIT_MAP",
+        "functionUnitMeta",
         "functionUnitsFor",
         "resolveEnterpriseFunctions"
       ],
-      "last_modified": "2026-11-23T04:16:21Z",
+      "last_modified": "2026-12-05T19:36:03Z",
       "id": "apps/web/lib/constants/function-units.ts"
     },
     {
@@ -1969,9 +1970,12 @@
         "VALUE_STREAM_ORDER",
         "parseValueStreamId",
         "streamShortLabel",
+        "titleFromCustomSlug",
+        "StreamMeta",
+        "streamMetaFor",
         "BASELINE_TEMPLATES"
       ],
-      "last_modified": "2026-11-25T08:57:18Z",
+      "last_modified": "2026-12-05T19:35:48Z",
       "id": "apps/web/lib/constants/value-streams.ts"
     },
     {
@@ -2029,7 +2033,7 @@
         "updateEngagementConfig",
         "removeEngagement"
       ],
-      "last_modified": "2026-08-17T19:14:20Z",
+      "last_modified": "2026-12-05T19:36:38Z",
       "id": "apps/web/lib/mock/store.ts"
     },
     {
@@ -2297,7 +2301,7 @@
       "symbols": [
         "reviewService"
       ],
-      "last_modified": "2026-11-25T09:05:28Z",
+      "last_modified": "2026-12-05T19:36:38Z",
       "id": "apps/web/lib/services/review-service.ts"
     },
     {
@@ -2447,7 +2451,7 @@
         "TeleologySlide",
         "WrapupSlide"
       ],
-      "last_modified": "2026-08-14T10:39:02Z",
+      "last_modified": "2026-12-05T19:36:38Z",
       "id": "apps/web/components/workshop/workshop-slides.tsx"
     },
     {
@@ -2815,7 +2819,7 @@
       "symbols": [
         "GoalLinkPanel"
       ],
-      "last_modified": "2026-08-14T10:39:02Z",
+      "last_modified": "2026-12-05T19:36:38Z",
       "id": "apps/web/components/ontology/goal-link-panel.tsx"
     },
     {
@@ -2914,7 +2918,7 @@
       "symbols": [
         "ReviewWorkspace"
       ],
-      "last_modified": "2026-11-25T09:04:57Z",
+      "last_modified": "2026-12-05T19:40:16Z",
       "id": "apps/web/components/review/review-workspace.tsx"
     },
     {
@@ -3116,7 +3120,7 @@
       "symbols": [
         "EngagementErrorPage"
       ],
-      "last_modified": "2026-11-25T12:44:39Z",
+      "last_modified": "2026-12-05T19:36:56Z",
       "id": "apps/web/app/engagements/[id]/error.tsx"
     },
     {
@@ -4540,7 +4544,7 @@
       "node_type": "CodebaseFile",
       "language": "typescript",
       "symbols": [],
-      "last_modified": "2026-11-25T08:57:11Z",
+      "last_modified": "2026-12-05T19:35:20Z",
       "id": "apps/web/lib/constants/value-streams.test.ts"
     },
     {
@@ -4632,14 +4636,14 @@
         "engagementErrorKind",
         "streamDetailAvailability"
       ],
-      "last_modified": "2026-11-25T12:44:11Z",
+      "last_modified": "2026-12-05T19:37:24Z",
       "id": "apps/web/lib/engagement/engagement-error-kind.ts"
     },
     {
       "node_type": "CodebaseFile",
       "language": "typescript",
       "symbols": [],
-      "last_modified": "2026-11-25T12:44:12Z",
+      "last_modified": "2026-12-05T19:35:20Z",
       "id": "apps/web/lib/engagement/engagement-error-kind.test.ts"
     },
     {
@@ -4744,7 +4748,7 @@
         "ParticipatingFunctionsBreakdown",
         "deriveParticipatingFunctions"
       ],
-      "last_modified": "2026-11-23T04:16:21Z",
+      "last_modified": "2026-12-05T19:36:03Z",
       "id": "apps/web/lib/process/current-flow-model.ts"
     },
     {
@@ -6424,6 +6428,22 @@
       "symbols": [],
       "last_modified": "2026-12-05T19:03:00Z",
       "id": "apps/web/lib/shell/engagement-route-props.test.ts"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "PB-117 \u00b7 A runtime string indexing a closed Record, and an error that blames the API",
+      "source_file": ".agent-rfc/designs/pb-117-unguarded-stream-lookup.md",
+      "pillar": null,
+      "created_at": "2026-12-05T19:45:47Z",
+      "id": "rfc:designs/pb-117-unguarded-stream-lookup.md"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "Review \u2014 pb-117-unguarded-stream-lookup",
+      "source_file": ".agent-rfc/reviews/pb-117-unguarded-stream-lookup.md",
+      "pillar": null,
+      "created_at": "2026-12-05T19:45:47Z",
+      "id": "rfc:reviews/pb-117-unguarded-stream-lookup.md"
     }
   ],
   "edges": [

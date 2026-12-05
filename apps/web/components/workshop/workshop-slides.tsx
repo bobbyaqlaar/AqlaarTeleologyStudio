@@ -2,9 +2,16 @@
 
 import { useState } from "react";
 import { MessageSquarePlus, Target, Workflow } from "lucide-react";
-import { FUNCTION_UNITS, FUNCTION_UNIT_MAP } from "@/lib/constants/function-units";
+import {
+  FUNCTION_UNITS,
+  FUNCTION_UNIT_MAP,
+  functionUnitMeta,
+} from "@/lib/constants/function-units";
 import { SYSTEM_CATALOG, SYSTEM_MAP } from "@/lib/constants/systems";
-import { VALUE_STREAM_META } from "@/lib/constants/value-streams";
+import {
+  streamMetaFor,
+  VALUE_STREAM_META,
+} from "@/lib/constants/value-streams";
 import type {
   AlignmentReport,
   Engagement,
@@ -474,9 +481,7 @@ function TeleologyColumn({
       ) : (
         <ul className="space-y-1.5">
           {items.map((item, index) => {
-            const unitMeta = item.functionUnit
-              ? FUNCTION_UNIT_MAP[item.functionUnit]
-              : null;
+            const unitMeta = functionUnitMeta(item.functionUnit);
             return (
               <li
                 key={`${field}-${index}`}
@@ -563,7 +568,7 @@ export function WrapupSlide({
                 className="flex items-center justify-between gap-4 rounded-lg border border-border bg-card px-4 py-3"
               >
                 <span className="font-medium">
-                  {VALUE_STREAM_META[stream.streamType].label}
+                  {streamMetaFor(stream.streamType).label}
                 </span>
                 <ScoreBadge score={streamWide?.score ?? 0} />
               </div>
