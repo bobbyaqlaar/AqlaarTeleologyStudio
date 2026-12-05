@@ -506,7 +506,26 @@ in the **same** commit.
 
 ---
 
-### S3 · Tell the levers doc the truth about the gates
+### S3 · Tell the levers doc the truth about the gates — ✅ LANDED (2026-12-05)
+
+`docs/review-levers.md` § Repo gates: the **API** row names
+`docker compose up -d postgres fuseki`, ports 5434/3030 and the 58-blocked cold
+reading against **397 passed** with both up; the **E2E** row names all three
+service dependencies and that `sso-required` fails closed; the **CI** row now
+lists the **eight** workflows that exist, says `eval-ttft-live.yml` does not, and
+states that this `main` has never had a CI run; a new **Typecheck/Lint** row
+records the measured baseline. `docs/PRODUCT_BACKLOG.md` gained **PB-108–PB-114**
+(PB-111 in P0, PB-108–PB-110 in P1, PB-112–PB-114 in P2); PB-115 was already
+archived by S2, which is the eighth of the eight ids this slice was to produce.
+
+Two departures from the letter of this slice. The baseline is cited at **`cc6f513`**,
+not `99cc2d7` — it was re-measured at HEAD (45 `tsc` errors / 21 files; 9256 lint
+problems: 543 errors, 8713 warnings, 1 error and 207 warnings `--fix`-able) and is
+unchanged, since only `docs/**` and `.agent-rfc/**` have moved since. And the
+**E2E** row additionally records that `ots-keycloak-1` is stopped on this machine,
+so `sso-required` cannot be run here at all — a fact the slice did not ask for but
+which decides whether its own instruction can be followed.
+
 
 **Fixes:** F18, and the CI row's two silent omissions.
 **Levers:** `docs-match-behaviour`, `ambiguous-signals`, `aggregates-name-their-scope`.
