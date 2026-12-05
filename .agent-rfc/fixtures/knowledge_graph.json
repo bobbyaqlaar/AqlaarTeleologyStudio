@@ -6396,6 +6396,16 @@
       "pillar": null,
       "created_at": "2026-12-05T16:17:21Z",
       "id": "rfc:reviews/workshop-journey-remediation.md"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "python",
+      "symbols": [
+        "local_workflow_refs",
+        "test_every_called_workflow_exists"
+      ],
+      "last_modified": "2026-12-05T16:33:41Z",
+      "id": "services/api/tests/test_ci_workflow_refs.py"
     }
   ],
   "edges": [

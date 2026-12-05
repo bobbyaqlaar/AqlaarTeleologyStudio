@@ -139,9 +139,13 @@ jobs:
 
       # NOTE: this job only runs the API surface. The frontend gate
       # (`cd apps/web && npm test`, per docs/review-levers.md Repo gates) has
-      # no CI job yet — Node/npm is never set up in this workflow. Flagged
-      # rather than silently added: a second job (or a matrix) for apps/web
-      # is a real follow-up, not folded into this fix.
+      # no CI job yet — Node/npm is never set up in this workflow. It is not
+      # being folded in here: it belongs in `.github/workflows/ci-web.yml`,
+      # which slice S5 of
+      # docs/superpowers/plans/2026-12-04-workshop-journey-remediation.md adds,
+      # together with the tsc/eslint ratchet against apps/web/ci-baseline.json.
+      # Until that lands, a green run of this workflow says nothing about
+      # apps/web.
 
       - name: Upload coverage
         uses: codecov/codecov-action@v4
@@ -185,10 +189,22 @@ jobs:
     uses: ./.github/workflows/eval-hallucination.yml
     secrets: inherit
 
-  eval-ttft-live:
-    name: "TTFT live (opt-in)"
-    uses: ./.github/workflows/eval-ttft-live.yml
-    secrets: inherit
+  # REMOVED 2026-12-05: the `eval-ttft-live` job, which called
+  # `./.github/workflows/eval-ttft-live.yml` — a file this repository does not
+  # have. GitHub rejects a workflow whose called reusable workflow is missing,
+  # and it rejects the file WHOLE, so this entire workflow (ruff, `kg check`,
+  # the RFC gate, the API suite) had never run on `main`. Removing a call to a
+  # file that does not exist loses no coverage: nothing here was ever graded.
+  #
+  # Restore path, if TTFT is wanted: `agentsmith sync` re-renders the eval
+  # workflows from the framework's `workflow-templates/`, which is where the
+  # four eval workflows beside this one came from. TTFT is opt-in there. Take
+  # it from the templates — a hand-written `eval-ttft-live.yml` would drift
+  # from them silently, and then this job would be grading something the
+  # framework does not define.
+  #
+  # Guarded by services/api/tests/test_ci_workflow_refs.py, which fails if any
+  # workflow here calls a `./`-local workflow that is not on disk.
 
   security-checks:
     name: "Security (declared provider)"
