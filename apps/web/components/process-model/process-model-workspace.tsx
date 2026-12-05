@@ -3,6 +3,14 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AlertTriangle, CheckCircle2, ChevronDown, ChevronUp, ListOrdered, Loader2, Plus, Sparkles, Trash2, Workflow, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { stepsEmptyCopy } from "@/lib/process/steps-empty-copy";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -74,6 +82,10 @@ export function ProcessModelWorkspace({
   const [loading, setLoading] = useState(true);
   const [loadKind, setLoadKind] = useState<WorkspaceLoadKind>("ok");
   const [error, setError] = useState<string | null>(null);
+  const [pendingDeleteStep, setPendingDeleteStep] = useState<{
+    id: string;
+    label: string;
+  } | null>(null);
   const [view, setView] = useState<"steps" | "bpmn">(
     hideDiagramToggle ? "steps" : "steps",
   );
@@ -446,7 +458,10 @@ export function ProcessModelWorkspace({
                         <ChevronDown className="size-4" />
                       </Button>
                       <Button size="icon" variant="ghost" disabled={busy}
-                        onClick={() => run(() => processModelService.deleteStep(engagementId, streamType, step.id))}
+                        onClick={() => setPendingDeleteStep({
+                          id: step.id,
+                          label: step.label ?? method?.name ?? step.methodId,
+                        })}
                         aria-label="Remove step">
                         <Trash2 className="size-4 text-destructive" />
                       </Button>
@@ -663,6 +678,59 @@ export function ProcessModelWorkspace({
           </div>
         )
       ) : null}
+
+      {/* Confirm the per-step delete. */}
+      <Dialog
+        open={pendingDeleteStep !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setPendingDeleteStep(null);
+          }
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Remove step?</DialogTitle>
+            <DialogDescription>
+              Remove{" "}
+              <span className="font-medium text-foreground">
+                {pendingDeleteStep?.label}
+              </span>{" "}
+              from this process? Its actor, method and data-flow capture goes
+              with it and cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setPendingDeleteStep(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={busy}
+              onClick={() => {
+                const target = pendingDeleteStep;
+                setPendingDeleteStep(null);
+                if (target) {
+                  void run(() =>
+                    processModelService.deleteStep(
+                      engagementId,
+                      streamType,
+                      target.id,
+                    ),
+                  );
+                }
+              }}
+            >
+              Remove step
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
@@ -862,6 +930,10 @@ function GlobalsPanel({
   const [name, setName] = useState("");
   const [concept, setConcept] = useState<{ uri: string; label: string } | null>(null);
   const [initial, setInitial] = useState("");
+  const [pendingRemove, setPendingRemove] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
 
   return (
     <div className="rounded-lg border border-border bg-card p-3">
@@ -876,7 +948,9 @@ function GlobalsPanel({
               <span className="ml-1 text-xs text-muted-foreground">({g.conceptLabel ?? "typed"})</span>
             </span>
             {canEdit ? (
-              <Button size="icon" variant="ghost" disabled={busy} onClick={() => onRemove(g.id)} aria-label="Remove global">
+              <Button size="icon" variant="ghost" disabled={busy}
+                onClick={() => setPendingRemove({ id: g.id, name: g.name })}
+                aria-label="Remove global">
                 <Trash2 className="size-4 text-destructive" />
               </Button>
             ) : null}
@@ -901,6 +975,54 @@ function GlobalsPanel({
           </Button>
         </div>
       ) : null}
+
+      {/* Confirm the global removal. Not in plan S9's steps: the grep for
+          siblings found it in the same file, behind the same bare onClick. */}
+      <Dialog
+        open={pendingRemove !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setPendingRemove(null);
+          }
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Remove process global?</DialogTitle>
+            <DialogDescription>
+              Remove{" "}
+              <span className="font-medium text-foreground">
+                {pendingRemove?.name}
+              </span>{" "}
+              from this process? Steps that consume it keep their bindings but
+              lose the initialised value, and this cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setPendingRemove(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={busy}
+              onClick={() => {
+                const target = pendingRemove;
+                setPendingRemove(null);
+                if (target) {
+                  onRemove(target.id);
+                }
+              }}
+            >
+              Remove global
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

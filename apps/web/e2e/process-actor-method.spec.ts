@@ -43,6 +43,6 @@ test("process Steps: seed → Apply & check → BPMN tab", async ({ page }) => {
   await page.getByRole("button", { name: "BPMN diagram" }).click();
   await expect(page.locator(".djs-container")).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Refresh steps from diagram" }),
+    page.getByRole("button", { name: "Replace steps from diagram" }),
   ).toBeVisible();
 });

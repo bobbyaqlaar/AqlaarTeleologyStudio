@@ -17,6 +17,14 @@ import { SystemCoverageMatrix } from "@/components/process/system-coverage-matri
 import { StreamTabs } from "@/components/streams/stream-tabs";
 import { StatusBanner } from "@/components/shared/status-banner";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -132,6 +140,7 @@ export function ProcessWorkspace({
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>("tag");
   const [loading, setLoading] = useState(true);
   const [loadKind, setLoadKind] = useState<WorkspaceLoadKind>("ok");
+  const [pendingReplaceSteps, setPendingReplaceSteps] = useState(false);
   const loadGeneration = useRef(0);
 
   const directory = useMemo(
@@ -531,6 +540,31 @@ export function ProcessWorkspace({
     setInspectorTab("tag");
   };
 
+  // Only the confirm dialog calls this. It replaces the stream's steps from the
+  // diagram's tasks: services/api/process_model_router.py's _seed_from_tasks
+  // (:720) deletes every ProcessStepRow, then the MethodRows those steps used,
+  // then those methods' MethodParamRows.
+  const handleReplaceStepsFromDiagram = async (): Promise<void> => {
+    setSaving(true);
+    try {
+      await processModelService.seedFromProcess(engagementId, streamType);
+      notifyWizardProgressChanged();
+      setSaveMessage("Steps replaced from diagram.");
+      setBanner({
+        variant: "success",
+        message: "Steps replaced from diagram.",
+      });
+    } catch {
+      setSaveMessage("Could not replace steps from diagram.");
+      setBanner({
+        variant: "error",
+        message: "Could not replace steps from diagram.",
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
   if (loading || loadKind !== "ok" || !processState) {
     return (
       <WorkspaceLoadSwitch
@@ -566,33 +600,9 @@ export function ProcessWorkspace({
                   variant="outline"
                   className="gap-2"
                   disabled={busy}
-                  onClick={() => {
-                    void (async () => {
-                      setSaving(true);
-                      try {
-                        await processModelService.seedFromProcess(
-                          engagementId,
-                          streamType,
-                        );
-                        notifyWizardProgressChanged();
-                        setSaveMessage("Steps refreshed from diagram.");
-                        setBanner({
-                          variant: "success",
-                          message: "Steps refreshed from diagram.",
-                        });
-                      } catch {
-                        setSaveMessage("Could not refresh steps from diagram.");
-                        setBanner({
-                          variant: "error",
-                          message: "Could not refresh steps from diagram.",
-                        });
-                      } finally {
-                        setSaving(false);
-                      }
-                    })();
-                  }}
+                  onClick={() => setPendingReplaceSteps(true)}
                 >
-                  Refresh steps from diagram
+                  Replace steps from diagram
                 </Button>
               ) : null}
               <Button
@@ -806,6 +816,46 @@ export function ProcessWorkspace({
           ) : null}
         </div>
       </div>
+
+      <Dialog
+        open={pendingReplaceSteps}
+        onOpenChange={(open) => {
+          if (!open) {
+            setPendingReplaceSteps(false);
+          }
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Replace steps from diagram?</DialogTitle>
+            <DialogDescription>
+              This replaces every step, method and parameter for this process
+              from the diagram&apos;s tasks. Actor, method and data-flow capture
+              for this stream is deleted and cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setPendingReplaceSteps(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={busy}
+              onClick={() => {
+                setPendingReplaceSteps(false);
+                void handleReplaceStepsFromDiagram();
+              }}
+            >
+              Replace steps
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

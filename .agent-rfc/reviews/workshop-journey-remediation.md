@@ -728,86 +728,273 @@ state, no handler and no prop, so no client/server boundary moves and the
 directive's serializable-props rule is not engaged. Declared rather than left to
 inference.
 
+## Pass 6 — findings: 0
+
+**0 in the slice's files; one sibling and one e2e selector the plan does not
+name, both folded in; one environment artifact that made a gate read red and is
+not a regression.** Slice S9 (F8) —
+`apps/web/components/process/process-workspace.tsx`,
+`apps/web/components/process-model/process-model-workspace.tsx`,
+`apps/web/e2e/process-actor-method.spec.ts`, and a new
+`apps/web/lib/process/destructive-controls.test.ts`.
+
+- `irreversible-needs-confirmation` — OK, and the point of the slice. Three
+  controls wrote straight from a click with no dialog. Each now opens a confirm
+  that names what is lost, and the write moved out of the click handler so only
+  the dialog can reach it. `process-workspace.tsx`'s seed handler is lifted into
+  `handleReplaceStepsFromDiagram`; the two trash buttons set a `pending…` object
+  and nothing else.
+- `grep-for-siblings` — **a third control the plan does not name, in a file S9
+  already edits.** `process-model-workspace.tsx:879` is a `Trash2` button,
+  `aria-label="Remove global"`, whose `onClick` called `onRemove(g.id)` — wired
+  at `:638` to `processModelService.deleteGlobal(engagementId, streamType, id)`.
+  The plan's own test is named *"every destructive process control is behind a
+  confirm dialog"*; that name is false while this one is bare, so it is guarded
+  here rather than left for a rename of the test. It is inside this design's
+  globs. Found by grepping the file for `aria-label="Remove` and `delete`, not
+  by reading the plan.
+- **A second e2e selector that would have broken, also unnamed.**
+  `apps/web/e2e/process-actor-method.spec.ts:46` asserted
+  `getByRole("button", { name: "Refresh steps from diagram" })`. The plan's S9
+  lists no e2e change at all. Updated in **this** commit, the way S8 handled its
+  own selector, so S14's run does not go red for a reason that is not S14's. It
+  only asserts visibility, so no confirm step was added to the spec.
+- `docs-match-behaviour` — OK. "Refresh" promised a reload and performed a wipe.
+  The control now reads **"Replace steps from diagram"**. Beyond the plan's step
+  1, the two banner strings said the same false thing — `Steps refreshed from
+  diagram.` and `Could not refresh steps from diagram.` — and are now "replaced"
+  / "Could not replace". Renaming the button and leaving the toast would have
+  left the lie on screen one second later.
+- **PB-111's boundary respected.** `_seed_from_tasks`
+  (`services/api/process_model_router.py:720`, called at `:835` and `:865`) is
+  **not** touched. Its delete-before-write ordering is the F8 recovery gap and
+  belongs to PB-111; S9 makes the trigger deliberate, which is the containment
+  the plan asks for. No Python changed in this commit.
+- **Departure from the plan's Tests block, and why.** The plan asks the test to
+  assert that no destructive `onClick` sits on a `Button` outside a
+  `DialogTrigger`/`Dialog` block. **This codebase does not use `DialogTrigger`
+  for destructive actions.** Both precedents the plan sends you to —
+  `scope/enterprise-functions-directory.tsx:204` and
+  `scope/vertical-process-matrix.tsx:529` — use a controlled
+  `<Dialog open={pending !== null} onOpenChange={…}>` with the trigger elsewhere
+  in the tree; `grep -rln "DialogTrigger" apps/web/components apps/web/app`
+  returns `ui/dialog.tsx` and `engagements/create-engagement-dialog.tsx` only,
+  and the second is a create, not a destroy. Asserting that nesting would have
+  been asserting a shape that does not exist. What the test asserts instead:
+  each file wires a `<Dialog` and contains `cannot be undone`, **and** none of
+  the three destructive service calls has an `onClick` within the 160 characters
+  before it. That last one is stronger than the plan's fallback and it is the
+  property the slice actually establishes. **The nesting itself was verified by
+  reading the source and by clicking all three controls in a browser** — stated
+  here because a test cannot hold it (`gate-integrity`).
+- `guards-must-be-able-to-fail` — OK, **five** mutations, each fired, each
+  restored, `git diff` clean of all five: (1) both tests red before the change —
+  `process-workspace.tsx wires no Dialog` and `the control does not say Replace
+  steps from diagram`; (2) `deleteStep` re-wired straight to its `onClick` →
+  red; (3) `cannot be undone` dropped from the replace dialog → red naming that
+  file; (4) `PROCESS` pointed at `lib/process/steps-empty-copy.ts` → red on the
+  size guard, `read as 471 chars`, not a vacuous pass; (5) the button label
+  changed to "Rebuild steps" with the dialog **title** left alone → red,
+  `0 non-title occurrences`.
+- **Mutation (5) is there because mutation (3)'s first attempt exposed a weak
+  assertion of mine.** `Replace steps from diagram` occurs twice in the file —
+  the button label and the dialog title `Replace steps from diagram?` — so a
+  bare `includes` would have been satisfied by the title even with the button
+  renamed. The test now subtracts the title's occurrences from the phrase's and
+  asserts at least one remains. Found by the mutation refusing to apply, not by
+  reading.
+- `test-that-cannot-fail` — OK. `src()` asserts every file it reads is over
+  10,000 characters before any assertion runs on its text, so a moved or emptied
+  file fails loudly; mutation (4) proves it. The three destructive calls are
+  listed by exact name and each is asserted still present, so deleting a call
+  site fails rather than passing as "no offenders".
+- `run-the-gates-ci-lists` — `ci-web.yml`'s three steps, extracted from the
+  workflow and run as CI will: `npm test` **182 pass, 0 fail** exit 0;
+  `tsc errors: 38 baseline: 38` exit 0; `eslint errors: 543 baseline: 543`
+  exit 0. Neither ratchet moved; `apps/web/ci-baseline.json` unchanged. API
+  suite with Postgres 5434 and Fuseki 3030 up: **401 passed**. The plan's grep,
+  `grep -rn "Refresh steps from diagram" apps/web --include="*.tsx"`, returns
+  **nothing** — this slice's done-when grep is satisfiable as written, unlike
+  S8's. Widened to `*.ts` it returns two hits, both inside the new test's own
+  negative assertion; the test reads the two component files, never itself, so
+  nothing is exempting itself.
+- `backlog-discipline` — nothing to archive.
+  `grep -n "F8" docs/PRODUCT_BACKLOG.md docs/PRODUCT_ARCHIVE.md` returns **no
+  hits**: F8 is a `docs/UI_REVIEW_2026-12-04.md` finding with no backlog row.
+
+**Environment artifact that made a gate read red, recorded so the next session
+does not chase it.** Run after a dev server has been up, `npx tsc --noEmit`
+reports **42**, not 38, and the ci-web ratchet fails with
+`type errors rose from 38 to 42`. All four extra errors are in
+`.next/dev/types/validator.ts` (three `Cannot find name 'RouteHandlerConfig'`,
+one `Cannot find name 'ge'`), a file `next dev` generates and `tsconfig.json`
+explicitly includes via `.next/dev/types/**/*.ts`. Checked rather than assumed:
+the sorted error sets with S9 applied and with `apps/web` and `services`
+stashed are **identical**, so S9 adds none; `rm -rf apps/web/.next/dev/types`
+returns the count to **38**. `.next/` is gitignored (`apps/web/.gitignore:17`),
+so nothing dirties the tree. Run the ratchet before starting `next dev`, or
+clear that directory first.
+
+**The manual check the plan requires, and it was done.** `api` on 8000
+(`/health` → `{"status":"ok","fuseki":true,"postgres":"ok"}`), `next dev` on
+3001, engagement `eng-a774560a`, stream `o2c`, route
+`/engagements/eng-a774560a/streams/o2c/process` — all three controls live on
+that one screen, the two trash buttons on the **Steps** view and the replace
+button on the **BPMN diagram** view.
+
+- Seeded the stream from the baseline first: **140 steps**, 140 `Remove step`
+  buttons, 0 dialogs open.
+- **Remove step.** Clicking the first trash opened a dialog reading *"Remove
+  step? Remove Gather current and historic order information from this process?
+  Its actor, method and data-flow capture goes with it and cannot be undone."*
+  — the step named, not a generic warning. **Cancel wrote nothing:** dialog
+  closed, 140 buttons still on the page, and the API still reported
+  `140 steps` for the stream. Re-opened and pressed **Remove step**: 140 → 139.
+  A dialog whose confirm does not write would be worse than no dialog, so the
+  write path was exercised too, not only the cancel path.
+- **Remove global.** This control renders only when a global exists, and adding
+  one through the UI needs an ontology concept, which this engagement has none
+  of (Gap Analysis reports 0 concepts). A single `process_globals` row was
+  inserted into the local dev Postgres to reach the control, and **deleted
+  again afterwards** (`SELECT count(*) … → 0`). The dialog read *"Remove process
+  global? Remove orderBacklog from this process? …and this cannot be undone."*
+  **Cancel wrote nothing:** the row was still in the database afterwards.
+- **Replace steps from diagram.** The control reads "Replace steps from
+  diagram"; `Refresh steps` is gone from the rendered page. The dialog carries
+  the plan's exact body text. **Cancel wrote nothing:** the API still reported
+  `139 steps` and `1 global`. The confirm path was deliberately **not** fired —
+  it wipes every method and parameter for the stream, and the two other confirms
+  already demonstrate the dialog's confirm button writes.
+- The dev engagement was returned to its prior state: re-seeded to **140 steps**,
+  **0 globals**.
+
+**The three declared levers. S9 adds two dialogs, guards a third control and
+renames a button, so none is n/a.**
+
+- `keyboard-and-screen-reader-operable` — **checked, by keyboard, on the running
+  app.** The trigger is a real `<button>` with `tabIndex` 0. Focused it and
+  pressed **Enter**: the dialog opened and focus moved inside it, onto
+  **Cancel** — the non-destructive option takes focus, not the destructive one.
+  Pressed **Escape**: the dialog closed and focus returned to
+  "Replace steps from diagram". The dialog carries `aria-labelledby`, so its
+  title is announced. **Stated rather than glossed:** the primitive sets no
+  `aria-modal` attribute (`getAttribute('aria-modal')` is `null`); it is the
+  app's existing `components/ui/dialog.tsx`, unchanged by this slice, and the
+  two precedents have the same gap.
+- `works-at-real-viewport-sizes` — **checked at 1280x800 and 375x812** with the
+  dialog open. At 1280 it is 384x201 at (448, 300), fully inside the viewport,
+  no page overflow. At 375 it is 343x241 at (16, 286), fully inside, no page
+  overflow, and the footer stacks: Cancel and "Replace steps" each 311px wide
+  and full width. Nothing clipped, overlapped or scroll-trapped at either size.
+  **QUALIFIED:** those footer buttons are **32px** tall, under the 44px touch
+  guidance — the same size-sm the app uses for every dialog footer, including
+  the two precedents. Recorded, not filed, as S6's identical finding was.
+- `matches-the-existing-component-language` — **checked.** No new primitive and
+  no new pattern: the `pending… !== null` state, the `<Dialog open … onOpenChange>`
+  shape, the `DialogHeader`/`DialogTitle`/`DialogDescription`/`DialogFooter`
+  nesting, the outline Cancel and the `variant="destructive"` confirm are copied
+  from `scope/enterprise-functions-directory.tsx:204-242`, which was read first.
+  The one addition beyond that precedent is `disabled={busy}` on the confirming
+  button, which the plan's step 3 asks for and which the precedent does not have.
+
+**Next.js guide read:**
+`01-app/01-getting-started/05-server-and-client-components.md` (next@16.2.9),
+per `apps/web/AGENTS.md` — the relevant one here because S9 adds state and event
+handlers, which that guide places in Client Components. Both files already carry
+`"use client"` at the top, so the new `useState` and the dialog's handlers are
+already on the client side of the boundary and nothing moves across it.
+
 ## Sign-off
 
-Covers **S4, S5, S6, S7 and S8**, cumulatively. S9–S15 have not landed under
-this design; this block is rewritten as each lands.
+Covers **S4, S5, S6, S7, S8 and S9**, cumulatively. S10–S15 have not landed
+under this design; this block is rewritten as each lands.
 
 ```
-Group 1 · DRY & shared code           [x] checked — S7 copies alignment/page.tsx's exact prop expressions rather than inventing a shape; S6's tests went into the existing nav-truth.test.ts; S7's into the new lib/shell/ the plan names; S8's into the existing lib/alignment/ beside gap-priority.test.ts, reusing nav-truth.test.ts's walk shape
-Group 2 · Quality / safety            [x] checked — ci-web's ratchets have not moved across four UI slices (45/45, then 38/38 once PB-117 cleared seven TS7053; 543/543 throughout); the review route's fallback to the standard library is closed at the caller, not by weakening the fallback; S8 changes no behaviour at all — words on two screens, one e2e selector, one new test
-Group 3 · Architecture / hygiene      [x] checked — four out-of-scope blockers surfaced and declared rather than folded in: PB-116 (closed), PB-117 (closed), the breadcrumb defect recorded in Pass 3, and S8's own step 5 refused on scope in Pass 5 (services/api/alignment_router.py is gated and outside this design's globs)
-Group 4 · Process                     [x] checked — five slices, five commits, both trailers each; every departure from the plan recorded in the pass that made it, including the one step of S8 that did not land
-Group 5 · Intuitive UI                [x] checked — S6 walked in a browser at two viewports; S7's before/after read off the running app (11 → 10); S8's three renamed strings read off Gap Analysis and Reality at two viewports each
-Group 6 · Signal integrity            [x] checked — 28 mutations across the five slices, every one fired and was restored. S8 is this lever as a slice: one number meaning both "nothing documented" and "not aligned" is now named for what it measures
-Group 7 · Auth & session integrity    [x] n/a — no cookie, header, session, scope or auth path touched by any of the five slices
+Group 1 · DRY & shared code           [x] checked — S7 copies alignment/page.tsx's exact prop expressions rather than inventing a shape; S6's tests went into the existing nav-truth.test.ts; S7's into the new lib/shell/ the plan names; S8's into the existing lib/alignment/; S9's into the existing lib/process/, and its two dialogs are the scope/ precedent's wiring verbatim rather than a second dialog pattern
+Group 2 · Quality / safety            [x] checked — ci-web's ratchets have not moved across five UI slices (45/45, then 38/38 once PB-117 cleared seven TS7053; 543/543 throughout); S9 is the safety slice itself — three controls that destroyed captured work from a single click now confirm first, and the write moved out of the click handler so only the dialog can reach it
+Group 3 · Architecture / hygiene      [x] checked — five out-of-scope or out-of-plan items surfaced and declared rather than folded in silently: PB-116 (closed), PB-117 (closed), the breadcrumb defect (Pass 3), S8's step 5 refused on scope (Pass 5), and PB-111's recovery gap left alone by S9 (_seed_from_tasks untouched)
+Group 4 · Process                     [x] checked — six slices, six commits, both trailers each; every departure from the plan recorded in the pass that made it, including S8's undone step and S9's two unnamed siblings
+Group 5 · Intuitive UI                [x] checked — S6 walked in a browser at two viewports; S7's before/after read off the running app (11 → 10); S8's renamed strings read off Gap Analysis and Reality; S9's three dialogs opened, cancelled and (twice) confirmed on the running app, with the step count read back from the API each time
+Group 6 · Signal integrity            [x] checked — 33 mutations across the six slices, every one fired and was restored. S9's five include one that exposed a weak assertion of its own and was strengthened before it shipped
+Group 7 · Auth & session integrity    [x] n/a — no cookie, header, session, scope or auth path touched by any of the six slices
 
 Unverifiable-by-machine levers:
-  keyboard-and-screen-reader-operable     [x] checked (S6, S7, S8) — S6: Present is a header tab stop with a
-                                          visible ring, Enter navigated to /workshop. S7: the corrected
+  keyboard-and-screen-reader-operable     [x] checked (S6, S7, S8, S9) — S6: Present is a header tab stop with
+                                          a visible ring, Enter navigated to /workshop. S7: the corrected
                                           count is inside the trigger's aria-label, so the wrong number
                                           was being read aloud; verified in the accessibility tree.
                                           S8: the renamed heatmap column is a real <th>, so score cells are
-                                          announced "Capture completeness 0", and the new detail-panel
-                                          sentence precedes the six bars in DOM order. All four nodes S8
-                                          changed are non-interactive.
+                                          announced "Capture completeness 0".
+                                          S9: driven by keyboard on the running app — Enter on the trigger
+                                          opens the dialog, focus lands on Cancel (not the destructive
+                                          button), Escape closes it and focus returns to the trigger; the
+                                          dialog carries aria-labelledby.
                                           n/a for S4 and S5 — neither renders anything.
+                                          QUALIFIED (S9): components/ui/dialog.tsx sets no aria-modal
+                                          attribute. Pre-existing, shared with both precedents, not
+                                          changed by this slice.
                                           QUALIFIED (S8): the heatmap's scope rows are <tr> with onClick,
-                                          no tabIndex, no role — 0 focusable elements in the table, so they
-                                          cannot be reached by keyboard. PRE-EXISTING, not touched by S8,
-                                          owned by no slice in this plan. Recorded in Pass 5, not filed.
-  works-at-real-viewport-sizes            [x] checked (S6, S8) — 1280x800 and 375x812, nothing clipped or
-                                          overlapped, no horizontal overflow (scrollWidth === clientWidth
-                                          at both sizes on both S8 routes). S8's longest new string, the
-                                          heatmap header, needs no inner scroll at 1280 (1230 = 1230) and
-                                          wraps inside its own overflow-x-auto wrapper at 375.
+                                          no tabIndex, no role — 0 focusable elements in the table. They
+                                          cannot be reached by keyboard. PRE-EXISTING, owned by no slice.
+  works-at-real-viewport-sizes            [x] checked (S6, S8, S9) — 1280x800 and 375x812, nothing clipped or
+                                          overlapped, no page-level horizontal overflow at either size on
+                                          any of the routes touched. S9's dialog measures 384x201 at 1280
+                                          and 343x241 at 375, inside the viewport both times, footer
+                                          stacking to full-width buttons on mobile.
                                           n/a for S4, S5, S7 — S7 changes no layout.
-                                          QUALIFIED (S6): both new controls are 28px tall, under the
-                                          44px touch guidance — the design system's size-sm, shared
-                                          with every control beside them. Recorded, not filed.
-  matches-the-existing-component-language [x] checked (S6, S7, S8) — no new primitive in any of them; S7's two
-                                          lines are verbatim from a sibling route; S8 keeps
-                                          text-sm text-muted-foreground on the replaced paragraph, reuses the
-                                          panel's own text-xs text-muted-foreground for the new line, and
-                                          leaves the renamed <th>'s classes untouched.
+                                          QUALIFIED (S6, S9): dialog-footer and header controls are 28-32px
+                                          tall, under the 44px touch guidance — the design system's size-sm,
+                                          shared with every control beside them. Recorded, not filed.
+  matches-the-existing-component-language [x] checked (S6, S7, S8, S9) — no new primitive in any of them; S7's
+                                          two lines are verbatim from a sibling route; S8 reuses the panel's
+                                          own type classes; S9's dialogs are copied from
+                                          scope/enterprise-functions-directory.tsx:204-242, the app's existing
+                                          destructive-confirm pattern, with disabled={busy} added on the
+                                          confirming button as the plan asks.
 
 Tests added:           S4: test_every_called_workflow_exists
                        S5: + test_web_ci_runs_the_unit_gate, test_web_ci_baseline_is_readable,
                            test_no_gate_step_is_tagged_on_a_uses_step
                        S6: apps/web/lib/nav-truth.test.ts — four
-                       S7: apps/web/lib/shell/engagement-route-props.test.ts — every engagement route
-                           passes the function directory to AppShell
-                       S8: apps/web/lib/alignment/score-vocabulary.test.ts — one,
-                           "no screen calls the coverage total an alignment score"
-Mutation-checked:      yes — 28 across the five slices, every one fired, every one restored, git diff
-                       clean of all of them. S8's four are listed in Pass 5.
-Fixtures re-pinned:    apps/web/ci-baseline.json (S5, new; unmoved by S6, S7 and S8 — S8 lowers no count).
+                       S7: apps/web/lib/shell/engagement-route-props.test.ts — one
+                       S8: apps/web/lib/alignment/score-vocabulary.test.ts — one
+                       S9: apps/web/lib/process/destructive-controls.test.ts — two,
+                           "every destructive process control is behind a confirm dialog" and
+                           "the button says replace, not refresh"
+Mutation-checked:      yes — 33 across the six slices, every one fired, every one restored, git diff
+                       clean of all of them. S9's five are listed in Pass 6.
+Fixtures re-pinned:    apps/web/ci-baseline.json (S5, new; unmoved by S6, S7, S8 and S9 — none lowers a count).
                        .agent-rfc/fixtures/knowledge_graph.json rebuilt in each slice's own commit.
-Gates run (S8):        ci-web.yml's three steps, as CI will run them:
-                         Unit (npm test)                 180 pass, 0 fail   exit 0
+Gates run (S9):        ci-web.yml's three steps, as CI will run them:
+                         Unit (npm test)                 182 pass, 0 fail   exit 0
                          Type errors do not increase     38  / baseline 38  exit 0
                          Lint errors do not increase     543 / baseline 543 exit 0
                        API suite (Postgres 5434 + Fuseki 3030 up)           401 passed
                        bash .githooks/process-gate kg check                 green
-                       the plan's grep row: "Alignment score" 3 hits → 1; with "alignment scores first",
-                         5 → 2. What remains is the initiative-provenance prose the plan itself
-                         allowlists by exact path, so the plan's literal "expect: no output" cannot
-                         hold as written — see Pass 5.
-Browser walk (S8):     next dev on 3001 + API on 8000, /health ok. eng-a774560a. Gap Analysis renders
-                       "Least-documented units first — the score is capture completeness, not a purpose
-                       verdict.", the heatmap column CAPTURE COMPLETENESS, and the detail-panel line
-                       "All six terms measure how much is captured, not whether it serves the stated
-                       purpose." Reality renders "Capture completeness 0". Both at 1280x800 and 375x812.
+                       the plan's grep row: "Refresh steps from diagram" over *.tsx — no output, as its
+                         done-when requires.
+Measurement trap:      tsc reads 42, not 38, after `next dev` has run — four errors in the generated
+                       .next/dev/types/validator.ts, which tsconfig includes. Not a regression: the error
+                       sets with S9 applied and with the slice stashed are identical, and clearing that
+                       directory returns the count to 38. Recorded in Pass 6.
+Browser walk (S9):     next dev on 3001 + API on 8000, /health ok. eng-a774560a, stream o2c. All three
+                       controls clicked. Remove step: dialog names the step, Cancel left 140 steps on the
+                       page and 140 at the API, confirm took it to 139. Remove global: dialog names the
+                       global, Cancel left the row in Postgres. Replace steps: dialog carries the plan's
+                       body text, Cancel left 139 steps and 1 global; its confirm was deliberately not
+                       fired. Keyboard and both viewports as above. The dev engagement was restored
+                       (re-seeded to 140 steps, 0 globals).
 Not run:               Playwright — ots-keycloak-1 is stopped and sso-required fails closed without
-                       Keycloak on 8081. NO e2e run is claimed for any of the five slices, S8's own
-                       selector change included; the string it expects was confirmed in a real browser
-                       instead.
+                       Keycloak on 8081. NO e2e run is claimed for any of the six slices. S9 moved a
+                       second selector (e2e/process-actor-method.spec.ts:46) unrun, as S8 did with its
+                       own; both strings were confirmed in a real browser instead.
 Not done, declared:    S8 step 5 — the _score_unit docstring in services/api/alignment_router.py. The file
-                       is gated and outside this design's scope globs (pg._any → False). It needs its own
-                       design record, as PB-116 and PB-117 did. No behaviour depends on it.
+                       is gated and outside this design's scope globs (pg._any → False). Carried on
+                       PB-109's backlog row for that design to pick up. No behaviour depends on it.
 Known red, declared:   PB-113 — tsc 38 / eslint 543 absolute counts. Ratcheted, not zeroed.
-                       PB-109 — Open, blocked on PB-108. S8 reserves the word "alignment" for the verdict
-                       PB-109 will hold; it does not build it.
+                       PB-109 — Open, blocked on PB-108.
+                       PB-111 — _seed_from_tasks still deletes before it writes. S9 contains the trigger;
+                       it does not preserve the last good state, and must not be read as having done so.
                        The heatmap rows' keyboard unreachability (Pass 5), pre-existing and unfiled.
 GitHub Actions:        still has executed nothing. Measure the lead with
                        `git rev-list --count origin/main..HEAD`; unpushed.

@@ -1568,7 +1568,7 @@
       "node_type": "CodebaseFile",
       "language": "typescript",
       "symbols": [],
-      "last_modified": "2026-08-16T20:18:43Z",
+      "last_modified": "2026-12-05T21:24:39Z",
       "id": "apps/web/e2e/process-actor-method.spec.ts"
     },
     {
@@ -3020,7 +3020,7 @@
       "symbols": [
         "ProcessModelWorkspace"
       ],
-      "last_modified": "2026-11-25T05:44:12Z",
+      "last_modified": "2026-12-05T21:24:39Z",
       "id": "apps/web/components/process-model/process-model-workspace.tsx"
     },
     {
@@ -3066,7 +3066,7 @@
       "symbols": [
         "ProcessWorkspace"
       ],
-      "last_modified": "2026-11-25T05:04:31Z",
+      "last_modified": "2026-12-05T21:24:39Z",
       "id": "apps/web/components/process/process-workspace.tsx"
     },
     {
@@ -6451,6 +6451,13 @@
       "symbols": [],
       "last_modified": "2026-12-05T20:09:58Z",
       "id": "apps/web/lib/alignment/score-vocabulary.test.ts"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "typescript",
+      "symbols": [],
+      "last_modified": "2026-12-05T21:22:56Z",
+      "id": "apps/web/lib/process/destructive-controls.test.ts"
     }
   ],
   "edges": [
