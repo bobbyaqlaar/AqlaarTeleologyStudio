@@ -252,9 +252,7 @@ async def _build_stream_alignment(
         ambitions = list(row.ambitions or []) if row else []
         org = {**EMPTY_ORG, **((row.org_ambitions or {}) if row else {})}
 
-        evidence = _unit_evidence(
-            unit, tasks, element_meta, classes, comments, row_ids
-        )
+        evidence = _unit_evidence(unit, tasks, element_meta, classes, comments, row_ids)
         score, breakdown = _score_unit(goals, ambitions, evidence)
         unit_models.append(
             AlignmentUnitModel(

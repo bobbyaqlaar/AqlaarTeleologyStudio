@@ -19,7 +19,11 @@ def stream_is_enabled(config: list[Any] | None, stream_type: str) -> bool:
 
 
 def enabled_stream_types(config: list[Any] | None, stream_types: list[str]) -> set[str]:
-    return {stream_type for stream_type in stream_types if stream_is_enabled(config, stream_type)}
+    return {
+        stream_type
+        for stream_type in stream_types
+        if stream_is_enabled(config, stream_type)
+    }
 
 
 def all_streams_covered(required: set[str], covered: set[str]) -> bool:

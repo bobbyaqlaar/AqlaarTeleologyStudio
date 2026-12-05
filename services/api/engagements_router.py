@@ -973,9 +973,7 @@ async def get_progress(
             row = _get_or_404(session, engagement_id)
             streams = _streams_for(session, engagement_id)
             config = row.value_streams_config or []
-            active_streams = [
-                s for s in streams if stream_is_enabled(config, s.type)
-            ]
+            active_streams = [s for s in streams if stream_is_enabled(config, s.type)]
             loaded = [s for s in active_streams if s.baseline_loaded]
             loaded_types = [s.type for s in loaded]
             required = set(loaded_types)
