@@ -23,6 +23,8 @@ export default async function ReviewPage({
       engagementId={engagement.id}
       loadedStream={firstLoadedStream(engagement)}
       currentStep="review"
+      enterpriseFunctions={engagement.enterpriseFunctions}
+      functionUnits={engagement.functionUnits}
       title="Review and approve"
     >
       <ReviewWorkspace engagementId={engagement.id} />

@@ -58,6 +58,8 @@ export default async function StreamDetailPage({
       ]}
       engagementId={engagement.id}
       currentStep="streams"
+      enterpriseFunctions={engagement.enterpriseFunctions}
+      functionUnits={engagement.functionUnits}
       title={`${meta.shortLabel} · ${meta.label}`}
       actions={
         <Link

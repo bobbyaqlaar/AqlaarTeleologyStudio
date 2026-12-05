@@ -3188,7 +3188,7 @@
       "symbols": [
         "ReviewPage"
       ],
-      "last_modified": "2026-11-25T12:44:28Z",
+      "last_modified": "2026-12-05T19:06:53Z",
       "id": "apps/web/app/engagements/[id]/review/page.tsx"
     },
     {
@@ -3215,7 +3215,7 @@
       "symbols": [
         "StreamDetailPage"
       ],
-      "last_modified": "2026-11-25T12:44:36Z",
+      "last_modified": "2026-12-05T19:06:05Z",
       "id": "apps/web/app/engagements/[id]/streams/[streamId]/page.tsx"
     },
     {
@@ -6417,6 +6417,13 @@
       "pillar": null,
       "created_at": "2026-12-05T18:35:12Z",
       "id": "rfc:reviews/pb-116-ruff-format-residue.md"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "typescript",
+      "symbols": [],
+      "last_modified": "2026-12-05T19:03:00Z",
+      "id": "apps/web/lib/shell/engagement-route-props.test.ts"
     }
   ],
   "edges": [

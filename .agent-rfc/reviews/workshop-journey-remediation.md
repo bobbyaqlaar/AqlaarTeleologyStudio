@@ -450,63 +450,175 @@ navigations. It confirms `<Link href>` as the current API and that links are
 prefetched when they enter the viewport; nothing in it deprecates what the
 existing code and these two additions do.
 
+## Pass 4 — findings: 0
+
+**0 in the slice's files; 1 pre-existing blocker found in the browser and filed
+as PB-117.** Slice S7 (F10) — `apps/web/app/engagements/[id]/review/page.tsx`,
+`apps/web/app/engagements/[id]/streams/[streamId]/page.tsx`, and a new
+`apps/web/lib/shell/engagement-route-props.test.ts`.
+
+- `single-source-of-truth` — OK. The review route rendered `<AppShell>` without
+  `enterpriseFunctions` or `functionUnits`, so `AppHeader` passed `undefined`
+  twice to `FunctionDirectoryPopover`, and
+  `resolveEnterpriseFunctions(undefined, undefined)` fell through
+  `functionUnitsFor(undefined)` to the **full standard `FUNCTION_UNITS`
+  library** (`lib/constants/function-units.ts:121-131`, read at those lines).
+  The fix passes the engagement's own two fields, copied verbatim from
+  `alignment/page.tsx`, which was read first rather than invented.
+- **Measured in a browser, both ways.** `FUNCTION_UNITS.length` is **11**;
+  engagement `eng-a774560a` has `enterpriseFunctions: 10`. On `/review`:
+  before the fix the header's accessible name is **"Enterprise functions
+  directory (11)"**, after it is **"(10)"**. That is the defect and its repair,
+  read off the running app rather than argued from the call graph. The same
+  count is printed twice more into the trigger badge and the popover label
+  (`function-directory-popover.tsx:39, :48, :55`), so the wrong number was on
+  screen three times.
+- `grep-for-siblings` — **the test found a second offender the plan does not
+  name.** The plan fixes `review/page.tsx` alone. Walking every `page.tsx` under
+  `app/engagements/[id]`, fifteen files, thirteen render `<AppShell>` and **two**
+  passed neither prop: `review/page.tsx` and
+  `streams/[streamId]/page.tsx`. Both are the same defect with the same
+  two-line fix, both are inside this design's `apps/web/app/engagements/**`
+  glob, and both are fixed here. This is exactly the lever F10 says would have
+  caught the original site: applying a fix route by route is how one gets
+  missed.
+- `aggregates-name-their-scope` / `ambiguous-signals` — OK. A count that silently
+  falls back to someone else's catalogue is the sharp form of this: the screen
+  did not say "unknown" or "0", it said **11**, confidently, on a sign-off
+  screen where a consultant reads the number as the client's own directory. The
+  fallback itself is **not** changed — it is correct for a legacy engagement
+  with no config, and the plan is right that the defect was a caller passing
+  nothing.
+- `guards-must-be-able-to-fail` — OK, four mutations, each restored:
+  `enterpriseFunctions` removed from the review route → the test fires naming
+  `app/engagements/[id]/review/page.tsx`; `functionUnits` removed → fires on the
+  same file; both removed from the stream-detail route → fires naming it; and
+  the walk pointed at an empty directory → fires with
+  `walked 0 page.tsx under app/engagements/[id]`. Before the fix the test was
+  red and named **both** offenders.
+- `test-that-cannot-fail` — OK, and designed against it. The test asserts the
+  walk found ≥7 `page.tsx` **and** that ≥7 of them render `<AppShell>` before it
+  asserts anything per-file, so a moved folder or a renamed file cannot read as
+  a clean sweep. The exemption list is `NO_ENGAGEMENT_IN_SCOPE`, **empty**, and
+  documented as exact paths only — a pattern would quietly exempt the next route
+  added under the same folder. The two routes with no `<AppShell>` at all
+  (`workshop/page.tsx`, the full-screen presenter, and
+  `streams/[streamId]/process-model/page.tsx`) are filtered by the `<AppShell`
+  test itself, not by an allowlist, so neither needs an entry.
+- `search-before-writing` — the test is in `lib/shell/engagement-route-props.test.ts`,
+  **the path the plan names**, and `lib/shell/` is created for it. Unlike S6's
+  tests there is no existing home: this file's subject is route props, not
+  navigation truth, and nothing in `lib/` walks `app/`. `npm test` globs
+  `lib/**/*.test.ts`, which `sh` expands one level deep, so a file at
+  `lib/shell/` is picked up — confirmed by the suite count rising 172 → 173.
+- `run-the-gates-ci-lists` — `ci-web.yml`'s three steps, extracted from the
+  workflow and run as CI will: `npm test` **173 pass, 0 fail**;
+  `tsc errors: 45 baseline: 45`; `eslint errors: 543 baseline: 543`. Neither
+  ratchet moved. The API suite is **401 passed** — no Python changed. The plan's
+  own grep row now reads `review:1`, with `alignment:2 initiatives:2 reality:1
+  settings:1 audit:1 connectors:1` unchanged, which is its stated expectation.
+
+**PB-117 — the sign-off screen crashes, and blames the API for it.**
+Loading `/review` for `eng-f27e122e` — the engagement S6 was walked on, whose
+streams include `custom-claims-intake` — replaces the whole screen with
+"Could not load engagement. The API did not return this view." The console says
+`TypeError: Cannot read properties of undefined (reading 'shortLabel')` inside
+`<ReviewWorkspace>`, and **every API request on that page returned 200**.
+`review-workspace.tsx:311` does `VALUE_STREAM_META[stream.type].shortLabel`;
+`VALUE_STREAM_META` has five keys and a custom stream type is not one of them.
+`lib/constants/value-streams.ts:50` already has the safe helper
+`streamShortLabel`, which falls back to the id; the review screen does not use
+it. Two separate defects: the crash, and an error boundary that reports a client
+render failure as a backend outage.
+
+Checked, not assumed, before calling it pre-existing: the crash reproduces with
+S7's change **stashed**, and does not reproduce on `eng-a774560a`, which has no
+custom stream. `grep -rn "VALUE_STREAM_META\["` over `app`, `components` and
+`lib` returns **34 sites in 16 files** against 8 uses of the safe helper — a
+family, of which only the review screen was exercised. Not fixed here:
+`components/review/**` is outside this design's sixteen scope globs, and a sweep
+of 34 sites is a slice of its own, not a line in a slice about route props.
+Filed as **PB-117**.
+
+**The three declared levers.** S7 changes two `<AppShell>` prop lists and adds a
+test; it introduces no control and no layout.
+
+- `keyboard-and-screen-reader-operable` — **checked, and it is the point of the
+  fix.** The number this slice corrects is read out as part of the control's
+  accessible name: the trigger's `aria-label` is
+  `Enterprise functions directory (${functions.length})`
+  (`function-directory-popover.tsx:39`). A screen-reader user heard "11" on a
+  screen whose client has 10 functions, which is worse than seeing it. Verified
+  by reading the accessible name out of the accessibility tree before and after.
+- `works-at-real-viewport-sizes` — **n/a.** No layout changes; the popover and
+  its trigger are untouched and were checked at two viewports in Pass 3.
+- `matches-the-existing-component-language` — **checked, trivially.** The two
+  added lines are the exact prop names and source expressions
+  `alignment/page.tsx` and `initiatives/page.tsx` already use. No new prop, no
+  new component, no new shape.
+
+**Next.js guide read:** none newly required — S7 adds no navigation, no new
+route, no data fetching and no client component; it passes two existing props
+through an existing server component. The linking guide read for Pass 3
+(`01-app/01-getting-started/04-linking-and-navigating.md`, next@16.2.9) remains
+the one this work touched. Declared rather than left to inference.
+
 ## Sign-off
 
-Covers **S4, S5 and S6**, cumulatively. S7–S15 have not landed under this
+Covers **S4, S5, S6 and S7**, cumulatively. S8–S15 have not landed under this
 design; this block is rewritten as each lands.
 
 ```
-Group 1 · DRY & shared code           [x] checked — the four S6 tests went into the existing lib/nav-truth.test.ts rather than two new files that would each re-copy its src() helper; the orphaned panel is deleted, not re-wired
-Group 2 · Quality / safety            [x] checked — ci-web's two ratchets did not rise (45/45, 543/543); both new controls are plain <a href> with the design system's own focus ring
-Group 3 · Architecture / hygiene      [x] checked — Pass 1's doc clause closed in S5; PB-116 filed in S5 and closed in its own commit; one breadcrumb defect noticed in S6, recorded in Pass 3, deliberately unfiled
-Group 4 · Process                     [x] checked — three slices, three commits, both trailers each; S6's departure from the plan's test-file names is recorded with the lever that drove it
-Group 5 · Intuitive UI                [x] checked — FIRST slice with a screen: both new routes walked in a browser at two viewports, Enter-navigated from the keyboard, screenshots taken
-Group 6 · Signal integrity            [x] checked — 7 mutations against S6's tests, 8 against S5's, 4 against the ratchet reader, 1 vacuity check in S4; all fired
-Group 7 · Auth & session integrity    [x] n/a — no cookie, header, session, scope or auth path touched by any of the three slices
+Group 1 · DRY & shared code           [x] checked — S7 copies alignment/page.tsx's exact prop expressions rather than inventing a shape; S6's tests went into the existing nav-truth.test.ts; S7's into the new lib/shell/ the plan names, because nothing in lib/ walked app/
+Group 2 · Quality / safety            [x] checked — ci-web's ratchets have not moved across three UI slices (45/45, 543/543); the review route's fallback to the standard library is closed at the caller, not by weakening the fallback
+Group 3 · Architecture / hygiene      [x] checked — three out-of-scope blockers surfaced and filed rather than folded in: PB-116 (closed), PB-117 (open), plus the breadcrumb defect recorded in Pass 3
+Group 4 · Process                     [x] checked — four slices, four commits, both trailers each; every departure from the plan recorded in the pass that made it
+Group 5 · Intuitive UI                [x] checked — S6 walked in a browser at two viewports; S7's before/after read off the running app (11 → 10)
+Group 6 · Signal integrity            [x] checked — 24 mutations across the four slices, every one fired and was restored
+Group 7 · Auth & session integrity    [x] n/a — no cookie, header, session, scope or auth path touched by any of the four slices
 
-Unverifiable-by-machine levers — S6 CHECKED them; S4 and S5 had no screen:
-  keyboard-and-screen-reader-operable     [x] checked (S6) — Present is a header tab stop between the
-                                          Functions popover and Settings, ring visible in the
-                                          screenshot, Enter navigated to /workshop. Compare is stop
-                                          25 of 27. aria-label "Present this engagement".
+Unverifiable-by-machine levers:
+  keyboard-and-screen-reader-operable     [x] checked (S6, S7) — S6: Present is a header tab stop with a
+                                          visible ring, Enter navigated to /workshop. S7: the corrected
+                                          count is inside the trigger's aria-label, so the wrong number
+                                          was being read aloud; verified in the accessibility tree.
                                           n/a for S4 and S5 — neither renders anything.
-  works-at-real-viewport-sizes            [x] checked (S6) — 1280x800 and 375x812: neither control
-                                          clipped, elementFromPoint returns each control at its own
-                                          centre (nothing overlaps), scrollWidth 375 at mobile.
-                                          QUALIFIED: both are 28px tall, under the 44px touch
-                                          guidance — the design system's size-sm, shared with every
-                                          control beside them. Recorded, not filed.
-  matches-the-existing-component-language [x] checked (S6) — ghost/sm in the header like Settings;
-                                          outline/sm on step 5, the same primitive and gap-1.5 that
-                                          reality-workspace.tsx:235 already uses. No new primitive.
+  works-at-real-viewport-sizes            [x] checked (S6) — 1280x800 and 375x812, nothing clipped or
+                                          overlapped, no horizontal overflow. n/a for S4, S5, S7 —
+                                          S7 changes no layout.
+                                          QUALIFIED (S6): both new controls are 28px tall, under the
+                                          44px touch guidance — the design system's size-sm, shared
+                                          with every control beside them. Recorded, not filed.
+  matches-the-existing-component-language [x] checked (S6, S7) — no new primitive in either; S7's two
+                                          lines are verbatim from a sibling route.
 
-Tests added:           S4: services/api/tests/test_ci_workflow_refs.py::test_every_called_workflow_exists
+Tests added:           S4: test_every_called_workflow_exists
                        S5: + test_web_ci_runs_the_unit_gate, test_web_ci_baseline_is_readable,
                            test_no_gate_step_is_tagged_on_a_uses_step
-                       S6: apps/web/lib/nav-truth.test.ts — every WORKFLOW_STEPS entry resolves to a
-                           route; the header offers a route to the presenter on engagement routes;
-                           the gap-analysis screen offers a route to the baseline comparison; no
-                           component imports the deleted objectives context panel
-Mutation-checked:      yes — 20 mutations across the three slices, every one fired, every one
-                       restored. S6's seven are listed in Pass 3; git diff is clean of all of them.
-Fixtures re-pinned:    apps/web/ci-baseline.json (S5, new; unchanged by S6 — neither count moved).
+                       S6: apps/web/lib/nav-truth.test.ts — four
+                       S7: apps/web/lib/shell/engagement-route-props.test.ts — every engagement route
+                           passes the function directory to AppShell
+Mutation-checked:      yes — 24 across the four slices, every one fired, every one restored, git diff
+                       clean of all of them. S7's four are listed in Pass 4.
+Fixtures re-pinned:    apps/web/ci-baseline.json (S5, new; unmoved by S6 and S7).
                        .agent-rfc/fixtures/knowledge_graph.json rebuilt in each slice's own commit.
-Gates run (S6):        ci-web.yml's three steps, extracted from the workflow and run as CI will:
-                         Unit (npm test)                 172 pass, 0 fail   exit 0
+Gates run (S7):        ci-web.yml's three steps, as CI will run them:
+                         Unit (npm test)                 173 pass, 0 fail   exit 0
                          Type errors do not increase     45  / baseline 45  exit 0
                          Lint errors do not increase     543 / baseline 543 exit 0
                        API suite (Postgres 5434 + Fuseki 3030 up)           401 passed
                        bash .githooks/process-gate kg check                 green
-Browser walk (S6):     next dev on localhost:3001 + API on 8000, engagement eng-f27e122e, six
-                       streams with o2c loaded. Clicked Present from Gap Analysis; reached the
-                       presenter's "Prepare the session". Takes ~10s from a cold click on this dev
-                       build. A first load before uvicorn was ready showed "Couldn't load this
-                       workspace" (CORS on a refused connection); it did not recur once warm.
+                       the plan's grep row                                  review:1, siblings unchanged
+Browser walk (S7):     next dev on 3001 + API on 8000. eng-a774560a (no custom stream): /review header
+                       reads "Enterprise functions directory (11)" with the fix stashed and "(10)" with
+                       it applied, against the engagement's enterpriseFunctions: 10 and a standard
+                       library of 11. eng-f27e122e (custom stream): /review does not render at all —
+                       PB-117, pre-existing, reproduced with the fix stashed.
 Not run:               Playwright — ots-keycloak-1 is stopped and sso-required fails closed without
-                       Keycloak on 8081. NO e2e run is claimed for any of the three slices.
-                       Absolute tsc / eslint counts are not a gate (PB-113); the ratchet is.
-GitHub Actions:        still has executed nothing. 51 commits ahead of origin/main and unpushed.
-                       S4 removed the reason the API workflow could not load, S5 added the frontend
-                       job and PB-116 cleared the format step, but nothing here has run on GitHub
-                       and no row anywhere may be called green.
+                       Keycloak on 8081. NO e2e run is claimed for any of the four slices.
+Known red, declared:   PB-117 — the sign-off screen crashes on a custom stream and reports it as an API
+                       outage. Out of this design's scope; 34 unsafe VALUE_STREAM_META lookups in 16
+                       files, only one of them exercised.
+                       PB-113 — tsc 45 / eslint 543 absolute counts. Ratcheted, not zeroed.
+GitHub Actions:        still has executed nothing. 52 commits ahead of origin/main and unpushed.
 ```
