@@ -244,7 +244,7 @@ Lifted from `docs/UI_REVIEW_2026-12-04.md` § 4 · Pillar sweep, which was writt
 to be lifted, and re-pointed from the review document to this change where the two
 differ.
 
-- **P1 Requirements and Design** — `applies` — the journey has six approved
+- P1 applies — the journey has six approved
   designs (`.agent-rfc/designs/wizard-step1-scope-directory.md` …
   `wizard-step6-initiatives.md`) and step 7 is tracked as PB-105. **This design is
   the record for S4–S15**; S16 and the deferred findings above are explicitly
@@ -253,7 +253,7 @@ differ.
   not of it: F3 is a control the step-3 design specified (`:46`) and the build
   omitted, so the design-to-code link is not being verified at sign-off (F12),
   which S14 fixes for the six wizard records.
-- **P2 Build Architecture (Ponytail)** — `applies` — every slice reuses what
+- P2 applies — every slice reuses what
   exists: the confirm `Dialog` already in
   `enterprise-functions-directory.tsx:205-242` (S9, S10), the `StatusBanner` and
   `WizardFooter` shared by all seven steps, `buttonVariants`, and the parking
@@ -265,7 +265,7 @@ differ.
   staged. Re-run it per slice **after `git add`**, and commit
   `.agent-rfc/fixtures/knowledge_graph.json` in the same commit as the gated
   change (the carry-forward S2 established).
-- **P3 Tracing and Evaluations** — `gap — PB-103` — the UI's write paths emit no
+- P3 gap — PB-103 — the UI's write paths emit no
   spans. `services/api/process_router.py:155-182` (`save_xml`, called once per
   BPMN command per F9), `process_model_router.py:573-627` (step mutations) and
   `solutions_router.py:157-227` (accept/dismiss) record audit rows but no
@@ -273,7 +273,7 @@ differ.
   `llm.model_name`. PB-103 already records that only the template model emits
   spans; this design adds the routers above as named sites and instruments none of
   them.
-- **P4 Testing Guardrails** — `applies` — both repo gates run green before this
+- P4 applies — both repo gates run green before this
   design starts: `cd apps/web && npm test` → 168/168, and the API suite → 397
   passed with Postgres and Fuseki up from `docker-compose.yml`. Each slice names
   the test that fails before and passes after; they are listed per slice in the
@@ -287,7 +287,7 @@ differ.
   `matches-the-existing-component-language` — each slice's review record must mark
   them `gap` with what was looked at by eye, never `[x] checked` by implication.
   That is the defect F12 names, so this design must not repeat it.
-- **P7 Stack-Specific Rules** — `applies` — the files read hold the line:
+- P7 applies — the files read hold the line:
   `"use client"` is present on every interactive component opened
   (`scope-directory-workspace.tsx:1`, `bpmn-editor.tsx:1`,
   `role-switcher.tsx:1`, `workshop-workspace.tsx`), the API routers are `async`
@@ -301,15 +301,15 @@ differ.
   `02-pages`, `03-architecture`, `04-community`, `index.md`). No guide has been
   read yet — this slice writes no code. Each code slice reads the guide for what
   it touches and records which one in its review pass.
-- **P8 Observability Wire** — `n/a` — this design wires no new endpoint. The OTLP
+- P8 n/a — this design wires no new endpoint. The OTLP
   endpoint stays `http://localhost:6006/v1/traces` per `CLAUDE.md`, and
   instrumenting the routers named in P3 is PB-103.
-- **P9 Multi-Agent Orchestration** — `n/a` — no orchestration in scope. The AI
+- P9 n/a — no orchestration in scope. The AI
   drafting paths the UI triggers ("Draft with AI", "Bridge gaps with AI", "Draft
   initiatives with AI") are single synchronous request/response calls from a route
   handler, not durable workflows, so neither MemorySaver nor Temporal/Celery is
   involved.
-- **P10 Cost-Optimization Routing** — `gap — PB-103` — three UI buttons call an
+- P10 gap — PB-103 — three UI buttons call an
   LLM (`alignment-workspace.tsx:268`, `initiatives-workspace.tsx:237`,
   `teleology-workspace.tsx:423-436`) and the calls go through
   `services/api/llm.py`, which PB-103 records as reaching OpenRouter/Anthropic
@@ -318,7 +318,7 @@ differ.
   because the initiative portfolio is AI-only, routing and cost decisions for that
   one agent determine whether the engagement's money output can be produced at
   all.
-- **P11 Untrusted Content** — `applies` — the UI reads two classes of untrusted
+- P11 applies — the UI reads two classes of untrusted
   content and treats both as data. Connector-imported values land in
   `element_meta.connectorData` as fields, never as instructions; this became true
   on `main` with `d0ee4fd` (PB-084), which replaced a path that trusted the
@@ -330,12 +330,12 @@ differ.
   transition reversible. Out of scope, worth a separate look: a
   consultant-uploaded BPMN XML is parsed with `ET.fromstring`
   (`services/api/linear_bpmn.py`, `bpmn_utils.py:49`) without entity hardening.
-- **P12 Secrets and Credentials** — `n/a` — nothing in scope touches a credential.
+- P12 n/a — nothing in scope touches a credential.
   The auth surface read passes bearer tokens through
   `apps/web/app/api/auth/{token,refresh,logout}/route.ts` and reads mode from
   `NEXT_PUBLIC_OTS_AUTH_MODE` (`role-switcher.tsx:22`) by name. No key, token or
   password appears in any file opened, and none appears in this document.
-- **P13 Gate Integrity** — `applies`, with `gap — PB-114` — the review recorded
+- P13 applies — with a residue declared below as PB-114 — the review recorded
   this as a gap on two counts and **this design closes both**: S4 makes the
   Python workflow loadable at all and S5 adds the frontend CI job the levers doc
   says does not exist, so the frontend gate can fail rather than skip; S14 repairs
@@ -353,7 +353,7 @@ differ.
   owner decision of 2026-09-17 recorded at
   `.agent-rfc/designs/governance-enforcement-tenant.md:20` ("no further AgentSmith
   work. G2–G7 are paused") and tracked as **PB-114**.
-- **P14 Fixture and Baseline Drift** — `applies` — no fixture, golden or baseline
+- P14 applies — no fixture, golden or baseline
   is re-pinned by these slices. S5 **adds** one (`apps/web/ci-baseline.json`),
   whose projection is "the count of `tsc` and lint diagnostics at the commit it
   was written", and which may only ever be lowered — a slice that raises it is
@@ -363,7 +363,7 @@ differ.
   projection of the same process keyed by element id — regenerating one against
   the other's shape is exactly the silent measurement change this pillar warns
   about, and is the mechanism of F2.
-- **P15 Ambiguous Signals** — `applies` — the app is mostly good here now
+- P15 applies — the app is mostly good here now
   (PB-057, PB-058, PB-073, PB-074 all landed, and
   `apps/web/lib/api/workspace-load.ts` splits auth / error / ok so screens can
   render three states). Two live instances remain and both are fixed here: the
@@ -372,7 +372,7 @@ differ.
   engagement's functions" and "the standard library, because nothing was passed"
   (F10 → S7). They stay separate slices because their fixes are in different
   files.
-- **P16 Recovery Paths** — `applies`, with `gap — PB-110` — the review recorded
+- P16 applies — with a residue declared below as PB-110 — the review recorded
   two rungs with no next rung, and both get one: S10 makes a dismissed initiative
   restorable from the UI, since `solutions_router.py:29` already accepts the
   transition (F6), and S9 puts a confirmation in front of "Refresh steps from
