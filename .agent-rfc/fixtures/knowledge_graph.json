@@ -6380,6 +6380,22 @@
       "pillar": null,
       "created_at": "2026-12-04T21:49:07Z",
       "id": "superpowers:plan:plans/2026-12-04-workshop-journey-remediation.md"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "Workshop journey remediation",
+      "source_file": ".agent-rfc/designs/workshop-journey-remediation.md",
+      "pillar": null,
+      "created_at": "2026-12-05T16:17:21Z",
+      "id": "rfc:designs/workshop-journey-remediation.md"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "Review \u2014 workshop-journey-remediation",
+      "source_file": ".agent-rfc/reviews/workshop-journey-remediation.md",
+      "pillar": null,
+      "created_at": "2026-12-05T16:17:21Z",
+      "id": "rfc:reviews/workshop-journey-remediation.md"
     }
   ],
   "edges": [
