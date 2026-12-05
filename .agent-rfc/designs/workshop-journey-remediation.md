@@ -13,6 +13,7 @@ scope:
   - apps/web/app/engagements/**
   - apps/web/lib/**
   - apps/web/e2e/**
+  - apps/web/ci-baseline.json
   - services/api/process_router.py
   - services/api/process_model_router.py
   - services/api/tests/**

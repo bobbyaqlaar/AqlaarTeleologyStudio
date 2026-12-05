@@ -1,0 +1,5 @@
+{
+  "_about": "Ratchet for apps/web. .github/workflows/ci-web.yml fails if a count rises. Lower these when you fix errors; never raise them without an owner-approved deviation. Baseline re-measured at 88868ae (S4), unchanged from 99cc2d7: tsc 45 errors / 21 files, eslint 9256 problems of which 543 are errors. The residue is PB-113.",
+  "tsc_errors": 45,
+  "eslint_errors": 543
+}

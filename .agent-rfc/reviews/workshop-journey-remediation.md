@@ -115,8 +115,11 @@ slice ships *is* a gate.
   **does not exist**, and `ci-python-fastapi.yml:190` calls
   `./.github/workflows/eval-ttft-live.yml`". The first clause stays true — the
   file still does not exist, which is the point — and the row's conclusion
-  ("never run on this `main`") also stays true, because this `main` is 44
-  commits unpushed, so GitHub has still run nothing. Only the "`:190` calls"
+  ("never run on this `main`") also stays true, because this `main` is unpushed,
+  so GitHub has still run nothing. [Corrected in Pass 2: this said "44 commits
+  unpushed". `git rev-list --count origin/main..HEAD` reads **48** at that
+  commit; 44 was the count at `cc6f513`, three commits earlier. The conclusion
+  does not change.] Only the "`:190` calls"
   clause is now false. It is **not** fixed here: `docs/**` is outside this
   design's sixteen scope globs, and S4's declared files are the workflow and the
   test. S5 already appends a **Web CI** row to that same § Repo gates section
@@ -156,44 +159,191 @@ component, no route and no rendered control in it.
 a `node_modules/next/dist/docs/` guide before writing apps/web code, and S4
 writes none. Declared rather than left to inference.
 
+## Pass 2 — findings: 0
+
+**0 in the slice's files; 1 pre-existing blocker surfaced outside them.** The
+heading carries the count alone: `process_gate.py:373` anchors
+`^##\s+Pass\s+(\d+)\s+[—–-]+\s+findings:\s*(\d+)\s*$` and a heading with
+anything after the number does not parse as a pass at all, which is the same
+class of mistake as the pillar-form correction above. Checked with
+`check_review`, not by eye.
+
+**Slice S5** — `.github/workflows/ci-web.yml` (new), `apps/web/ci-baseline.json`
+(new), `docs/review-levers.md` § Repo gates, and three tests added to
+`services/api/tests/test_ci_workflow_refs.py`. The count scopes to those files,
+the way this record's **Files** header scopes a pass to the design's globs. One
+pre-existing blocker that S4 made *visible* is recorded below and filed as
+**PB-116** rather than folded in; it is in files outside this design's scope, so
+the gate would refuse it under this design.
+
+- `gate-integrity` — OK. Before this slice no workflow in the repository
+  mentioned `node`, `npm` or `setup-node` (`grep -rn "setup-node\|npm " .github/`
+  → nothing but this new file), so `cd apps/web && npm test` ran only on a
+  developer's machine while `docs/review-levers.md` listed it as a gate. The job
+  now runs it on every push and pull request. The three gate steps are tagged
+  `# agentsmith:gate`, and the tag was verified against the lister that consumes
+  it rather than by eye: `gate_steps.gates(root)` returns **5** steps — the two
+  in `agentsmith-gates.yml` and the three new ones, with
+  `working_directory='apps/web'` resolved from the job's `defaults.run`. An
+  untagged gate would be a gate no list can read.
+- `guards-must-be-able-to-fail` — OK, and this is the lever the slice turns on.
+  The two ratchet bodies were extracted **from the workflow itself** (yaml-parsed,
+  not retyped) and run with `bash -eo pipefail` in `apps/web`:
+  - against a baseline temporarily zeroed to `{"tsc_errors": 0, "eslint_errors": 0}` —
+    `Type errors do not increase` **exit 1**, `Lint errors do not increase`
+    **exit 1** (`❌ lint errors rose from 0 to 543`);
+  - against the committed baseline — **exit 0** and **exit 0**, printing
+    `tsc errors: 45   baseline: 45` and `eslint errors: 543   baseline: 543`.
+  The edit was discarded and `git diff -- apps/web/ci-baseline.json` is empty;
+  it is not in the commit.
+- `ambiguous-signals` — OK, and run, not asserted. An unreadable baseline must
+  not read as zero, so the body validates it before `tsc` or `eslint` is
+  invoked. Four mutations of `ci-baseline.json`, each discarded afterwards:
+  `tsc_errors` a string, `tsc_errors` missing, `tsc_errors` `-1`, and
+  `eslint_errors` `5.5` — **all four exit 1** with
+  `could not read the count: … is missing, negative or not an integer`. The
+  count side has the same property: `tsc` exiting non-zero while no `error TS`
+  line was found means the *parse* broke, and the step says so and exits 1
+  instead of reporting a clean zero.
+- `check-that-fires-on-everything` — OK. `test_no_gate_step_is_tagged_on_a_uses_step`
+  would sweep nothing and report clean if the tag were ever renamed, so it counts
+  the tags it found and fails on zero. Fired for real: with
+  `# agentsmith:gate` replaced by `# plain comment` across a copied tree it
+  raises `no '# agentsmith:gate' tag found`.
+- `test-the-contract` — OK, with one correction to how it was first written.
+  `test_web_ci_runs_the_unit_gate` asserts on `ci-web.yml` as GitHub will read
+  it, and on the first run it **failed against my own workflow**: the two
+  counting commands used `grep … || true`, which the step's own
+  swallowed-failure sweep flagged at lines 72 and 113. The workflow was changed,
+  not the test — `|| count=0` and `|| summary=""`, whose zero is then validated
+  against the tool's exit status. A `|| :` would have silenced the test while
+  keeping the smell, which is the opposite of what the lever asks.
+- `guards-must-be-able-to-fail`, applied to the three new tests themselves —
+  eight mutations run against copied trees, all eight fired: the `npm test` step
+  replaced by `echo skip`; its tag removed; `continue-on-error: true` added
+  (caught at the line it was added to); `eslint_errors` as `"543"`;
+  `tsc_errors` as `true` (`bool` is an `int` in Python, so the test rejects it
+  explicitly); the baseline file deleted; the tag moved onto the
+  `actions/checkout@v4` step; and the tag removed everywhere.
+- `environment-parity` — OK, with the one honest gap named in the workflow.
+  Node is pinned to `22` in the workflow because `apps/web` declares the version
+  nowhere — no `.nvmrc`, no `engines` in `package.json` (both checked). The
+  machine the gate is measured on is `v22.17.1`. The comment says to read the
+  version from `apps/web` if it ever declares one, rather than keeping two
+  answers. `npm ci` is used, and `apps/web/package-lock.json` is tracked
+  (`git ls-files`).
+- `failure-mode-visibility` — OK. Both ratchet steps print the measured count
+  and the baseline on every run, pass or fail, and the falling case says which
+  number to lower and where. A run that improves the counts is not silent.
+- `run-the-gates-ci-lists` — OK. `docs/review-levers.md` § Repo gates now has a
+  **Web CI** row naming the workflow, the three steps and the ratchet file; the
+  **Typecheck/Lint** row says what is now a gate (a rise) and what is not (a
+  red absolute count); and the **CI** row's two false clauses are corrected —
+  see below.
+- `docs-match-behaviour` — OK, and Pass 1's carry is **closed**. Pass 1 left
+  `docs/review-levers.md:121` saying "`ci-python-fastapi.yml:190` calls
+  `./.github/workflows/eval-ttft-live.yml`", true until S4 and false after it,
+  and named S5 as the place to fix it. Done here: the row now says the file
+  still does not exist, that nothing calls it as of `88868ae`, that the workflow
+  therefore loads, and which test holds that true. The file count went from
+  **eight** to **nine** with `ci-web.yml`.
+- **Correction carried into Pass 1.** Pass 1 and its sign-off said this `main`
+  was "44 commits unpushed". `git rev-list --count origin/main..HEAD` reads
+  **48** at `88868ae`; 44 was the count at `cc6f513`, three commits earlier, and
+  it was taken from a brief rather than measured. Pass 1 is annotated in place.
+  The conclusion it supported — GitHub has run nothing, so no row may be called
+  green — is unchanged, and this slice makes 49.
+- `backlog-discipline` — **PB-113** was already filed by S3 and needed no new
+  row; the ratchet file's `_about` and the two new doc rows point at it, and its
+  numbers (45 / 543, 1 error and 207 warnings `--fix`-able) were re-measured on
+  `88868ae` and are unchanged. **PB-116 is new**, see below.
+
+**The blocker this slice surfaced and did not fix — PB-116.**
+S4 made `ci-python-fastapi.yml` loadable, so for the first time it is worth
+asking what that workflow will actually do. Its steps were run locally with the
+pinned `ruff==0.15.20`: `ruff check .` → **All checks passed**, but
+`ruff format --check .` → **3 files would be reformatted** —
+`services/api/alignment_router.py`, `services/api/engagements_router.py`,
+`services/api/stream_scope.py`, with 160 already formatted. That step
+(`ci-python-fastapi.yml:88`) is blocking, so the first push of this `main` fails
+there. None of the three files is in this slice; none has been touched by any
+slice; and none is inside this design's sixteen scope globs (the design names
+`services/api/process_router.py`, `services/api/process_model_router.py` and
+`services/api/tests/**` only), so committing a reformat under this design would
+be refused path by path. Filed as **PB-116**, which needs a one-file design
+record and a commit that does nothing but format those three. **"CI can run now"
+is not "CI is green."**
+
+**The three levers this record obliges every pass to declare.** Still
+**n/a** for S5, and for the same reason as S4, which is worth stating rather
+than implying: this slice ships a workflow, a JSON counter file, a doc table and
+three Python tests. It renders nothing.
+
+- `keyboard-and-screen-reader-operable` — **n/a.** No control exists in these
+  files.
+- `works-at-real-viewport-sizes` — **n/a.** Nothing renders at any viewport.
+  Note that S5 makes this lever *enforceable* later: every UI slice's assertions
+  go into `npm test`, which this job now runs — but that is S6 onward, not a
+  check performed here.
+- `matches-the-existing-component-language` — **n/a.** No component. The
+  workflow does match the existing *workflow* language: `concurrency` keyed on
+  `github.ref` with `cancel-in-progress`, `timeout-minutes: 20`,
+  `actions/checkout@v4` and the `# agentsmith:gate` tag placement all copied
+  from `ci-python-fastapi.yml` and `agentsmith-gates.yml`.
+
+**Next.js guide read:** none, and none was needed — `apps/web/AGENTS.md` asks for
+a `node_modules/next/dist/docs/` guide before writing apps/web **code**. S5 adds
+one JSON file under `apps/web` and no TypeScript, TSX or config that Next reads.
+Declared rather than left to inference.
+
 ## Sign-off
 
-Covers **S4 only**. S5–S15 have not landed under this design; this block is
-rewritten to the cumulative state as each lands.
+Covers **S4 and S5**, cumulatively. S6–S15 have not landed under this design;
+this block is rewritten as each lands.
 
 ```
-Group 1 · DRY & shared code           [x] checked — the workflow scanner is not a clone of test_governance_ci.py's; same shape, different question, deliberately unmerged
-Group 2 · Quality / safety            [x] checked — guard shown red then green; no undeclared PyYAML dependency
-Group 3 · Architecture / hygiene      [x] checked — one stale clause at docs/review-levers.md:121 recorded and carried to S5, which edits that same section; docs/** is outside this design's scope
-Group 4 · Process                     [x] checked — one slice, one commit, both trailers, design record pre-existing
-Group 5 · Intuitive UI                [x] n/a — no screen, component, route or rendered control in either file
-Group 6 · Signal integrity            [x] checked — the non-empty guard was fired over an empty directory, not argued
+Group 1 · DRY & shared code           [x] checked — ci-web.yml copies ci-python-fastapi.yml's shape (concurrency, timeout, checkout, gate-tag placement) rather than inventing a second one; the workflow scanner stays separate from test_governance_ci.py's by intent
+Group 2 · Quality / safety            [x] checked — both ratchet steps shown to exit 1 on a rise and on an unreadable count, 0 on the committed baseline; no `|| true`, no continue-on-error anywhere in either workflow
+Group 3 · Architecture / hygiene      [x] checked — Pass 1's carried doc clause is closed; one NEW out-of-scope blocker (ruff format, 3 API files) is filed as PB-116, not hidden and not folded in
+Group 4 · Process                     [x] checked — two slices, two commits, both trailers each, design record pre-existing; the baseline mutation was discarded and is not committed
+Group 5 · Intuitive UI                [x] n/a — neither slice renders anything
+Group 6 · Signal integrity            [x] checked — four unreadable-baseline mutations and eight test mutations fired; the gate-tag sweep counts what it swept
 Group 7 · Auth & session integrity    [x] n/a — no cookie, header, session, scope or auth path touched
 
 Unverifiable-by-machine levers:
   keyboard-and-screen-reader-operable        n/a — nothing to operate
   works-at-real-viewport-sizes               n/a — nothing renders
   matches-the-existing-component-language    n/a — no component
-  Declared, not ticked, per this record's standing obligation.
+  Declared, not ticked, per this record's standing obligation. S5 makes them
+  ENFORCEABLE for S6 onward (npm test now runs in CI); it does not check them.
 
-Tests added:           services/api/tests/test_ci_workflow_refs.py (1) — test_every_called_workflow_exists
-Mutation-checked:      yes — the collector over an empty directory collects [], the non-empty
-                       assertion raises, and the membership assertion alone would have returned
-                       True. Also the real mutation: the test fails on the workflow as it stood
-                       (1 failed, naming :190) and passes on the fixed one (1 passed).
-Fixtures re-pinned:    .agent-rfc/fixtures/knowledge_graph.json — one CodebaseFile node added for
-                       the new test (symbols local_workflow_refs, test_every_called_workflow_exists).
-                       bash .githooks/process-gate kg check → green. 412 tracked files when the
-                       rebuilt fixture was staged and the new test still untracked; 413 re-run
-                       after the commit, and the fixture does not move again.
+Tests added:           services/api/tests/test_ci_workflow_refs.py — 4 total
+                       S4: test_every_called_workflow_exists
+                       S5: test_web_ci_runs_the_unit_gate, test_web_ci_baseline_is_readable,
+                           test_no_gate_step_is_tagged_on_a_uses_step
+Mutation-checked:      yes, twelve mutations, every one fired. S4: 1 (empty-walk vacuity) plus the
+                       real before/after. S5: 8 against the three new tests, and 4 against the
+                       ratchet's baseline reader. Plus the ratchet itself: exit 1 / exit 1 against
+                       a zeroed baseline, exit 0 / exit 0 against the committed one, bodies
+                       extracted from ci-web.yml rather than retyped.
+Fixtures re-pinned:    apps/web/ci-baseline.json is NEW and is the pinned baseline: tsc_errors 45,
+                       eslint_errors 543, both re-measured on 88868ae (npx tsc --noEmit | grep -c
+                       "error TS" → 45; npm run lint → 9256 problems, 543 errors, 8713 warnings).
+                       .agent-rfc/fixtures/knowledge_graph.json rebuilt for the new test file.
 Gates run:             cd apps/web && npm test                        168 pass, 0 fail
-                       API suite (Postgres 5434 + Fuseki 3030 up)     398 passed (397 baseline + 1)
-                       ruff==0.15.20 check + format --check (new file) clean
-                       plan's yaml job-list check                     exit 0; eval-ttft-live absent
-Not run:               Playwright — ots-keycloak-1 is stopped and sso-required fails closed without
-                       Keycloak on 8081. Nothing in S4 renders. No browser walk is claimed.
-                       Full npx tsc --noEmit / npm run lint — red at HEAD by design (45 / 543,
-                       PB-113); the S5 ratchet is what makes them a gate.
-GitHub Actions:        still has run nothing. The cause this slice removes is removed, but this
-                       main is 44 commits unpushed, so no row anywhere may yet be called CI-green.
+                       API suite (Postgres 5434 + Fuseki 3030 up)     401 passed (397 + 4 new)
+                       ruff==0.15.20 check .                          All checks passed
+                       ruff format --check . (new/changed files)       clean
+                       gate_steps.gates()                             5 tagged steps, 3 of them new
+                       bash .githooks/process-gate kg check           green
+Not run:               Playwright — ots-keycloak-1 is stopped, sso-required fails closed without
+                       Keycloak on 8081, and ci-web.yml deliberately does not run it.
+                       No browser walk is claimed for either slice; neither renders.
+Known red, declared:   ruff format --check . over the WHOLE repo → 3 files (PB-116). Outside this
+                       design's scope globs; it fails ci-python-fastapi.yml on the first push.
+                       tsc 45 / eslint 543 absolute counts (PB-113). Ratcheted, not zeroed.
+GitHub Actions:        still has run nothing. 49 commits ahead of origin/main and unpushed. S4
+                       removed the reason the API workflow could not load and S5 adds the frontend
+                       job, but neither has executed on GitHub, and PB-116 says the API workflow
+                       will go red at the format step when it does.
 ```

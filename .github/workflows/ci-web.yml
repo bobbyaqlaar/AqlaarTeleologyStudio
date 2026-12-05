@@ -1,0 +1,152 @@
+name: "CI: Web (apps/web)"
+
+# The frontend gate docs/review-levers.md § Repo gates called a gap: before this
+# workflow no workflow in this repository mentioned node, npm or setup-node, so
+# `cd apps/web && npm test` — the gate that every UI slice's "unbypassable"
+# claim rests on — ran only on a developer's machine.
+#
+# `npm test` is blocking. `tsc --noEmit` and `npm run lint` are RED at the
+# commit that adds this job (45 type errors, 543 lint errors), so they are a
+# RATCHET against apps/web/ci-baseline.json rather than a demand for zero: the
+# step fails when a count RISES. It fails, it does not skip, and it cannot be
+# satisfied by not running. The residue is declared as PB-113, not hidden.
+
+on: [push, pull_request]
+
+concurrency:
+  group: ci-web-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    name: "Guardrails — apps/web"
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    defaults:
+      run:
+        working-directory: apps/web
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          # Pinned here because apps/web declares the version nowhere: it has no
+          # .nvmrc and package.json has no "engines". 22 is what the gate is
+          # measured on locally (node v22.17.1). If apps/web ever declares a
+          # version, read it from there instead of keeping two answers.
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: "Unit (npm test)"
+        # agentsmith:gate
+        # Blocking, not a ratchet: this suite is green and must stay green.
+        # `tsx --test lib/**/*.test.ts lib/*.test.ts` — component tests outside
+        # lib/ are not in it, which is a gap in the SUITE, not in this job.
+        run: npm test
+
+      - name: "Type errors do not increase"
+        # agentsmith:gate
+        shell: bash
+        run: |
+          set -uo pipefail
+
+          baseline=$(node -e 'const v = require("./ci-baseline.json").tsc_errors; if (!Number.isInteger(v) || v < 0) process.exit(3); process.stdout.write(String(v));' 2>/dev/null) || baseline=""
+          if ! printf '%s' "$baseline" | grep -Eq '^[0-9]+$'; then
+            echo "could not read the count: tsc_errors in apps/web/ci-baseline.json is missing, negative or not an integer"
+            exit 1
+          fi
+
+          # tsc exits non-zero while the baseline is above zero, so its status
+          # is captured rather than allowed to end the step.
+          log="${RUNNER_TEMP:-/tmp}/tsc.log"
+          npx tsc --noEmit > "$log" 2>&1 && status=0 || status=$?
+
+          # `|| count=0` and not `|| true`: `grep -c` exits 1 on zero matches,
+          # and this step runs under `-e`. The zero is then VALIDATED below
+          # against tsc's own status, so a broken parse cannot pass as clean.
+          # A bare `|| true` would read as a swallowed failure to the sweep in
+          # services/api/tests/test_ci_workflow_refs.py, and rightly so.
+          count=$(grep -c "error TS" "$log") || count=0
+          if ! printf '%s' "$count" | grep -Eq '^[0-9]+$'; then
+            echo "could not read the count: nothing countable in $log"
+            exit 1
+          fi
+          # An empty parse must not read as zero. tsc failed, so there is at
+          # least one error line; a zero count here means the PARSE broke, not
+          # that the code is clean.
+          if [ "$status" -ne 0 ] && [ "$count" -eq 0 ]; then
+            echo "could not read the count: tsc exited $status and no 'error TS' line was found"
+            tail -n 20 "$log"
+            exit 1
+          fi
+
+          echo "tsc errors: $count   baseline: $baseline"
+          if [ "$count" -gt "$baseline" ]; then
+            echo "❌ type errors rose from $baseline to $count. Fix them, or get an owner-approved deviation; do not raise the baseline."
+            grep "error TS" "$log" | head -n 40
+            exit 1
+          fi
+          if [ "$count" -lt "$baseline" ]; then
+            echo "✅ $((baseline - count)) fewer than the baseline. Lower tsc_errors in apps/web/ci-baseline.json to $count in this commit (PB-113)."
+          fi
+
+      - name: "Lint errors do not increase"
+        # agentsmith:gate
+        shell: bash
+        run: |
+          set -uo pipefail
+
+          baseline=$(node -e 'const v = require("./ci-baseline.json").eslint_errors; if (!Number.isInteger(v) || v < 0) process.exit(3); process.stdout.write(String(v));' 2>/dev/null) || baseline=""
+          if ! printf '%s' "$baseline" | grep -Eq '^[0-9]+$'; then
+            echo "could not read the count: eslint_errors in apps/web/ci-baseline.json is missing, negative or not an integer"
+            exit 1
+          fi
+
+          log="${RUNNER_TEMP:-/tmp}/lint.log"
+          npm run lint > "$log" 2>&1 && status=0 || status=$?
+
+          # eslint's summary line: `✖ 9256 problems (543 errors, 8713 warnings)`.
+          # Matched on the ASCII part, so the glyph's encoding cannot decide a gate.
+          summary=$(grep -E '[0-9]+ problems \([0-9]+ error' "$log" | tail -n 1) || summary=""
+          if [ -z "$summary" ]; then
+            # No summary at all is eslint's output for a wholly clean run, and
+            # it exits 0 for that. Any other status with no summary means the
+            # count is unknown — which is not the same as zero.
+            if [ "$status" -eq 0 ]; then
+              count=0
+            else
+              echo "could not read the count: npm run lint exited $status and printed no problems summary"
+              tail -n 20 "$log"
+              exit 1
+            fi
+          else
+            count=$(printf '%s' "$summary" | sed -nE 's/.*\(([0-9]+) error[s]?,.*/\1/p')
+          fi
+
+          if ! printf '%s' "$count" | grep -Eq '^[0-9]+$'; then
+            echo "could not read the count: could not parse an error count out of: $summary"
+            exit 1
+          fi
+
+          echo "eslint errors: $count   baseline: $baseline"
+          if [ "$count" -gt "$baseline" ]; then
+            echo "❌ lint errors rose from $baseline to $count. Fix them, or get an owner-approved deviation; do not raise the baseline."
+            exit 1
+          fi
+          if [ "$count" -lt "$baseline" ]; then
+            echo "✅ $((baseline - count)) fewer than the baseline. Lower eslint_errors in apps/web/ci-baseline.json to $count in this commit (PB-113)."
+          fi
+
+      # NOTE: Playwright (`npm run test:e2e`) is NOT in this job. Its
+      # `sso-required` project fails closed without Keycloak on 8081
+      # (apps/web/playwright.config.ts), which no job here starts. Flagged
+      # rather than added half-working: a green run of this workflow says
+      # nothing about the e2e suite.

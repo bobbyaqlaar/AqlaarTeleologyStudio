@@ -14,11 +14,23 @@ not depend on a package the gate's own environment does not declare.
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 WORKFLOW_DIR = REPO_ROOT / ".github" / "workflows"
+WEB_CI = WORKFLOW_DIR / "ci-web.yml"
+WEB_BASELINE = REPO_ROOT / "apps" / "web" / "ci-baseline.json"
+
+# What `agentsmith`'s gate-step lister looks for
+# (`~/.agent-framework/scripts/gate_steps.py:41`). A tag on a `uses:` step is an
+# error there: the lister has no script to run for it.
+GATE_TAG = "# agentsmith:gate"
+
+# A step in a workflow's `steps:` list. `- name:`, `- uses:` and `- run:` all
+# open one.
+STEP_START = re.compile(r"^(\s*)-\s+(?:name|uses|run|id):")
 
 # `uses: ./something` — a reusable workflow or action resolved inside THIS
 # checkout, so this checkout can be asked whether it exists. A `uses:` naming
@@ -62,4 +74,102 @@ def test_every_called_workflow_exists() -> None:
     assert missing == [], (
         "a called workflow does not exist, so GitHub will reject the calling "
         "workflow whole: " + "; ".join(missing)
+    )
+
+
+def step_block(lines: list[str], index: int) -> list[str]:
+    """The `steps:` list item that encloses `lines[index]`.
+
+    Bounded the way `gate_steps._item_bounds` bounds it: searching outward for
+    the nearest key walks out of the step and finds the JOB's, which would
+    attribute a tag to a step that does not exist.
+    """
+    start = index
+    while start >= 0 and not STEP_START.match(lines[start]):
+        start -= 1
+    if start < 0:
+        return []
+    indent = len(STEP_START.match(lines[start]).group(1))
+    end = start + 1
+    while end < len(lines):
+        line = lines[end]
+        if line.strip():
+            match = STEP_START.match(line)
+            if match is not None and len(match.group(1)) <= indent:
+                break
+            if len(line) - len(
+                line.lstrip()
+            ) <= indent and not line.lstrip().startswith("#"):
+                break
+        end += 1
+    return lines[start:end]
+
+
+def test_web_ci_runs_the_unit_gate() -> None:
+    assert WEB_CI.is_file(), f"the frontend gate is missing: {WEB_CI}"
+    lines = WEB_CI.read_text(encoding="utf-8").splitlines()
+
+    unit_steps = [
+        block
+        for index, line in enumerate(lines)
+        if re.match(r"^\s*run:\s*npm test\s*$", line)
+        for block in [step_block(lines, index)]
+        if block
+    ]
+    assert unit_steps, "no step in ci-web.yml runs `npm test`"
+    # The gate must be listable, or `run-the-gates-ci-lists` has nothing to read.
+    assert any(any(GATE_TAG in line for line in block) for block in unit_steps), (
+        f"the `npm test` step carries no {GATE_TAG!r} tag"
+    )
+
+    # A gate that keeps going after a failure is not a gate. Same property
+    # test_governance_ci.py asserts of the API workflows.
+    swallowed = [
+        f"{number}: {line.strip()}"
+        for number, line in enumerate(lines, start=1)
+        if not line.lstrip().startswith("#")
+        and ("continue-on-error" in line or "|| true" in line)
+    ]
+    assert swallowed == [], "ci-web.yml swallows a failure: " + "; ".join(swallowed)
+
+
+def test_web_ci_baseline_is_readable() -> None:
+    assert WEB_BASELINE.is_file(), f"the ratchet file is missing: {WEB_BASELINE}"
+    baseline = json.loads(WEB_BASELINE.read_text(encoding="utf-8"))
+
+    for key in ("tsc_errors", "eslint_errors"):
+        assert key in baseline, f"{key} is missing from {WEB_BASELINE.name}"
+        value = baseline[key]
+        # `bool` is an `int`; a count that is `true` is not a count.
+        assert isinstance(value, int) and not isinstance(value, bool), (
+            f"{key} is {value!r}, not an integer — the ratchet cannot compare it"
+        )
+        assert value >= 0, f"{key} is negative: {value}"
+
+
+def test_no_gate_step_is_tagged_on_a_uses_step() -> None:
+    paths = sorted(set(WORKFLOW_DIR.glob("*.yml")) | set(WORKFLOW_DIR.glob("*.yaml")))
+    assert paths, f"no workflow found under {WORKFLOW_DIR}"
+
+    tagged = 0
+    offenders: list[str] = []
+    for workflow in paths:
+        lines = workflow.read_text(encoding="utf-8").splitlines()
+        for index, line in enumerate(lines):
+            if line.strip() != GATE_TAG:
+                continue
+            tagged += 1
+            block = step_block(lines, index)
+            assert block, (
+                f"{workflow.name}:{index + 1} carries {GATE_TAG!r} outside any step"
+            )
+            if any(re.match(r"^\s*-?\s*uses:", entry) for entry in block):
+                offenders.append(f"{workflow.name}:{index + 1}")
+
+    # `check-that-fires-on-everything`: with no tag anywhere this sweep would
+    # report a clean result having looked at nothing.
+    assert tagged, f"no {GATE_TAG!r} tag found under {WORKFLOW_DIR}"
+    assert offenders == [], (
+        f"{GATE_TAG!r} is on a `uses:` step, which the lister cannot run: "
+        + "; ".join(offenders)
     )

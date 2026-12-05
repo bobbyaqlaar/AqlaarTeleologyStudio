@@ -6402,9 +6402,13 @@
       "language": "python",
       "symbols": [
         "local_workflow_refs",
-        "test_every_called_workflow_exists"
+        "test_every_called_workflow_exists",
+        "step_block",
+        "test_web_ci_runs_the_unit_gate",
+        "test_web_ci_baseline_is_readable",
+        "test_no_gate_step_is_tagged_on_a_uses_step"
       ],
-      "last_modified": "2026-12-05T16:33:41Z",
+      "last_modified": "2026-12-05T16:45:42Z",
       "id": "services/api/tests/test_ci_workflow_refs.py"
     }
   ],
