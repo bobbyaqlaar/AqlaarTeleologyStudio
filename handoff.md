@@ -2,53 +2,56 @@
 
 **Date:** 2026-12-06
 **Branch:** `main`
-**HEAD:** this handoff's own commit. The last **code** commit is `3b962aa` —
-`fix: call the coverage total capture completeness` (S8).
-**Remote:** local `main` is **56 commits ahead** of `origin/main` (`2a84204`)
-as of `cea162f`, and this file makes 57. **Do not push unless asked.** Measure
-the count, never copy it: `git rev-list --count origin/main..HEAD`.
+**HEAD:** this handoff's own commit. The last **code** commit is `5924dfe` —
+`fix: confirm before replacing steps or removing one` (S9).
+**Remote:** local `main` is **58 commits ahead** of `origin/main` (`2a84204`) as
+of `5924dfe`, and this file makes 59. **Do not push unless asked.** Measure the
+count, never copy it: `git rev-list --count origin/main..HEAD`.
 
-**Next slice: S9** — confirm before replacing steps or removing one.
-`docs/superpowers/plans/2026-12-04-workshop-journey-remediation.md` § S9.
-The design and review records that unlock it are committed; **S9 adds Pass 6**.
+**Next slice: S10** — give a dismissed initiative a way back, and make Dismiss
+confirm. `docs/superpowers/plans/2026-12-04-workshop-journey-remediation.md`
+§ S10. The design and review records that unlock it are committed; **S10 adds
+Pass 7**, and the Sign-off becomes S4–S10.
 
-This replaces the 2026-12-05 (`59ed6e6`) handoff wholesale.
+This replaces the 2026-12-06 (`895b3f8`) handoff wholesale.
 
 ---
 
-## What landed since `59ed6e6`
+## What landed since `cea162f`
 
 | Commit | Slice | What |
 |---|---|---|
-| `3b962aa` | **S8** | F7: the headline score is a capture-coverage total, not a verdict. `reality-workspace.tsx:264` and the `alignment-heatmap.tsx:88` column header now read **"Capture completeness"**; `alignment-workspace.tsx:288`'s ranking sentence says the score is capture completeness, not a purpose verdict; `alignment-detail-panel.tsx` states it above the six bars; the e2e selector moved in the same commit. New `apps/web/lib/alignment/score-vocabulary.test.ts` |
-| `cea162f` | — | Docs only. The one step of S8 that did **not** land is written onto PB-109's backlog row, with the reason |
+| `895b3f8` | — | Docs only. The handoff that pointed at S9 |
+| `5924dfe` | **S9** | F8 containment: three destructive process controls now confirm first, and each write is lifted out of its click handler so only the dialog can reach it. `process-workspace.tsx` — **"Refresh steps from diagram" → "Replace steps from diagram"** behind a confirm, and its two banner strings renamed with it; `process-model-workspace.tsx:447` per-step delete confirms, naming the step; `process-model-workspace.tsx:879` "Remove global" confirms too. New `apps/web/lib/process/destructive-controls.test.ts`; e2e selector moved in `e2e/process-actor-method.spec.ts:46` |
 
-**S8 did not do everything the plan's § S8 lists.** Its **step 5** — a docstring
-on `_score_unit` in `services/api/alignment_router.py` — was refused on scope:
-the file is gated (`services/**`) and is **outside** this design's globs. Do not
-pick it up in S9. It is declared under `Not done, declared` in the review's
-Sign-off and carried on PB-109's row; it belongs to PB-109's own design record.
+**S9 did two things its plan does not list**, both found by the sibling sweep
+and both in scope: the **third** bare destructive control (`Remove global`,
+`deleteGlobal` at `:638`) — the new test's own name was false while it was
+unguarded — and the **second** e2e selector, which would have gone red on the
+rename. Expect the same shape in S10; see § S10 below, where the sweep has
+already found two.
 
-**Also corrected by S8:** the design declares **17** scope globs, not the
-sixteen the review record's header and two previous handoffs say. Count them:
-`len(pg.design_scope(text))`.
+**S9 departed from the plan's Tests block, deliberately.** The plan asks for a
+`DialogTrigger`/`Dialog` nesting assertion. This app does not use
+`DialogTrigger` for destructive confirms — one file in the whole repo imports it
+(`components/engagements/create-engagement-dialog.tsx`, a *create*). The test
+asserts the stronger honest thing instead: no destructive call within 160
+characters of an `onClick`, plus `<Dialog` and `cannot be undone` per file. The
+nesting was verified by reading and by clicking, and Pass 6 says so.
 
 ---
 
 ## Corrections to the previous handoff
 
-1. **"54 commits ahead" is stale.** It was 54 at `59ed6e6`; it is **56** at
-   `cea162f`. Measure it.
-2. **Numbers have moved again.** Web suite **179 → 180** (S8 adds one). API
-   suite unchanged at **401** — S8 changed no Python. `tsc` **38** and `eslint`
-   **543** both unmoved; `apps/web/ci-baseline.json` was **not** touched.
-3. **`kg check` now compares 414 files / 173 guardrails / 101 edges**, not
-   412 / 166. The fixture is committed and the tree is clean against it.
-4. **The grep in § S8 of the plan is wrong and stays wrong.** Its
-   "expect: no output" cannot hold while the same plan allowlists
-   `initiatives-workspace.tsx:213`, whose prose contains the substring. After
-   S8, `grep -rn "Alignment score" apps/web --include="*.tsx" --include="*.ts"`
-   returns **one** hit, that one. Expect it; it is not a regression.
+1. **"56 commits ahead" is stale.** It is **58** at `5924dfe`. Measure it.
+2. **Numbers have moved.** Web suite **180 → 182** (S9 adds two). API suite
+   unchanged at **401** — S9 changed no Python. `tsc` **38** and `eslint` **543**
+   both unmoved; `apps/web/ci-baseline.json` was **not** touched.
+3. **`kg check` now compares 415 files / 173 guardrails / 101 edges**, not
+   414 / 173 / 101. The fixture is committed and the tree is clean against it.
+4. **Review record line map has moved.** Passes are now at `:58`, `:162`,
+   `:299`, `:453`, `:566`, `:731`; the real `## Sign-off` heading is at **`:907`**.
+   Trap 3 below still applies and the numbers in it are updated.
 
 ---
 
@@ -59,7 +62,7 @@ sixteen the review record's header and two previous handoffs say. Count them:
 ?? .agent-rfc/designs/agentsmith-2-0-upgrade.md     # owner-only, P1 is literal TODO — leave it
 ```
 
-Nothing else. Both have been left untouched for four sessions; keep it that way.
+Nothing else. Both have been left untouched for five sessions; keep it that way.
 
 ---
 
@@ -76,15 +79,16 @@ Authoritative list: `docs/review-levers.md` § **Repo gates**, corrected by S3 a
 again by S5.
 
 - **The API suite needs services up:** `docker compose up -d postgres fuseki` —
-  Postgres **5434**, Fuseki **3030**. With both up: **401 passed** (111s). Cold,
+  Postgres **5434**, Fuseki **3030**. With both up: **401 passed** (171s). Cold,
   it reads `182 passed, 8 failed, 50 errors`, every failure a `psycopg`
   connection refusal. That is *service down*, not *code broken*.
-- **Web suite: 180 pass, 0 fail.** `tsx --test lib/**/*.test.ts lib/*.test.ts` —
+- **Web suite: 182 pass, 0 fail.** `tsx --test lib/**/*.test.ts lib/*.test.ts` —
   `sh` expands `**` one level, so `lib/<dir>/x.test.ts` runs and anything deeper
-  does **not**. S9's new test goes in `apps/web/lib/process/`, which already
-  holds four test files, so it is picked up.
+  does **not**. S10's new test goes in `apps/web/lib/initiatives/`, which **does
+  not exist yet** (`ls apps/web/lib/initiatives` → No such file or directory).
+  One level deep, so creating it is enough; two would be silently uncollected.
 - **Run the three ci-web gates as CI will** — extract them from the workflow
-  rather than retyping, which is how S5–S8 were checked:
+  rather than retyping, which is how S5–S9 were checked:
   ```bash
   python3 -c "
   import pathlib,subprocess,yaml
@@ -94,9 +98,9 @@ again by S5.
           p=subprocess.run(['bash','-eo','pipefail','-c',s['run']],cwd=r/'apps/web',capture_output=True,text=True)
           print(s['name'],'exit',p.returncode)"
   ```
-  At `cea162f`: `Unit (npm test) exit 0` (180 pass), `Type errors do not
+  At `5924dfe`: `Unit (npm test) exit 0` (182 pass), `Type errors do not
   increase exit 0` (`38 / 38`), `Lint errors do not increase exit 0`
-  (`543 / 543`).
+  (`543 / 543`). **Clear `.next/dev/types` first** — trap 11.
 - **The ratchet may only fall.** If your slice lowers a count, lower
   `apps/web/ci-baseline.json` in the same commit. Raising it needs an
   owner-approved deviation.
@@ -119,8 +123,8 @@ again by S5.
   Engagements with a custom stream: `eng-f27e122e`. Without: `eng-a774560a`.
 - **Playwright cannot run here.** `ots-keycloak-1` is stopped and `sso-required`
   fails closed without Keycloak on 8081 (`apps/web/playwright.config.ts:11-13`).
-  Do not claim an e2e run. S8 moved a selector in
-  `e2e/reality-scoped-edit.spec.ts:59` without running the spec, and said so.
+  Do not claim an e2e run. S8 and S9 each moved a selector without running the
+  spec, and both said so.
 - Alembic head `s130a3b4c5d6`.
 - Local AgentSmith **4.0.1**; CI installs `setup-agentsmith@v3.0.0`. Local
   `rules check` exits 1 against that mismatch — expected, not a defect.
@@ -129,7 +133,7 @@ again by S5.
 
 ---
 
-## Traps this session hit, in the order they bite
+## Traps, in the order they bite
 
 1. **Commit subject ≤ 72 characters after the type.** The gate refuses longer
    ones outright. Conventional Commit, always.
@@ -138,9 +142,9 @@ again by S5.
    at all.
 3. **Do not split the review record on the FIRST `## Sign-off`.** The string
    occurs twice: once in the header prose at `:18-19`, which describes the
-   convention, and once as the real heading (now `:731`). Splitting on
-   `text.index("## Sign-off")` truncates the file to 259 lines and **silently
-   deletes Passes 1–4**. Split by line number, or on the last occurrence. S8 did
+   convention, and once as the real heading (now `:907`). Splitting on
+   `text.index("## Sign-off")` truncates the file and **silently deletes the
+   earlier passes**. Split by line number, or on the last occurrence. S8 did
    this and had to `git checkout --` the record and redo it.
 4. **Check the record with the gate, not by eye** — it catches both of the
    above. This is the invocation that works:
@@ -161,10 +165,10 @@ again by S5.
    is unrecoverable that way. Copy it to the scratchpad first and copy back.
 6. **`kg check` regenerates on failure.** A bare diagnostic run dirties the
    tree. Run it, then commit `.agent-rfc/fixtures/knowledge_graph.json` if it
-   moved. It moved in S8.
+   moved. It moved in S8 and again in S9.
 7. **Every changed gated path must be inside the design's scope globs.** S8's
-   step 5 was refused on this and left undone — the third time this week the
-   right answer was a separate record, not a wider glob.
+   step 5 was refused on this and left undone. S10 has the same problem waiting
+   in its step 4 — see § S10.
 8. **Do not check scope with Python's `fnmatch`.** The gate's own `glob_match`
    escapes everything but `*` and `?`, so `[id]` is **literal**; `fnmatch` reads
    it as a character class and reports a false miss. Import the gate and use
@@ -173,67 +177,130 @@ again by S5.
    mutation run showed the plan's allowlist for `initiative-card.tsx` matched
    neither banned literal; it was dropped rather than carried. Run the mutation
    that empties the allowlist — it tells you which entries are real.
-10. **A sweep that reads `lib/` reads its own test file.** Build the needle at
+10. **A positive `includes` assertion is weaker than it looks.** S9's first
+    draft asserted the new button label was present — but the label and the
+    dialog **title** are the same string, so renaming the button alone left the
+    test green. Count the occurrences and subtract the title's, and run the
+    mutation that renames only the control. `grep -c` your needle before you
+    trust it.
+11. **`tsc` reads 42, not 38, after a dev server has run.** `next dev`
+    generates `apps/web/.next/dev/types/validator.ts` and `tsconfig.json`
+    explicitly includes `.next/dev/types/**/*.ts`, so the ratchet step fails on
+    four errors that are not yours. Prove it rather than assuming:
+    `rm -rf apps/web/.next/dev/types` restores 38, and the sorted error sets
+    with and without your slice are identical. `.next/` is gitignored
+    (`apps/web/.gitignore:17`), so nothing dirties the tree.
+12. **`pytest -k <name>` with no match exits 5, not 0 — and `-q` says so
+    quietly.** Measured at `5924dfe`:
+    `python -m pytest services/api/tests -k initiative_status -q` →
+    `no tests collected (401 deselected)`, exit **5**. S10's plan tells you to
+    run exactly that and "expect: all selected tests pass", which an empty
+    selection satisfies vacuously. Read the collected count, not the word
+    "passed".
+13. **A sweep that reads `lib/` reads its own test file.** Build the needle at
     runtime rather than exempting the file.
 
 ---
 
-## S9 · what the plan says, and what has moved under it
+## S10 · what the plan says, and what has moved under it
 
-Read § S9 of the plan; it is authoritative on steps, tests and commit. Four
-things to know first, all re-verified at `cea162f` by opening the files.
+Read § S10 of the plan; it is authoritative on steps, tests and commit. Six
+things to know first, all re-verified at `5924dfe` by opening the files.
 
-- **Anchors are good, with one drift.** `process-workspace.tsx:595` is the
-  `Refresh steps from diagram` label, inside the `Button` the plan places at
-  `:562-596` — correct, and `seedFromProcess` is called at `:573`.
-  `process-model-workspace.tsx:447-451` is the per-step `Trash2`, with
-  `deleteStep` at `:449` and `aria-label="Remove step"` at `:450` — correct.
-  `vertical-process-matrix.tsx:529-571` is exactly the "Remove custom process?"
-  dialog — correct. The plan's `enterprise-functions-directory.tsx:205-242`
-  opens one line earlier, at **`:204`** ("Delete unused enterprise function?").
-- **A THIRD destructive control the plan does not name, in a file S9 edits.**
-  `process-model-workspace.tsx:879` is a `Trash2` button,
-  `aria-label="Remove global"`, `onClick={() => onRemove(g.id)}`, no dialog;
-  `onRemove` is wired at `:638` to
-  `processModelService.deleteGlobal(engagementId, streamType, id)`. The plan's
-  own test is named `every destructive process control is behind a confirm
-  dialog`, and that name is **false** while this one is bare. Guard it too, or
-  rename the test to the two controls it actually covers — do not ship both.
-  This is the S7 pattern (`grep-for-siblings`): the sweep finds the sibling the
-  plan missed. It is in scope.
-- **The house pattern is NOT `DialogTrigger`.** Both precedents the plan sends
-  you to use a controlled dialog — `pendingDelete` / `pendingDeleteCustom`
-  state, then `<Dialog open={pending !== null} onOpenChange={…}>` with the
-  trigger button elsewhere in the tree. `DialogTrigger` is exported by
-  `components/ui/dialog.tsx` but used by exactly one file in the whole app,
-  `components/engagements/create-engagement-dialog.tsx`, and that is a create,
-  not a destroy (`grep -rln "DialogTrigger" apps/web/components apps/web/app`).
-  So the plan's test sketch — "a `Button` that is not inside a
-  `DialogTrigger`/`Dialog` block" — asks you to assert a nesting this codebase
-  does not use. Write the weaker assertion the plan itself offers as the
-  fallback, and **say in Pass 6 that the nesting was verified by reading**.
-- **Neither S9 file imports `Dialog` today.** `grep -n "Dialog"` over
-  `process-workspace.tsx` and `process-model-workspace.tsx` returns nothing, so
-  the slice adds the import block. Copy it from one of the two precedents.
+- **Anchors are good except one range.** `initiative-card.tsx:165` is
+  `{canEdit && initiative.status === "draft" ? (` — correct, and the
+  Accept/Dismiss pair it gates is `:165-190`.
+  `initiatives-workspace.tsx:285` is `onDismiss={(item) => void
+  handleStatus(item, "dismissed")}` — correct. `handleStatus` is `:159-193`
+  with its type at `:161` — correct. **But the success banner the plan sends you
+  to is `:180-186`, not `:181-188`.** `:188` is the **error** banner in the
+  `catch`; a `draft` branch added there lands on the failure path. Three other
+  `setBanner` calls sit above at `:133`, `:142`, `:148` — not yours.
+- **The API claim is true, and provably so for initiatives, not just options.**
+  The plan cites `solutions_router.py:29` (`OPTION_STATUSES = {"draft",
+  "accepted", "dismissed"}`), which is the *option* constant.
+  `set_initiative_status` (`:231`) validates against that **same** set at
+  `:237`, so `draft` is accepted for an initiative row today. That is the thing
+  your API test pins. `set_option_status` is `:161`; there is no create and no
+  update on that router, so manual authoring stays **PB-110**.
+- **Two honesty defects on the restore path, both OUT of scope — note, do not
+  fix.** `solutions_router.py` is **not** in the design's 17 globs. (a)
+  `require_consultant`'s 403 message reads "Only consultants may accept or
+  dismiss initiatives" — a restore is neither. (b) `record_audit` writes
+  `action="initiative.draft"`, so the audit verb for a restore is a noun. Both
+  are `ambiguous-signals` items for PB-061's own record, not for S10.
+- **Step 4's sibling is NOT where the plan says it is, and its real home is out
+  of scope.** `solution-option-card.tsx` has **no status gate** — it passes
+  `status` and `canEdit` straight to `DraftActionCard` (`:70-76`), and the gate
+  is `apps/web/components/shared/draft-action-card.tsx:64`
+  (`canEdit && status === "draft"`). `components/shared/**` is **OUT** of the 17
+  globs. The plan's own escape hatch covers this — "if it does not, say so in
+  the review pass and leave it" — so **leave it and say so**, exactly as S8 did
+  with `alignment_router.py`. Do not widen a glob; that has now been the wrong
+  answer four times this week.
+- **Two things about that shared card, for the record and not for S10.** Its
+  docstring at `:23` says "Shared Accept/Dismiss card chrome for initiatives and
+  solution options", but `grep -rn "DraftActionCard" apps/web` finds exactly one
+  user — the option card. `initiative-card.tsx` carries its own copy of the same
+  chrome. That is the `docs-match-behaviour` + `no-copy-paste` pair, unowned by
+  any slice. And `:40` is `border-emerald-500/40`, which
+  `lib/shell-type.test.ts:15`'s `HARDCODED_TW_HUES` would catch — the file is
+  absent from that test's list. Do not "fix" that by adding it to the list in
+  S10; it would go red and the file is out of scope.
+- **`lib/shell-type.test.ts` asserts all three S10 files use semantic tokens.**
+  `initiative-card.tsx`, `initiatives-workspace.tsx` and
+  `solution-option-card.tsx` are all in the list at `:38-82`: no hex, no
+  `oklch(`, no raw Tailwind hue in `bg-|text-|border-`. A dialog copied from a
+  precedent must use `variant="destructive"` and `text-muted-foreground`, not
+  `text-red-500`. This test will fire; it is not a new rule.
 
-**Scope, checked with `pg._any`:** `process/process-workspace.tsx`,
-`process-model/process-model-workspace.tsx`, `lib/process/destructive-controls.test.ts`
-and `services/api/process_model_router.py` are all **IN**.
-`components/scope/vertical-process-matrix.tsx`,
-`components/scope/enterprise-functions-directory.tsx` and
-`components/ui/dialog.tsx` are **OUT** — read them, import from them, do not
-edit them. If S9 turns out to need an edit in any of the three, stop and say so.
+**PB-061's line number in the plan is wrong.** The plan says the owner decision
+lives at `docs/PRODUCT_BACKLOG.md:443`. It does not. PB-061's **open row** is
+`:114`; the owner decision "required category plus required free text" is item 4
+at **`:464`** (`:439` is a different list's item 3, which only names the row).
+PB-110's row at `:89` already records that S10 closes the reversible half and
+says in terms: *do not duplicate PB-061's row*. So S10 updates **PB-061's `:114`
+row** to say the confirmation landed and the mandatory reason did not, and
+touches PB-110's row only if it needs re-dating. Do not close PB-061.
 
-**The manual check is not optional and the plan says so.** `npm test` has no DOM
-renderer. Bring the stack up, open a stream's process screen, click both (three)
-controls, confirm each opens a dialog and that Cancel writes nothing, and write
-the result into Pass 6. If the stack will not come up, **write that the controls
-were not clicked** — an unclicked screen marked `checked` is the F12 defect
-itself.
+**Scope, checked with `pg._any(path, pg.design_scope(text))`:**
 
-`grep -rn "Refresh steps from diagram" apps/web --include="*.tsx"` returns
-**one** hit today, `process-workspace.tsx:595`. After S9 it should return none —
-unlike S8's grep, this one is satisfiable as written.
+| Path | |
+|---|---|
+| `apps/web/components/initiatives/initiative-card.tsx` | **IN** |
+| `apps/web/components/initiatives/initiatives-workspace.tsx` | **IN** |
+| `apps/web/components/alignment/solution-option-card.tsx` | **IN** |
+| `apps/web/lib/initiatives/status-transitions.test.ts` | **IN** |
+| `services/api/tests/**` | **IN** |
+| `apps/web/components/shared/draft-action-card.tsx` | **OUT** |
+| `services/api/solutions_router.py` | **OUT** |
+| `apps/web/components/ui/dialog.tsx` | **OUT** |
+
+Read the three OUT files, import from them, do not edit them. If S10 turns out
+to need an edit in any of them, **stop and say so before editing**.
+
+**No e2e selector moves this time.** `grep -rn "Dismiss\|Accept" apps/web/e2e`
+finds nothing on the initiatives screen — `demo-recording-flow.ts:205` clicks
+"Draft initiatives with AI" and asserts the drafted-count banner, neither of
+which S10 changes. Unlike S8 and S9, check and then say so rather than looking
+for one.
+
+**One lib test to keep in mind while editing `initiative-card.tsx`:**
+`lib/alignment/score-vocabulary.test.ts` bans two built literals across `app/`
+and `components/`, and allowlists exactly one file
+(`components/initiatives/initiatives-workspace.tsx`). New prose on a restore
+control must not reintroduce "Alignment score" or "alignment scores first".
+
+**The manual check is not optional.** `npm test` has no DOM renderer, so every
+assertion in S10 is a source-text assertion. S10 changes which controls appear
+on a card at three different statuses, so
+`keyboard-and-screen-reader-operable`, `works-at-real-viewport-sizes` and
+`matches-the-existing-component-language` are **none of them n/a**. Bring the
+stack up, draft initiatives on `eng-a774560a`, then accept one and dismiss one
+so all three statuses are on screen at once; confirm the dialog opens, that
+Cancel writes nothing (check the API, not just the screen), and that a restore's
+banner says *restored* and not *dismissed*. Write what you saw into Pass 7. If
+the stack will not come up, **write that the controls were not clicked**.
 
 ---
 
@@ -245,40 +312,40 @@ unlike S8's grep, this one is satisfiable as written.
    (`agentsmith design new <slug> --scope …`), as PB-116 and PB-117 did. Answer
    **every** pillar in the form the gate parses: `- P<n> applies|n/a|gap — <why>`.
 2. **Tests that can fail**, then the implementation. Show them red first, and
-   run the mutations that prove each guard and each allowlist entry is real.
+   run the mutations that prove each guard, each allowlist entry and each
+   positive assertion is real (trap 10).
 3. **Review** — add `## Pass N — findings: K` to
    `.agent-rfc/reviews/workshop-journey-remediation.md` in the **same commit**,
-   and rewrite `## Sign-off` to the cumulative state. **S9 is Pass 6**, and the
-   Sign-off becomes S4–S9. The record's standing obligation:
+   and rewrite `## Sign-off` to the cumulative state. **S10 is Pass 7**, and the
+   Sign-off becomes S4–S10. The record's standing obligation:
    `keyboard-and-screen-reader-operable`, `works-at-real-viewport-sizes` and
    `matches-the-existing-component-language` must be **declared** — checked with
    what you actually looked at, or n/a with the reason. Never ticked by
-   implication. S9 adds two dialogs and renames a button, so **none of the three
-   is n/a**. Name the `apps/web/node_modules/next/dist/docs/` guide you read
+   implication. Name the `apps/web/node_modules/next/dist/docs/` guide you read
    (next@16.2.9), per `apps/web/AGENTS.md`, or say why none was needed.
 4. **Backlog** — archive with date and evidence; dated close sentence; remove
-   the open row. F8 has **no backlog row** (`grep -n "F8" docs/PRODUCT_BACKLOG.md
-   docs/PRODUCT_ARCHIVE.md`); check before inventing one, as S8 did for F7.
+   the open row. Check an id exists before citing it: F8 has **no** backlog row
+   (`grep -n "F8" docs/PRODUCT_BACKLOG.md docs/PRODUCT_ARCHIVE.md`), which S8
+   discovered the hard way for F7.
 5. **Knowledge graph** — `bash .githooks/process-gate kg check`; commit the
-   fixture if it moved.
+   fixture if it moved. S10 adds a test file, so expect **416**.
 6. **One commit**, conventional subject ≤72 after the type, with:
    ```
    Design: .agent-rfc/designs/workshop-journey-remediation.md
    Review: .agent-rfc/reviews/workshop-journey-remediation.md
    ```
 
-**Correction to three previous handoffs on the trailer rule.** They say "a
-commit carries exactly one `Design:` trailer (`process_gate.py:417`)". That line
-is `def trailer(...)`, and it returns `found[-1]` — the **last** match. A second
-`Design:` trailer is therefore not refused; it is silently ignored, and the
-commit is graded against whichever one is last. Likewise CI walks
-`rev-list --reverse --no-merges base..head` (`:1209`), so a **merge commit is
-skipped, not rejected** — its changes ride in ungraded. Both are still reasons
-to keep one slice per commit and not to merge, but neither is a gate that stops
-you. Do not rely on being caught.
+**On the trailer rule, corrected in `895b3f8` and repeated here because three
+handoffs got it wrong.** `process_gate.py:417` is `def trailer(...)` and it
+returns `found[-1]` — the **last** match. A second `Design:` trailer is not
+refused; it is silently ignored, and the commit is graded against whichever one
+is last. Likewise CI walks `rev-list --reverse --no-merges base..head` (`:1209`),
+so a **merge commit is skipped, not rejected** — its changes ride in ungraded.
+Both are still reasons to keep one slice per commit and not to merge, but neither
+is a gate that stops you. Do not rely on being caught.
 
 A docs-only follow-up (`docs/**`, `**.md`) is **not** gated and takes no
-trailers; `cea162f` is the example.
+trailers; `cea162f` and `895b3f8` are the examples.
 
 Gated globs: `.agenticframework/process-gates.json`. **Not** gated: `**.md`,
 `.agent-rfc/**`, `docs/**`, `data/**`.
@@ -293,20 +360,21 @@ Gated globs: `.agenticframework/process-gates.json`. **Not** gated: `**.md`,
    State` while the heading and stepper both say **Gap Analysis**. Still there,
    seen again in S8's walk. No slice owns it. Mint an id only if you intend to
    fix it.
-3. **The alignment heatmap's rows are not keyboard-reachable** (Pass 5, new).
+3. **The alignment heatmap's rows are not keyboard-reachable** (Pass 5).
    Each scope row is a `<tr>` with `cursor-pointer` and an `onClick`, no
    `tabIndex`, no `role`; `document.querySelectorAll('table a,table button').length`
    is **0**. Pre-existing, unfiled, owned by no slice. Same rule: mint an id only
-   if you intend to fix it. Note it is the same *family* of defect S9 is about —
-   if S9's thinking naturally covers it, say so rather than widening S9.
-4. **PB-114** needs an owner decision; four of its five invariants are
+   if you intend to fix it.
+4. **`DraftActionCard`'s docstring over-claims and its `:40` hue is
+   unasserted** (new, § S10 above). Out of every current slice's scope. Unowned.
+5. **PB-114** needs an owner decision; four of its five invariants are
    AgentSmith-side and paused by the 2026-09-17 decision at
    `governance-enforcement-tenant.md:20`.
-5. **T-D1** in `governance-enforcement-tenant.md` has no approval id. Owner runs
+6. **T-D1** in `governance-enforcement-tenant.md` has no approval id. Owner runs
    `agentsmith approve` at a terminal. An agent shell cannot.
-6. **`agentsmith-2-0-upgrade.md`** — untracked, P1 is literal `TODO`. Leave it.
-7. **PB-109** now carries S8's unlanded docstring as a note. It stays **Open**
-   and blocked on PB-108.
+7. **`agentsmith-2-0-upgrade.md`** — untracked, P1 is literal `TODO`. Leave it.
+8. **PB-109** carries S8's unlanded `_score_unit` docstring as a note. It stays
+   **Open** and blocked on PB-108.
 
 ## Hard product constraints (unchanged)
 
@@ -314,10 +382,14 @@ Gated globs: `.agenticframework/process-gates.json`. **Not** gated: `**.md`,
   Do not "fix" the stream tabs.
 - **PB-082** — do not flip packs to published. **PB-107** — missing `tenant.id`
   returns `None`; do not make it raise.
-- **PB-111 owns recovery, not S9.** Do not change `_seed_from_tasks`
-  (`services/api/process_model_router.py:720`, called at `:835` and `:865`). Its
-  delete-before-write ordering is the F8 recovery gap; S9 makes the trigger
-  deliberate, which is the containment.
+- **PB-111 owns recovery, and S9 did not touch it.** Do not change
+  `_seed_from_tasks` (`services/api/process_model_router.py:720`, called at
+  `:835` and `:865`). Its delete-before-write ordering is the F8 recovery gap;
+  S9 made the trigger deliberate, which is the containment, and the Sign-off
+  says so explicitly so it cannot be read as recovery.
+- **PB-110 owns initiative authoring, and S10 must not start it.** S10 ships the
+  reversible half only — a way back from `accepted`/`dismissed` plus a
+  confirmation. No create, no edit, no reason field.
 - Unset `ENVIRONMENT` is production for redaction. Production workers:
   Temporal/Celery only. Seed only on a fresh DB (`eng-acme-001`).
 - **Do not build:** PB-105, PB-082, PB-043, PB-001.
