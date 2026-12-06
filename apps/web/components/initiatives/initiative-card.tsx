@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, X } from "lucide-react";
+import { Check, Undo2, X } from "lucide-react";
 import {
   resolveFunctionDisplay,
   type StreamDisplayInfo,
@@ -12,6 +12,7 @@ import type {
   Initiative,
   InitiativeHorizon,
   OrgTheme,
+  SolutionStatus,
 } from "@/lib/types";
 import { ORG_THEME_MAP } from "@/lib/constants/org-themes";
 import { Badge } from "@/components/ui/badge";
@@ -34,6 +35,17 @@ const HORIZON_META: Record<
   },
 };
 
+/**
+ * The way back a card offers once it has left draft. Keyed on
+ * `Exclude<SolutionStatus, "draft">` so a fourth status does not compile until
+ * it names its own control — the alternative is a card with no move on it,
+ * which is exactly the F6 defect this replaces.
+ */
+const RETURN_LABEL: Record<Exclude<SolutionStatus, "draft">, string> = {
+  accepted: "Return to draft",
+  dismissed: "Restore",
+};
+
 function sourceLabel(source: string): string {
   if (source === "heuristic") {
     return "From alignment scores";
@@ -52,6 +64,7 @@ interface InitiativeCardProps {
   onSelect: (initiative: Initiative) => void;
   onAccept: (initiative: Initiative) => void;
   onDismiss: (initiative: Initiative) => void;
+  onRestore: (initiative: Initiative) => void;
 }
 
 export function InitiativeCard({
@@ -65,6 +78,7 @@ export function InitiativeCard({
   onSelect,
   onAccept,
   onDismiss,
+  onRestore,
 }: InitiativeCardProps): React.ReactNode {
   const horizon = HORIZON_META[initiative.horizon];
   const displayById = new Map(
@@ -162,30 +176,45 @@ export function InitiativeCard({
         </div>
       ) : null}
 
-      {canEdit && initiative.status === "draft" ? (
+      {canEdit ? (
         <div
           className="flex gap-2 border-t border-border/70 pt-3"
           onClick={(event) => event.stopPropagation()}
         >
-          <Button
-            size="sm"
-            className="gap-1.5"
-            disabled={busy}
-            onClick={() => onAccept(initiative)}
-          >
-            <Check className="size-4" />
-            Accept
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            className="gap-1.5"
-            disabled={busy}
-            onClick={() => onDismiss(initiative)}
-          >
-            <X className="size-4" />
-            Dismiss
-          </Button>
+          {initiative.status === "draft" ? (
+            <>
+              <Button
+                size="sm"
+                className="gap-1.5"
+                disabled={busy}
+                onClick={() => onAccept(initiative)}
+              >
+                <Check className="size-4" />
+                Accept
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                className="gap-1.5"
+                disabled={busy}
+                onClick={() => onDismiss(initiative)}
+              >
+                <X className="size-4" />
+                Dismiss
+              </Button>
+            </>
+          ) : (
+            <Button
+              size="sm"
+              variant="outline"
+              className="gap-1.5"
+              disabled={busy}
+              onClick={() => onRestore(initiative)}
+            >
+              <Undo2 className="size-4" />
+              {RETURN_LABEL[initiative.status]}
+            </Button>
+          )}
         </div>
       ) : null}
     </div>

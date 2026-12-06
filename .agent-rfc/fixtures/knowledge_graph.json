@@ -2765,7 +2765,7 @@
       "symbols": [
         "InitiativesWorkspace"
       ],
-      "last_modified": "2026-11-23T04:26:41Z",
+      "last_modified": "2026-12-06T14:07:57Z",
       "id": "apps/web/components/initiatives/initiatives-workspace.tsx"
     },
     {
@@ -2774,7 +2774,7 @@
       "symbols": [
         "InitiativeCard"
       ],
-      "last_modified": "2026-11-23T04:16:21Z",
+      "last_modified": "2026-12-06T14:01:32Z",
       "id": "apps/web/components/initiatives/initiative-card.tsx"
     },
     {
@@ -6458,6 +6458,28 @@
       "symbols": [],
       "last_modified": "2026-12-05T21:22:56Z",
       "id": "apps/web/lib/process/destructive-controls.test.ts"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "typescript",
+      "symbols": [],
+      "last_modified": "2026-12-06T14:00:52Z",
+      "id": "apps/web/lib/initiatives/status-transitions.test.ts"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "python",
+      "symbols": [
+        "_client",
+        "_engagement_with_initiatives",
+        "_set",
+        "test_initiative_status_returns_a_dismissed_row_to_draft",
+        "test_initiative_status_returns_an_accepted_row_to_draft",
+        "test_initiative_status_still_refuses_a_status_off_the_list",
+        "_down"
+      ],
+      "last_modified": "2026-12-06T13:58:28Z",
+      "id": "services/api/tests/test_initiative_status.py"
     }
   ],
   "edges": [
@@ -6965,6 +6987,11 @@
       "edge_type": "IMPORTS",
       "source": "services/templates/publish_gate.py",
       "target": "services/__init__.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/tests/test_initiative_status.py",
+      "target": "main.py"
     }
   ]
 }

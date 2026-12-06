@@ -14,6 +14,7 @@ import type {
   FunctionalUnit,
   Initiative,
   InitiativeHorizon,
+  SolutionStatus,
 } from "@/lib/types";
 import { InitiativeCard } from "@/components/initiatives/initiative-card";
 import { InitiativeLinkage } from "@/components/initiatives/initiative-linkage";
@@ -21,6 +22,14 @@ import { StreamChipBar } from "@/components/streams/stream-chip-bar";
 import { StatusBanner } from "@/components/shared/status-banner";
 import type { StatusBannerVariant } from "@/components/shared/status-banner";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 const HORIZON_RANK: Record<InitiativeHorizon, number> = {
   now: 0,
@@ -32,6 +41,30 @@ interface BannerState {
   variant: StatusBannerVariant;
   message: string;
 }
+
+/**
+ * What a status write reports when it succeeds. Keyed on `SolutionStatus`
+ * rather than branched on `status === "accepted"`, so a restore cannot report
+ * itself as a dismissal and a fourth status cannot inherit a third's wording
+ * (`ambiguous-signals`).
+ */
+const STATUS_BANNER: Record<
+  SolutionStatus,
+  { variant: StatusBannerVariant; message: (name: string) => string }
+> = {
+  draft: {
+    variant: "info",
+    message: (name) => `Restored “${name}” to draft.`,
+  },
+  accepted: {
+    variant: "success",
+    message: (name) => `Accepted “${name}”.`,
+  },
+  dismissed: {
+    variant: "info",
+    message: (name) => `Dismissed “${name}”.`,
+  },
+};
 
 interface InitiativesWorkspaceProps {
   engagementId: string;
@@ -73,6 +106,7 @@ export function InitiativesWorkspace({
   const [drafting, setDrafting] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [banner, setBanner] = useState<BannerState | null>(null);
+  const [pendingDismiss, setPendingDismiss] = useState<Initiative | null>(null);
 
   const load = useCallback(async (): Promise<void> => {
     setLoading(true);
@@ -158,7 +192,7 @@ export function InitiativesWorkspace({
 
   const handleStatus = async (
     initiative: Initiative,
-    status: "accepted" | "dismissed",
+    status: SolutionStatus,
   ): Promise<void> => {
     setBusyId(initiative.id);
     setBanner(null);
@@ -178,11 +212,8 @@ export function InitiativesWorkspace({
       );
       notifyWizardProgressChanged();
       setBanner({
-        variant: status === "accepted" ? "success" : "info",
-        message:
-          status === "accepted"
-            ? `Accepted “${updated.name}”.`
-            : `Dismissed “${updated.name}”.`,
+        variant: STATUS_BANNER[status].variant,
+        message: STATUS_BANNER[status].message(updated.name),
       });
     } catch (error) {
       setBanner({
@@ -282,7 +313,8 @@ export function InitiativesWorkspace({
                 functionUnits={functionUnits}
                 onSelect={setSelected}
                 onAccept={(item) => void handleStatus(item, "accepted")}
-                onDismiss={(item) => void handleStatus(item, "dismissed")}
+                onDismiss={(item) => setPendingDismiss(item)}
+                onRestore={(item) => void handleStatus(item, "draft")}
               />
             ))}
           </div>
@@ -297,6 +329,53 @@ export function InitiativesWorkspace({
           />
         </div>
       )}
+
+      <Dialog
+        open={pendingDismiss !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setPendingDismiss(null);
+          }
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Dismiss this initiative?</DialogTitle>
+            <DialogDescription>
+              Dismiss{" "}
+              <span className="font-medium text-foreground">
+                {pendingDismiss?.name}
+              </span>
+              ? It leaves the active portfolio. You can restore it to draft
+              afterwards, but its narrative is the model&apos;s output and
+              cannot be edited.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setPendingDismiss(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={busyId !== null}
+              onClick={() => {
+                const target = pendingDismiss;
+                setPendingDismiss(null);
+                if (target) {
+                  void handleStatus(target, "dismissed");
+                }
+              }}
+            >
+              Dismiss initiative
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
