@@ -3,7 +3,11 @@ import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
-import { WORKFLOW_STEPS, workflowStepHref } from "./constants/navigation";
+import {
+  isWizardStepReachable,
+  WORKFLOW_STEPS,
+  workflowStepHref,
+} from "./constants/navigation";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -155,4 +159,84 @@ test("no component imports the deleted objectives context panel", () => {
     )
     .map((file) => file.path);
   assert.deepEqual(byText, [], "something still references the orphaned panel");
+});
+
+// ── F13 · step 7 was named for a screen that does not exist ──────────────────
+// ── F14 · and it was the one step you could jump to before Step 1 was done ───
+//
+// Plan S12. These live here, not in a new lib/constants/navigation.test.ts as
+// that plan names, because no such file exists and neither does any stepper or
+// shell test file — this one already owns "the navigation tells the truth" and
+// already has src() (`search-before-writing`, `no-redundant-artifacts`). The
+// test NAMES are the plan's, so its done-when stays checkable by name.
+
+test("the stepper label matches the screen title", () => {
+  const step7 = WORKFLOW_STEPS[WORKFLOW_STEPS.length - 1];
+  assert.equal(step7.step, "handoff", "step 7 is no longer the handoff step");
+
+  // Read as text: `npm test` has no renderer, so the page's title prop is
+  // pinned where it is written rather than where it is painted.
+  const page = src("app/engagements/[id]/review/page.tsx");
+  const title = page.match(/title="([^"]+)"/);
+  assert.ok(title, "the review page no longer sets a title");
+  assert.equal(
+    step7.label,
+    title[1],
+    "the stepper promises one screen and the screen calls itself another",
+  );
+
+  // The step KEY is canonical (PB-105) and normalizeWizardStep maps the
+  // `review` alias onto it. Renaming the label must not rename the key.
+  assert.match(
+    src("lib/constants/navigation.ts"),
+    /step: "handoff",/,
+    "the handoff step key was renamed — PB-105 treats it as canonical",
+  );
+
+  // Step 6's Continue button names step 7. It is the same promise, made one
+  // screen earlier, and it is on the Initiatives screen.
+  const nav = src("lib/constants/navigation.ts");
+  assert.ok(
+    nav.includes(`continueLabel: "Continue to ${step7.shortLabel}"`),
+    `step 6 still promises a different screen than "${step7.shortLabel}"`,
+  );
+});
+
+test("only scope is reachable before scope is ready", () => {
+  // First, so an emptied array cannot pass the loop vacuously
+  // (`test-that-cannot-fail`). Seven is the locked order lib/nav-ia.test.ts pins.
+  assert.equal(WORKFLOW_STEPS.length, 7);
+
+  const reachable = WORKFLOW_STEPS.filter((meta) =>
+    isWizardStepReachable(meta.step, { scopeReady: false, isCurrent: false }),
+  ).map((meta) => meta.step);
+
+  // By NAME, not by count: "exactly one" is also true of the wrong one.
+  assert.deepEqual(
+    reachable,
+    ["scope"],
+    "a step other than Step 1 is reachable before scope is ready",
+  );
+
+  // Scope ready opens all seven; the current step is always its own link, so
+  // the chip for the screen you are on is never dead.
+  assert.equal(
+    WORKFLOW_STEPS.filter((meta) =>
+      isWizardStepReachable(meta.step, { scopeReady: true, isCurrent: false }),
+    ).length,
+    7,
+  );
+  assert.equal(
+    isWizardStepReachable("handoff", { scopeReady: false, isCurrent: true }),
+    true,
+  );
+
+  // The stepper must USE it, or the export is decoration.
+  const stepper = src("components/shell/engagement-stepper.tsx");
+  assert.match(stepper, /isWizardStepReachable\(/);
+  assert.doesNotMatch(
+    stepper,
+    /item\.step === "handoff"/,
+    "step 7 is still unconditionally enabled (F14)",
+  );
 });

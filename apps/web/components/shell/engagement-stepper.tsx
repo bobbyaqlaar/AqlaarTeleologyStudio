@@ -9,6 +9,7 @@ import {
   WIZARD_PROGRESS_EVENT,
   WORKFLOW_STEPS,
   isWizardStepComplete,
+  isWizardStepReachable,
   normalizeWizardStep,
   workflowStepHref,
 } from "@/lib/constants/navigation";
@@ -106,11 +107,10 @@ export function EngagementStepper({
             item.shortLabel,
             isComplete,
           );
-          const enabled =
-            item.step === "scope" ||
-            item.step === "handoff" ||
-            scopeReady ||
-            isCurrent;
+          const enabled = isWizardStepReachable(item.step, {
+            scopeReady,
+            isCurrent,
+          });
 
           return (
             <li key={item.step} className="flex shrink-0 items-center gap-1.5">

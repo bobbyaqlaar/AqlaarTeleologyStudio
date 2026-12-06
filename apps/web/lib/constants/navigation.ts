@@ -80,15 +80,26 @@ export const WORKFLOW_STEPS: WizardStepMeta[] = [
     number: 6,
     label: "Initiatives",
     shortLabel: "Initiatives",
-    continueLabel: "Continue to Sign-Off",
+    continueLabel: "Continue to Review",
     progressKey: "initiatives",
     legacyProgressKey: "review",
   },
   {
+    // The step KEY stays "handoff": it is canonical (PB-105) and
+    // normalizeWizardStep maps the `review` alias onto it. Only the words on
+    // screen change. The route is /engagements/[id]/review and the screen is a
+    // review queue, so until PB-105 builds /handoff the stepper must not
+    // promise a sign-off and a handoff package that are not there (F13).
+    // WHEN PB-105 LANDS, this label, its shortLabel and step 6's
+    // continueLabel all go back to the sign-off wording. The exact strings to
+    // restore are on PB-105's row in docs/PRODUCT_BACKLOG.md, not spelled out
+    // here, so that S12's done-when grep for the old label over this file
+    // stays satisfiable. lib/nav-truth.test.ts pins this label against the
+    // review page's own title, so the two move together or the suite fails.
     step: "handoff",
     number: 7,
-    label: "Sign-Off & Handoff",
-    shortLabel: "Sign-Off",
+    label: "Review & Approve",
+    shortLabel: "Review",
     continueLabel: "Finish",
     progressKey: "handoff",
     legacyProgressKey: "review",
@@ -128,6 +139,25 @@ export function normalizeWizardStep(step: WorkflowStep): WizardStep {
     case "connectors":
       return "handoff";
   }
+}
+
+/**
+ * Whether a stepper chip is a link rather than dead text.
+ *
+ * Step 1 is always reachable, because it is where scope gets done. Everything
+ * else waits for it — step 7 included, which used to be enabled unconditionally
+ * alongside step 1 and so was the one step you could jump to from an engagement
+ * with no scope at all (F14). The current step stays reachable so the chip for
+ * the screen you are standing on is never dead.
+ *
+ * Lives here rather than inside the stepper so it can be exercised over all
+ * seven steps by a test; the stepper calls it and holds no copy of the rule.
+ */
+export function isWizardStepReachable(
+  step: WorkflowStep,
+  { scopeReady, isCurrent }: { scopeReady: boolean; isCurrent: boolean },
+): boolean {
+  return step === "scope" || scopeReady || isCurrent;
 }
 
 /** First enabled and baseline-loaded stream. A disabled stream is not a fallback. */

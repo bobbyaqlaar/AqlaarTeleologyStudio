@@ -25,7 +25,7 @@ export default async function ReviewPage({
       currentStep="review"
       enterpriseFunctions={engagement.enterpriseFunctions}
       functionUnits={engagement.functionUnits}
-      title="Review and approve"
+      title="Review & Approve"
     >
       <ReviewWorkspace engagementId={engagement.id} />
     </AppShell>

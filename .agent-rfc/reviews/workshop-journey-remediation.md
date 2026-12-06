@@ -1162,68 +1162,184 @@ per `apps/web/AGENTS.md`. S11 adds no hook and no handler — it reads two field
 already on a client component's state and passes a boolean to `disabled`. Both
 files carry `"use client"` already; nothing crosses the boundary.
 
+## Pass 9 — findings: 0
+
+**0 outstanding. One contradiction in the plan resolved and recorded; one
+sibling the plan does not name, fixed; one grep in the plan's own done-when
+that the plan's own step 1 would have broken, kept satisfiable; one mutation
+that did not mutate.** Slice S12 (F13, F14) —
+`apps/web/lib/constants/navigation.ts`,
+`apps/web/components/shell/engagement-stepper.tsx`,
+`apps/web/app/engagements/[id]/review/page.tsx`, and two tests added to the
+existing `apps/web/lib/nav-truth.test.ts`.
+
+- `docs-match-behaviour` — the point of F13, and the plan contradicts itself
+  on it. Step 1 asks for the label `"Review & Approve"`; the screen's own title
+  was `"Review and approve"`; and the plan's first test asserts the two are
+  EQUAL. They were not, so the test as specified fails the moment step 1 lands.
+  **Resolved by changing the page title to `"Review & Approve"`**, not the
+  label: every other stepper label is Title Case with an ampersand
+  (`"Scope & Directory"`, `"Data Model & Graph"`), and `app/engagements/**` is
+  in scope. Verified on the running app — the `<h1>` reads `Review & Approve`
+  and the step 7 chip reads `7Review`.
+- `intuitive-journey` — F14. Step 7 was enabled unconditionally alongside step
+  1, so it was the one step a consultant could jump to from an engagement with
+  no scope at all, landing on a review queue with nothing in it. It now gates
+  on `scopeReady` like steps 2–6.
+- **A sibling the plan does not name, and the fourth slice running to have
+  one.** Step 6's `continueLabel` was `"Continue to Sign-Off"`
+  (`navigation.ts:83`) — the Continue button at the bottom of the Initiatives
+  screen, which was on screen during S10's walk. Renaming step 7 and leaving it
+  would have left the footer promising a screen the stepper no longer has. It
+  is now `"Continue to Review"`, pinned by the first test against step 7's own
+  `shortLabel` so the two cannot drift apart again, and seen on the running app.
+- **The plan's done-when grep would have failed against the plan's own step 1.**
+  Step 1 asks for a comment naming PB-105 and saying the name goes back to
+  `"Sign-Off & Handoff"`; the done-when then requires
+  `grep -n "Sign-Off & Handoff" apps/web/lib/constants/navigation.ts` to return
+  nothing. Writing the literal in the comment satisfies one and breaks the
+  other. **Resolved in favour of the grep:** the comment names PB-105, says the
+  wording reverts, and points at PB-105's backlog row, which now carries the
+  three exact strings to restore. Nothing is lost and the done-when is
+  satisfiable as written. (Unlike S8's grep, which was unsatisfiable against its
+  own allowlist and was declared rather than fixed.)
+- `one-catalog` / `search-before-writing` — the enabled rule was inline in the
+  stepper and therefore untestable. It is now
+  `isWizardStepReachable(step, { scopeReady, isCurrent })` in `navigation.ts`,
+  beside the other navigation rules; the stepper calls it and holds no copy.
+  The test exercises it over all seven steps, which is what the plan asks for
+  and what an inline expression could not support. The tests went into
+  `lib/nav-truth.test.ts`, not the `lib/constants/navigation.test.ts` the plan
+  names: **that file does not exist**, and neither does any stepper or shell
+  test file (`ls apps/web/lib/*nav*.test.ts apps/web/lib/constants/*.test.ts`
+  → `value-streams.test.ts`, `nav-ia.test.ts`, `nav-truth.test.ts`). This is
+  the same call S6 made, for the same reason; the test NAMES are the plan's.
+- `test-that-cannot-fail` — the reachability test asserts
+  `WORKFLOW_STEPS.length === 7` **first**, so an emptied array cannot satisfy
+  the loop vacuously, and it compares the reachable set to `["scope"]` **by
+  name**. "Exactly one is enabled" is also true of the wrong one; this is the
+  lesson of S9, S10 and S11 applied before the fact rather than after.
+- `guards-must-be-able-to-fail` — ten mutations, all fired:
+  1. the label reverted → *the stepper promises one screen and the screen calls
+     itself another*
+  2. the page title reverted → same assertion, from the other side
+  3. the `handoff` step key renamed → 2 tests fail
+  4. step 6's label reverted → *step 6 still promises a different screen than
+     "Review"*
+  5. the rule hard-wired to `true` → the reachable set is all seven
+  6. `|| step === "handoff"` put back → the reachable set is two
+  7. the stepper restating the rule inline instead of calling it → fires, so
+     the export cannot become decoration
+  8. step 7's entry removed from `WORKFLOW_STEPS` → `expected: 7, actual: 6`,
+     3 tests fail
+  9. `isCurrent` dropped from the rule → fires
+  10. `scopeReady` dropped from the rule → fires
+  **Mutation 8 had to be run twice.** The first attempt commented out the
+  opening brace of the entry, which left a valid array element and changed
+  nothing — it reported "survived", and the honest reading was that the
+  *mutation* had failed, not the test. Re-run as a real deletion of the entry,
+  it fires. A mutation that does not mutate proves nothing in either direction.
+
+**The gated state is not reachable through ordinary use, and that is worth
+knowing.** `scope_done` is `bool(loaded)` — active streams with a loaded
+baseline (`engagements_router.py:1018`) — and creating an engagement seeds and
+loads baselines, so every engagement in the dev database reads `scope: true`
+from the moment it exists. The API also refuses a config with no enabled stream
+(`"valueStreams must include at least one enabled stream"`, HTTP 422). The
+state was produced legitimately by configuring a throwaway engagement with a
+single **custom** stream enabled and `autoLoadTemplates: false`: a custom
+stream has no baseline, so `loaded` is empty and `scope` is false. F14's
+practical blast radius is therefore small — but the gate is still the correct
+rule, and it is now the same rule for all six downstream steps instead of five.
+
+**What the gating change does NOT reach, stated rather than implied.** It gates
+the stepper **chip** only. `wizard-footer.tsx`'s Continue is governed by its own
+`effectiveDisabled` (`:69`, `continueDisabled || continueBusy || needsStream`)
+and does not consult `scopeReady`; it was read and left alone, because the
+footer is the sequential path — you reach step 7 from step 6 — while the chip is
+the jump. Nothing about the footer changed in this slice.
+
+**A case-sensitive grep of my own that missed three hits, and why they stay.**
+`grep -rn "Sign-Off"` over `apps/web` returns nothing, but
+`grep -rni "sign-off"` finds `review-workspace.tsx:194` ("resubmit until
+sign-off") and `review-summary-cards.tsx:22,32` ("Awaiting stakeholder
+sign-off"). Those describe the **activity** on that screen, which genuinely is
+stakeholders signing off artefacts; F13 was about the step being NAMED for a
+sign-off and handoff package that does not exist. They are correct and are left.
+Recorded because the first grep read clean and a later reader would repeat it.
+
+**Next.js guide read:**
+`01-app/01-getting-started/05-server-and-client-components.md` (next@16.2.9),
+per `apps/web/AGENTS.md`. The review page is an async Server Component and
+stays one — S12 changes a string prop on it and adds no hook, handler or
+`"use client"`. The stepper is already a Client Component and keeps its one
+`useState`; the rule it now calls is a pure function with no React in it, so it
+is safe on either side of the boundary.
+
 ## Sign-off
 
-Covers **S4, S5, S6, S7, S8, S9, S10 and S11**, cumulatively. S12–S15 have not
-landed under this design; this block is rewritten as each lands.
+Covers **S4, S5, S6, S7, S8, S9, S10, S11 and S12**, cumulatively. S13–S15 have
+not landed under this design; this block is rewritten as each lands.
 
 ```
-Group 1 · DRY & shared code           [x] checked — S7 copies alignment/page.tsx's prop expressions rather than inventing a shape; S6's tests went into the existing nav-truth.test.ts, S7's into lib/shell/, S8's into lib/alignment/, S9's and S11's into lib/process/, S10's into a new lib/initiatives/ and beside test_step6_initiatives.py. S11 imports the BPMN namespace from bpmn_utils rather than restating it, and adds no second parser
-Group 2 · Quality / safety            [x] checked — ci-web's ratchets have not moved across seven UI slices (45/45, then 38/38 once PB-117 cleared seven TS7053; 543/543 throughout). S9, S10 and S11 are the safety slices: four controls that wrote from a single click now confirm or are reversible, and ten controls that would silently flatten a branching diagram now refuse and say why
-Group 3 · Architecture / hygiene      [x] checked — ten out-of-scope or out-of-plan items surfaced and declared rather than folded in silently: PB-116, PB-117, the breadcrumb defect (Pass 3), S8's step 5 (Pass 5), PB-111's recovery gap (Pass 6), the shared DraftActionCard gate, the F7 residue in initiative_draft.py, DialogFooter's mobile button order (Pass 7), and from S11 — the private-name import from bpmn_utils and the unblocked "Replace steps from diagram"
-Group 4 · Process                     [x] checked — eight slices, eight commits, both trailers each; every departure recorded in the pass that made it, including S8's undone step, S9's two unnamed siblings, S10's refused step 4 and S11's deliberate non-blocking of seed_from_process
-Group 5 · Intuitive UI                [x] checked — S6 walked at two viewports; S7's before/after read off the running app (11 → 10); S8's renamed strings read off Gap Analysis and Reality; S9's three dialogs opened, cancelled and twice confirmed; S10's three card states put on one screen and every control clicked; S11's blocked state produced on a REAL 140-step diagram by storing a gateway through the API, with the disabled set and the banner read out of the live DOM
-Group 6 · Signal integrity            [x] checked — 56 mutations across the eight slices. Fifty-five fired; ONE survived (S11's count-threshold assertion) and closing it exposed a control with no disabled prop at all. Three slices have now had an assertion of the author's own strengthened before shipping: S9's label/title collision, S10's over-broad element scope, S11's count threshold
-Group 7 · Auth & session integrity    [x] n/a — no cookie, header, session, scope or auth path touched by any of the eight slices. S10's and S11's new API tests send X-OTS-Role: consultant, the header the existing suite already uses
+Group 1 · DRY & shared code           [x] checked — S7 copies alignment/page.tsx's prop expressions rather than inventing a shape; S6's and S12's tests went into the existing nav-truth.test.ts, S7's into lib/shell/, S8's into lib/alignment/, S9's and S11's into lib/process/, S10's into a new lib/initiatives/. S11 imports the BPMN namespace from bpmn_utils rather than restating it. S12 LIFTS a rule out of a component into lib/constants/navigation.ts so the stepper holds no copy of it
+Group 2 · Quality / safety            [x] checked — ci-web's ratchets have not moved across eight UI slices (45/45, then 38/38 once PB-117 cleared seven TS7053; 543/543 throughout). S9, S10 and S11 are the safety slices; S12 removes a jump into a step the engagement is not ready for
+Group 3 · Architecture / hygiene      [x] checked — twelve out-of-scope or out-of-plan items surfaced and declared rather than folded in silently: PB-116, PB-117, the breadcrumb defect (Pass 3), S8's step 5 (Pass 5), PB-111's recovery gap (Pass 6), the shared DraftActionCard gate, the F7 residue in initiative_draft.py, DialogFooter's mobile button order (Pass 7), the private-name import from bpmn_utils, the unblocked "Replace steps from diagram" (Pass 8), and from S12 — the wizard footer left ungated on purpose and three lower-case "sign-off" strings left standing
+Group 4 · Process                     [x] checked — nine slices, nine commits, both trailers each; every departure recorded in the pass that made it, including S8's undone step, S9's two unnamed siblings, S10's refused step 4, S11's deliberate non-blocking of seed_from_process, and S12's two resolutions of contradictions inside its own plan section
+Group 5 · Intuitive UI                [x] checked — S6 walked at two viewports; S7's before/after read off the running app (11 → 10); S8's renamed strings read off Gap Analysis and Reality; S9's three dialogs opened, cancelled and twice confirmed; S10's three card states put on one screen and every control clicked; S11's blocked state produced on a real 140-step diagram; S12's gated stepper produced on a real engagement with scope deliberately not ready, and the renamed label read off the running <h1>
+Group 6 · Signal integrity            [x] checked — 66 mutations across the nine slices. Sixty-five fired. One SURVIVED (S11's count threshold) and closing it exposed a control with no disabled prop at all; one further mutation (S12's #8) reported "survived" because the MUTATION was wrong, not the test, and fired once written properly. Three slices have had an assertion of the author's own strengthened before shipping: S9, S10, S11
+Group 7 · Auth & session integrity    [x] n/a — no cookie, header, session, scope or auth path touched by any of the nine slices. "scopeReady" is wizard progress, not authorisation: S12 changes which chip is a link, never who may open the route
 
 Unverifiable-by-machine levers:
-  keyboard-and-screen-reader-operable     [x] checked (S6, S7, S8, S9, S10, S11) — S6: Present is a header
-                                          tab stop with a visible ring, Enter navigated to /workshop. S7:
-                                          the corrected count is inside the trigger's aria-label. S8: the
-                                          renamed heatmap column is a real <th>, so cells are announced
-                                          "Capture completeness 0". S9 and S10: Enter opens the dialog,
-                                          focus lands on Cancel, Escape closes it and focus returns to the
-                                          trigger, verified on the running app.
+  keyboard-and-screen-reader-operable     [x] checked (S6, S7, S8, S9, S10, S11, S12) — S6: Present is a
+                                          header tab stop with a visible ring, Enter navigated to
+                                          /workshop. S7: the corrected count is inside the trigger's
+                                          aria-label. S8: the renamed heatmap column is a real <th>.
+                                          S9 and S10: Enter opens the dialog, focus lands on Cancel,
+                                          Escape closes it and focus returns to the trigger.
                                           S11: disabling a control removes it from the tab order, so the
-                                          REASON must be announced or a keyboard user meets dead buttons
-                                          with no explanation. It is: StatusBanner's warning variant is
-                                          role="status" aria-live="polite"
-                                          (components/shared/status-banner.tsx:50-55,82-83), and the banner
-                                          renders above the step list, so the sentence is read on arrival.
+                                          reason is announced instead — StatusBanner's warning variant is
+                                          role="status" aria-live="polite".
+                                          S12: read out of the live DOM on a scope-not-ready engagement —
+                                          step 1 renders as an <a> and is tabbable; steps 2 through 7 are
+                                          <div>s, not tabbable, so the gated steps are skipped rather
+                                          than focused-and-dead.
                                           n/a for S4 and S5 — neither renders anything.
+                                          QUALIFIED (S12): those gated chips carry NO aria-disabled and no
+                                          explanation, so a screen-reader user is told nothing about why
+                                          step 7 is absent. That is the stepper's pre-existing treatment
+                                          of steps 2–6; S12 extends it to step 7 rather than inventing a
+                                          different one. Recorded, not filed.
                                           QUALIFIED (S9, S10): components/ui/dialog.tsx sets no aria-modal.
-                                          Pre-existing, shared with both precedents.
                                           QUALIFIED (S8): the heatmap's scope rows are <tr> with onClick,
                                           no tabIndex, no role — 0 focusable elements in the table.
                                           PRE-EXISTING, owned by no slice.
-                                          QUALIFIED (S11): AddStepForm's label <input> stays enabled while
-                                          its submit is disabled — AddStepForm takes one `busy` prop and
-                                          threading a second flag through it is more surface than the
-                                          defect warrants. No write path is open; the submit is disabled.
-  works-at-real-viewport-sizes            [x] checked (S6, S8, S9, S10, S11) — 1280x800 and 375x812, nothing
-                                          clipped or overlapped, no page-level horizontal overflow on any
-                                          route touched. S9's dialog measures 384x201 at 1280 and 343x241
-                                          at 375. S10 at 375: Accept and Dismiss side by side without
-                                          wrapping. S11 at 375: the blocked banner wraps to four lines
-                                          inside its card with nothing clipped, the new two-clause caption
-                                          wraps to two lines, and "Seed from baseline" reads as greyed.
+  works-at-real-viewport-sizes            [x] checked (S6, S8, S9, S10, S11, S12) — 1280x800 and 375x812,
+                                          nothing clipped or overlapped on any route touched. S9's dialog
+                                          measures 384x201 at 1280 and 343x241 at 375. S10 at 375: Accept
+                                          and Dismiss side by side without wrapping. S11 at 375: the
+                                          blocked banner wraps to four lines inside its card.
+                                          S12 at 375: all seven step chips fit on one row with the gated
+                                          six as plain numerals, and
+                                          document.documentElement.scrollWidth is NOT greater than
+                                          clientWidth — no page-level horizontal overflow.
                                           n/a for S4, S5, S7 — S7 changes no layout.
                                           QUALIFIED (S6, S9): dialog-footer and header controls are 28-32px
                                           tall, under the 44px touch guidance — the design system's size-sm.
                                           QUALIFIED (S10): below 640px DialogFooter's flex-col-reverse puts
-                                          the destructive button ABOVE Cancel. ui/dialog.tsx's behaviour,
-                                          shared by every confirm in the app.
-  matches-the-existing-component-language [x] checked (S6, S7, S8, S9, S10, S11) — no new primitive in any
-                                          of them. S9's and S10's dialogs are copied from
+                                          the destructive button ABOVE Cancel.
+  matches-the-existing-component-language [x] checked (S6, S7, S8, S9, S10, S11, S12) — no new primitive in
+                                          any of them. S9's and S10's dialogs are copied from
                                           scope/enterprise-functions-directory.tsx:204-242. S10 FOUND AND
                                           FIXED a divergence: its dialog description first used a prose
-                                          fallback for the closing frame, which read as a different
-                                          sentence while the dialog faded; both precedents interpolate
-                                          {pending?.label} and degrade to a blank instead.
-                                          S11 adds no component at all — it reuses the StatusBanner already
-                                          imported in the file and the `disabled` prop every control there
-                                          already takes, so the blocked state looks like the busy state the
-                                          screen has always had.
+                                          fallback that read as a different sentence while the dialog
+                                          faded. S11 reuses the StatusBanner already imported in the file
+                                          and the `disabled` prop every control there already takes.
+                                          S12 adds no component and no markup: it changes three strings
+                                          and swaps an inline boolean for a call. The new label follows
+                                          the house pattern for stepper labels — Title Case with an
+                                          ampersand — which is WHY the page title moved rather than the
+                                          label.
 
 Tests added:           S4: test_every_called_workflow_exists
                        S5: + test_web_ci_runs_the_unit_gate, test_web_ci_baseline_is_readable,
@@ -1234,83 +1350,75 @@ Tests added:           S4: test_every_called_workflow_exists
                        S9: apps/web/lib/process/destructive-controls.test.ts — two
                        S10: apps/web/lib/initiatives/status-transitions.test.ts — two;
                             services/api/tests/test_initiative_status.py — three
-                       S11: services/api/tests/test_bpmn_step_guard.py — six, the plan's three plus
-                            fail-closed on an unreadable diagram, no-block on an empty one, and an
-                            unknown element blocking;
-                            services/api/tests/test_process_model_steps_editable.py — two, which pin
-                            that the verdict is WIRED to the GET and not merely correct;
-                            apps/web/lib/process/step-guard.test.ts — three, which pin that the screen
-                            acts on it and that globals are NOT blocked
-Mutation-checked:      yes — 56 across the eight slices. S11's thirteen are listed in Pass 8. Mutation 11
-                       SURVIVED on first run; the assertion it defeated was replaced with a per-control
-                       scan, and tightening it uncovered an output-binding <Input> with no disabled prop
-                       at all. A count threshold is not a guard.
-Fixtures re-pinned:    apps/web/ci-baseline.json (S5, new; unmoved by S6–S11 — none lowers a count).
-                       .agent-rfc/fixtures/knowledge_graph.json rebuilt in each slice's own commit; 420
-                       files / 173 guardrails / 103 edges after S11.
-Gates run (S11):       ci-web.yml's three steps, as CI will run them:
-                         Unit (npm test)                 187 pass, 0 fail   exit 0
+                       S11: services/api/tests/test_bpmn_step_guard.py — six;
+                            services/api/tests/test_process_model_steps_editable.py — two;
+                            apps/web/lib/process/step-guard.test.ts — three
+                       S12: apps/web/lib/nav-truth.test.ts — two more, the plan's own names,
+                            "the stepper label matches the screen title" and
+                            "only scope is reachable before scope is ready"
+Mutation-checked:      yes — 66 across the nine slices. S12's ten are listed in Pass 9, including one that
+                       had to be re-run because the first version left a valid array element and so
+                       mutated nothing. A mutation that does not mutate is not evidence.
+Fixtures re-pinned:    apps/web/ci-baseline.json (S5, new; unmoved by S6–S12 — none lowers a count).
+                       .agent-rfc/fixtures/knowledge_graph.json rebuilt in each slice's own commit; S12
+                       adds no file, so the file count stays at 420.
+Gates run (S12):       ci-web.yml's three steps, as CI will run them:
+                         Unit (npm test)                 189 pass, 0 fail   exit 0
                          Type errors do not increase     38  / baseline 38  exit 0
                          Lint errors do not increase     543 / baseline 543 exit 0
-                       API suite (Postgres 5434 + Fuseki 3030 up)           412 passed
-                       The same guard file with Postgres UNREACHABLE        6 passed
-                       ruff==0.15.20, the version ci-python-fastapi.yml:73 installs:
-                         ruff check .          All checks passed!
-                         ruff format --check . 166 files already formatted
-                         (test_bpmn_step_guard.py needed `ruff format` once — only that file was
-                          formatted, never `ruff format .` across the repo)
+                       API suite (Postgres 5434 + Fuseki 3030 up)           412 passed — S12 changes no
+                         Python; run to show it changed nothing
+                       ruff==0.15.20:  ruff check . → All checks passed!
+                                       ruff format --check . → 166 files already formatted
                        bash .githooks/process-gate kg check                 green, 420 / 173 / 103
-Stale in the plan:     § S11's command block says `grep -c "error TS"` should be `<= 45`. That predates
-                       PB-117, which took the baseline to 38. The ratchet step was run instead; 45 would
-                       have passed a regression of seven.
-Measurement traps:     (1) tsc reads 42, not 38, after `next dev` has run — four errors in the generated
-                       .next/dev/types/validator.ts, which tsconfig includes. Cleared before each reading.
-                       (2) `pytest -k <name>` with no match exits 5 and reads as "no tests collected".
-                       (3) kg check rewrites the fixture on EVERY run, and a mutation leaves a bumped
-                       mtime behind even after the content is restored. S11's mutations touched only files
-                       the commit changes, so no mtime was reset this time; S10's were.
-Browser walk (S11):    next dev on 3001 + API on 8000, /health ok. eng-a774560a, stream o2c, 140 steps.
-                       BEFORE: stepsEditable true on the real 140-step diagram — the over-blocking check,
-                       and a stronger one than the unit test. A gateway was then stored through
-                       PUT /api/v1/process/eng-a774560a/o2c and the screen re-read:
-                         banner, read out of the live DOM, carries the server's own sentence —
-                           "This diagram has elements the Steps list cannot represent (exclusiveGateway).
-                            Editing steps would delete them. Edit it on the BPMN tab."
-                         disabled: Seed from baseline, and Move up / Move down / Remove step on all 140
-                           step cards
-                         still enabled: Apply & check (read-only), the Steps/BPMN tabs, and every input in
-                           the globals panel — "Add global" was disabled only by its own empty form
-                         the BPMN tab still opens its canvas, so the route the banner names works
-                       375x812 re-checked with the block in place. Console clean, no errors.
-                       The diagram was restored and verified BYTE-IDENTICAL to the pre-S11 XML (76182
-                       bytes), 140 steps, stepsEditable true, elementMeta untouched.
-Not seen on screen:    the output-binding <Input> the mutation run uncovered. No step on eng-a774560a/o2c
-                       exposes an input or output binding (0 "Inputs"/"Outputs" sections across 140
-                       cards), so that control could not be produced on a real engagement. It is covered
-                       by the per-control scan and by mutation 12, and by nothing else.
+                       the plan's done-when grep:
+                         grep -n "Sign-Off & Handoff" apps/web/lib/constants/navigation.ts → no output
+                       and the wider one it implies:
+                         grep -rn "Sign-Off" apps/web --include="*.ts" --include="*.tsx" → no output
+Browser walk (S12):    next dev on 3001 + API on 8000, /health ok.
+                       GATED STATE: a throwaway engagement created through the UI, then configured with
+                       one custom stream enabled and autoLoadTemplates false, so scope reads false
+                       (progress: scope false, streams false). The stepper then offered EXACTLY ONE link,
+                       "1Scope"; steps 2 through 7 rendered as <div>s with no anchor. Before S12, step 7
+                       would have been a link there. Re-checked at 375x812. The engagement was DELETED
+                       afterwards (HTTP 204) and is gone from the list.
+                       RENAMED STATE: eng-a774560a/review — <h1> reads "Review & Approve", the step 7 chip
+                       reads "7Review", the breadcrumb reads "Review".
+                       SIBLING: eng-f27e122e/initiatives — the Continue button reads "Continue to Review";
+                       "Continue to Sign-Off" appears nowhere on the page.
+                       Console: no error from any S12 route. The errors in the buffer are all tagged
+                       "from an earlier page load" and come from a stale dev server that was running
+                       before the API was up.
 Not run:               Playwright — ots-keycloak-1 is stopped and sso-required fails closed without
-                       Keycloak on 8081. NO e2e run is claimed for any of the eight slices. S11 moves no
-                       selector: the caption it rewrites appears in no spec
-                       (grep -rn "Steps for actors and dataflow" over apps/web → no hits anywhere).
+                       Keycloak on 8081. NO e2e run is claimed for any of the nine slices. S12 moves no
+                       selector: grep -rn "Sign-Off\|Sign-off" over apps/web/e2e returns nothing, and the
+                       only e2e mentions of sign-off are in two file-header comments describing the demo
+                       journey.
 Not done, declared:    S8 step 5 — the _score_unit docstring in services/api/alignment_router.py. Gated
                        and outside this design's globs; carried on PB-109's row.
                        S10 step 4 — the sibling status gate is components/shared/draft-action-card.tsx:64,
                        outside the globs. Left unchanged, as that step itself instructs.
                        S11 — "Replace steps from diagram" (seed_from_process, :844) still flattens a
-                       branching diagram. Deliberately not blocked: it is also the only way to resync
-                       steps after editing the diagram, so refusing it would strand a gateway diagram.
-                       Carried on PB-111's row, with S9's dialog wording named as part of it.
+                       branching diagram. Deliberately not blocked; carried on PB-111's row.
+                       S12 — the wizard footer is NOT gated on scopeReady. It is the sequential path and
+                       has its own effectiveDisabled; read and left alone.
+                       S12 — three lower-case "sign-off" strings in the review screen's own prose
+                       (review-workspace.tsx:194, review-summary-cards.tsx:22,32) describe the activity,
+                       not the step, and are correct. Left standing.
                        PB-061's mandatory rejection reason — no endpoint has a reason field.
 Known red, declared:   PB-113 — tsc 38 / eslint 543 absolute counts. Ratcheted, not zeroed.
                        PB-109 — Open, blocked on PB-108; owns S8's docstring and the initiative_draft.py
                        F7 residue.
                        PB-110 — manual initiative authoring; S10 closed the reversible half only.
-                       PB-111 — _seed_from_tasks still deletes before it writes, element_meta is still
-                       orphaned by a regeneration, and the two seed buttons still flatten. S11 is
-                       CONTAINMENT ONLY: it refuses a step edit. It preserves nothing and recovers
-                       nothing, and must not be read as having done either.
+                       PB-111 — element_meta is still orphaned by a regeneration and the two seed buttons
+                       still flatten. S11 is containment only.
+                       PB-105 — Open. The /handoff route is STILL NOT BUILT. S12 renames the step and
+                       gates its chip; it builds nothing, and its row now carries the three exact strings
+                       to restore when the route lands.
                        The heatmap rows' keyboard unreachability (Pass 5), pre-existing and unfiled.
                        draft-action-card.tsx's docstring and its border-emerald-500/40 (Pass 7). Unowned.
+                       The breadcrumb defect (Pass 3), still unfiled and in F13's family — S12 did not
+                       widen to cover it.
 GitHub Actions:        still has executed nothing. Measure the lead with
                        `git rev-list --count origin/main..HEAD`; unpushed.
 ```

@@ -1450,7 +1450,7 @@
       "node_type": "CodebaseFile",
       "language": "typescript",
       "symbols": [],
-      "last_modified": "2026-12-05T18:43:49Z",
+      "last_modified": "2026-12-06T19:58:51Z",
       "id": "apps/web/lib/nav-truth.test.ts"
     },
     {
@@ -1462,12 +1462,13 @@
         "WIZARD_PROGRESS_EVENT",
         "notifyWizardProgressChanged",
         "normalizeWizardStep",
+        "isWizardStepReachable",
         "firstLoadedStream",
         "workflowStepHref",
         "isWizardStepComplete",
         "adjacentWizardSteps"
       ],
-      "last_modified": "2026-12-05T18:44:28Z",
+      "last_modified": "2026-12-06T20:00:26Z",
       "id": "apps/web/lib/constants/navigation.ts"
     },
     {
@@ -2610,7 +2611,7 @@
       "symbols": [
         "EngagementStepper"
       ],
-      "last_modified": "2026-11-25T09:11:17Z",
+      "last_modified": "2026-12-06T20:00:12Z",
       "id": "apps/web/components/shell/engagement-stepper.tsx"
     },
     {
@@ -3195,7 +3196,7 @@
       "symbols": [
         "ReviewPage"
       ],
-      "last_modified": "2026-12-05T19:06:53Z",
+      "last_modified": "2026-12-06T20:00:10Z",
       "id": "apps/web/app/engagements/[id]/review/page.tsx"
     },
     {
