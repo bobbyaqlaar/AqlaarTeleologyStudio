@@ -1045,66 +1045,185 @@ adds `useState` and `onClick` handlers, which that guide places in Client
 Components. Both files already carry `"use client"`, so nothing crosses the
 boundary and no new `"use client"` was added.
 
+## Pass 8 — findings: 0
+
+**0 outstanding. One hole in the slice's own guard found by a SURVIVING
+mutation and closed; one flattener named and deliberately not blocked; one
+import across a scope boundary, declared.** Slice S11 (F2, containment half) —
+`services/api/process_model_router.py`,
+`apps/web/components/process-model/process-model-workspace.tsx`,
+`apps/web/components/process/process-unified-workspace.tsx`,
+`apps/web/lib/types/index.ts`, and three new test files.
+
+- `single-source-of-truth` — OK. `bpmn_non_representable_nodes` reads the BPMN
+  namespace from `bpmn_utils._BPMN_NS` rather than restating it. That is an
+  import of a private name across modules, which is a smell; the alternative
+  was a second copy of the namespace string, and `bpmn_utils.py` is **outside**
+  this design's globs so a public alias could not be added there. Declared
+  rather than hidden.
+- `one-catalog` — OK. The decision lives in ONE place, server-side, and the
+  screen only renders the verdict. Nothing re-derives "can these steps be
+  edited" in TypeScript; `stepWritesBlocked` is `!model.stepsEditable` and
+  nothing else. A client-side copy of the XML rule was the obvious shortcut and
+  was not taken.
+- `out-of-order-and-repeated` — OK. The guard reads the stored diagram on every
+  `_build_response`, so it is correct after an out-of-band `PUT` to
+  `/api/v1/process/{engagement}/{stream}` as well as after a step edit, and it
+  holds no cached verdict to go stale. Both endpoints that return
+  `ProcessModelResponse` — `get_process_model` (`:495`) and `validate` (`:505`)
+  — carry it, because it is computed in the builder they share.
+- `failure-is-not-a-result` — OK, and the three states read differently, as the
+  plan requires. **Not loaded** is the existing `WorkspaceLoadSwitch`
+  (`process-model-workspace.tsx:298-302`), which renders instead of the
+  workspace. **Editable** shows no banner. **Blocked** shows a `warning`
+  StatusBanner carrying the server's own sentence, which names the offending
+  element by tag and says where to go. A fourth state was added that the plan
+  does not list: a stored diagram that will not parse gets its own sentence
+  ("could not be read"), because "we cannot read your diagram" and "your
+  diagram has a gateway" are different facts.
+- `guards-must-be-able-to-fail` — **13 mutations. Twelve fired. ONE SURVIVED,
+  and that is the finding of this pass.**
+  1. `exclusiveGateway` added to `_STEPS_CAN_HOLD` → `assert [] ==
+     ['exclusiveGateway']`
+  2. `_NOT_FLOW_NODES` emptied → `assert ['laneSet'] == []` — the trap the plan
+     warns about, now pinned by a test
+  3. the guard hard-wired to `return []` → 4 of 6 fail
+  4. the `ET.ParseError` branch opened instead of closed → the fail-closed test
+     fires
+  5. an empty diagram made to block → `assert ['unreadable'] == []`
+  6. `steps_editable=True` hard-wired in `_build_response` → the wiring test
+     fires with `assert True is False`
+  7. `stepsDisabled = busy` (the blocked term dropped) → fires
+  8. `GlobalsPanel` moved onto `stepsDisabled` → fires. Over-blocking is a
+     failure too: globals cannot flatten anything
+  9. the reason replaced with `undefined` → fires
+  10. the caption reverted → fires
+  11. **the step-delete trigger put back on bare `busy` → SURVIVED.** The first
+      version of the web test asserted `stepsDisabled` appeared at least nine
+      times. Ten minus one is nine, so a control could be un-gated without the
+      count moving. Replaced with a per-control window scan over eight named
+      step-writing handlers, which fires. **Tightening it exposed a real hole:
+      the free-text output-binding `<Input>`
+      (`process-model-workspace.tsx:529-537`) had NO `disabled` prop at all, so
+      it was writable on a blocked diagram — and was not even gated on `busy`.
+      Now `disabled={stepsDisabled}`.** The slice shipped a guard with a hole in
+      it until a surviving mutation said so.
+  12. the output field un-gated again → now fires
+  13. "Seed from baseline" un-gated → fires
+- `search-before-writing` — `bpmn_utils.py` was opened before anything was
+  written. It exposes `extract_tasks` and `extract_baseline_task_units` only;
+  its ElementTree walk is private and returns tasks. There is **no**
+  all-flow-nodes parser to reuse, so the guard adds a walk but no second parser
+  and no regex of its own.
+- `test-that-cannot-fail` — the plan asks for `test_the_guard_can_fail`, which
+  asserts the linear and gateway cases return *different* values; it is in the
+  file. It is not treated as a substitute for mutating the guard, and mutation
+  3 is what proves it.
+
+**Which controls the guard disables, and which it deliberately does not.**
+`add_step` (`:541`), `update_step` (`:582`) and `delete_step` (`:614`) each call
+`_persist_generated_bpmn`, and so does `_seed_from_tasks` (`:793`). `add_global`
+(`:635`) and `delete_global` (`:663`) **do not**. The Steps tab therefore
+disables add, move, delete, both output-binding controls, both problem-fix
+buttons and "Seed from baseline", and leaves the globals panel and the
+read-only "Apply & check" alone. Over-blocking was mutation-tested (8).
+
+**A flattener this slice does NOT block, named rather than left silent.**
+"Replace steps from diagram" in `components/process/process-workspace.tsx` runs
+`seed_from_process` (`:844`) → `_seed_from_tasks` → `_persist_generated_bpmn`,
+so on a branching diagram it destroys exactly what this guard protects. It was
+left unblocked on purpose: it is also the only way to resync steps after
+editing the diagram, so refusing it would leave a gateway diagram unable to
+update its steps at all. That is a product decision, not a fix, and it belongs
+with **PB-111**, whose row now carries it. S9's confirm dialog on that button
+warns about deleted step capture but says nothing about the diagram; that
+wording is PB-111's to correct, not this slice's. The slice's test names claim
+only what they check — the guard, and the screen acting on it — so nothing here
+is named for work it did not do.
+
+**Not touched, as step 4 requires.** `_persist_generated_bpmn` (`:698-717`) and
+`_seed_from_tasks` (`:720`) are unchanged: no id map, no carry-across. S11
+**refuses the edit; it does not preserve anything**, and this Sign-off must not
+be read as recovery. `docs/PRODUCT_ARCHIVE.md:180` records the Steps→BPMN write
+(PB-022) as intended behaviour, so changing it is a contract decision.
+
+**Verified on a cold machine, which no slice since S4 could claim.**
+`services/api/tests/conftest.py` only fixes `sys.path`, and `db.py:37`'s
+`create_engine` is lazy, so the six guard tests import the router and run with
+no database. Measured, not reasoned: with
+`OTS_DATABASE_URL=postgresql+psycopg://nobody:nobody@127.0.0.1:1/nope`,
+`pytest services/api/tests/test_bpmn_step_guard.py -q` → **6 passed**. The two
+wiring tests are in a separate file precisely so that claim stays true of this
+one.
+
+**Next.js guide read:**
+`01-app/01-getting-started/05-server-and-client-components.md` (next@16.2.9),
+per `apps/web/AGENTS.md`. S11 adds no hook and no handler — it reads two fields
+already on a client component's state and passes a boolean to `disabled`. Both
+files carry `"use client"` already; nothing crosses the boundary.
+
 ## Sign-off
 
-Covers **S4, S5, S6, S7, S8, S9 and S10**, cumulatively. S11–S15 have not landed
-under this design; this block is rewritten as each lands.
+Covers **S4, S5, S6, S7, S8, S9, S10 and S11**, cumulatively. S12–S15 have not
+landed under this design; this block is rewritten as each lands.
 
 ```
-Group 1 · DRY & shared code           [x] checked — S7 copies alignment/page.tsx's exact prop expressions rather than inventing a shape; S6's tests went into the existing nav-truth.test.ts; S7's into the new lib/shell/ the plan names; S8's into the existing lib/alignment/; S9's into the existing lib/process/; S10's into a new lib/initiatives/ and beside the existing test_step6_initiatives.py, whose harness shape it reuses. S9's and S10's dialogs are the scope/ precedent's wiring verbatim rather than a second dialog pattern
-Group 2 · Quality / safety            [x] checked — ci-web's ratchets have not moved across six UI slices (45/45, then 38/38 once PB-117 cleared seven TS7053; 543/543 throughout); S9 and S10 are the safety slices — four controls that wrote from a single click now confirm first or are reversible, and in both the write moved out of the click handler so only the dialog can reach it
-Group 3 · Architecture / hygiene      [x] checked — eight out-of-scope or out-of-plan items surfaced and declared rather than folded in silently: PB-116 (closed), PB-117 (closed), the breadcrumb defect (Pass 3), S8's step 5 refused on scope (Pass 5), PB-111's recovery gap left alone by S9 (Pass 6), and from S10 — the shared DraftActionCard gate refused on scope, the F7 residue in initiative_draft.py, and DialogFooter's mobile button order
-Group 4 · Process                     [x] checked — seven slices, seven commits, both trailers each; every departure from the plan recorded in the pass that made it, including S8's undone step, S9's two unnamed siblings and S10's refused step 4
-Group 5 · Intuitive UI                [x] checked — S6 walked in a browser at two viewports; S7's before/after read off the running app (11 → 10); S8's renamed strings read off Gap Analysis and Reality; S9's three dialogs opened, cancelled and (twice) confirmed; S10's three card states were put on one screen at once and every control on them clicked, with each result read back from the API
-Group 6 · Signal integrity            [x] checked — 43 mutations across the seven slices, every one fired and was restored. Two of them exposed a weak assertion of the author's own (S9's label/title collision, S10's over-broad element scope) and both were strengthened before they shipped
-Group 7 · Auth & session integrity    [x] n/a — no cookie, header, session, scope or auth path touched by any of the seven slices. S10's new API tests send X-OTS-Role: consultant, the header the existing suite already uses; they add no auth surface
+Group 1 · DRY & shared code           [x] checked — S7 copies alignment/page.tsx's prop expressions rather than inventing a shape; S6's tests went into the existing nav-truth.test.ts, S7's into lib/shell/, S8's into lib/alignment/, S9's and S11's into lib/process/, S10's into a new lib/initiatives/ and beside test_step6_initiatives.py. S11 imports the BPMN namespace from bpmn_utils rather than restating it, and adds no second parser
+Group 2 · Quality / safety            [x] checked — ci-web's ratchets have not moved across seven UI slices (45/45, then 38/38 once PB-117 cleared seven TS7053; 543/543 throughout). S9, S10 and S11 are the safety slices: four controls that wrote from a single click now confirm or are reversible, and ten controls that would silently flatten a branching diagram now refuse and say why
+Group 3 · Architecture / hygiene      [x] checked — ten out-of-scope or out-of-plan items surfaced and declared rather than folded in silently: PB-116, PB-117, the breadcrumb defect (Pass 3), S8's step 5 (Pass 5), PB-111's recovery gap (Pass 6), the shared DraftActionCard gate, the F7 residue in initiative_draft.py, DialogFooter's mobile button order (Pass 7), and from S11 — the private-name import from bpmn_utils and the unblocked "Replace steps from diagram"
+Group 4 · Process                     [x] checked — eight slices, eight commits, both trailers each; every departure recorded in the pass that made it, including S8's undone step, S9's two unnamed siblings, S10's refused step 4 and S11's deliberate non-blocking of seed_from_process
+Group 5 · Intuitive UI                [x] checked — S6 walked at two viewports; S7's before/after read off the running app (11 → 10); S8's renamed strings read off Gap Analysis and Reality; S9's three dialogs opened, cancelled and twice confirmed; S10's three card states put on one screen and every control clicked; S11's blocked state produced on a REAL 140-step diagram by storing a gateway through the API, with the disabled set and the banner read out of the live DOM
+Group 6 · Signal integrity            [x] checked — 56 mutations across the eight slices. Fifty-five fired; ONE survived (S11's count-threshold assertion) and closing it exposed a control with no disabled prop at all. Three slices have now had an assertion of the author's own strengthened before shipping: S9's label/title collision, S10's over-broad element scope, S11's count threshold
+Group 7 · Auth & session integrity    [x] n/a — no cookie, header, session, scope or auth path touched by any of the eight slices. S10's and S11's new API tests send X-OTS-Role: consultant, the header the existing suite already uses
 
 Unverifiable-by-machine levers:
-  keyboard-and-screen-reader-operable     [x] checked (S6, S7, S8, S9, S10) — S6: Present is a header tab
-                                          stop with a visible ring, Enter navigated to /workshop. S7: the
-                                          corrected count is inside the trigger's aria-label, so the wrong
-                                          number was being read aloud; verified in the accessibility tree.
-                                          S8: the renamed heatmap column is a real <th>, so score cells are
-                                          announced "Capture completeness 0".
-                                          S9: Enter on the trigger opens the dialog, focus lands on Cancel,
-                                          Escape closes it and focus returns to the trigger.
-                                          S10: the same round trip, driven on the running app — Enter opened
-                                          the dismiss dialog, document.activeElement was the Cancel BUTTON
-                                          (not the destructive one), Escape closed it and focus returned to
-                                          the Dismiss trigger. Restore and Return to draft are plain
-                                          <button>s in the card's control row, in the tab order.
+  keyboard-and-screen-reader-operable     [x] checked (S6, S7, S8, S9, S10, S11) — S6: Present is a header
+                                          tab stop with a visible ring, Enter navigated to /workshop. S7:
+                                          the corrected count is inside the trigger's aria-label. S8: the
+                                          renamed heatmap column is a real <th>, so cells are announced
+                                          "Capture completeness 0". S9 and S10: Enter opens the dialog,
+                                          focus lands on Cancel, Escape closes it and focus returns to the
+                                          trigger, verified on the running app.
+                                          S11: disabling a control removes it from the tab order, so the
+                                          REASON must be announced or a keyboard user meets dead buttons
+                                          with no explanation. It is: StatusBanner's warning variant is
+                                          role="status" aria-live="polite"
+                                          (components/shared/status-banner.tsx:50-55,82-83), and the banner
+                                          renders above the step list, so the sentence is read on arrival.
                                           n/a for S4 and S5 — neither renders anything.
-                                          QUALIFIED (S9, S10): components/ui/dialog.tsx sets no aria-modal
-                                          attribute. Pre-existing, shared with both precedents, not changed
-                                          by either slice.
+                                          QUALIFIED (S9, S10): components/ui/dialog.tsx sets no aria-modal.
+                                          Pre-existing, shared with both precedents.
                                           QUALIFIED (S8): the heatmap's scope rows are <tr> with onClick,
-                                          no tabIndex, no role — 0 focusable elements in the table. They
-                                          cannot be reached by keyboard. PRE-EXISTING, owned by no slice.
-  works-at-real-viewport-sizes            [x] checked (S6, S8, S9, S10) — 1280x800 and 375x812, nothing
-                                          clipped or overlapped, no page-level horizontal overflow at either
-                                          size on any of the routes touched. S9's dialog measures 384x201 at
-                                          1280 and 343x241 at 375. S10 at 375: Accept and Dismiss sit side
-                                          by side without wrapping, Restore and Return to draft are single
-                                          full-label buttons, and the dismiss dialog fits with its body
-                                          unclipped.
+                                          no tabIndex, no role — 0 focusable elements in the table.
+                                          PRE-EXISTING, owned by no slice.
+                                          QUALIFIED (S11): AddStepForm's label <input> stays enabled while
+                                          its submit is disabled — AddStepForm takes one `busy` prop and
+                                          threading a second flag through it is more surface than the
+                                          defect warrants. No write path is open; the submit is disabled.
+  works-at-real-viewport-sizes            [x] checked (S6, S8, S9, S10, S11) — 1280x800 and 375x812, nothing
+                                          clipped or overlapped, no page-level horizontal overflow on any
+                                          route touched. S9's dialog measures 384x201 at 1280 and 343x241
+                                          at 375. S10 at 375: Accept and Dismiss side by side without
+                                          wrapping. S11 at 375: the blocked banner wraps to four lines
+                                          inside its card with nothing clipped, the new two-clause caption
+                                          wraps to two lines, and "Seed from baseline" reads as greyed.
                                           n/a for S4, S5, S7 — S7 changes no layout.
                                           QUALIFIED (S6, S9): dialog-footer and header controls are 28-32px
-                                          tall, under the 44px touch guidance — the design system's size-sm,
-                                          shared with every control beside them. Recorded, not filed.
+                                          tall, under the 44px touch guidance — the design system's size-sm.
                                           QUALIFIED (S10): below 640px DialogFooter's flex-col-reverse puts
-                                          the destructive button ABOVE Cancel. ui/dialog.tsx's own behaviour,
-                                          shared by every confirm in the app, out of scope here.
-  matches-the-existing-component-language [x] checked (S6, S7, S8, S9, S10) — no new primitive in any of
-                                          them; S7's two lines are verbatim from a sibling route; S8 reuses
-                                          the panel's own type classes; S9's dialogs are copied from
-                                          scope/enterprise-functions-directory.tsx:204-242, the app's
-                                          existing destructive-confirm pattern, with disabled={busy} added
-                                          on the confirming button as the plan asks.
-                                          S10 FOUND AND FIXED a divergence from it: the dialog description
-                                          first used a prose fallback for the closing frame, which read as a
-                                          different sentence while the dialog faded. Both precedents
-                                          interpolate {pending?.label} into a <span> and degrade to a blank
-                                          instead. Rewritten to match; found by cancelling, not by a test.
+                                          the destructive button ABOVE Cancel. ui/dialog.tsx's behaviour,
+                                          shared by every confirm in the app.
+  matches-the-existing-component-language [x] checked (S6, S7, S8, S9, S10, S11) — no new primitive in any
+                                          of them. S9's and S10's dialogs are copied from
+                                          scope/enterprise-functions-directory.tsx:204-242. S10 FOUND AND
+                                          FIXED a divergence: its dialog description first used a prose
+                                          fallback for the closing frame, which read as a different
+                                          sentence while the dialog faded; both precedents interpolate
+                                          {pending?.label} and degrade to a blank instead.
+                                          S11 adds no component at all — it reuses the StatusBanner already
+                                          imported in the file and the `disabled` prop every control there
+                                          already takes, so the blocked state looks like the busy state the
+                                          screen has always had.
 
 Tests added:           S4: test_every_called_workflow_exists
                        S5: + test_web_ci_runs_the_unit_gate, test_web_ci_baseline_is_readable,
@@ -1113,79 +1232,85 @@ Tests added:           S4: test_every_called_workflow_exists
                        S7: apps/web/lib/shell/engagement-route-props.test.ts — one
                        S8: apps/web/lib/alignment/score-vocabulary.test.ts — one
                        S9: apps/web/lib/process/destructive-controls.test.ts — two
-                       S10: apps/web/lib/initiatives/status-transitions.test.ts — two,
-                            "every status a card can hold offers a next move" and
-                            "dismiss is behind a confirmation";
-                            services/api/tests/test_initiative_status.py — three,
-                            ..._returns_a_dismissed_row_to_draft, ..._returns_an_accepted_row_to_draft,
-                            ..._still_refuses_a_status_off_the_list
-Green on arrival:      S10's three API tests passed the first time they ran, and that is the finding, not a
-                       gap. F6 was a UI defect alone: set_initiative_status validates against
-                       OPTION_STATUSES (solutions_router.py:237), which has always held "draft", and the
-                       frontend service already typed the argument as SolutionStatus. The restriction lived
-                       in exactly one place, initiatives-workspace.tsx:161. The tests are a contract pin
-                       against a later narrowing, and mutation 10 is what shows they can fail.
-Mutation-checked:      yes — 43 across the seven slices, every one fired, every one restored, git diff
-                       clean of all of them. S10's ten are listed in Pass 7, including two run against
-                       `tsc` and the API rather than the unit test, because the claims they check belong to
-                       the type system and the router, not to a source-text assertion.
-Fixtures re-pinned:    apps/web/ci-baseline.json (S5, new; unmoved by S6, S7, S8, S9 and S10 — none lowers
-                       a count).
-                       .agent-rfc/fixtures/knowledge_graph.json rebuilt in each slice's own commit. In S10
-                       the two files touched only by mutations had their mtimes set back first, so the
-                       fixture records no churn for files the commit does not change.
-Gates run (S10):       ci-web.yml's three steps, as CI will run them:
-                         Unit (npm test)                 184 pass, 0 fail   exit 0
+                       S10: apps/web/lib/initiatives/status-transitions.test.ts — two;
+                            services/api/tests/test_initiative_status.py — three
+                       S11: services/api/tests/test_bpmn_step_guard.py — six, the plan's three plus
+                            fail-closed on an unreadable diagram, no-block on an empty one, and an
+                            unknown element blocking;
+                            services/api/tests/test_process_model_steps_editable.py — two, which pin
+                            that the verdict is WIRED to the GET and not merely correct;
+                            apps/web/lib/process/step-guard.test.ts — three, which pin that the screen
+                            acts on it and that globals are NOT blocked
+Mutation-checked:      yes — 56 across the eight slices. S11's thirteen are listed in Pass 8. Mutation 11
+                       SURVIVED on first run; the assertion it defeated was replaced with a per-control
+                       scan, and tightening it uncovered an output-binding <Input> with no disabled prop
+                       at all. A count threshold is not a guard.
+Fixtures re-pinned:    apps/web/ci-baseline.json (S5, new; unmoved by S6–S11 — none lowers a count).
+                       .agent-rfc/fixtures/knowledge_graph.json rebuilt in each slice's own commit; 420
+                       files / 173 guardrails / 103 edges after S11.
+Gates run (S11):       ci-web.yml's three steps, as CI will run them:
+                         Unit (npm test)                 187 pass, 0 fail   exit 0
                          Type errors do not increase     38  / baseline 38  exit 0
                          Lint errors do not increase     543 / baseline 543 exit 0
-                       API suite (Postgres 5434 + Fuseki 3030 up)           404 passed
+                       API suite (Postgres 5434 + Fuseki 3030 up)           412 passed
+                       The same guard file with Postgres UNREACHABLE        6 passed
                        ruff==0.15.20, the version ci-python-fastapi.yml:73 installs:
                          ruff check .          All checks passed!
-                         ruff format --check . 164 files already formatted
-                       bash .githooks/process-gate kg check                 green, 417 files / 173
-                         guardrails / 102 edges
+                         ruff format --check . 166 files already formatted
+                         (test_bpmn_step_guard.py needed `ruff format` once — only that file was
+                          formatted, never `ruff format .` across the repo)
+                       bash .githooks/process-gate kg check                 green, 420 / 173 / 103
+Stale in the plan:     § S11's command block says `grep -c "error TS"` should be `<= 45`. That predates
+                       PB-117, which took the baseline to 38. The ratchet step was run instead; 45 would
+                       have passed a regression of seven.
 Measurement traps:     (1) tsc reads 42, not 38, after `next dev` has run — four errors in the generated
                        .next/dev/types/validator.ts, which tsconfig includes. Cleared before each reading.
-                       (2) `pytest -k initiative_status` selected NOTHING before this slice: "no tests
-                       collected (401 deselected)", exit 5. The plan's own command for S10 would therefore
-                       have read as satisfied against an empty selection. The new tests are named to match
-                       it, and the collected count — not the exit code — is what was read.
-Browser walk (S10):    next dev on 3001 + API on 8000, /health ok. eng-f27e122e, which carries two draft
-                       initiatives and one already accepted, so all three card states could be put on one
-                       screen at once. Accepted card: "Return to draft", which the pre-S10 card did not
-                       offer at all — that is F6, seen. Dismiss on a draft card opened the confirm; Cancel
-                       and Escape each wrote NOTHING (read back from /api/v1/solutions/.../initiatives, not
-                       from the page); confirming wrote "dismissed" and the banner read
-                       Dismissed "Raise alignment across 6 processes". The dismissed card then offered
-                       Restore, which returned it to draft with the banner Restored "…" to draft — not
-                       "Dismissed", which is the ambiguous-signals half. Return to draft on the accepted
-                       card did the same. Console clean, no errors. The dev engagement was restored to its
-                       pre-S10 statuses (two draft, one accepted), verified against the API.
+                       (2) `pytest -k <name>` with no match exits 5 and reads as "no tests collected".
+                       (3) kg check rewrites the fixture on EVERY run, and a mutation leaves a bumped
+                       mtime behind even after the content is restored. S11's mutations touched only files
+                       the commit changes, so no mtime was reset this time; S10's were.
+Browser walk (S11):    next dev on 3001 + API on 8000, /health ok. eng-a774560a, stream o2c, 140 steps.
+                       BEFORE: stepsEditable true on the real 140-step diagram — the over-blocking check,
+                       and a stronger one than the unit test. A gateway was then stored through
+                       PUT /api/v1/process/eng-a774560a/o2c and the screen re-read:
+                         banner, read out of the live DOM, carries the server's own sentence —
+                           "This diagram has elements the Steps list cannot represent (exclusiveGateway).
+                            Editing steps would delete them. Edit it on the BPMN tab."
+                         disabled: Seed from baseline, and Move up / Move down / Remove step on all 140
+                           step cards
+                         still enabled: Apply & check (read-only), the Steps/BPMN tabs, and every input in
+                           the globals panel — "Add global" was disabled only by its own empty form
+                         the BPMN tab still opens its canvas, so the route the banner names works
+                       375x812 re-checked with the block in place. Console clean, no errors.
+                       The diagram was restored and verified BYTE-IDENTICAL to the pre-S11 XML (76182
+                       bytes), 140 steps, stepsEditable true, elementMeta untouched.
+Not seen on screen:    the output-binding <Input> the mutation run uncovered. No step on eng-a774560a/o2c
+                       exposes an input or output binding (0 "Inputs"/"Outputs" sections across 140
+                       cards), so that control could not be produced on a real engagement. It is covered
+                       by the per-control scan and by mutation 12, and by nothing else.
 Not run:               Playwright — ots-keycloak-1 is stopped and sso-required fails closed without
-                       Keycloak on 8081. NO e2e run is claimed for any of the seven slices. Unlike S8 and
-                       S9, S10 moves NO selector: grep -rn "Dismiss\|Accept" over apps/web/e2e finds
-                       nothing on the initiatives screen, and the only initiative control any spec drives
-                       is "Draft initiatives with AI" (e2e/lib/demo-recording-flow.ts:205), which S10 does
-                       not touch.
-Not done, declared:    S8 step 5 — the _score_unit docstring in services/api/alignment_router.py. Gated and
-                       outside this design's globs; carried on PB-109's row.
-                       S10 step 4 — the sibling status gate. It is NOT in solution-option-card.tsx, which
-                       holds no gate; it is components/shared/draft-action-card.tsx:64, outside this
-                       design's globs. Left unchanged, which is what the plan's step 4 itself instructs
-                       when the named file does not hold the gate.
-                       PB-061's mandatory rejection reason — the owner's decision is a required category
-                       plus required free text (docs/PRODUCT_BACKLOG.md:464) and set_initiative_status has
-                       no reason field. S10 ships the confirmation only; the row stays Open and says so.
+                       Keycloak on 8081. NO e2e run is claimed for any of the eight slices. S11 moves no
+                       selector: the caption it rewrites appears in no spec
+                       (grep -rn "Steps for actors and dataflow" over apps/web → no hits anywhere).
+Not done, declared:    S8 step 5 — the _score_unit docstring in services/api/alignment_router.py. Gated
+                       and outside this design's globs; carried on PB-109's row.
+                       S10 step 4 — the sibling status gate is components/shared/draft-action-card.tsx:64,
+                       outside the globs. Left unchanged, as that step itself instructs.
+                       S11 — "Replace steps from diagram" (seed_from_process, :844) still flattens a
+                       branching diagram. Deliberately not blocked: it is also the only way to resync
+                       steps after editing the diagram, so refusing it would strand a gateway diagram.
+                       Carried on PB-111's row, with S9's dialog wording named as part of it.
+                       PB-061's mandatory rejection reason — no endpoint has a reason field.
 Known red, declared:   PB-113 — tsc 38 / eslint 543 absolute counts. Ratcheted, not zeroed.
-                       PB-109 — Open, blocked on PB-108. It now also owns the F7 residue S10 found by
-                       clicking: services/api/initiative_draft.py:181 builds the linkage label
-                       f"Alignment {score}/100", which S8's grep could not see.
-                       PB-110 — manual initiative authoring. S10 closes the reversible half only; there is
-                       still no way to write or amend an initiative, and the dismiss dialog says so.
-                       PB-111 — _seed_from_tasks still deletes before it writes.
+                       PB-109 — Open, blocked on PB-108; owns S8's docstring and the initiative_draft.py
+                       F7 residue.
+                       PB-110 — manual initiative authoring; S10 closed the reversible half only.
+                       PB-111 — _seed_from_tasks still deletes before it writes, element_meta is still
+                       orphaned by a regeneration, and the two seed buttons still flatten. S11 is
+                       CONTAINMENT ONLY: it refuses a step edit. It preserves nothing and recovers
+                       nothing, and must not be read as having done either.
                        The heatmap rows' keyboard unreachability (Pass 5), pre-existing and unfiled.
-                       draft-action-card.tsx's docstring over-claims, and its border-emerald-500/40 is
-                       outside lib/shell-type.test.ts's asserted list. Unowned.
+                       draft-action-card.tsx's docstring and its border-emerald-500/40 (Pass 7). Unowned.
 GitHub Actions:        still has executed nothing. Measure the lead with
                        `git rev-list --count origin/main..HEAD`; unpushed.
 ```

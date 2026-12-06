@@ -157,6 +157,15 @@ export interface ProcessModel {
   steps: ProcessStep[];
   globals: ProcessGlobal[];
   problems: ProcessProblem[];
+  /**
+   * False when the stored BPMN holds something a straight line of steps cannot
+   * represent. Editing steps regenerates the diagram, so a step write would
+   * delete it. Computed server-side; see process_model_router.py's
+   * bpmn_non_representable_nodes.
+   */
+  stepsEditable: boolean;
+  /** Why editing is blocked, in the words the screen shows. Null when it is not. */
+  stepsBlockedReason: string | null;
 }
 
 // Industry baseline slug. Open-ended: the set of available industries is

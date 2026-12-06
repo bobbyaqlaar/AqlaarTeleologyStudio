@@ -192,6 +192,13 @@ export function ProcessModelWorkspace({
     [apply, loadLibrary, publishParticipating],
   );
 
+  // A step write regenerates the whole diagram from the steps, so when the
+  // stored diagram holds anything that straight line cannot represent, every
+  // control that writes a STEP is disabled. Globals are not: add_global and
+  // delete_global do not regenerate the diagram.
+  const stepWritesBlocked = model !== null && !model.stepsEditable;
+  const stepsDisabled = busy || stepWritesBlocked;
+
   const directory = resolveEnterpriseFunctions(
     enterpriseFunctions,
     functionUnits,
@@ -368,7 +375,7 @@ export function ProcessModelWorkspace({
             Apply &amp; check
           </Button>
           {canEdit && !isCustomOrigin ? (
-            <Button size="sm" variant="outline" disabled={busy} onClick={seed} className="gap-2">
+            <Button size="sm" variant="outline" disabled={stepsDisabled} onClick={seed} className="gap-2">
               <Sparkles className="size-4" />
               Seed from baseline
             </Button>
@@ -411,6 +418,21 @@ export function ProcessModelWorkspace({
         />
       ) : null}
 
+      {/* Three states read differently: not loaded is the WorkspaceLoadSwitch
+          above, editable shows no banner at all, and blocked says why and
+          where to go. A disabled control with no reason is the defect, not
+          the fix. Not dismissible — it is a standing condition of the stored
+          diagram, not an event. */}
+      {stepWritesBlocked ? (
+        <StatusBanner
+          variant="warning"
+          message={
+            model?.stepsBlockedReason ??
+            "The stored diagram cannot be represented as a list of steps. Edit it on the BPMN tab."
+          }
+        />
+      ) : null}
+
       <div className={cn("grid gap-4 lg:grid-cols-[1fr_20rem]", view === "bpmn" && "hidden")}>
         {/* Steps */}
         <div className="space-y-3">
@@ -448,16 +470,16 @@ export function ProcessModelWorkspace({
                   </div>
                   {canEdit ? (
                     <div className="flex items-center gap-1">
-                      <Button size="icon" variant="ghost" disabled={busy || index === 0}
+                      <Button size="icon" variant="ghost" disabled={stepsDisabled || index === 0}
                         onClick={() => moveStep(step, -1)} aria-label="Move up">
                         <ChevronUp className="size-4" />
                       </Button>
                       <Button size="icon" variant="ghost"
-                        disabled={busy || index === (model?.steps.length ?? 0) - 1}
+                        disabled={stepsDisabled || index === (model?.steps.length ?? 0) - 1}
                         onClick={() => moveStep(step, 1)} aria-label="Move down">
                         <ChevronDown className="size-4" />
                       </Button>
-                      <Button size="icon" variant="ghost" disabled={busy}
+                      <Button size="icon" variant="ghost" disabled={stepsDisabled}
                         onClick={() => setPendingDeleteStep({
                           id: step.id,
                           label: step.label ?? method?.name ?? step.methodId,
@@ -508,6 +530,7 @@ export function ProcessModelWorkspace({
                                 className="h-7 w-32"
                                 defaultValue={current}
                                 placeholder={p.name}
+                                disabled={stepsDisabled}
                                 onBlur={(e) => {
                                   const v = e.target.value.trim() || p.name;
                                   if (v !== current) setOutputBinding(step, p.name, v);
@@ -562,7 +585,7 @@ export function ProcessModelWorkspace({
                           size="sm"
                           variant="outline"
                           className="mt-2 h-7"
-                          disabled={busy}
+                          disabled={stepsDisabled}
                           onClick={() =>
                             setOutputBinding(
                               step,
@@ -582,7 +605,7 @@ export function ProcessModelWorkspace({
                               size="sm"
                               variant="outline"
                               className="h-7"
-                              disabled={busy}
+                              disabled={stepsDisabled}
                               onClick={() => fixByBind(step, p.input as string, v)}
                             >
                               Bind to “{v}”
@@ -592,7 +615,7 @@ export function ProcessModelWorkspace({
                             size="sm"
                             variant="outline"
                             className="h-7"
-                            disabled={busy}
+                            disabled={stepsDisabled}
                             onClick={() => fixByGlobal(step, p)}
                           >
                             Initialise global{p.expectedLabel ? ` (${p.expectedLabel})` : ""}
@@ -616,7 +639,7 @@ export function ProcessModelWorkspace({
             <AddStepForm
               methods={methods}
               actors={actors}
-              busy={busy}
+              busy={stepsDisabled}
               onAddStep={(methodId, label) =>
                 run(() => processModelService.addStep(engagementId, streamType, { methodId, label }))
               }
@@ -711,7 +734,7 @@ export function ProcessModelWorkspace({
             <Button
               type="button"
               variant="destructive"
-              disabled={busy}
+              disabled={stepsDisabled}
               onClick={() => {
                 const target = pendingDeleteStep;
                 setPendingDeleteStep(null);

@@ -102,8 +102,8 @@ export function ProcessUnifiedWorkspace({
                 BPMN diagram
               </Button>
               <p className="text-xs text-muted-foreground">
-                Steps for actors and dataflow · BPMN is the stored, editable
-                diagram
+                Both tabs write the stored diagram · editing steps regenerates
+                it as a straight line
               </p>
             </div>
             <ParticipatingFunctionsBar breakdown={breakdown} />

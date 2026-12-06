@@ -11,8 +11,10 @@ from __future__ import annotations
 import asyncio
 import uuid
 
+from xml.etree import ElementTree as ET
+
 from audit import Actor, ActorDep
-from bpmn_utils import extract_baseline_task_units
+from bpmn_utils import _BPMN_NS, extract_baseline_task_units
 from db import get_session, now_iso
 from db_models import (
     ActorRow,
@@ -159,9 +161,92 @@ class ProcessModelResponse(BaseModel):
     steps: list[StepModel]
     globals: list[GlobalModel]
     problems: list[dict]
+    # Both required, deliberately: there is one construction site, and a default
+    # of True would fail OPEN the day a second one forgets them.
+    steps_editable: bool = Field(alias="stepsEditable")
+    steps_blocked_reason: str | None = Field(alias="stepsBlockedReason")
 
 
 # --- helpers -------------------------------------------------------------
+
+
+# What a straight line of steps can hold. generate_bpmn emits exactly these
+# three flow nodes, plus laneSet and sequenceFlow, which are not flow nodes.
+_STEPS_CAN_HOLD = frozenset({"task", "startEvent", "endEvent"})
+_NOT_FLOW_NODES = frozenset(
+    {
+        "laneSet",
+        "sequenceFlow",
+        "documentation",
+        "extensionElements",
+        "association",
+        "textAnnotation",
+        "group",
+        "dataObject",
+        "dataObjectReference",
+        "dataStoreReference",
+        "property",
+    }
+)
+_UNREADABLE = "unreadable"
+
+
+def bpmn_non_representable_nodes(xml: str) -> list[str]:
+    """Local tag names in the stored diagram that the Steps list cannot hold.
+
+    Empty list means a step edit can regenerate the diagram without losing
+    anything. Anything in the list means regenerating would delete it, because
+    generate_bpmn emits a start event, N tasks in a line and an end event and
+    nothing else.
+
+    Fails CLOSED. A diagram that will not parse, and any element neither in
+    _STEPS_CAN_HOLD nor in _NOT_FLOW_NODES, counts as non-representable: being
+    wrong the other way destroys captured work, which is what this guard
+    exists to stop. An empty diagram is NOT a block — there is nothing to lose.
+
+    Reads the namespace from bpmn_utils rather than restating it; that module
+    owns BPMN parsing for the API and is outside this design's scope globs, so
+    it is imported, not edited (`single-source-of-truth`).
+    """
+    if not (xml or "").strip():
+        return []
+    try:
+        root = ET.fromstring(xml)
+    except ET.ParseError:
+        return [_UNREADABLE]
+    process = root.find(f"{{{_BPMN_NS}}}process")
+    if process is None:
+        return [_UNREADABLE]
+    found: list[str] = []
+    for child in process:
+        tag = child.tag.split("}")[-1]
+        if tag in _STEPS_CAN_HOLD or tag in _NOT_FLOW_NODES:
+            continue
+        if tag not in found:
+            found.append(tag)
+    return found
+
+
+def bpmn_has_non_task_flow_nodes(xml: str) -> bool:
+    """True when a step edit would flatten something the diagram holds."""
+    return bool(bpmn_non_representable_nodes(xml))
+
+
+def _steps_blocked_reason(xml: str) -> str | None:
+    """The sentence the Steps tab shows, or None when editing is allowed."""
+    blockers = bpmn_non_representable_nodes(xml)
+    if not blockers:
+        return None
+    if blockers == [_UNREADABLE]:
+        return (
+            "The stored diagram could not be read, so editing steps here would "
+            "replace it. Open the BPMN tab."
+        )
+    return (
+        "This diagram has elements the Steps list cannot represent "
+        f"({', '.join(blockers)}). Editing steps would delete them. "
+        "Edit it on the BPMN tab."
+    )
 
 
 def _params_for(session, method_id: str) -> list[ParamModel]:
@@ -487,8 +572,14 @@ async def _build_response(
         globals_=[{"name": g.name, "concept_uri": g.concept_uri} for g in global_rows],
         is_a=is_a,
     )
+    state_row = session.get(ProcessStateRow, (engagement_id, stream_type))
+    blocked_reason = _steps_blocked_reason(state_row.bpmn_xml if state_row else "")
     return ProcessModelResponse(
-        steps=step_models, globals=global_models, problems=problems
+        steps=step_models,
+        globals=global_models,
+        problems=problems,
+        steps_editable=blocked_reason is None,
+        steps_blocked_reason=blocked_reason,
     )
 
 

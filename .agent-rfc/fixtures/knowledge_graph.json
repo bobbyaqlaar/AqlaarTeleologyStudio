@@ -632,6 +632,9 @@
         "GlobalModel",
         "CreateGlobalRequest",
         "ProcessModelResponse",
+        "bpmn_non_representable_nodes",
+        "bpmn_has_non_task_flow_nodes",
+        "_steps_blocked_reason",
         "_params_for",
         "_method_model",
         "_method_dict",
@@ -663,7 +666,7 @@
         "is_a",
         "_run"
       ],
-      "last_modified": "2026-11-23T09:35:47Z",
+      "last_modified": "2026-12-06T19:29:51Z",
       "id": "services/api/process_model_router.py"
     },
     {
@@ -1713,7 +1716,7 @@
         "ReviewQueue",
         "AuditEvent"
       ],
-      "last_modified": "2026-12-04T13:42:43Z",
+      "last_modified": "2026-12-06T19:27:20Z",
       "id": "apps/web/lib/types/index.ts"
     },
     {
@@ -3020,7 +3023,7 @@
       "symbols": [
         "ProcessModelWorkspace"
       ],
-      "last_modified": "2026-12-05T21:24:39Z",
+      "last_modified": "2026-12-06T19:31:02Z",
       "id": "apps/web/components/process-model/process-model-workspace.tsx"
     },
     {
@@ -3047,7 +3050,7 @@
       "symbols": [
         "ProcessUnifiedWorkspace"
       ],
-      "last_modified": "2026-11-23T04:16:21Z",
+      "last_modified": "2026-12-06T19:29:53Z",
       "id": "apps/web/components/process/process-unified-workspace.tsx"
     },
     {
@@ -6480,6 +6483,42 @@
       ],
       "last_modified": "2026-12-06T13:58:28Z",
       "id": "services/api/tests/test_initiative_status.py"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "typescript",
+      "symbols": [],
+      "last_modified": "2026-12-06T19:30:49Z",
+      "id": "apps/web/lib/process/step-guard.test.ts"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "python",
+      "symbols": [
+        "_client",
+        "_engagement",
+        "_model",
+        "test_a_stream_with_no_stored_diagram_is_editable",
+        "test_a_stored_gateway_makes_the_steps_list_read_only"
+      ],
+      "last_modified": "2026-12-06T19:28:23Z",
+      "id": "services/api/tests/test_process_model_steps_editable.py"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "python",
+      "symbols": [
+        "_linear_xml",
+        "_with_gateway",
+        "test_a_linear_diagram_is_editable",
+        "test_a_gateway_blocks_step_editing",
+        "test_the_guard_can_fail",
+        "test_an_unreadable_diagram_blocks_rather_than_opens",
+        "test_no_stored_diagram_is_not_a_block",
+        "test_an_unknown_element_blocks_too"
+      ],
+      "last_modified": "2026-12-06T19:34:11Z",
+      "id": "services/api/tests/test_bpmn_step_guard.py"
     }
   ],
   "edges": [
@@ -6991,6 +7030,11 @@
     {
       "edge_type": "IMPORTS",
       "source": "services/api/tests/test_initiative_status.py",
+      "target": "main.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/tests/test_process_model_steps_editable.py",
       "target": "main.py"
     }
   ]
