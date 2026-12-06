@@ -1,65 +1,59 @@
 # Handoff — aqlaar-teleology-studio
 
-**Date:** 2026-12-06
+**Date:** 2026-12-07
 **Branch:** `main`
-**HEAD:** this handoff's own commit. The last **code** commit is `1d05bfd` —
-`fix: refuse a step edit that would flatten a branching diagram` (S11).
-**Remote:** local `main` is **62 commits ahead** of `origin/main` (`2a84204`) as
-of `1d05bfd`, and this file makes 63. **Do not push unless asked.** Measure the
+**HEAD:** this handoff's own commit. The last **code** commit is `d8130d6` —
+`fix: name step seven what its screen does, and gate it` (S12).
+**Remote:** local `main` is **64 commits ahead** of `origin/main` (`2a84204`) as
+of `d8130d6`, and this file makes 65. **Do not push unless asked.** Measure the
 count, never copy it: `git rev-list --count origin/main..HEAD`.
 
-**Next slice: S12** — step 7: one name, and gated like its neighbours.
-`docs/superpowers/plans/2026-12-04-workshop-journey-remediation.md` § S12. The
-design and review records that unlock it are committed; **S12 adds Pass 9**, and
-the Sign-off becomes S4–S12.
+**Next slice: S13** — presenter: give keyboard users their keys back, and the
+stage its room. `docs/superpowers/plans/2026-12-04-workshop-journey-remediation.md`
+§ S13. The design and review records that unlock it are committed; **S13 adds
+Pass 10**, and the Sign-off becomes S4–S13.
 
-S12 is the smallest slice left: two edits in two files, no API change, no new
-component. Read § S12 below before starting — its test, as the plan writes it,
-**cannot pass against its own step 1**.
+**S13's step 1 is struck in the plan and is genuinely already done** — but two
+of its three Tests bullets depend on that struck step, and a third asserts a
+floor the codebase cannot meet. Read § S13 below before starting.
 
-This replaces the 2026-12-06 (`5d4b178`) handoff wholesale.
+This replaces the 2026-12-06 (`3222ca7`) handoff wholesale.
 
 ---
 
-## What landed since `5d4b178`
+## What landed since `3222ca7`
 
 | Commit | Slice | What |
 |---|---|---|
-| `1d05bfd` | **S11** | F2 containment. `bpmn_non_representable_nodes(xml)` in `process_model_router.py` lists what a straight line of steps cannot hold; the verdict rides on `ProcessModelResponse` as `stepsEditable` / `stepsBlockedReason`, so both the GET and `validate` carry it. The Steps tab disables add, move, delete, both output-binding controls, both problem-fix buttons and "Seed from baseline", and shows a warning banner with the server's own sentence. The two-tab caption now says both tabs write. New `services/api/tests/test_bpmn_step_guard.py` (six), `services/api/tests/test_process_model_steps_editable.py` (two) and `apps/web/lib/process/step-guard.test.ts` (three) |
+| `d8130d6` | **S12** | F13, F14. Step 7 is `"Review & Approve"` / `"Review"` and the review page titles itself the same, pinned equal by a test; step 6's Continue says `"Continue to Review"`. `isWizardStepReachable(step, { scopeReady, isCurrent })` lifts the enabled rule out of the stepper, which held it inline and untestable, and step 7 now gates on `scopeReady` like steps 2–6. The `handoff` step key is unchanged. Two tests added to the existing `apps/web/lib/nav-truth.test.ts` |
 
-**A mutation survived, and closing it found a real hole.** S11's web test first
-asserted that `stepsDisabled` appeared at least nine times; ten minus one is
-nine, so a control could be un-gated without the count moving. Replaced with a
-per-control window scan over eight named handlers — which immediately failed on
-the free-text output-binding `<Input>` (`process-model-workspace.tsx:529-537`),
-which had **no `disabled` prop at all** and was not even gated on `busy`. A
-count threshold is not a guard. This is the third slice running whose own
-assertion had to be strengthened before it shipped.
+**S12 resolved two contradictions inside its own plan section**, both recorded
+in Pass 9. Its step 1 sets the label to `"Review & Approve"` while its first
+test asserts that label equals the page title, which read `"Review and
+approve"` — the page title moved, because every other stepper label is Title
+Case with an ampersand. And its step 1 asks for a comment quoting the old label
+while its done-when greps that same file for exactly that string — the comment
+points at PB-105's row, which now carries the three exact strings to restore.
 
-**The trap the last handoff predicted was real.** Emptying `_NOT_FLOW_NODES`
-reads `assert ['laneSet'] == []` — a guard that counts children of
-`bpmn:process` instead of flow nodes blocks every diagram in the product.
-
-**S11 is containment only.** `_persist_generated_bpmn` and `_seed_from_tasks`
-are untouched. "Replace steps from diagram" still flattens, deliberately: it is
-also the only way to resync steps after editing the diagram, so refusing it
-would strand a gateway diagram. Both are on PB-111's row, with S9's dialog
-wording named as part of it.
+**One mutation reported "survived" because the mutation was wrong**, not the
+test: it commented out a brace and left a valid array element, so it changed
+nothing. Re-run as a real deletion of step 7's entry it fires with
+`expected: 7, actual: 6`. A mutation that does not mutate is not evidence in
+either direction.
 
 ---
 
 ## Corrections to the previous handoff
 
-1. **"60 commits ahead" is stale.** It is **62** at `1d05bfd`. Measure it.
-2. **Numbers have moved.** Web suite **184 → 187**. API suite **404 → 412**
-   (S11 adds eight). `tsc` **38** and `eslint` **543** unmoved;
+1. **"62 commits ahead" is stale.** It is **64** at `d8130d6`. Measure it.
+2. **Numbers have moved.** Web suite **187 → 189**. API suite unchanged at
+   **412** — S12 changed no Python. `tsc` **38** and `eslint` **543** unmoved;
    `apps/web/ci-baseline.json` was **not** touched.
-3. **`kg check` now compares 420 files / 173 guardrails / 103 edges.**
+3. **`kg check` still compares 420 files / 173 guardrails / 103 edges.** S12
+   added no file, as predicted; only four `last_modified` values moved.
 4. **Review record line map moved.** Passes at `:58`, `:162`, `:299`, `:453`,
-   `:566`, `:731`, `:907`, `:1048`; the real `## Sign-off` heading is now
-   **`:1165`**. Trap 3 still applies with those numbers.
-5. **Expect kg to stay at 420 after S12**, not rise: S12 adds no file if its
-   tests go where § S12 below says they should.
+   `:566`, `:731`, `:907`, `:1048`, `:1165`; the real `## Sign-off` heading is
+   now **`:1279`**. Trap 3 still applies with those numbers.
 
 ---
 
@@ -70,7 +64,7 @@ wording named as part of it.
 ?? .agent-rfc/designs/agentsmith-2-0-upgrade.md     # owner-only, P1 is literal TODO — leave it
 ```
 
-Nothing else. Both have been left untouched for seven sessions; keep it that way.
+Nothing else. Both have been left untouched for eight sessions; keep it that way.
 
 ---
 
@@ -87,17 +81,18 @@ Authoritative list: `docs/review-levers.md` § **Repo gates**, corrected by S3 a
 again by S5.
 
 - **The API suite needs services up:** `docker compose up -d postgres fuseki` —
-  Postgres **5434**, Fuseki **3030**. With both up: **412 passed** (119s). Cold,
-  every failure is a `psycopg` connection refusal: *service down*, not *code
-  broken*. The exception is `services/api/tests/test_bpmn_step_guard.py`, which
-  S11 proved runs with the database unreachable (6 passed against
-  `OTS_DATABASE_URL=postgresql+psycopg://nobody:nobody@127.0.0.1:1/nope`).
-- **Web suite: 187 pass, 0 fail.** `tsx --test lib/**/*.test.ts lib/*.test.ts` —
+  Postgres **5434**, Fuseki **3030**. With both up: **412 passed**. Cold, every
+  failure is a `psycopg` connection refusal: *service down*, not *code broken*.
+  The exception is `services/api/tests/test_bpmn_step_guard.py`, which S11
+  proved runs with the database unreachable. **S13 touches no Python at all** —
+  run the suite anyway, to show it changed nothing.
+- **Web suite: 189 pass, 0 fail.** `tsx --test lib/**/*.test.ts lib/*.test.ts` —
   `sh` expands `**` one level, so `lib/<dir>/x.test.ts` runs and anything deeper
-  does **not**. S12's tests belong in `apps/web/lib/nav-truth.test.ts`, which is
-  already collected.
+  does **not**. S13's new tests go in `apps/web/lib/workshop/` (exists) and
+  `apps/web/lib/a11y/` (does **not** exist yet — one level deep, so creating it
+  is enough).
 - **Run the three ci-web gates as CI will** — extract them from the workflow
-  rather than retyping, which is how S5–S11 were checked:
+  rather than retyping, which is how S5–S12 were checked:
   ```bash
   python3 -c "
   import pathlib,subprocess,yaml
@@ -107,32 +102,36 @@ again by S5.
           p=subprocess.run(['bash','-eo','pipefail','-c',s['run']],cwd=r/'apps/web',capture_output=True,text=True)
           print(s['name'],'exit',p.returncode)"
   ```
-  At `1d05bfd`: `Unit (npm test) exit 0` (187 pass), `Type errors do not
+  At `d8130d6`: `Unit (npm test) exit 0` (189 pass), `Type errors do not
   increase exit 0` (`38 / 38`), `Lint errors do not increase exit 0`
   (`543 / 543`). **Clear `.next/dev/types` first** — trap 11.
 - **The ratchet may only fall.** If your slice lowers a count, lower
   `apps/web/ci-baseline.json` in the same commit. Raising it needs an
   owner-approved deviation.
 - **Ruff: run it PINNED or it lies.** CI installs `ruff==0.15.20`
-  (`ci-python-fastapi.yml:73`). Green at `1d05bfd`:
+  (`ci-python-fastapi.yml:73`). Green at `d8130d6`:
   ```bash
   uv run --with "ruff==0.15.20" -- ruff check .          # All checks passed!
   uv run --with "ruff==0.15.20" -- ruff format --check . # 166 files already formatted
   ```
   An unpinned `--with ruff` resolves 0.16.x and reports `Found 182 errors` /
-  `6 files would be reformatted`. That is the ruff version, not the repo.
-  **S12 touches no Python**, so `ruff check` is a formality this time — still
-  run it. If a file ever needs formatting, format **that file by name**; never
-  `ruff format .` across the repo.
+  `6 files would be reformatted`. If a file ever needs formatting, format
+  **that file by name**; never `ruff format .` across the repo.
 - **Dev servers**, when you need to look at a screen: `.claude/launch.json` has
   `api` (port 8000) and `web` (port 3001). Start **api first and wait for
-  `/health`** returning `{"status":"ok","fuseki":true,"postgres":"ok"}`.
-  Engagements: `eng-f27e122e` has a custom stream and three initiatives in two
-  statuses; `eng-a774560a` has a 140-step `o2c` process model.
+  `/health`** returning `{"status":"ok","fuseki":true,"postgres":"ok"}`. If the
+  web server was left running from an earlier session, `preview_start` reports
+  `reused` and you may get a stale 500 — reload once the API is healthy, and
+  read the console carefully: errors tagged *"from an earlier page load"* are
+  that stale server, not your slice.
+  **The presenter needs a session with slides**: `/engagements/<id>/workshop`,
+  reached from the header's "Present". `eng-a774560a` and `eng-f27e122e` both
+  have scope and processes loaded.
 - **Playwright cannot run here.** `ots-keycloak-1` is stopped and `sso-required`
   fails closed without Keycloak on 8081 (`apps/web/playwright.config.ts:11-13`).
-  Do not claim an e2e run. **S12 moves no selector:**
-  `grep -rn "Sign-Off\|Sign-off" apps/web/e2e --include="*.ts"` returns nothing.
+  Do not claim an e2e run. **S13 moves no selector:** the only spec that reaches
+  the presenter is `e2e/lib/demo-recording-flow.ts`, which asserts the URL
+  (`:168`) and the text "Stakeholder workshop" (`:174`) and touches no rail.
   Check it yourself rather than copying this line.
 - Alembic head `s130a3b4c5d6`.
 - Local AgentSmith **4.0.1**; CI installs `setup-agentsmith@v3.0.0`. Local
@@ -145,12 +144,13 @@ again by S5.
 ## Traps, in the order they bite
 
 1. **Commit subject ≤ 72 characters after the type.** The gate refuses longer
-   ones outright. S12's suggested subject is 49 — fine as written.
+   ones outright. **S13's suggested subject is 66** — inside the limit, but it
+   describes the struck step 1 as well as the live work; see § S13.
 2. **`## Pass N — findings: K` takes the count and nothing else.**
    `process_gate.py:373` anchors the heading; a suffix makes it parse as no pass
    at all.
 3. **Do not split the review record on the FIRST `## Sign-off`.** The string
-   occurs twice: header prose at `:18-19`, and the real heading, now **`:1165`**.
+   occurs twice: header prose at `:18-19`, and the real heading, now **`:1279`**.
    Splitting on `text.index("## Sign-off")` truncates the file and **silently
    deletes the earlier passes**. Split by line number, or on the last
    occurrence. S8 did this and had to `git checkout --` the record and redo it.
@@ -171,25 +171,25 @@ again by S5.
 6. **`kg check` rewrites the fixture on EVERY run, green or stale**, and a
    mutation leaves a bumped mtime behind even after the content is restored. If
    a mutated file is NOT one your commit changes, set its mtime back
-   (`touch -d "<the value already in the fixture>"`) before regenerating. S10
-   had to; S11 did not, because its mutations only touched files it edits.
+   (`touch -d "<the value already in the fixture>"`) before regenerating.
    **`git add` new files BEFORE running `kg check`** — it compares tracked files
    only, so an untracked test file reads as "matches" and then goes stale.
+   S13 adds two or three test files, so expect **422 / 173 / 103** or similar.
 7. **Every changed gated path must be inside the design's scope globs.** Four
-   refusals so far. S12 is clean: `lib/constants/navigation.ts`,
-   `components/shell/engagement-stepper.tsx`, `app/engagements/**` and
-   `lib/nav-truth.test.ts` are all IN.
+   refusals so far. S13 is clean: every file it touches is IN (table in § S13).
 8. **Do not check scope with Python's `fnmatch`.** The gate's own `glob_match`
-   escapes everything but `*` and `?`, so `[id]` is **literal** — and step 7's
-   page lives at `app/engagements/[id]/review/page.tsx`, so this one bites
-   directly. Import the gate and use `pg._any(path, pg.design_scope(text))`.
-9. **An allowlist entry that can never match is a lie, not insurance.**
+   escapes everything but `*` and `?`, so `[id]` is **literal**. Import the gate
+   and use `pg._any(path, pg.design_scope(text))`.
+9. **An allowlist entry that can never match is a lie, not insurance.** S13's
+   third test is allowed an allowlist "by exact path only, with a reason" — run
+   the mutation that empties it before trusting any entry.
 10. **Counting is not guarding, and neither is `includes`.** Three slices have
-    now shipped an assertion that had to be strengthened: S9 asserted a label
-    that was also its dialog title; S10 scoped a "no write" check to a whole
-    JSX element and caught the wrong prop; S11 used a count threshold that a
-    single un-gated control slipped past. **Name the things you mean, one by
-    one, and mutate each one.**
+    shipped an assertion that had to be strengthened: S9 asserted a label that
+    was also its dialog title; S10 scoped a "no write" check to a whole JSX
+    element and caught the wrong prop; S11 used a count threshold a single
+    un-gated control slipped past. **Name the things you mean, one by one, and
+    mutate each one.** And check your mutation actually mutates — S12's did not,
+    once.
 11. **`tsc` reads 42, not 38, after a dev server has run.** `next dev` generates
     `apps/web/.next/dev/types/validator.ts` and `tsconfig.json` includes
     `.next/dev/types/**/*.ts`. `rm -rf apps/web/.next/dev/types` restores 38;
@@ -197,102 +197,107 @@ again by S5.
 12. **`pytest -k <name>` with no match exits 5 and reads as "no tests
     collected".** Read the collected count, not the word "passed".
 13. **A sweep that reads `lib/` reads its own test file.** Build the needle at
-    runtime rather than exempting the file.
+    runtime rather than exempting the file. S13's icon-button sweep walks
+    `components/**`, so it does not hit this — but it DOES read
+    `components/ui/button.tsx`, which defines the variants rather than using
+    them.
 
 ---
 
-## S12 · what the plan says, and what has moved under it
+## S13 · what the plan says, and what has moved under it
 
-Read § S12 of the plan; it is authoritative on steps and commit. Six things to
-know first, all re-verified at `1d05bfd` by opening the files.
+Read § S13 of the plan; it is authoritative on steps and commit. Seven things
+to know first, all re-verified at `d8130d6` by opening the files or running the
+code.
 
-- **The plan's own test contradicts its own step 1, and this is the first thing
-  to settle.** Step 1 sets step 7's `label` to **`"Review & Approve"`**. The
-  review page's title is **`"Review and approve"`**
-  (`app/engagements/[id]/review/page.tsx:28`). The plan's first test asserts the
-  label *equals* the page title read as text. Those two strings are not equal,
-  so the test as specified fails the moment step 1 lands. Pick one and say which
-  in Pass 9. **The recommendation is to change the page title to
-  `"Review & Approve"`** — every other stepper label is Title Case and uses an
-  ampersand (`"Scope & Directory"`, `"Data Model & Graph"`), and
-  `app/engagements/**` is in scope. Changing the label to sentence case instead
-  would make step 7 the only lower-case label in the stepper.
-- **Anchors, with two corrections.** `navigation.ts:90` is
-  `label: "Sign-Off & Handoff"` — correct; the surrounding entry is `:87-94`,
-  not the plan's `:88-95`. `engagement-stepper.tsx:109-113` is the `enabled`
-  expression — correct as a **range**, but the plan quotes it as ONE line and it
-  is formatted across five:
-  ```tsx
-  const enabled =
-    item.step === "scope" ||
-    item.step === "handoff" ||
-    scopeReady ||
-    isCurrent;
+- **Step 1 is struck, and it really is done.** `git log --oneline -1 --
+  apps/web/lib/workshop/key-intent.ts` → `b667baa fix: leave Space and the
+  arrows to the focused control`. `apps/web/lib/workshop/key-intent.ts` (2740
+  bytes) and `key-intent.test.ts` (5505 bytes) are both on `main`, and the
+  handler calls `workshopKeyIntent` at `workshop-workspace.tsx:192` before any
+  `preventDefault` (`:196`). **PB-063 is ALREADY ARCHIVED** at
+  `docs/PRODUCT_ARCHIVE.md:179`, dated 2026-11-25. So S13's done-when clause
+  "**PB-063** is archived with this evidence" needs **no action** — verify it,
+  say so, and do not re-archive or re-open it.
+- **The plan's own evidence bullet for the handler is stale.** It says
+  `:185-205` "exempts only `target.tagName === "TEXTAREA"` and `"INPUT"`". That
+  describes the pre-`b667baa` code. It is not what is there. Do not quote it in
+  Pass 10 as if it were current.
+- **The first Tests bullet is moot, and writing it would be a second copy.** It
+  asks you to "extract the predicate into an exported pure function in
+  `apps/web/lib/workshop/` so it can be tested", then add
+  `apps/web/lib/workshop/key-handler.test.ts` with two named tests. That
+  extraction IS `key-intent.ts`, and `key-intent.test.ts` already covers it in
+  164 lines. A new `key-handler.test.ts` would be a third and fourth copy of the
+  same boilerplate (`no-redundant-artifacts`, `search-before-writing`). Say so
+  in Pass 10 and leave it. **That leaves S13 two real steps: F16 and F17.**
+- **The third test's floor is impossible.** It says to find
+  `<Button size="icon"` occurrences under `apps/web/components/**` and "assert
+  the match count is ≥10 first". **The real count is 5**, and exactly **one**
+  lacks `aria-label`. A `>= 10` floor fails on arrival. Pick a floor the tree
+  can meet (4 is well under 5 and well over zero) and say in Pass 10 that you
+  moved it and why. Measured with a script that reads each `<Button …>` opening
+  tag, brace-aware, over every `.tsx` under `components/`:
   ```
-  A replace keyed on the single-line form will not match. `scopeReady` is
-  `progress.scope ?? progress.streams` (`:92`).
-- **PB-105 is at `docs/PRODUCT_BACKLOG.md:103`, not `:85`.** Line 85 is inside a
-  different row. `:103` is the real row, it is **Open**, and it already records
-  the "Review and approve" title from the 2026-11-23 step-6 browser pass — so
-  the discrepancy above is a known one, not a new finding. The step-1 design
-  defers step 7 at `.agent-rfc/designs/wizard-step1-scope-directory.md:199`
-  (the plan says "`:197` region"), and that record's `:51` still reads
-  `7. handoff — Sign-Off & Handoff`. It is a **landed** record for a different
-  slice: leave it, and put the revert note on PB-105's row, which is what the
-  done-when asks for.
-- **A sibling the plan does not name, and the last three slices each had one.**
-  Step 6's `continueLabel` is **`"Continue to Sign-Off"`**
-  (`navigation.ts:83`) — the button at the bottom of the Initiatives screen,
-  which was on screen during S10's walk. Rename step 7 and leave this, and the
-  footer promises a screen the stepper no longer has. One occurrence in the
-  whole app (`grep -rn "Continue to Sign-Off" apps/web`), pinned by no test and
-  no spec. Rename it with step 7 or say in Pass 9 why not.
-- **Nothing currently pins step 7's label, so the rename breaks no test.**
-  `lib/nav-ia.test.ts:24,33,34` pins the `handoff` **step key** and its
-  adjacency, not its label; `lib/nav-truth.test.ts:44` pins its href. Do **not**
-  rename the `step` key — `normalizeWizardStep` (`navigation.ts:108-130`) maps
-  `handoff`, `review` and `connectors` onto `"handoff"`, and PB-105 treats it as
-  canonical.
-- **`apps/web/lib/constants/navigation.test.ts` does not exist**, and neither
-  does any stepper or shell test file — the plan's own `ls` check finds nothing
-  (`ls apps/web/lib/*nav*.test.ts apps/web/lib/constants/*.test.ts` →
-  `value-streams.test.ts`, `nav-ia.test.ts`, `nav-truth.test.ts`). S6 already
-  settled this: navigation assertions go in **`apps/web/lib/nav-truth.test.ts`**,
-  which owns "the navigation tells the truth" and already has its `src()`
-  helper. Keep the plan's two test NAMES so its done-when stays checkable.
+  size=icon buttons: 5 | without aria-label: 1
+     components/process-model/process-model-workspace.tsx:918
+  ```
+  Note the sweep's real limit while you are there: it catches only
+  `<Button size="icon">`. An icon-only control written as a bare `<button>` or
+  with a size class instead of the variant is invisible to it. Do not let the
+  test's name over-claim what it checks.
+- **F17's line has moved by ninety lines.** The plan says
+  `process-model-workspace.tsx:827-829`. The unlabelled `X` is at **`:918`** —
+  S9 and S11 both added to that file. Its siblings at `:474`, `:479`, `:482`
+  and `:976` all carry labels (`"Move up"`, `"Move down"`, `"Remove step"`,
+  `"Remove global"`), so the omission reading is right.
+- **The Ask rail is `:794`, and the plan contradicts itself about it.** Its
+  agenda-rail bullet says "(the Ask rail is `:794` and the parking lot
+  `:811-819`)" and its very next bullet says "`:797` Ask rail". `:794` is
+  correct: `<aside className="hidden w-80 shrink-0 overflow-hidden border-l
+  border-border p-3 xl:block">`. The agenda rail is `:684` (`hidden w-56 …
+  lg:block`) exactly as the plan says. The parking lot is `{showParkingLot ? (`
+  at `:811` with its `<aside className="w-80 …">`, **no breakpoint**, at `:812`
+  — not the `:814-822` the plan gives.
+- **The sibling the plan does not name, and the fifth slice running to have
+  one.** The **agenda rail** has no toggle either: `:684` hides it below `lg`
+  (1024px) with no alternative entry point, which is the same defect as the Ask
+  rail one breakpoint lower. The plan's F16 names only the Ask rail. Fix both or
+  say in Pass 10 why only one — do not leave it unmentioned.
+
+**The toggle precedent to copy** is the parking-lot button at `:637-646`:
+`<Button size="sm" variant={showParkingLot ? "default" : "outline"}
+className="gap-1.5">` with an icon, a word, and a count in parentheses when
+non-zero. The Ask rail has a count to show — `AskPanel` already receives
+`ask.remaining` and `ask.queue` (`:795-806`).
 
 **Scope, checked with `pg._any(path, pg.design_scope(text))`:**
 
 | Path | |
 |---|---|
-| `apps/web/lib/constants/navigation.ts` | **IN** |
-| `apps/web/components/shell/engagement-stepper.tsx` | **IN** |
-| `apps/web/app/engagements/[id]/review/page.tsx` | **IN** |
-| `apps/web/lib/nav-truth.test.ts` | **IN** |
-| `docs/PRODUCT_BACKLOG.md` | not gated |
+| `apps/web/components/workshop/workshop-workspace.tsx` | **IN** |
+| `apps/web/components/process-model/process-model-workspace.tsx` | **IN** |
+| `apps/web/lib/workshop/rails.test.ts` | **IN** |
+| `apps/web/lib/a11y/icon-button-labels.test.ts` | **IN** |
+| `apps/web/lib/workshop/key-intent.ts` | **IN** (read only — step 1 is done) |
 
-**What the gating change does and does not reach.** Dropping
-`item.step === "handoff" ||` gates the stepper **chip** only. The chip renders
-as a `<Link>` when enabled and as plain markup when not
-(`engagement-stepper.tsx:126-140`), so a disabled step leaves the tab order
-with no `aria-disabled` — declare that, as S11 declared the same family.
-`wizard-footer.tsx` is a **separate** path with its own `effectiveDisabled`
-(`:110`), so check whether the footer still offers a route to step 7 before
-claiming it is gated, and say which of the two you verified.
+**PB-093 is Open** at `docs/PRODUCT_BACKLOG.md:124` — projector-safe theme,
+large type, labelled controls. F16 is the *reachability* defect and is distinct
+from it. The plan asks you to say in the commit body that PB-093 stays open;
+that is still true and still needed.
 
-**The second test is the one with teeth.** "Only scope is reachable before scope
-is ready" must exercise the enabled expression over all seven steps with
-`scopeReady: false` and `isCurrent: false`, assert the step count is **7**
-first, and assert **exactly one** is enabled. Then mutate: put
-`item.step === "handoff" ||` back and watch it fail, and empty `WORKFLOW_STEPS`
-and watch the count assertion fail. Per trap 10, assert the one enabled step is
-**`scope`** by name, not merely that the count is one.
+**Do not restate the review's "roughly 400px of stage" as measured.** The plan
+says so itself: that number is computed from Tailwind classes, not read off a
+rendered page. If you want a stage width, measure it in the browser and say
+which widths you measured at.
 
-**The manual check is cheap here and worth doing.** Bring the stack up and look
-at the stepper on an engagement where scope is not yet ready, then on one where
-it is. `eng-a774560a` and `eng-f27e122e` both have scope done, so you will need
-a fresh engagement to see the ungated state — create one through the UI rather
-than writing to Postgres, and say in Pass 9 which engagement you used.
+**Group 5 is where S13 can go wrong quietly.** All three unverifiable levers are
+the subject of this slice, so none of them can be `n/a`. The plan spells out the
+only two acceptable outcomes: walk the presenter at **1280px and 1440px** and
+record what you saw, or write the gap verbatim —
+``[x] gap: keyboard and viewport levers not walked — no renderer in `npm test`,
+screen not opened``. An unchecked lever and a satisfied one must not read the
+same way.
 
 ---
 
@@ -307,17 +312,12 @@ than writing to Postgres, and say in Pass 9 which engagement you used.
    mutate every assertion — not a sample of them (trap 10).
 3. **Review** — add `## Pass N — findings: K` to
    `.agent-rfc/reviews/workshop-journey-remediation.md` in the **same commit**,
-   and rewrite `## Sign-off` to the cumulative state. **S12 is Pass 9**, and the
-   Sign-off becomes S4–S12. The record's standing obligation:
-   `keyboard-and-screen-reader-operable`, `works-at-real-viewport-sizes` and
-   `matches-the-existing-component-language` must be **declared** — checked with
-   what you actually looked at, or n/a with the reason. S12 renames a visible
-   label and removes a step from the tab order, so **none of the three is n/a**.
-   Name the `apps/web/node_modules/next/dist/docs/` guide you read
-   (next@16.2.9), per `apps/web/AGENTS.md`, or say why none was needed.
-4. **Backlog** — PB-105's row must record that the label reverts to
-   "Sign-Off & Handoff" when the handoff route lands. That is in S12's
-   done-when. Do not close PB-105.
+   and rewrite `## Sign-off` to the cumulative state. **S13 is Pass 10**, and
+   the Sign-off becomes S4–S13. Name the
+   `apps/web/node_modules/next/dist/docs/` guide you read (next@16.2.9), per
+   `apps/web/AGENTS.md`, or say why none was needed.
+4. **Backlog** — PB-063 is already archived; verify, do not touch. PB-093 stays
+   Open and the commit body says so. Check an id exists before citing it.
 5. **Knowledge graph** — `bash .githooks/process-gate kg check`; commit the
    fixture if it moved, after reading trap 6.
 6. **One commit**, conventional subject ≤72 after the type, with:
@@ -334,7 +334,8 @@ skipped, not rejected**. Both are reasons to keep one slice per commit and not
 to merge, but neither is a gate that stops you.
 
 A docs-only follow-up (`docs/**`, `**.md`) is **not** gated and takes no
-trailers; `cea162f`, `895b3f8`, `8055bab` and `5d4b178` are the examples.
+trailers; `cea162f`, `895b3f8`, `8055bab`, `5d4b178` and `3222ca7` are the
+examples.
 
 Gated globs: `.agenticframework/process-gates.json`. **Not** gated: `**.md`,
 `.agent-rfc/**`, `docs/**`, `data/**`.
@@ -346,38 +347,34 @@ Gated globs: `.agenticframework/process-gates.json`. **Not** gated: `**.md`,
 1. **PB-113** — 38 tsc errors and 543 eslint errors remain, ratcheted not zeroed.
 2. **A breadcrumb defect, noticed and deliberately unfiled** (Pass 3): on Gap
    Analysis the trail reads `Engagements › Zeta › Scope & Directory › Target
-   State` while the heading and stepper both say **Gap Analysis**. No slice owns
-   it. Mint an id only if you intend to fix it. **S12 is the closest slice to it
-   yet** — it is the same family as F13 — so if S12's thinking naturally covers
-   it, say so rather than widening S12.
+   State` while the heading and stepper both say **Gap Analysis**. S12 was the
+   closest slice to it and did **not** widen to cover it. No slice owns it; mint
+   an id only if you intend to fix it.
 3. **The alignment heatmap's rows are not keyboard-reachable** (Pass 5). Each
    scope row is a `<tr>` with `cursor-pointer` and an `onClick`, no `tabIndex`,
-   no `role`. Pre-existing, unfiled, owned by no slice.
-4. **`DraftActionCard` over-claims and carries an unasserted hue** (Pass 7):
-   `draft-action-card.tsx:23` says it is shared "for initiatives and solution
-   options" but only the option card uses it, and `:40`'s
-   `border-emerald-500/40` would trip `lib/shell-type.test.ts:15` if the file
-   were in that test's list. Out of every current slice's scope. Unowned.
-5. **An F7 residue in data, not copy** (Pass 7): the initiative linkage panel
-   renders `Alignment 0/100`, built at `services/api/initiative_draft.py:181`.
-   Out of scope; carried on PB-109's row.
-6. **A private-name import across a scope boundary** (Pass 8): S11's guard reads
-   `bpmn_utils._BPMN_NS` because `bpmn_utils.py` is outside this design's globs
-   and a public alias could not be added there. Declared, not hidden.
-7. **PB-114** needs an owner decision; four of its five invariants are
+   no `role`. Pre-existing, unfiled, owned by no slice. **S13 is the keyboard
+   slice** — if its thinking naturally covers this, say so rather than widening
+   S13.
+4. **Gated stepper chips carry no `aria-disabled`** (Pass 9). Steps 2–7 render
+   as `<div>`s, so a screen-reader user is told nothing about why step 7 is
+   absent. Pre-existing treatment of steps 2–6, extended to 7 by S12.
+5. **`DraftActionCard` over-claims and carries an unasserted hue** (Pass 7).
+   Out of every current slice's scope. Unowned.
+6. **An F7 residue in data, not copy** (Pass 7): `Alignment 0/100`, built at
+   `services/api/initiative_draft.py:181`. Carried on PB-109's row.
+7. **A private-name import across a scope boundary** (Pass 8): S11's guard reads
+   `bpmn_utils._BPMN_NS`. Declared, not hidden.
+8. **PB-114** needs an owner decision; four of its five invariants are
    AgentSmith-side and paused by the 2026-09-17 decision at
    `governance-enforcement-tenant.md:20`.
-8. **T-D1** in `governance-enforcement-tenant.md` has no approval id. Owner runs
+9. **T-D1** in `governance-enforcement-tenant.md` has no approval id. Owner runs
    `agentsmith approve` at a terminal. An agent shell cannot.
-9. **`agentsmith-2-0-upgrade.md`** — untracked, P1 is literal `TODO`. Leave it.
-10. **PB-109** stays Open, blocked on PB-108; owns S8's unlanded docstring and
-    the F7 residue above.
-11. **PB-061** stays Open for the mandatory rejection reason. S10 shipped the
-    confirmation only; the owner's form (required category plus required free
-    text, `docs/PRODUCT_BACKLOG.md:464`) needs a field no endpoint accepts.
-12. **PB-105** is step 7 itself. S12 renames the label and gates the chip; the
-    **handoff route is still not built**, and the row must say the name reverts
-    when it lands.
+10. **`agentsmith-2-0-upgrade.md`** — untracked, P1 is literal `TODO`. Leave it.
+11. **PB-109** stays Open, blocked on PB-108. **PB-061** stays Open for the
+    mandatory rejection reason. **PB-105** stays Open — the `/handoff` route is
+    still not built, and its row now carries the three exact strings S12 renamed.
+12. **PB-093** stays Open — projector-safe theme and large type. S13's F16 is
+    reachability, not theme; do not let one close the other.
 
 ## Hard product constraints (unchanged)
 
@@ -387,11 +384,11 @@ Gated globs: `.agenticframework/process-gates.json`. **Not** gated: `**.md`,
   returns `None`; do not make it raise.
 - **PB-111 owns the id map.** Do not change `_persist_generated_bpmn`
   (`services/api/process_model_router.py:698-717`) or `_seed_from_tasks`
-  (`:720`). S11 is containment only — it refuses a step edit, and preserves and
-  recovers nothing. Its Sign-off says so, and so must any later one.
+  (`:720`). S11 is containment only.
 - **PB-110 owns initiative authoring.** S10 closed the reversible half only.
-- **PB-105 owns the step-7 route.** S12 renames and gates; it must **not** build
-  `/engagements/[id]/handoff`, and must not rename the `handoff` step key.
+- **PB-105 owns the step-7 route.** S12 renamed and gated; it built nothing.
+- **PB-063 is CLOSED and archived.** Do not reopen it, and do not write a second
+  key predicate beside `lib/workshop/key-intent.ts`.
 - Unset `ENVIRONMENT` is production for redaction. Production workers:
   Temporal/Celery only. Seed only on a fresh DB (`eng-acme-001`).
 - **Do not build:** PB-105, PB-082, PB-043, PB-001.
