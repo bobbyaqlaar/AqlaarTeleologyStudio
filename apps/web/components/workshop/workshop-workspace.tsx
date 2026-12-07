@@ -5,6 +5,8 @@ import Link from "next/link";
 import {
   ChevronLeft,
   ChevronRight,
+  ListOrdered,
+  MessageCircleQuestion,
   NotebookPen,
   X,
 } from "lucide-react";
@@ -40,6 +42,11 @@ import {
   type WorkshopStreamData,
 } from "@/lib/workshop/types";
 import { workshopKeyIntent } from "@/lib/workshop/key-intent";
+import {
+  nextOpenRail,
+  railVisibilityClass,
+  type WorkshopRail,
+} from "@/lib/workshop/rails";
 import {
   EMPTY_SESSION_PLAN,
   objectivesForPlan,
@@ -85,9 +92,16 @@ export function WorkshopWorkspace({
   const [slideIndex, setSlideIndex] = useState(0);
   const [plan, setPlan] = useState<SessionPlan>(EMPTY_SESSION_PLAN);
   const [started, setStarted] = useState(false);
-  const [showParkingLot, setShowParkingLot] = useState(false);
+  // F16: at most one rail is opened by hand, and an opened rail is on screen
+  // at every width. `null` is "nobody asked" — each rail then keeps its own
+  // breakpoint default. The rule itself is in lib/workshop/rails.ts.
+  const [openRail, setOpenRail] = useState<WorkshopRail | null>(null);
   const [busy, setBusy] = useState(false);
   const [persistError, setPersistError] = useState<string | null>(null);
+
+  const toggleRail = useCallback((rail: WorkshopRail): void => {
+    setOpenRail((opened) => nextOpenRail(opened, rail));
+  }, []);
 
   const loadedStreamTypes = useMemo(
     () =>
@@ -636,9 +650,31 @@ export function WorkshopWorkspace({
           </Button>
           <Button
             size="sm"
-            variant={showParkingLot ? "default" : "outline"}
+            variant={openRail === "agenda" ? "default" : "outline"}
             className="gap-1.5"
-            onClick={() => setShowParkingLot((value) => !value)}
+            aria-pressed={openRail === "agenda"}
+            onClick={() => toggleRail("agenda")}
+          >
+            <ListOrdered className="size-4" />
+            Agenda
+          </Button>
+          <Button
+            size="sm"
+            variant={openRail === "ask" ? "default" : "outline"}
+            className="gap-1.5"
+            aria-pressed={openRail === "ask"}
+            onClick={() => toggleRail("ask")}
+          >
+            <MessageCircleQuestion className="size-4" />
+            Ask
+            {ask.remaining > 0 ? ` (${ask.remaining})` : ""}
+          </Button>
+          <Button
+            size="sm"
+            variant={openRail === "parkingLot" ? "default" : "outline"}
+            className="gap-1.5"
+            aria-pressed={openRail === "parkingLot"}
+            onClick={() => toggleRail("parkingLot")}
           >
             <NotebookPen className="size-4" />
             Parking lot
@@ -681,7 +717,12 @@ export function WorkshopWorkspace({
 
       <div className="flex min-h-0 flex-1">
         {/* Agenda rail */}
-        <aside className="hidden w-56 shrink-0 overflow-auto border-r border-border p-3 lg:block">
+        <aside
+          className={cn(
+            "w-56 shrink-0 overflow-auto border-r border-border p-3",
+            railVisibilityClass("agenda", openRail),
+          )}
+        >
           <p className="px-1 pb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
             Agenda
           </p>
@@ -791,7 +832,12 @@ export function WorkshopWorkspace({
           ) : null}
         </main>
 
-        <aside className="hidden w-80 shrink-0 overflow-hidden border-l border-border p-3 xl:block">
+        <aside
+          className={cn(
+            "w-80 shrink-0 overflow-hidden border-l border-border p-3",
+            railVisibilityClass("ask", openRail),
+          )}
+        >
           <AskPanel
             mode={ask.mode}
             setMode={ask.setMode}
@@ -808,15 +854,18 @@ export function WorkshopWorkspace({
         </aside>
 
         {/* Parking lot rail */}
-        {showParkingLot ? (
-          <aside className="w-80 shrink-0 overflow-hidden border-l border-border p-3">
-            <ParkingLotPanel
-              notes={parkingLotNotes}
-              busy={busy}
-              onAdd={(body) => void handleAddParkingNote(body)}
-            />
-          </aside>
-        ) : null}
+        <aside
+          className={cn(
+            "w-80 shrink-0 overflow-hidden border-l border-border p-3",
+            railVisibilityClass("parkingLot", openRail),
+          )}
+        >
+          <ParkingLotPanel
+            notes={parkingLotNotes}
+            busy={busy}
+            onAdd={(body) => void handleAddParkingNote(body)}
+          />
+        </aside>
       </div>
 
       {/* Bottom navigation */}

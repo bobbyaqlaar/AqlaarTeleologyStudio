@@ -2473,7 +2473,7 @@
       "symbols": [
         "WorkshopWorkspace"
       ],
-      "last_modified": "2026-12-04T13:42:43Z",
+      "last_modified": "2026-12-06T20:29:22Z",
       "id": "apps/web/components/workshop/workshop-workspace.tsx"
     },
     {
@@ -3024,7 +3024,7 @@
       "symbols": [
         "ProcessModelWorkspace"
       ],
-      "last_modified": "2026-12-06T19:31:02Z",
+      "last_modified": "2026-12-06T20:29:22Z",
       "id": "apps/web/components/process-model/process-model-workspace.tsx"
     },
     {
@@ -6520,6 +6520,32 @@
       ],
       "last_modified": "2026-12-06T19:34:11Z",
       "id": "services/api/tests/test_bpmn_step_guard.py"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "typescript",
+      "symbols": [],
+      "last_modified": "2026-12-06T20:29:22Z",
+      "id": "apps/web/lib/workshop/rails.test.ts"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "typescript",
+      "symbols": [
+        "WORKSHOP_RAILS",
+        "WorkshopRail",
+        "railVisibilityClass",
+        "nextOpenRail"
+      ],
+      "last_modified": "2026-12-06T20:29:22Z",
+      "id": "apps/web/lib/workshop/rails.ts"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "typescript",
+      "symbols": [],
+      "last_modified": "2026-12-06T20:29:22Z",
+      "id": "apps/web/lib/a11y/icon-button-labels.test.ts"
     }
   ],
   "edges": [
@@ -7037,6 +7063,11 @@
       "edge_type": "IMPORTS",
       "source": "services/api/tests/test_process_model_steps_editable.py",
       "target": "main.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/lib/workshop/rails.test.ts",
+      "target": "apps/web/lib/workshop/rails.ts"
     }
   ]
 }

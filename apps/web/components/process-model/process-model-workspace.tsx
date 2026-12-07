@@ -915,7 +915,8 @@ function CreateMethodForm({
               <ConceptPicker value={p.conceptLabel ?? ""} placeholder="type (ontology concept)"
                 onPick={(c) => setParams((arr) => arr.map((x, j) => j === i ? { ...x, conceptUri: c.uri, conceptLabel: c.label } : x))} />
             </div>
-            <Button size="icon" variant="ghost" onClick={() => setParams((arr) => arr.filter((_, j) => j !== i))}>
+            <Button size="icon" variant="ghost" aria-label="Remove parameter"
+              onClick={() => setParams((arr) => arr.filter((_, j) => j !== i))}>
               <X className="size-4" />
             </Button>
           </div>

@@ -1275,23 +1275,272 @@ stays one — S12 changes a string prop on it and adds no hook, handler or
 `"use client"`. The stepper is already a Client Component and keeps its one
 `useState`; the rule it now calls is a pure function with no React in it, so it
 is safe on either side of the boundary.
+## Pass 10 — findings: 0
+
+**0 outstanding. One struck step verified done and left alone; one Tests bullet
+of the plan's declared moot rather than written; one test floor the tree cannot
+meet, moved and said so; three plan anchors stale and one self-contradictory,
+re-verified against the files; one sibling the plan does not name, fixed.**
+Slice S13 (F16, F17) — `apps/web/components/workshop/workshop-workspace.tsx`,
+`apps/web/components/process-model/process-model-workspace.tsx`, and three new
+files: `apps/web/lib/workshop/rails.ts`,
+`apps/web/lib/workshop/rails.test.ts`,
+`apps/web/lib/a11y/icon-button-labels.test.ts`.
+
+**Step 1 (F15 / PB-063) is struck in the plan and is genuinely done. Verified,
+not touched.** `git log --oneline -1 -- apps/web/lib/workshop/key-intent.ts` →
+`b667baa fix: leave Space and the arrows to the focused control`.
+`key-intent.ts` (2740 bytes) and `key-intent.test.ts` (5505 bytes) are both on
+`main`, and the handler calls `workshopKeyIntent` at
+`workshop-workspace.tsx:192` with `preventDefault` after it at `:196`. PB-063 is
+already archived at `docs/PRODUCT_ARCHIVE.md:179`, dated 2026-11-25, and appears
+in `docs/PRODUCT_BACKLOG.md` only as the closed R-17 row at `:309-312`. Nothing
+was re-archived and nothing was re-opened.
+
+**The plan's own evidence bullet for that handler is stale and is not quoted as
+current.** It describes `:185-205` as exempting only
+`target.tagName === "TEXTAREA"` and `"INPUT"`. That is the pre-`b667baa` code.
+
+**The plan's first Tests bullet is moot, and writing it would have been a third
+and fourth copy.** It asks for the keydown predicate to be extracted into an
+exported pure function under `apps/web/lib/workshop/` and tested in a new
+`key-handler.test.ts`. That extraction IS `key-intent.ts`, and
+`key-intent.test.ts` already covers it. A second predicate beside it is what
+`no-redundant-artifacts` and `search-before-writing` exist to stop, and the
+design's own Problem section says S13 implements F16 and F17 only. **Declared,
+not written.**
+
+**The third test's floor is impossible and was moved.** The plan says to assert
+the `<Button size="icon"` match count is `>= 10` under
+`apps/web/components/**`. Measured with a brace- and string-aware scan of each
+`<Button …>` opening tag over every `.tsx` under `components/`, the real count
+is **5**, of which exactly **one** lacked `aria-label`:
+
+```
+size=icon buttons: 5 | without aria-label: 1
+   components/process-model/process-model-workspace.tsx:918
+```
+
+A `>= 10` floor is red on arrival, which is the `check-that-fires-on-everything`
+failure in reverse — a floor the code cannot reach is not a guard, it is a
+permanently broken test. The floor shipped is **`>= 4`**: well under the real 5
+so an added sibling does not break it, well over zero so a broken walk or a
+broken tag scan still reads as broken. A second assertion pins the sweep's own
+reach at `files >= 40` for the same reason.
+
+**No allowlist was written.** The plan allows one "by exact path only, with a
+reason". Nothing in the tree needs one, and an entry that can never match is a
+lie rather than insurance.
+
+**Three of S13's anchors had moved and one bullet contradicted another.** All
+re-verified by opening the file:
+
+| The plan says | The file says |
+|---|---|
+| F17 at `process-model-workspace.tsx:827-829` | **`:918`** — the `X` that removes a method parameter |
+| "the Ask rail is `:794`" and, next bullet, "`:797` Ask rail" | **`:794`** — `hidden w-80 … xl:block` |
+| parking lot `:814-822` | `{showParkingLot ? (` at **`:811`**, its `<aside className="w-80 …">` with no breakpoint at **`:812`** |
+| agenda rail `:684` | `:684` — correct, `hidden w-56 … lg:block` |
+
+F17's four siblings in that same file — `:474` `"Move up"`, `:479`
+`"Move down"`, `:482` `"Remove step"`, `:976` `"Remove global"` — all carry
+labels, so the omission reading is right and `aria-label="Remove parameter"` is
+the house style, not a new one.
+
+**The sibling the plan does not name, and the fifth slice running to have one.**
+F16 names only the Ask rail (`xl:block`, hidden below 1280px). The **agenda
+rail** had exactly the same defect one breakpoint lower — `lg:block`, hidden
+below 1024px, with no control anywhere that could bring it back. Fixing the Ask
+rail alone would have left the presenter with one reachable rail and one
+unreachable one at 1024px, which is the same defect with a different number.
+**Both are fixed**, and so is the parking lot, which was already toggle-only.
+
+**The rule is one pure function, not three class strings in a component.**
+`lib/workshop/rails.ts` holds `railVisibilityClass(rail, opened)` and
+`nextOpenRail(opened, clicked)`; the component holds no breakpoint at all and no
+copy of the rule (`one-catalog`, `single-source-of-truth`). `grep -rn 'hidden
+[a-z0-9]*:block' apps/web/components apps/web/app --include='*.tsx'` now returns
+**nothing** — the presenter was the only screen with that pattern and no longer
+has it.
+
+**Mutual exclusivity is exactly what the plan asks for, and no wider.** At most
+one rail is OPENED by hand; an opened rail is on screen at every width; a rail
+that is not the opened one yields until `2xl` (1536px), where there is room for
+the defaults. With **nothing** opened every rail keeps precisely the behaviour it
+had before this slice — agenda from `lg`, Ask from `xl`, parking lot never — so
+the slice adds an entry point without taking one away. Pinned by
+`test("with no rail opened each rail keeps the width it had before")`.
+
+**A behaviour change worth naming: `ParkingLotPanel` is now always mounted.** It
+was `{showParkingLot ? <aside>…</aside> : null}` and is now an `<aside>` whose
+visibility is a class, like its two siblings. Its one piece of state is a
+`draft` string (`parking-lot-panel.tsx:22`), which now survives closing and
+re-opening the rail instead of being discarded — better for a facilitator
+mid-sentence, but a change, and recorded as one. While hidden the rail computes
+`display: none`, so its textarea is out of the tab order and out of the
+accessibility tree; measured in the browser, not assumed.
+
+**QUALIFIED, and declared rather than papered over: `aria-pressed` reports
+PINNED, not ON SCREEN.** Each toggle carries `aria-pressed={openRail === …}`.
+That is true of the control — the rail is pinned open or it is not — but at
+1440px with nothing pinned, the agenda and Ask rails are both on screen while
+both toggles read `aria-pressed="false"`. Making the attribute mean "on screen"
+needs the viewport measured in JavaScript, which this slice deliberately does
+not add; the alternative, dropping the attribute, would announce no state at all
+in the case the slice exists to fix. Kept, and named here so a later reader does
+not have to rediscover it.
+
+**The sweep's limit, stated in the test rather than implied.** It sees only
+`<Button size="icon"`. An icon-only control written as a bare `<button>`, or as
+`<Button className="size-8">`, is invisible to it, and
+`components/ui/button.tsx:28` is where `icon` is DEFINED (`size-8`) — it
+contributes no match. `grep-for-siblings` over the residue the sweep cannot see:
+a brace-aware scan for `<button>` elements whose rendered body is icons only and
+whose opening tag has no `aria-label` returns **0** across
+`apps/web/components/**`, so the sweep's blind spot is empty today. The test's
+name is about the icon-only `Button`s it can see.
+
+`guards-must-be-able-to-fail` — **25 mutations, 25 fired, 0 survived, and every
+one of the 25 was confirmed to change the file before it was run** (trap: S12
+had one that reported "survived" because the mutation left the source
+unchanged). Every assertion in both new files is covered; where one production
+expression serves three readings, that is said rather than hidden.
+
+| # | mutation | the assertion that fired |
+|---|---|---|
+| M1 | `railVisibilityClass` opened branch returns `hidden xl:block` for `ask` | `('ask','ask') === 'block'` → got `'hidden xl:block'` |
+| M2 | same, `hidden lg:block` for `agenda` | `('agenda','agenda') === 'block'` |
+| M3 | same, `hidden` for `parkingLot` | `('parkingLot','parkingLot') === 'block'` |
+| M4 | `workshop-workspace.tsx` replaced by an 8-byte stub | *read as 8 chars* — the vacuous-read guard |
+| M5 | the Ask header `Button` deleted | *no header toggle for the ask rail* |
+| M6 | the Agenda header `Button` deleted | *no header toggle for the agenda rail* |
+| M7 | parking-lot `onClick` calls `setOpenRail` direct, not `toggleRail` | *no header toggle for the parking lot* |
+| M8 | a fourth `railVisibilityClass(` call added | *expected all three rails to delegate* — 3 vs 4 |
+| M9 | `xl:block` put back on the Ask aside's literal classes | *the ask rail still hard-codes xl:block* |
+| M10 | `lg:block` put back on the agenda aside | *the agenda rail still hard-codes lg:block* |
+| M11 | the non-opened return drops `hidden` | *agenda is on screen below 2xl while ask is open: 2xl:block* |
+| M12 | the non-opened return becomes `hidden xl:block` | *agenda comes back at xl:block while ask is open* |
+| M13 | `DEFAULT_AT.agenda` `"lg"` → `"xl"` | `('agenda',null) === 'hidden lg:block'` |
+| M14 | `DEFAULT_AT.ask` `"xl"` → `"lg"` | `('ask',null) === 'hidden xl:block'` |
+| M15 | `DEFAULT_AT.parkingLot` `null` → `"lg"` | `('parkingLot',null) === 'hidden'` |
+| M16 | `WORKSHOP_RAILS` reordered | the array compared by name |
+| M17 | `nextOpenRail` returns `opened` instead of `clicked` | `(null,'ask') === 'ask'` → got `undefined` |
+| M18 | `nextOpenRail` keeps the open rail when another is clicked | `('agenda','ask') === 'ask'` → got `'agenda'` |
+| M19 | `nextOpenRail` always returns `clicked` | `('ask','ask') === null` → got `'ask'` |
+| M20 | the sweep's extension filter changed to `.no-such-ext` | *the sweep read only 0 .tsx files* |
+| M21 | the sweep's needle changed to `size="iconx"` | *the sweep found 0 icon-only Buttons* |
+| M22 | `aria-label="Remove parameter"` removed again | the unlabelled list is `['…process-model-workspace.tsx:918']`, not `[]` |
+| M23 | `process-model-workspace.tsx` replaced by an 8-byte stub | *read as 8 chars* |
+| M24 | that `Button` changed from `size="icon"` to `size="sm"` | *process-model icon Buttons* — 5 vs 4 |
+| M25 | the label changed to `"Remove param"` | the five labels, compared by name |
+
+`nextOpenRail` is a single expression, so its nine assertions fire in three
+groups of three (M17, M18, M19); inside a group the three differ only in which
+rail they name. The same is true of M1–M3, which are three rail-specific
+mutations of one line, written that way precisely so each of the three
+assertions could be shown firing alone.
+
+**`next build` cannot run on this tree, and ci-web does not ask it to.** The
+build was attempted to confirm Tailwind emits the new `2xl:block` utility —
+`grep -rn '2xl:' apps/web/{components,app,lib}` returns nothing outside
+`rails.ts`, so it is a literal this repository has never had. The build fails
+type-checking at
+`app/engagements/[id]/connectors/page.tsx:37` — *Type 'string[]' is not
+assignable to type 'ValueStreamType[]'* — which is one of the 38 ratcheted
+errors of **PB-113**, in a file this slice does not touch. `ci-web.yml` runs
+`npm ci`, `npm test` and the two ratchets and **no** `next build`, so nothing
+regressed; the gate is the ratchet. The Tailwind question was answered on the
+running dev server instead, which is the stronger evidence anyway: at 1536px
+with the parking lot pinned, the agenda aside carrying `hidden 2xl:block`
+measured **224px, `display: block`**, so the utility is generated and matches.
+
+**Next.js guide read:**
+`01-app/01-getting-started/11-css.md` (next@16.2.9), per `apps/web/AGENTS.md`.
+It confirms this app's styling contract — Tailwind v4 through
+`@import "tailwindcss"` in `app/globals.css:1` with no `content` array and no
+`tailwind.config.*` in the tree, so class literals are picked up by Tailwind's
+own source scan wherever they live. That is why the three class strings moved
+into `lib/workshop/rails.ts` as literals rather than being assembled from
+fragments, and why the generated-utility question above had to be answered by
+measurement.
+
+**Browser walk — what was actually looked at.** `next dev` on 3001 with the API
+on 8000, `/health` → `{"status":"ok","fuseki":true,"postgres":"ok"}`. Engagement
+`eng-a774560a` (Zeta), presenter at `/engagements/eng-a774560a/workshop`,
+session started on its one sub-process (140 steps). Rail widths and stage width
+read off `getBoundingClientRect()`, visibility off `getComputedStyle`:
+
+```
+            nothing pinned          Agenda          Ask        Parking lot
+ 900px   stage 900  (no rails)   stage 676/224   stage 580/320   (not tried)
+1024px   stage 800  224/ 0 / 0   (not tried)     stage 704/320   (not tried)
+1280px   stage 736  224/320/ 0   stage 1056/224  stage 960/320   stage 960/320
+1440px   stage 896  224/320/ 0   stage 1216/224  stage 1120/320  stage 1120/320
+1536px   stage 992  224/320/ 0   (not tried)     (not tried)     stage 672, all
+                                                                 three 224/320/320
+```
+
+- **At 1024px and 900px the Ask rail had no entry point at all before this
+  slice**, and at 900px neither did the agenda rail. Both now open from the
+  header at those widths.
+- **At 1536px (`2xl`) the defaults stand** — pinning the parking lot puts all
+  three rails on screen beside a 672px stage, which is the design, not a leak.
+- `document.documentElement.scrollWidth > clientWidth` is **false** at every
+  width tried; the header itself does not overflow at 900px even with three
+  toggles added.
+- **On "roughly 400px of stage":** the review computed that from Tailwind
+  classes and the plan says not to restate it as measured. Measured, the 1280px
+  default leaves the stage **736px**. The 864px-of-rails case the review had in
+  mind was reachable before S13 by pinning the parking lot at 1280px, which
+  would have left **416px**; after S13 that combination cannot occur below 2xl.
+- **Keyboard.** Header tab stops, in order: `Change plan`, `Agenda`,
+  `Ask (140)`, `Parking lot`, `Exit`. With the Ask toggle focused, **Space**
+  flipped `aria-pressed` `false` → `true` and the rail measured 320px **while
+  the slide counter did not move** (`Workshop · Welcome` before and after) —
+  PB-063's fix still holds with three new buttons in the presenter. **Enter** on
+  the same control closed it again. From `body`, `ArrowRight` advanced
+  `Workshop · Welcome` → `Workshop · Stream overview · O2C` and `ArrowLeft`
+  returned it, so the window listener is untouched. `aria-pressed` tracked the
+  pinned rail on all three controls, subject to the QUALIFIED note above.
+- **Console:** no errors on the presenter route.
+- **Nothing was disturbed, so nothing needed restoring.** `eng-a774560a`'s last
+  audit event is `2026-12-06T19:37:59` (`process.xml_saved`), before the dev
+  server for this walk was started; the walk added none. The
+  `20:30:18`–`20:30:51` burst in `audit_events` is the **API test suite's** own
+  throwaway engagements, the same shape as its earlier runs at `19:28`, `19:32`
+  and `20:01`. Session plan, started flag and pinned rail are React state and
+  are not persisted.
+
+**Playwright: not run, and no e2e run is claimed.** `ots-keycloak-1` is stopped
+and `sso-required` fails closed without Keycloak on 8081
+(`apps/web/playwright.config.ts:11-13`). **S13 moves no selector**, checked
+rather than copied: the only spec that reaches the presenter is
+`e2e/lib/demo-recording-flow.ts`, which asserts the URL at `:168` and the text
+`"Stakeholder workshop"` at `:174` — that string is rendered by
+`components/workshop/workshop-slides.tsx:45`, which this slice does not touch —
+and it touches no rail.
+
+**Backlog.** PB-063 already archived; verified, untouched. **PB-093 stays
+Open** at `docs/PRODUCT_BACKLOG.md:124` — projector-safe theme, large type,
+labelled controls. F16 is the reachability defect and closing it does not close
+PB-093; the commit body says so.
 
 ## Sign-off
 
-Covers **S4, S5, S6, S7, S8, S9, S10, S11 and S12**, cumulatively. S13–S15 have
-not landed under this design; this block is rewritten as each lands.
+Covers **S4, S5, S6, S7, S8, S9, S10, S11, S12 and S13**, cumulatively. S14 and
+S15 have not landed under this design; this block is rewritten as each lands.
 
 ```
-Group 1 · DRY & shared code           [x] checked — S7 copies alignment/page.tsx's prop expressions rather than inventing a shape; S6's and S12's tests went into the existing nav-truth.test.ts, S7's into lib/shell/, S8's into lib/alignment/, S9's and S11's into lib/process/, S10's into a new lib/initiatives/. S11 imports the BPMN namespace from bpmn_utils rather than restating it. S12 LIFTS a rule out of a component into lib/constants/navigation.ts so the stepper holds no copy of it
-Group 2 · Quality / safety            [x] checked — ci-web's ratchets have not moved across eight UI slices (45/45, then 38/38 once PB-117 cleared seven TS7053; 543/543 throughout). S9, S10 and S11 are the safety slices; S12 removes a jump into a step the engagement is not ready for
-Group 3 · Architecture / hygiene      [x] checked — twelve out-of-scope or out-of-plan items surfaced and declared rather than folded in silently: PB-116, PB-117, the breadcrumb defect (Pass 3), S8's step 5 (Pass 5), PB-111's recovery gap (Pass 6), the shared DraftActionCard gate, the F7 residue in initiative_draft.py, DialogFooter's mobile button order (Pass 7), the private-name import from bpmn_utils, the unblocked "Replace steps from diagram" (Pass 8), and from S12 — the wizard footer left ungated on purpose and three lower-case "sign-off" strings left standing
-Group 4 · Process                     [x] checked — nine slices, nine commits, both trailers each; every departure recorded in the pass that made it, including S8's undone step, S9's two unnamed siblings, S10's refused step 4, S11's deliberate non-blocking of seed_from_process, and S12's two resolutions of contradictions inside its own plan section
-Group 5 · Intuitive UI                [x] checked — S6 walked at two viewports; S7's before/after read off the running app (11 → 10); S8's renamed strings read off Gap Analysis and Reality; S9's three dialogs opened, cancelled and twice confirmed; S10's three card states put on one screen and every control clicked; S11's blocked state produced on a real 140-step diagram; S12's gated stepper produced on a real engagement with scope deliberately not ready, and the renamed label read off the running <h1>
-Group 6 · Signal integrity            [x] checked — 66 mutations across the nine slices. Sixty-five fired. One SURVIVED (S11's count threshold) and closing it exposed a control with no disabled prop at all; one further mutation (S12's #8) reported "survived" because the MUTATION was wrong, not the test, and fired once written properly. Three slices have had an assertion of the author's own strengthened before shipping: S9, S10, S11
-Group 7 · Auth & session integrity    [x] n/a — no cookie, header, session, scope or auth path touched by any of the nine slices. "scopeReady" is wizard progress, not authorisation: S12 changes which chip is a link, never who may open the route
+Group 1 · DRY & shared code           [x] checked — S7 copies alignment/page.tsx's prop expressions rather than inventing a shape; S6's and S12's tests went into the existing nav-truth.test.ts, S7's into lib/shell/, S8's into lib/alignment/, S9's and S11's into lib/process/, S10's into a new lib/initiatives/. S11 imports the BPMN namespace from bpmn_utils rather than restating it. S12 LIFTS a rule out of a component into lib/constants/navigation.ts so the stepper holds no copy of it. S13 does the same for the rails — railVisibilityClass and nextOpenRail live in lib/workshop/rails.ts and the component holds no breakpoint — and DECLINES the plan's key-handler.test.ts, which would have been a second predicate beside lib/workshop/key-intent.ts
+Group 2 · Quality / safety            [x] checked — ci-web's ratchets have not moved across ten UI slices (45/45, then 38/38 once PB-117 cleared seven TS7053; 543/543 throughout). S9, S10 and S11 are the safety slices; S12 removes a jump into a step the engagement is not ready for; S13 adds no write path and no new dependency, and leaves the no-rail-pinned behaviour byte-identical to before
+Group 3 · Architecture / hygiene      [x] checked — thirteen out-of-scope or out-of-plan items surfaced and declared rather than folded in silently: PB-116, PB-117, the breadcrumb defect (Pass 3), S8's step 5 (Pass 5), PB-111's recovery gap (Pass 6), the shared DraftActionCard gate, the F7 residue in initiative_draft.py, DialogFooter's mobile button order (Pass 7), the private-name import from bpmn_utils, the unblocked "Replace steps from diagram" (Pass 8), the wizard footer left ungated on purpose and three lower-case "sign-off" strings left standing (Pass 9), and from S13 — next build cannot run on this tree at all, failing on one of PB-113's own 38 errors in a file no slice here touches
+Group 4 · Process                     [x] checked — ten slices, ten commits, both trailers each; every departure recorded in the pass that made it, including S8's undone step, S9's two unnamed siblings, S10's refused step 4, S11's deliberate non-blocking of seed_from_process, S12's two resolutions of contradictions inside its own plan section, and S13's four: a struck step verified rather than redone, a Tests bullet declared moot, a >= 10 floor moved to >= 4, and three stale plan anchors corrected against the files
+Group 5 · Intuitive UI                [x] checked — S6 walked at two viewports; S7's before/after read off the running app (11 → 10); S8's renamed strings read off Gap Analysis and Reality; S9's three dialogs opened, cancelled and twice confirmed; S10's three card states put on one screen and every control clicked; S11's blocked state produced on a real 140-step diagram; S12's gated stepper produced on a real engagement with scope deliberately not ready; S13's presenter driven at five widths — 900, 1024, 1280, 1440, 1536 — with every rail pinned and unpinned and the stage width measured at each
+Group 6 · Signal integrity            [x] checked — 91 mutations across the ten slices. Ninety fired. One SURVIVED (S11's count threshold) and closing it exposed a control with no disabled prop at all; one further mutation (S12's #8) reported "survived" because the MUTATION was wrong, not the test, and fired once written properly. S13 confirmed all 25 of its own mutations CHANGED the file before running them, for exactly that reason, and none survived. Three slices have had an assertion of the author's own strengthened before shipping: S9, S10, S11
+Group 7 · Auth & session integrity    [x] n/a — no cookie, header, session, scope or auth path touched by any of the ten slices. "scopeReady" is wizard progress, not authorisation; S13's pinned rail is local React state that is never persisted and never sent
 
 Unverifiable-by-machine levers:
-  keyboard-and-screen-reader-operable     [x] checked (S6, S7, S8, S9, S10, S11, S12) — S6: Present is a
+  keyboard-and-screen-reader-operable     [x] checked (S6, S7, S8, S9, S10, S11, S12, S13) — S6: Present is a
                                           header tab stop with a visible ring, Enter navigated to
                                           /workshop. S7: the corrected count is inside the trigger's
                                           aria-label. S8: the renamed heatmap column is a real <th>.
@@ -1304,17 +1553,37 @@ Unverifiable-by-machine levers:
                                           step 1 renders as an <a> and is tabbable; steps 2 through 7 are
                                           <div>s, not tabbable, so the gated steps are skipped rather
                                           than focused-and-dead.
+                                          S13 — THIS IS THE KEYBOARD SLICE, so none of these three levers
+                                          may read n/a. Driven on eng-a774560a: the three new rail
+                                          toggles are header tab stops in source order between "Change
+                                          plan" and "Exit"; SPACE on the focused Ask toggle flipped
+                                          aria-pressed false -> true and put the 320px rail on screen
+                                          WITHOUT moving the slide counter, so b667baa's workshopKeyIntent
+                                          still leaves Space to the focused control now that there are
+                                          three more of them; Enter closed it again; ArrowRight and
+                                          ArrowLeft from body still drive the stage. F17's unlabelled X
+                                          now reads "Remove parameter", and all five size="icon" Buttons
+                                          under components/ carry a label, asserted by name.
                                           n/a for S4 and S5 — neither renders anything.
-                                          QUALIFIED (S12): those gated chips carry NO aria-disabled and no
-                                          explanation, so a screen-reader user is told nothing about why
-                                          step 7 is absent. That is the stepper's pre-existing treatment
-                                          of steps 2–6; S12 extends it to step 7 rather than inventing a
-                                          different one. Recorded, not filed.
+                                          QUALIFIED (S13): aria-pressed on the three toggles reports
+                                          PINNED, not ON SCREEN. At 1440px with nothing pinned both side
+                                          rails are visible while both toggles read "false". Making it
+                                          mean "on screen" needs the viewport measured in JS, which this
+                                          slice does not add; dropping it would announce no state at all.
+                                          QUALIFIED (S13): the icon-button sweep sees only
+                                          <Button size="icon". A bare <button> or a size class is
+                                          invisible to it — a separate brace-aware grep for icon-only
+                                          <button> elements with no aria-label returns 0 today, so the
+                                          blind spot is empty, but it is a blind spot.
+                                          QUALIFIED (S12): the gated stepper chips carry NO aria-disabled
+                                          and no explanation. Pre-existing treatment of steps 2-6.
                                           QUALIFIED (S9, S10): components/ui/dialog.tsx sets no aria-modal.
                                           QUALIFIED (S8): the heatmap's scope rows are <tr> with onClick,
                                           no tabIndex, no role — 0 focusable elements in the table.
-                                          PRE-EXISTING, owned by no slice.
-  works-at-real-viewport-sizes            [x] checked (S6, S8, S9, S10, S11, S12) — 1280x800 and 375x812,
+                                          PRE-EXISTING, owned by no slice. S13 is the keyboard slice and
+                                          did NOT widen to cover it: the heatmap is alignment-workspace,
+                                          not the presenter, and F16/F17 name neither.
+  works-at-real-viewport-sizes            [x] checked (S6, S8, S9, S10, S11, S12, S13) — 1280x800 and 375x812,
                                           nothing clipped or overlapped on any route touched. S9's dialog
                                           measures 384x201 at 1280 and 343x241 at 375. S10 at 375: Accept
                                           and Dismiss side by side without wrapping. S11 at 375: the
@@ -1323,12 +1592,22 @@ Unverifiable-by-machine levers:
                                           six as plain numerals, and
                                           document.documentElement.scrollWidth is NOT greater than
                                           clientWidth — no page-level horizontal overflow.
+                                          S13 — THE VIEWPORT SLICE. Presenter measured at 900, 1024, 1280,
+                                          1440 and 1536. Stage width with nothing pinned: 900 / 800 / 736
+                                          / 896 / 992. With the Ask rail pinned: 580 / 704 / 960 / 1120.
+                                          With the agenda rail pinned: 676 / - / 1056 / 1216. Below 1280
+                                          the Ask rail previously could not be shown AT ALL; below 1024
+                                          neither could the agenda rail. At 1536 the defaults stand and
+                                          all three rails co-occupy beside a 672px stage, by design. No
+                                          page-level horizontal overflow at any of the five, and the
+                                          header does not overflow at 900 with three toggles added.
                                           n/a for S4, S5, S7 — S7 changes no layout.
                                           QUALIFIED (S6, S9): dialog-footer and header controls are 28-32px
                                           tall, under the 44px touch guidance — the design system's size-sm.
+                                          S13's three toggles are the same size-sm, so they inherit it.
                                           QUALIFIED (S10): below 640px DialogFooter's flex-col-reverse puts
                                           the destructive button ABOVE Cancel.
-  matches-the-existing-component-language [x] checked (S6, S7, S8, S9, S10, S11, S12) — no new primitive in
+  matches-the-existing-component-language [x] checked (S6, S7, S8, S9, S10, S11, S12, S13) — no new primitive in
                                           any of them. S9's and S10's dialogs are copied from
                                           scope/enterprise-functions-directory.tsx:204-242. S10 FOUND AND
                                           FIXED a divergence: its dialog description first used a prose
@@ -1336,10 +1615,13 @@ Unverifiable-by-machine levers:
                                           faded. S11 reuses the StatusBanner already imported in the file
                                           and the `disabled` prop every control there already takes.
                                           S12 adds no component and no markup: it changes three strings
-                                          and swaps an inline boolean for a call. The new label follows
-                                          the house pattern for stepper labels — Title Case with an
-                                          ampersand — which is WHY the page title moved rather than the
-                                          label.
+                                          and swaps an inline boolean for a call.
+                                          S13 copies the parking lot's own toggle, which was already in
+                                          this header at :637-646 — size="sm", variant default-when-on
+                                          else outline, className="gap-1.5", a lucide icon at size-4, a
+                                          word, and a count in parentheses when non-zero. The Ask toggle
+                                          takes its count from ask.remaining, which AskPanel already
+                                          receives. No new component, no new size, no new spacing.
 
 Tests added:           S4: test_every_called_workflow_exists
                        S5: + test_web_ci_runs_the_unit_gate, test_web_ci_baseline_is_readable,
@@ -1353,72 +1635,91 @@ Tests added:           S4: test_every_called_workflow_exists
                        S11: services/api/tests/test_bpmn_step_guard.py — six;
                             services/api/tests/test_process_model_steps_editable.py — two;
                             apps/web/lib/process/step-guard.test.ts — three
-                       S12: apps/web/lib/nav-truth.test.ts — two more, the plan's own names,
-                            "the stepper label matches the screen title" and
-                            "only scope is reachable before scope is ready"
-Mutation-checked:      yes — 66 across the nine slices. S12's ten are listed in Pass 9, including one that
-                       had to be re-run because the first version left a valid array element and so
-                       mutated nothing. A mutation that does not mutate is not evidence.
-Fixtures re-pinned:    apps/web/ci-baseline.json (S5, new; unmoved by S6–S12 — none lowers a count).
-                       .agent-rfc/fixtures/knowledge_graph.json rebuilt in each slice's own commit; S12
-                       adds no file, so the file count stays at 420.
-Gates run (S12):       ci-web.yml's three steps, as CI will run them:
-                         Unit (npm test)                 189 pass, 0 fail   exit 0
+                       S12: apps/web/lib/nav-truth.test.ts — two more, the plan's own names
+                       S13: apps/web/lib/workshop/rails.test.ts — four, the first being the plan's
+                            own name "the ask rail has an entry point at every width";
+                            apps/web/lib/a11y/icon-button-labels.test.ts — two, the first being
+                            the plan's "every icon-only button carries a label".
+                            NOT added: the plan's apps/web/lib/workshop/key-handler.test.ts —
+                            its step 1 is struck and done, and key-intent.test.ts already is it.
+Mutation-checked:      yes — 91 across the ten slices. S13's 25 are listed in Pass 10 with the assertion
+                       each one fired, and all 25 were confirmed to CHANGE the file before being run,
+                       because S12 shipped one that did not. A mutation that does not mutate is not
+                       evidence.
+Fixtures re-pinned:    apps/web/ci-baseline.json (S5, new; unmoved by S6–S13 — none lowers a count).
+                       .agent-rfc/fixtures/knowledge_graph.json rebuilt in each slice's own commit; S13
+                       ADDS three files, so the file count moves 420 -> 423.
+Gates run (S13):       ci-web.yml's three steps, as CI will run them, extracted from the workflow:
+                         Unit (npm test)                 195 pass, 0 fail   exit 0
                          Type errors do not increase     38  / baseline 38  exit 0
                          Lint errors do not increase     543 / baseline 543 exit 0
-                       API suite (Postgres 5434 + Fuseki 3030 up)           412 passed — S12 changes no
+                       (.next/dev/types cleared first, or tsc reads 42 — trap 11.)
+                       API suite (Postgres 5434 + Fuseki 3030 up)           412 passed — S13 changes no
                          Python; run to show it changed nothing
                        ruff==0.15.20:  ruff check . → All checks passed!
                                        ruff format --check . → 166 files already formatted
-                       bash .githooks/process-gate kg check                 green, 420 / 173 / 103
-                       the plan's done-when grep:
-                         grep -n "Sign-Off & Handoff" apps/web/lib/constants/navigation.ts → no output
-                       and the wider one it implies:
-                         grep -rn "Sign-Off" apps/web --include="*.ts" --include="*.tsx" → no output
-Browser walk (S12):    next dev on 3001 + API on 8000, /health ok.
-                       GATED STATE: a throwaway engagement created through the UI, then configured with
-                       one custom stream enabled and autoLoadTemplates false, so scope reads false
-                       (progress: scope false, streams false). The stepper then offered EXACTLY ONE link,
-                       "1Scope"; steps 2 through 7 rendered as <div>s with no anchor. Before S12, step 7
-                       would have been a link there. Re-checked at 375x812. The engagement was DELETED
-                       afterwards (HTTP 204) and is gone from the list.
-                       RENAMED STATE: eng-a774560a/review — <h1> reads "Review & Approve", the step 7 chip
-                       reads "7Review", the breadcrumb reads "Review".
-                       SIBLING: eng-f27e122e/initiatives — the Continue button reads "Continue to Review";
-                       "Continue to Sign-Off" appears nowhere on the page.
-                       Console: no error from any S12 route. The errors in the buffer are all tagged
-                       "from an earlier page load" and come from a stale dev server that was running
-                       before the API was up.
+                       bash .githooks/process-gate kg check                 green, 423 tracked files / 173
+                         guardrails / 104 edges (420 / 173 / 103 at S12: three test and rule files
+                         added, and one edge with them)
+                       the plan's done-when grep, on the file F17 fixed:
+                         grep -n 'size="icon"' apps/web/components/process-model/process-model-workspace.tsx
+                         → :474 :479 :482 :918 :976, and all five carry aria-label
+                       scope, checked with the gate's own matcher and not fnmatch (trap 8):
+                         pg._any(path, pg.design_scope(text)) → IN for all five paths S13 touches
+Browser walk (S13):    next dev on 3001 + API on 8000, /health ok. eng-a774560a (Zeta), presenter,
+                       session started on its one sub-process (140 steps). Five widths, every rail
+                       pinned and unpinned, stage and rail widths off getBoundingClientRect and
+                       visibility off getComputedStyle; the table is in Pass 10. Space and Enter on the
+                       focused Ask toggle, arrows from body, header tab order read out of the live DOM.
+                       Console: no errors on the presenter route.
+                       NOTHING DISTURBED: eng-a774560a's last audit event is 2026-12-06T19:37:59, before
+                       this walk's dev server started; the walk wrote none. The 20:30 burst in
+                       audit_events is the API test suite's own throwaway engagements.
 Not run:               Playwright — ots-keycloak-1 is stopped and sso-required fails closed without
-                       Keycloak on 8081. NO e2e run is claimed for any of the nine slices. S12 moves no
-                       selector: grep -rn "Sign-Off\|Sign-off" over apps/web/e2e returns nothing, and the
-                       only e2e mentions of sign-off are in two file-header comments describing the demo
-                       journey.
+                       Keycloak on 8081. NO e2e run is claimed for any of the ten slices. S13 moves no
+                       selector: the only spec reaching the presenter is e2e/lib/demo-recording-flow.ts,
+                       which asserts the URL (:168) and "Stakeholder workshop" (:174) — rendered by
+                       workshop-slides.tsx:45, untouched — and touches no rail.
+                       next build — CANNOT run on this tree. It type-checks, and fails at
+                       app/engagements/[id]/connectors/page.tsx:37 on one of PB-113's own 38 errors, in
+                       a file no slice here touches. ci-web.yml runs npm ci, npm test and the two
+                       ratchets and no build, so nothing regressed. The question it was run to answer —
+                       does Tailwind emit the new 2xl:block literal, which appears nowhere else in the
+                       repo — was answered on the running app instead: at 1536px the agenda aside
+                       carrying "hidden 2xl:block" measured 224px, display block.
 Not done, declared:    S8 step 5 — the _score_unit docstring in services/api/alignment_router.py. Gated
                        and outside this design's globs; carried on PB-109's row.
                        S10 step 4 — the sibling status gate is components/shared/draft-action-card.tsx:64,
                        outside the globs. Left unchanged, as that step itself instructs.
                        S11 — "Replace steps from diagram" (seed_from_process, :844) still flattens a
                        branching diagram. Deliberately not blocked; carried on PB-111's row.
-                       S12 — the wizard footer is NOT gated on scopeReady. It is the sequential path and
-                       has its own effectiveDisabled; read and left alone.
-                       S12 — three lower-case "sign-off" strings in the review screen's own prose
-                       (review-workspace.tsx:194, review-summary-cards.tsx:22,32) describe the activity,
-                       not the step, and are correct. Left standing.
+                       S12 — the wizard footer is NOT gated on scopeReady; three lower-case "sign-off"
+                       strings in the review screen's prose describe the activity and are left standing.
+                       S13 — the plan's key-handler.test.ts. Its step 1 is struck and landed in b667baa;
+                       lib/workshop/key-intent.ts IS that extraction and key-intent.test.ts covers it.
+                       Writing it would be a second predicate and a third copy of the boilerplate.
+                       S13 — the plan's ">= 10 icon buttons" floor. The tree has 5. Shipped as >= 4,
+                       with a second floor on the sweep's own file count so a broken walk still reads
+                       as broken.
+                       S13 — no allowlist in the icon-button sweep. Nothing needs one, and an entry
+                       that can never match is a lie rather than insurance.
                        PB-061's mandatory rejection reason — no endpoint has a reason field.
-Known red, declared:   PB-113 — tsc 38 / eslint 543 absolute counts. Ratcheted, not zeroed.
+Known red, declared:   PB-113 — tsc 38 / eslint 543 absolute counts. Ratcheted, not zeroed, and the
+                       reason next build cannot run.
                        PB-109 — Open, blocked on PB-108; owns S8's docstring and the initiative_draft.py
                        F7 residue.
                        PB-110 — manual initiative authoring; S10 closed the reversible half only.
                        PB-111 — element_meta is still orphaned by a regeneration and the two seed buttons
                        still flatten. S11 is containment only.
-                       PB-105 — Open. The /handoff route is STILL NOT BUILT. S12 renames the step and
-                       gates its chip; it builds nothing, and its row now carries the three exact strings
-                       to restore when the route lands.
+                       PB-105 — Open. The /handoff route is STILL NOT BUILT.
+                       PB-093 — Open. Projector-safe theme, large type, labelled controls. S13's F16 is
+                       REACHABILITY and does not close it; the commit body says so.
+                       PB-063 — CLOSED and archived at docs/PRODUCT_ARCHIVE.md:179 since 2026-11-25.
+                       S13 verified it and changed nothing.
                        The heatmap rows' keyboard unreachability (Pass 5), pre-existing and unfiled.
+                       S13 is the keyboard slice and deliberately did not widen to it.
                        draft-action-card.tsx's docstring and its border-emerald-500/40 (Pass 7). Unowned.
-                       The breadcrumb defect (Pass 3), still unfiled and in F13's family — S12 did not
-                       widen to cover it.
+                       The breadcrumb defect (Pass 3), still unfiled and in F13's family.
 GitHub Actions:        still has executed nothing. Measure the lead with
                        `git rev-list --count origin/main..HEAD`; unpushed.
 ```
