@@ -1652,8 +1652,9 @@ the whole parallel journey including the click-walk to Reality.
    membership (PB-047 / PB-048); making it pass means adding a participant
    through the product, which is those rows' work, not this slice's. The
    assertion is left failing rather than weakened.
-3. `seed-promote` — a real product defect, filed as **PB-122**. On a
-   Cross-industry (APQC) engagement the step-3 screen renders the app's own
+3. `seed-promote` — a real product defect, filed as **PB-122** (and **corrected
+   in Pass 13**, which found the cause: it is not about Cross-industry at all).
+   The step-3 screen renders the app's own
    error boundary: "This screen failed to render · The error is in the app, not
    the service". Not a missing fixture — `data/baselines/generic/` holds the same
    ten files as `telecom/`. The client-side cause is not established and is not
@@ -1685,6 +1686,45 @@ after — 21 engagements and 53 audit rows from these runs, left by the specs th
 failed before their own cleanup. Nothing pre-existing was deleted, and
 `eng-a774560a` and `eng-f27e122e`, which the handoff relies on, were re-read
 after the runs and are intact.
+
+## Pass 13 — findings: 0
+
+A correction to Pass 12, made the same day by chasing PB-122 in the running app
+rather than leaving it at the symptom.
+
+- **PB-122 is not about Cross-industry engagements, and the row said it was.**
+  Pass 12 recorded what the Playwright snapshot showed — the error boundary on
+  step 3 of an APQC engagement — and called the client-side cause unestablished.
+  Opening that exact route (`eng-cd10b4c9`, industry `generic`) in a browser
+  renders it **perfectly**: heading, graph, chip bar, footer. The screen dies
+  only when the header's **Enterprise functions directory** is clicked, and the
+  console names it: `Base UI: MenuGroupContext is missing. Menu group parts must
+  be used within <Menu.Group> or <Menu.RadioGroup>`, thrown by `<MenuGroupLabel>`
+  and caught by `<ErrorBoundaryHandler>`.
+  `components/shell/function-directory-popover.tsx:53-56` renders
+  `DropdownMenuLabel` — Base UI's `MenuPrimitive.GroupLabel`
+  (`components/ui/dropdown-menu.tsx:56-71`) — as a direct child of
+  `DropdownMenuContent`, with no `DropdownMenuGroup` (`:52-54`) around it.
+  Reproduced on a telecom engagement too, so it is engagement-independent and
+  page-independent; the whole screen goes, header and wizard included.
+- **Why only `seed-promote` met it**, and a stale selector this slice missed:
+  that spec's "Select first class in the tree" step is
+  `page.locator("button").filter({ hasText: /.+/ }).first()`, and the first
+  text-bearing button on the data-model page is the header's Functions
+  directory, not a tree concept — measured in the live DOM, which lists
+  `Functions10`, `consultant`, `Validate data model`, `Technical details (data
+  service)` and only then the first concept. The selector has been wrong since
+  the header gained that control; it reads as "the first button" and means "a
+  header control". It is in this design's scope and is **not** fixed here,
+  because the spec cannot pass until the component does, and the component is
+  not this slice's to change — see the note below.
+- The component fix is one wrapper and belongs to **PB-122** with its own design
+  record: `function-directory-popover.tsx` is inside this design's globs, but
+  this design's Problem is the workshop journey and its e2e suite, not a Base UI
+  misuse in the shell. Four earlier moments in this plan were answered the same
+  way — a separate record, not a wider reading of an existing one.
+- Nothing in this pass changes code. Pass 12's other three named failures stand
+  as recorded.
 
 ## Sign-off
 
