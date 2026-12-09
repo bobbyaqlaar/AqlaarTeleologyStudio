@@ -1,3 +1,4 @@
+import { endpointOr } from "@/lib/config/endpoints";
 import { setAuthSession, type AuthSession } from "@/lib/auth/session";
 import { sessionFromTokenResponse } from "@/lib/auth/session-from-tokens";
 
@@ -5,9 +6,10 @@ import { sessionFromTokenResponse } from "@/lib/auth/session-from-tokens";
  * realm (infra/keycloak/ots-realm.json, public client "ots-web"). No client
  * secret — PKCE S256 only. */
 
-const ISSUER =
-  process.env.NEXT_PUBLIC_OTS_OIDC_ISSUER ??
-  "http://localhost:8081/realms/ots";
+const ISSUER = endpointOr(
+  process.env.NEXT_PUBLIC_OTS_OIDC_ISSUER,
+  "services.keycloak.issuer",
+);
 const CLIENT_ID = process.env.NEXT_PUBLIC_OTS_OIDC_CLIENT_ID ?? "ots-web";
 
 const PKCE_KEY = "ots.oidc.pkce";

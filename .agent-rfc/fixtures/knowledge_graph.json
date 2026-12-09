@@ -200,7 +200,7 @@
         "claims_to_identity",
         "unauthorized"
       ],
-      "last_modified": "2026-11-23T09:13:37Z",
+      "last_modified": "2026-12-09T12:15:34Z",
       "id": "services/api/auth.py"
     },
     {
@@ -224,7 +224,7 @@
         "_seed_workshop_rows",
         "get_session"
       ],
-      "last_modified": "2026-11-25T12:13:50Z",
+      "last_modified": "2026-12-09T12:14:48Z",
       "id": "services/api/db.py"
     },
     {
@@ -326,7 +326,7 @@
         "_iri",
         "_escape"
       ],
-      "last_modified": "2026-12-04T13:42:43Z",
+      "last_modified": "2026-12-09T12:14:53Z",
       "id": "services/api/fuseki_client.py"
     },
     {
@@ -374,7 +374,7 @@
         "list_events",
         "export_csv"
       ],
-      "last_modified": "2026-11-23T09:44:27Z",
+      "last_modified": "2026-12-09T12:14:48Z",
       "id": "services/api/audit.py"
     },
     {
@@ -1363,7 +1363,7 @@
       "node_type": "CodebaseFile",
       "language": "typescript",
       "symbols": [],
-      "last_modified": "2026-08-30T12:11:14Z",
+      "last_modified": "2026-12-09T12:24:37Z",
       "id": "apps/web/playwright.config.ts"
     },
     {
@@ -1378,7 +1378,7 @@
         "getPasswordToken",
         "loginViaKeycloak"
       ],
-      "last_modified": "2026-08-25T00:04:20Z",
+      "last_modified": "2026-12-09T12:14:45Z",
       "id": "apps/web/e2e/lib/keycloak.ts"
     },
     {
@@ -1542,7 +1542,7 @@
         "runDemoRecordingFlow",
         "runParallelConsultantDiscovery"
       ],
-      "last_modified": "2026-11-25T09:23:56Z",
+      "last_modified": "2026-12-09T12:08:18Z",
       "id": "apps/web/e2e/lib/demo-recording-flow.ts"
     },
     {
@@ -1565,7 +1565,7 @@
       "node_type": "CodebaseFile",
       "language": "typescript",
       "symbols": [],
-      "last_modified": "2026-08-24T18:55:42Z",
+      "last_modified": "2026-12-09T12:14:46Z",
       "id": "apps/web/e2e/p0-scope-gates.spec.ts"
     },
     {
@@ -1600,7 +1600,7 @@
       "node_type": "CodebaseFile",
       "language": "typescript",
       "symbols": [],
-      "last_modified": "2026-12-05T19:59:35Z",
+      "last_modified": "2026-12-09T12:08:18Z",
       "id": "apps/web/e2e/reality-scoped-edit.spec.ts"
     },
     {
@@ -1833,7 +1833,7 @@
         "clearTokenCookies",
         "exchangeRefreshToken"
       ],
-      "last_modified": "2026-08-25T09:24:04Z",
+      "last_modified": "2026-12-09T12:08:18Z",
       "id": "apps/web/lib/auth/token-cookies.ts"
     },
     {
@@ -1916,7 +1916,7 @@
         "completeLogin",
         "logout"
       ],
-      "last_modified": "2026-08-25T09:24:04Z",
+      "last_modified": "2026-12-09T12:08:18Z",
       "id": "apps/web/lib/auth/oidc.ts"
     },
     {
@@ -2022,7 +2022,7 @@
         "analyzeProcessGaps",
         "getTaskSummaries"
       ],
-      "last_modified": "2026-11-25T12:14:08Z",
+      "last_modified": "2026-12-09T12:08:18Z",
       "id": "apps/web/lib/mock/process-store.ts"
     },
     {
@@ -2242,7 +2242,7 @@
         "apiFetch",
         "apiDownload"
       ],
-      "last_modified": "2026-09-01T18:31:57Z",
+      "last_modified": "2026-12-09T12:14:44Z",
       "id": "apps/web/lib/api/backend.ts"
     },
     {
@@ -3088,7 +3088,7 @@
       "symbols": [
         "POST"
       ],
-      "last_modified": "2026-08-25T09:24:04Z",
+      "last_modified": "2026-12-09T12:07:56Z",
       "id": "apps/web/app/api/auth/token/route.ts"
     },
     {
@@ -6546,6 +6546,71 @@
       "symbols": [],
       "last_modified": "2026-12-06T20:29:22Z",
       "id": "apps/web/lib/a11y/icon-button-labels.test.ts"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "typescript",
+      "symbols": [
+        "EndpointKey",
+        "endpoint",
+        "endpointOr",
+        "endpointFromEnvOr",
+        "portOf",
+        "portFromUrl"
+      ],
+      "last_modified": "2026-12-09T12:24:45Z",
+      "id": "apps/web/lib/config/endpoints.ts"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "typescript",
+      "symbols": [],
+      "last_modified": "2026-12-09T12:24:37Z",
+      "id": "apps/web/lib/config/endpoints.test.ts"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "python",
+      "symbols": [
+        "_config",
+        "endpoint",
+        "endpoint_from_env_or",
+        "port_of"
+      ],
+      "last_modified": "2026-12-09T12:24:37Z",
+      "id": "services/api/endpoints.py"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "python",
+      "symbols": [
+        "_scrub",
+        "test_fuseki_url_comes_from_the_config_file",
+        "test_a_missing_key_raises_and_names_it",
+        "test_a_non_empty_environment_variable_wins_over_the_file",
+        "test_port_of_validates_what_it_returns",
+        "test_compose_publishes_the_ports_the_config_file_names",
+        "test_no_api_source_file_hardcodes_a_host_and_port",
+        "test_each_exemption_still_has_something_to_exempt"
+      ],
+      "last_modified": "2026-12-09T12:24:37Z",
+      "id": "services/api/tests/test_endpoints_config.py"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "PB-118 \u2014 endpoints come from a config file, not from source",
+      "source_file": ".agent-rfc/designs/pb-118-endpoints-config.md",
+      "pillar": null,
+      "created_at": "2026-12-09T12:16:43Z",
+      "id": "rfc:designs/pb-118-endpoints-config.md"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "Review \u2014 pb-118-endpoints-config",
+      "source_file": ".agent-rfc/reviews/pb-118-endpoints-config.md",
+      "pillar": null,
+      "created_at": "2026-12-09T12:34:48Z",
+      "id": "rfc:reviews/pb-118-endpoints-config.md"
     }
   ],
   "edges": [
@@ -6666,6 +6731,16 @@
     },
     {
       "edge_type": "IMPORTS",
+      "source": "apps/web/playwright.config.ts",
+      "target": "apps/web/lib/config/endpoints.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/e2e/lib/keycloak.ts",
+      "target": "apps/web/lib/config/endpoints.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
       "source": "apps/web/lib/nav-truth.test.ts",
       "target": "apps/web/lib/constants/navigation.ts"
     },
@@ -6686,6 +6761,11 @@
     },
     {
       "edge_type": "IMPORTS",
+      "source": "apps/web/e2e/lib/demo-recording-flow.ts",
+      "target": "apps/web/lib/config/endpoints.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
       "source": "apps/web/e2e/sso-required.spec.ts",
       "target": "apps/web/e2e/lib/api.ts"
     },
@@ -6703,6 +6783,11 @@
       "edge_type": "IMPORTS",
       "source": "apps/web/e2e/p0-scope-gates.spec.ts",
       "target": "apps/web/e2e/lib/api.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/e2e/p0-scope-gates.spec.ts",
+      "target": "apps/web/lib/config/endpoints.ts"
     },
     {
       "edge_type": "IMPORTS",
@@ -6728,6 +6813,11 @@
       "edge_type": "IMPORTS",
       "source": "apps/web/e2e/reality-scoped-edit.spec.ts",
       "target": "apps/web/e2e/lib/demo-recording-flow.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/e2e/reality-scoped-edit.spec.ts",
+      "target": "apps/web/lib/config/endpoints.ts"
     },
     {
       "edge_type": "IMPORTS",
@@ -7068,6 +7158,11 @@
       "edge_type": "IMPORTS",
       "source": "apps/web/lib/workshop/rails.test.ts",
       "target": "apps/web/lib/workshop/rails.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/lib/config/endpoints.test.ts",
+      "target": "apps/web/lib/config/endpoints.ts"
     }
   ]
 }

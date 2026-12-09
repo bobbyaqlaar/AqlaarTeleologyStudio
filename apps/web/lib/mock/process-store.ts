@@ -1,3 +1,4 @@
+import { endpointOr } from "@/lib/config/endpoints";
 import type {
   AiGapSuggestion,
   ProcessComment,
@@ -72,8 +73,10 @@ export function ensureProcessState(
   return structuredClone(state);
 }
 
-const API_BASE =
-  process.env.NEXT_PUBLIC_OTS_API_URL ?? "http://localhost:8000";
+const API_BASE = endpointOr(
+  process.env.NEXT_PUBLIC_OTS_API_URL,
+  "profiles.dev.api",
+);
 
 /**
  * Load process state from the generated baseline BPMN. When that endpoint

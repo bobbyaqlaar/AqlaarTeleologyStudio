@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { createEngagement } from "./lib/api";
+import { endpoint } from "../lib/config/endpoints";
 
 /**
  * P0 scope gates: teleology status, comments resolve, engagement delete,
@@ -7,7 +8,7 @@ import { createEngagement } from "./lib/api";
  * Requires API on :8000 (Postgres).
  */
 
-const API = "http://localhost:8000";
+const API = endpoint("profiles.e2e.api");
 
 const consultant = {
   "X-OTS-User-Id": "user-consultant-1",

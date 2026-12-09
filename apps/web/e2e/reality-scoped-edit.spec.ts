@@ -1,5 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { pickOption } from "./lib/demo-recording-flow";
+import { endpoint } from "../lib/config/endpoints";
+
+const API = endpoint("profiles.e2e.api");
 
 /**
  * Reality ↔ Objectives smoke + function-scoped stakeholder element meta.
@@ -61,7 +64,7 @@ test("reality panes load; stakeholder can edit in-scope element meta", async ({
 
   // API: stakeholder with sales scope may PATCH systems on sales-tagged element
   const processState = await request.get(
-    `http://localhost:8000/api/v1/process/${engagementId}/o2c`,
+    `${API}/api/v1/process/${engagementId}/o2c`,
   );
   expect(processState.ok()).toBeTruthy();
   const body = (await processState.json()) as {
@@ -73,7 +76,7 @@ test("reality panes load; stakeholder can edit in-scope element meta", async ({
   expect(salesElementId).toBeTruthy();
 
   const okPatch = await request.patch(
-    `http://localhost:8000/api/v1/process/${engagementId}/o2c/elements/${salesElementId}`,
+    `${API}/api/v1/process/${engagementId}/o2c/elements/${salesElementId}`,
     {
       headers: {
         "Content-Type": "application/json",
@@ -89,7 +92,7 @@ test("reality panes load; stakeholder can edit in-scope element meta", async ({
 
   // Stakeholder without sales cannot retarget to operations
   const denyPatch = await request.patch(
-    `http://localhost:8000/api/v1/process/${engagementId}/o2c/elements/${salesElementId}`,
+    `${API}/api/v1/process/${engagementId}/o2c/elements/${salesElementId}`,
     {
       headers: {
         "Content-Type": "application/json",
@@ -105,7 +108,7 @@ test("reality panes load; stakeholder can edit in-scope element meta", async ({
 
   // Cleanup
   await request.delete(
-    `http://localhost:8000/api/v1/engagements/${engagementId}`,
+    `${API}/api/v1/engagements/${engagementId}`,
     {
       headers: {
         "X-OTS-User-Id": "user-consultant-1",

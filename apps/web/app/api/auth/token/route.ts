@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { applyTokenCookies } from "@/lib/auth/token-cookies";
 import type { OidcTokenJson } from "@/lib/auth/auth-headers";
+import { endpointOr } from "@/lib/config/endpoints";
 
-const ISSUER =
-  process.env.NEXT_PUBLIC_OTS_OIDC_ISSUER ??
-  "http://localhost:8081/realms/ots";
+const ISSUER = endpointOr(
+  process.env.NEXT_PUBLIC_OTS_OIDC_ISSUER,
+  "services.keycloak.issuer",
+);
 
 /** Server-side proxy for the OIDC token endpoint — avoids browser CORS to Keycloak. */
 export async function POST(request: NextRequest): Promise<NextResponse> {

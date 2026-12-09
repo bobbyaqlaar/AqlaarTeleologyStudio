@@ -1,5 +1,9 @@
 import { expect, type APIRequestContext, type BrowserContext, type Page } from "@playwright/test";
 
+import { endpoint } from "../../lib/config/endpoints";
+
+const API = endpoint("profiles.e2e.api");
+
 /** Shared Playwright flow matching docs/DemoScript.md (create, load O2C+P2P,
  * process / ontology / teleology discovery, join, sign-off). */
 
@@ -245,7 +249,7 @@ export async function runDemoRecordingFlow(
 
   if (engagementId && options.keepEngagement !== true) {
     await request.delete(
-      `http://localhost:8000/api/v1/engagements/${engagementId}`,
+      `${API}/api/v1/engagements/${engagementId}`,
     );
   }
 
@@ -320,7 +324,7 @@ export async function runParallelConsultantDiscovery(
 
   if (options.keepEngagement !== true) {
     await request.delete(
-      `http://localhost:8000/api/v1/engagements/${engagementId}`,
+      `${API}/api/v1/engagements/${engagementId}`,
     );
   }
 

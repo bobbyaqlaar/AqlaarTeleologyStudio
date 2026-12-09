@@ -1,9 +1,20 @@
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
 
-export const KEYCLOAK_ISSUER = "http://localhost:8081/realms/ots";
+import { endpoint } from "../../lib/config/endpoints";
+
+export const KEYCLOAK_ISSUER = endpoint("services.keycloak.issuer");
 export const KEYCLOAK_CLIENT_ID = "ots-web";
-export const REQUIRED_API = "http://localhost:8001";
-export const REQUIRED_WEB = "http://localhost:3101";
+export const REQUIRED_API = endpoint("profiles.e2eAuthRequired.api");
+export const REQUIRED_WEB = endpoint("profiles.e2eAuthRequired.web");
+
+/** The issuer as a URL matcher, built from the configured value rather than
+ * repeated as a literal. */
+const ISSUER_PATTERN = new RegExp(
+  KEYCLOAK_ISSUER.replace(/^https?:\/\//, "").replace(
+    /[.*+?^${}()|[\]\\]/g,
+    "\\$&",
+  ),
+);
 
 export async function isKeycloakUp(request: APIRequestContext): Promise<boolean> {
   try {
@@ -53,7 +64,7 @@ export async function loginViaKeycloak(
     await page.getByRole("button", { name: /consultant/i }).click();
     await page.getByRole("menuitem", { name: "Sign in with SSO" }).click();
   }
-  await expect(page).toHaveURL(/localhost:8081\/realms\/ots/);
+  await expect(page).toHaveURL(ISSUER_PATTERN);
   await page.locator("#username").fill(opts.username);
   await page.locator("#password").fill(opts.password);
   await page.getByRole("button", { name: /sign in/i }).click();

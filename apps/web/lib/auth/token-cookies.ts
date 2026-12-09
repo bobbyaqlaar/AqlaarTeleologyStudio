@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { endpointOr } from "@/lib/config/endpoints";
 import {
   ACCESS_TOKEN_COOKIE,
   REFRESH_TOKEN_COOKIE,
@@ -54,9 +55,10 @@ export async function exchangeRefreshToken(
   json: OidcTokenJson;
   text: string;
 }> {
-  const issuer =
-    process.env.NEXT_PUBLIC_OTS_OIDC_ISSUER ??
-    "http://localhost:8081/realms/ots";
+  const issuer = endpointOr(
+    process.env.NEXT_PUBLIC_OTS_OIDC_ISSUER,
+    "services.keycloak.issuer",
+  );
   const clientId =
     process.env.NEXT_PUBLIC_OTS_OIDC_CLIENT_ID ?? "ots-web";
   const response = await fetch(`${issuer}/protocol/openid-connect/token`, {

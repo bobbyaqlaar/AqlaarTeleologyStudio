@@ -5,10 +5,11 @@ from pathlib import Path
 from typing import Any
 
 import httpx
+from endpoints import endpoint_from_env_or
 from stream_ids import DEFAULT_INDUSTRY, VALID_STREAMS, is_custom_stream_type
 
-FUSEKI_URL = os.getenv("FUSEKI_URL", "http://localhost:3030").rstrip("/")
-FUSEKI_DATASET = os.getenv("FUSEKI_DATASET", "ots")
+FUSEKI_URL = endpoint_from_env_or("FUSEKI_URL", "services.fuseki.url").rstrip("/")
+FUSEKI_DATASET = endpoint_from_env_or("FUSEKI_DATASET", "services.fuseki.dataset")
 FUSEKI_USER = os.getenv("FUSEKI_USER", "admin")
 FUSEKI_PASSWORD = os.getenv("FUSEKI_PASSWORD", "admin")
 _REPO_DATA_DIR = Path(__file__).resolve().parents[2] / "data"

@@ -7,10 +7,13 @@
 import { REFRESHED_ACCESS_HEADER } from "@/lib/auth/auth-headers";
 import { refreshSession } from "@/lib/auth/refresh-session";
 import { authHeaders } from "@/lib/auth/session";
+import { endpointOr } from "@/lib/config/endpoints";
 import type { ShaclViolation } from "@/lib/types";
 
-export const API_BASE =
-  process.env.NEXT_PUBLIC_OTS_API_URL ?? "http://localhost:8000";
+export const API_BASE = endpointOr(
+  process.env.NEXT_PUBLIC_OTS_API_URL,
+  "profiles.dev.api",
+);
 
 interface ApiErrorBody {
   detail?: string | { message?: string; violations?: ShaclViolation[] };
