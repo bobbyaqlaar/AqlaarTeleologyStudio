@@ -61,13 +61,11 @@ export default defineConfig({
         )}`,
       cwd: ".",
       env: {
-        // One string that is both an endpoint and a credential, so it moves
-        // with the credentials in PB-119, not here.
-        OTS_DATABASE_URL: "postgresql+psycopg://ots:ots@localhost:5434/ots",
-        FUSEKI_URL: endpoint("services.fuseki.url"),
-        FUSEKI_DATASET: endpoint("services.fuseki.dataset"),
-        FUSEKI_USER: "admin",
-        FUSEKI_PASSWORD: "admin",
+        // No credential and no endpoint here (PB-118, PB-119): the API loads the
+        // gitignored .env itself before it imports db or fuseki_client
+        // (services/api/main.py:15), and reads its endpoints from
+        // apps/web/config/endpoints.json. Only the run-specific paths, which are
+        // relative to this runner's cwd, stay.
         OTS_BASELINE_DIR: "data/baselines",
         OTS_THESAURUS_DIR: "data/thesaurus",
       },
@@ -85,15 +83,10 @@ export default defineConfig({
         )}`,
       cwd: ".",
       env: {
-        // One string that is both an endpoint and a credential, so it moves
-        // with the credentials in PB-119, not here.
-        OTS_DATABASE_URL: "postgresql+psycopg://ots:ots@localhost:5434/ots",
+        // As above: no credential here. These three are this server's reason to
+        // exist (auth-required mode) rather than configuration it could read.
         OTS_AUTH_MODE: "required",
         OTS_OIDC_ISSUER: KEYCLOAK_ISSUER,
-        FUSEKI_URL: endpoint("services.fuseki.url"),
-        FUSEKI_DATASET: endpoint("services.fuseki.dataset"),
-        FUSEKI_USER: "admin",
-        FUSEKI_PASSWORD: "admin",
         OTS_BASELINE_DIR: "data/baselines",
         OTS_THESAURUS_DIR: "data/thesaurus",
       },

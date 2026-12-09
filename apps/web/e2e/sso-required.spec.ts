@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { createEngagement } from "./lib/api";
+import { requiredSecret } from "../lib/config/credentials";
 import { createEngagementViaUi } from "./lib/demo-recording-flow";
 import {
   getPasswordToken,
@@ -20,7 +21,10 @@ test.beforeAll(async ({ request }) => {
 
 test.describe("SSO required API", () => {
   test("tokenless mutation -> 401", async ({ request }) => {
-    const token = await getPasswordToken({ username: "alex", password: "alex" });
+    const token = await getPasswordToken({
+      username: "alex",
+      password: requiredSecret("OTS_E2E_SSO_PASSWORD_ALEX"),
+    });
     const engagementId = await createEngagement(request, {
       apiBase: REQUIRED_API,
       headers: {
@@ -41,7 +45,10 @@ test.describe("SSO required API", () => {
   });
 
   test("alex bearer mutation -> 200", async ({ request }) => {
-    const token = await getPasswordToken({ username: "alex", password: "alex" });
+    const token = await getPasswordToken({
+      username: "alex",
+      password: requiredSecret("OTS_E2E_SSO_PASSWORD_ALEX"),
+    });
     const authHeaders = {
       Authorization: `Bearer ${token}`,
       "Content-Type": "application/json",
@@ -72,7 +79,7 @@ test.describe("SSO required API", () => {
   }) => {
     await loginViaKeycloak(page, {
       username: "alex",
-      password: "alex",
+      password: requiredSecret("OTS_E2E_SSO_PASSWORD_ALEX"),
       expectHeaderName: /Alex Morgan/i,
     });
 
@@ -121,7 +128,7 @@ test.describe("SSO required API", () => {
   }) => {
     await loginViaKeycloak(page, {
       username: "alex",
-      password: "alex",
+      password: requiredSecret("OTS_E2E_SSO_PASSWORD_ALEX"),
       expectHeaderName: /Alex Morgan/i,
     });
     await expect(page.getByText("Sign in to see engagements")).toHaveCount(0);
@@ -141,7 +148,7 @@ test.describe("SSO required API", () => {
   test("after SSO, POST /api/auth/refresh returns 200", async ({ page }) => {
     await loginViaKeycloak(page, {
       username: "alex",
-      password: "alex",
+      password: requiredSecret("OTS_E2E_SSO_PASSWORD_ALEX"),
       expectHeaderName: /Alex Morgan/i,
     });
     const refreshResponse = await page.request.post("/api/auth/refresh");
@@ -155,7 +162,10 @@ test.describe("SSO required API", () => {
     page,
     request,
   }) => {
-    const token = await getPasswordToken({ username: "alex", password: "alex" });
+    const token = await getPasswordToken({
+      username: "alex",
+      password: requiredSecret("OTS_E2E_SSO_PASSWORD_ALEX"),
+    });
     const engagementId = await createEngagement(request, {
       apiBase: REQUIRED_API,
       headers: {

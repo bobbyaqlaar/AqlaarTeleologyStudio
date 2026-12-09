@@ -224,7 +224,7 @@
         "_seed_workshop_rows",
         "get_session"
       ],
-      "last_modified": "2026-12-09T12:14:48Z",
+      "last_modified": "2026-12-09T12:59:28Z",
       "id": "services/api/db.py"
     },
     {
@@ -326,7 +326,7 @@
         "_iri",
         "_escape"
       ],
-      "last_modified": "2026-12-09T12:14:53Z",
+      "last_modified": "2026-12-09T13:02:13Z",
       "id": "services/api/fuseki_client.py"
     },
     {
@@ -614,7 +614,7 @@
         "health_verdict",
         "health"
       ],
-      "last_modified": "2026-12-04T13:42:43Z",
+      "last_modified": "2026-12-09T13:02:20Z",
       "id": "services/api/main.py"
     },
     {
@@ -876,7 +876,7 @@
         "run_migrations_offline",
         "run_migrations_online"
       ],
-      "last_modified": "2026-11-23T06:03:09Z",
+      "last_modified": "2026-12-09T12:53:57Z",
       "id": "services/api/migrations/env.py"
     },
     {
@@ -1363,7 +1363,7 @@
       "node_type": "CodebaseFile",
       "language": "typescript",
       "symbols": [],
-      "last_modified": "2026-12-09T12:24:37Z",
+      "last_modified": "2026-12-09T13:02:27Z",
       "id": "apps/web/playwright.config.ts"
     },
     {
@@ -1549,7 +1549,7 @@
       "node_type": "CodebaseFile",
       "language": "typescript",
       "symbols": [],
-      "last_modified": "2026-08-25T14:29:00Z",
+      "last_modified": "2026-12-09T12:54:45Z",
       "id": "apps/web/e2e/sso-required.spec.ts"
     },
     {
@@ -1614,7 +1614,7 @@
       "node_type": "CodebaseFile",
       "language": "typescript",
       "symbols": [],
-      "last_modified": "2026-08-24T18:55:42Z",
+      "last_modified": "2026-12-09T13:02:26Z",
       "id": "apps/web/e2e/sso-login.spec.ts"
     },
     {
@@ -5073,7 +5073,7 @@
       "node_type": "CodebaseFile",
       "language": "python",
       "symbols": [],
-      "last_modified": "2026-11-23T06:04:15Z",
+      "last_modified": "2026-12-09T12:54:45Z",
       "id": "services/api/tests/conftest.py"
     },
     {
@@ -5316,9 +5316,10 @@
       "language": "python",
       "symbols": [
         "test_unset_admin_url_is_local_compose",
+        "test_unset_admin_url_with_no_credential_raises",
         "test_admin_url_honours_the_ci_override"
       ],
-      "last_modified": "2026-11-23T06:02:18Z",
+      "last_modified": "2026-12-09T12:56:26Z",
       "id": "services/api/tests/test_postgres_url.py"
     },
     {
@@ -5434,10 +5435,11 @@
       "node_type": "CodebaseFile",
       "language": "python",
       "symbols": [
+        "_local_admin",
         "admin_url",
         "app_url"
       ],
-      "last_modified": "2026-11-23T06:02:16Z",
+      "last_modified": "2026-12-09T13:02:23Z",
       "id": "services/api/tests/postgres_url.py"
     },
     {
@@ -6565,7 +6567,7 @@
       "node_type": "CodebaseFile",
       "language": "typescript",
       "symbols": [],
-      "last_modified": "2026-12-09T12:24:37Z",
+      "last_modified": "2026-12-09T12:57:24Z",
       "id": "apps/web/lib/config/endpoints.test.ts"
     },
     {
@@ -6593,7 +6595,7 @@
         "test_no_api_source_file_hardcodes_a_host_and_port",
         "test_each_exemption_still_has_something_to_exempt"
       ],
-      "last_modified": "2026-12-09T12:24:37Z",
+      "last_modified": "2026-12-09T12:56:26Z",
       "id": "services/api/tests/test_endpoints_config.py"
     },
     {
@@ -6611,6 +6613,67 @@
       "pillar": null,
       "created_at": "2026-12-09T12:34:48Z",
       "id": "rfc:reviews/pb-118-endpoints-config.md"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "typescript",
+      "symbols": [
+        "requiredSecret"
+      ],
+      "last_modified": "2026-12-09T13:02:26Z",
+      "id": "apps/web/lib/config/credentials.ts"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "typescript",
+      "symbols": [],
+      "last_modified": "2026-12-09T12:57:24Z",
+      "id": "apps/web/lib/config/credentials.test.ts"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "python",
+      "symbols": [
+        "required",
+        "database_url"
+      ],
+      "last_modified": "2026-12-09T13:02:11Z",
+      "id": "services/api/credentials.py"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "python",
+      "symbols": [
+        "test_required_raises_on_unset_and_on_blank",
+        "test_required_points_at_the_template_rather_than_a_value",
+        "test_database_url_prefers_the_variable_then_composes_it",
+        "test_database_url_raises_rather_than_guessing_a_credential",
+        "test_fuseki_client_has_no_baked_in_password",
+        "test_the_image_declares_no_credential",
+        "test_every_compose_credential_comes_from_the_environment",
+        "test_no_tracked_file_embeds_credentials_in_a_url",
+        "test_the_test_database_helper_carries_no_credential",
+        "test_each_exemption_still_has_something_to_exempt",
+        "test_the_keycloak_realm_is_a_declared_gap_not_a_silent_one"
+      ],
+      "last_modified": "2026-12-09T13:02:24Z",
+      "id": "services/api/tests/test_credentials_from_env.py"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "PB-119 \u2014 credentials come from the environment, not from code or config",
+      "source_file": ".agent-rfc/designs/pb-119-credentials-from-env.md",
+      "pillar": null,
+      "created_at": "2026-12-09T13:04:11Z",
+      "id": "rfc:designs/pb-119-credentials-from-env.md"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "Review \u2014 pb-119-credentials-from-env",
+      "source_file": ".agent-rfc/reviews/pb-119-credentials-from-env.md",
+      "pillar": null,
+      "created_at": "2026-12-09T13:04:12Z",
+      "id": "rfc:reviews/pb-119-credentials-from-env.md"
     }
   ],
   "edges": [
@@ -6781,6 +6844,11 @@
     },
     {
       "edge_type": "IMPORTS",
+      "source": "apps/web/e2e/sso-required.spec.ts",
+      "target": "apps/web/lib/config/credentials.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
       "source": "apps/web/e2e/p0-scope-gates.spec.ts",
       "target": "apps/web/e2e/lib/api.ts"
     },
@@ -6828,6 +6896,11 @@
       "edge_type": "IMPORTS",
       "source": "apps/web/e2e/sso-login.spec.ts",
       "target": "apps/web/e2e/lib/keycloak.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/e2e/sso-login.spec.ts",
+      "target": "apps/web/lib/config/credentials.ts"
     },
     {
       "edge_type": "IMPORTS",
@@ -7163,6 +7236,11 @@
       "edge_type": "IMPORTS",
       "source": "apps/web/lib/config/endpoints.test.ts",
       "target": "apps/web/lib/config/endpoints.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/lib/config/credentials.test.ts",
+      "target": "apps/web/lib/config/credentials.ts"
     }
   ]
 }

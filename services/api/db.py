@@ -8,7 +8,6 @@ stamped to head on first boot so upgrades apply cleanly from then on.
 from __future__ import annotations
 
 import logging
-import os
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -17,6 +16,7 @@ from alembic.config import Config
 from sqlalchemy import inspect, text
 from sqlmodel import Session, create_engine, select
 
+from credentials import database_url
 from db_models import (
     CommentRow,
     EngagementRow,
@@ -29,10 +29,7 @@ from stream_ids import STREAM_TYPES
 
 logger = logging.getLogger(__name__)
 
-DATABASE_URL = os.getenv(
-    "OTS_DATABASE_URL",
-    "postgresql+psycopg://ots:ots@localhost:5434/ots",
-)
+DATABASE_URL = database_url()
 
 engine = create_engine(DATABASE_URL, pool_pre_ping=True)
 

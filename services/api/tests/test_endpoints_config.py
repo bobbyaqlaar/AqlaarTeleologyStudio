@@ -24,14 +24,10 @@ LITERAL = re.compile(rf"(?:{_HOST}|127\.0\.0\.1):\d{{2,5}}")
 # The needle is the whole value, not just a name: a looser pattern would let a
 # new literal hide on any line that merely mentions the variable.
 EXEMPT = {
-    "db.py": (
-        'postgresql+psycopg://ots:ots@localhost:5434/ots"',
-        "OTS_DATABASE_URL is one string that is both endpoint and credential — PB-119",
-    ),
-    "migrations/env.py": (
-        'postgresql+psycopg://ots:ots@localhost:5434/ots"',
-        "the same URL, read by Alembic — PB-119",
-    ),
+    # db.py and migrations/env.py were exempt here until PB-119 removed the URL
+    # they carried. Their entries are gone rather than kept as decoration: this
+    # test fails if an exemption stops being true, and that is how it was
+    # noticed.
     "auth.py": (
         "OTS_OIDC_ISSUER (e.g. http://localhost:8081/realms/ots",
         "a docstring example naming the issuer; PB-118 moves values, not prose",

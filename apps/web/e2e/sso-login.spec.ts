@@ -1,5 +1,6 @@
 import { test } from "@playwright/test";
 import { isKeycloakUp, loginViaKeycloak } from "./lib/keycloak";
+import { requiredSecret } from "../lib/config/credentials";
 
 let keycloakAvailable = false;
 
@@ -18,7 +19,7 @@ test("SSO: consultant signs in via Keycloak and session shows in header", async 
 
   await loginViaKeycloak(page, {
     username: "alex",
-    password: "alex",
+    password: requiredSecret("OTS_E2E_SSO_PASSWORD_ALEX"),
     expectHeaderName: /Alex Morgan/i,
   });
 });
@@ -28,7 +29,7 @@ test("SSO: stakeholder signs in and role is stakeholder", async ({ page }) => {
 
   await loginViaKeycloak(page, {
     username: "jordan",
-    password: "jordan",
+    password: requiredSecret("OTS_E2E_SSO_PASSWORD_JORDAN"),
     expectHeaderName: /Jordan Lee/i,
   });
 });

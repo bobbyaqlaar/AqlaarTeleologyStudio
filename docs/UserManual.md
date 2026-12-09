@@ -33,7 +33,7 @@ If `docker compose up` fails because port `5434` is busy, see [OPERATIONS §2.4]
 Run from **repo root** (not `services/api` — uv cwd issue):
 
 ```bash
-OTS_DATABASE_URL=postgresql+psycopg://ots:ots@localhost:5434/ots \
+OTS_DATABASE_URL=postgresql+psycopg://<user>:<password>@localhost:5434/ots \
 FUSEKI_URL=http://localhost:3030 \
 OTS_BASELINE_DIR=data/baselines \
 OTS_THESAURUS_DIR=data/thesaurus \

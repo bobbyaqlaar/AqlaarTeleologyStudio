@@ -7,11 +7,10 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
+# No credential is baked into this image (PB-119) and no endpoint it does not
+# own: docker-compose.yml sets FUSEKI_URL and FUSEKI_DATASET, and the
+# credentials come from the environment.
 ENV OTS_BASELINE_DIR=/data/baselines
-ENV FUSEKI_URL=http://fuseki:3030
-ENV FUSEKI_DATASET=ots
-ENV FUSEKI_USER=admin
-ENV FUSEKI_PASSWORD=admin
 
 EXPOSE 8000
 

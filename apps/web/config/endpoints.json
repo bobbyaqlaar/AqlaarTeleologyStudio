@@ -1,5 +1,5 @@
 {
-  "_about": "The single home for every endpoint this repo's code reads (PB-118). Precedence: a non-empty environment variable wins, then this file, then an error - there is no literal fallback, so an unset variable can never silently select one machine's ports. Read it through apps/web/lib/config/endpoints.ts or services/api/endpoints.py; do not add a second copy. Credentials never belong in this file (PB-119): OTS_DATABASE_URL is both an endpoint and a secret and stays out until PB-119 composes it from a configured host and port plus environment credentials. docker-compose.yml keeps its own published-port mappings as the deployment descriptor; services/api/tests/test_endpoints_config.py parses it and fails if the two disagree.",
+  "_about": "The single home for every endpoint this repo's code reads (PB-118). Precedence: a non-empty environment variable wins, then this file, then an error - there is no literal fallback, so an unset variable can never silently select one machine's ports. Read it through apps/web/lib/config/endpoints.ts or services/api/endpoints.py; do not add a second copy. Credentials never belong in this file (PB-119): services.postgres gives the host, port and database only, and services/api/credentials.py composes OTS_DATABASE_URL from them plus OTS_DB_USER and OTS_DB_PASSWORD read from the environment. docker-compose.yml keeps its own published-port mappings as the deployment descriptor; services/api/tests/test_endpoints_config.py parses it and fails if the two disagree.",
   "services": {
     "fuseki": {
       "url": "http://localhost:3030",
@@ -7,6 +7,11 @@
     },
     "keycloak": {
       "issuer": "http://localhost:8081/realms/ots"
+    },
+    "postgres": {
+      "host": "localhost",
+      "port": "5434",
+      "database": "ots"
     }
   },
   "profiles": {

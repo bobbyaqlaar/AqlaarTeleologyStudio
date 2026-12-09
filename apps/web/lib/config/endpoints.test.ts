@@ -23,26 +23,11 @@ const LITERAL = new RegExp(`(?:${HOST}|127\\.0\\.0\\.1):\\d{2,5}`);
 // Each exemption names why it survives PB-118, and every one is asserted below
 // to STILL carry a literal — an exemption that has quietly become untrue fails
 // this test rather than weakening it.
-// Exemptions are per LINE, not per file: exempting a whole file would hide the
-// next literal added anywhere in it, which is how this sweep first passed a
-// mutation that put a hardcoded baseURL back into playwright.config.ts.
-const EXEMPT: Record<string, { line: RegExp; why: string }> = {
-  "playwright.config.ts": {
-    // The whole assignment, not just the name: a looser pattern would let a new
-    // literal hide on any line that merely mentions the variable.
-    line: /OTS_DATABASE_URL: "postgresql\+psycopg:\/\/[^"]+"/,
-    why: "OTS_DATABASE_URL is one string that is both endpoint and credential — PB-119",
-  },
-};
-
-function scrub(file: string, text: string): string {
-  const exempt = EXEMPT[file];
-  if (!exempt) return text;
-  return text
-    .split("\n")
-    .filter((line) => !exempt.line.test(line))
-    .join("\n");
-}
+// This sweep had one exemption, for the credential-bearing OTS_DATABASE_URL
+// lines in playwright.config.ts. PB-119 deleted those lines, so the exemption
+// and its anti-rot test are gone too: an exemption list with nothing in it is a
+// loop over an empty collection wearing the shape of a guard
+// (`test-that-cannot-fail`). The sweep now demands zero literals, full stop.
 
 function sourceFiles(dir: string): string[] {
   const out: string[] = [];
@@ -133,23 +118,12 @@ test("no source file outside the config file hardcodes a host and port", () => {
 
   const offenders = files
     .map((file) => relative(webRoot, file))
-    .filter((file) => LITERAL.test(scrub(file, readFileSync(join(webRoot, file), "utf8"))))
+    .filter((file) => LITERAL.test(readFileSync(join(webRoot, file), "utf8")))
     .sort();
   assert.deepEqual(
     offenders,
     [],
-    `hardcoded host:port — put it in apps/web/config/endpoints.json and read it through lib/config/endpoints.ts (PB-118). Test fixtures are out of this sweep's scope. Exempt, with reasons: ${JSON.stringify(EXEMPT)}`,
+    `hardcoded host:port — put it in apps/web/config/endpoints.json and read it through lib/config/endpoints.ts (PB-118). Test fixtures are out of this sweep's scope, and there are no exemptions`,
   );
 });
 
-test("every exemption still has something to exempt, on the line it names", () => {
-  for (const [file, exempt] of Object.entries(EXEMPT)) {
-    const exempted = readFileSync(join(webRoot, file), "utf8")
-      .split("\n")
-      .filter((line) => exempt.line.test(line) && LITERAL.test(line));
-    assert.ok(
-      exempted.length > 0,
-      `${file} no longer hardcodes a host and port on a ${exempt.line} line — delete its EXEMPT entry (${exempt.why})`,
-    );
-  }
-});

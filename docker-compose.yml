@@ -4,8 +4,8 @@ services:
     ports:
       - "5434:5432"
     environment:
-      POSTGRES_USER: ots
-      POSTGRES_PASSWORD: ots
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env — see .env.example}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env — see .env.example}
       POSTGRES_DB: ots
     volumes:
       - postgres-data:/var/lib/postgresql/data
@@ -15,7 +15,8 @@ services:
     ports:
       - "3030:3030"
     environment:
-      ADMIN_PASSWORD: admin
+      # The same variable the API reads, so the two cannot drift.
+      ADMIN_PASSWORD: ${FUSEKI_PASSWORD:?set FUSEKI_PASSWORD in .env — see .env.example}
     volumes:
       - fuseki-data:/fuseki
 
@@ -27,8 +28,8 @@ services:
     ports:
       - "8081:8081"
     environment:
-      KC_BOOTSTRAP_ADMIN_USERNAME: admin
-      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER:?set KEYCLOAK_ADMIN_USER in .env — see .env.example}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?set KEYCLOAK_ADMIN_PASSWORD in .env — see .env.example}
     volumes:
       - ./infra/keycloak:/opt/keycloak/data/import:ro
 
@@ -43,11 +44,11 @@ services:
     environment:
       FUSEKI_URL: http://fuseki:3030
       FUSEKI_DATASET: ots
-      FUSEKI_USER: admin
-      FUSEKI_PASSWORD: admin
+      FUSEKI_USER: ${FUSEKI_USER:?set FUSEKI_USER in .env — see .env.example}
+      FUSEKI_PASSWORD: ${FUSEKI_PASSWORD:?set FUSEKI_PASSWORD in .env — see .env.example}
       OTS_BASELINE_DIR: /data/baselines
       OTS_THESAURUS_DIR: /data/thesaurus
-      OTS_DATABASE_URL: postgresql+psycopg://ots:ots@postgres:5432/ots
+      OTS_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/ots
     volumes:
       - ./data/baselines:/data/baselines:ro
       - ./data/thesaurus:/data/thesaurus:ro

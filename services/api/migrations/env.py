@@ -14,6 +14,7 @@ from sqlmodel import SQLModel
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import db_models  # noqa: F401 E402 — registers all tables on SQLModel.metadata
+from credentials import database_url  # noqa: E402 — same sys.path insert
 
 config = context.config
 
@@ -24,10 +25,7 @@ target_metadata = SQLModel.metadata
 
 
 def _database_url() -> str:
-    return config.get_main_option("sqlalchemy.url") or os.getenv(
-        "OTS_DATABASE_URL",
-        "postgresql+psycopg://ots:ots@localhost:5434/ots",
-    )
+    return config.get_main_option("sqlalchemy.url") or database_url()
 
 
 def run_migrations_offline() -> None:

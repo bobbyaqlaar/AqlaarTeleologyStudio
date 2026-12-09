@@ -120,7 +120,7 @@ docker ps --format 'table {{.Names}}\t{{.Ports}}' | grep 5434 || true
 2. **Remap OTS only** — in this repo’s `docker-compose.yml`, change the postgres ports line from `"5434:5432"` to e.g. `"5435:5432"`, then point the **host-run** API at the new port:
 
 ```bash
-OTS_DATABASE_URL=postgresql+psycopg://ots:ots@localhost:5435/ots
+OTS_DATABASE_URL=postgresql+psycopg://<user>:<password>@localhost:5435/ots
 ```
 
 (Container-to-container URL inside Compose stays `postgres:5432` — only the **host** publish port and host `OTS_DATABASE_URL` change.)
@@ -165,7 +165,7 @@ Always run compose from the **OTS** repo root so the project name matches the st
 ### 3.1 API (must run from **repo root**)
 
 ```bash
-OTS_DATABASE_URL=postgresql+psycopg://ots:ots@localhost:5434/ots \
+OTS_DATABASE_URL=postgresql+psycopg://<user>:<password>@localhost:5434/ots \
 FUSEKI_URL=http://localhost:3030 \
 OTS_BASELINE_DIR=data/baselines \
 OTS_THESAURUS_DIR=data/thesaurus \
@@ -321,7 +321,7 @@ New revision (from repo conventions):
 
 ```bash
 cd services/api
-OTS_DATABASE_URL=postgresql+psycopg://ots:ots@localhost:5434/ots \
+OTS_DATABASE_URL=postgresql+psycopg://<user>:<password>@localhost:5434/ots \
   uv run --with alembic --with sqlmodel --with "psycopg[binary]" \
   alembic revision --autogenerate -m "describe change"
 # review, then restart API (runs upgrade head)

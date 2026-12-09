@@ -10,12 +10,26 @@ from __future__ import annotations
 import os
 from urllib.parse import urlparse
 
-_LOCAL_ADMIN = "postgresql://ots:ots@localhost:5434/postgres"
+from credentials import required
+from endpoints import endpoint
+
+
+def _local_admin() -> str:
+    """The local compose server's maintenance database, composed not carried.
+
+    PB-119: the credential comes from the environment, the host and port from
+    ``apps/web/config/endpoints.json``.
+    """
+    host = endpoint("services.postgres.host")
+    port = endpoint("services.postgres.port")
+    user = required("OTS_DB_USER")
+    password = required("OTS_DB_PASSWORD")
+    return f"postgresql://{user}:{password}@{host}:{port}/postgres"
 
 
 def admin_url() -> str:
     """Maintenance-database URL. CI sets ``OTS_TEST_ADMIN_URL``."""
-    raw = os.getenv("OTS_TEST_ADMIN_URL", _LOCAL_ADMIN).strip()
+    raw = (os.getenv("OTS_TEST_ADMIN_URL") or "").strip() or _local_admin()
     prefix = "postgresql+psycopg://"
     if raw.startswith(prefix):
         raw = "postgresql://" + raw[len(prefix) :]

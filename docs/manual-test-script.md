@@ -30,7 +30,7 @@ Keycloak needs ~30 s on first boot (it imports the `ots` realm). Sanity checks:
 
 ```bash
 cd /Users/mac/Documents/Bobby/Aqlaar/Apps/OTS
-OTS_DATABASE_URL=postgresql+psycopg://ots:ots@localhost:5434/ots \
+OTS_DATABASE_URL=postgresql+psycopg://<user>:<password>@localhost:5434/ots \
 FUSEKI_URL=http://localhost:3030 \
 OTS_BASELINE_DIR=data/baselines OTS_THESAURUS_DIR=data/thesaurus \
 uv run --with fastapi --with "uvicorn[standard]" --with sqlmodel --with "psycopg[binary]" \

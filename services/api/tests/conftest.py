@@ -10,6 +10,8 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+from dotenv import load_dotenv
+
 _TESTS_DIR = Path(__file__).resolve().parent
 _API_DIR = _TESTS_DIR.parent
 # API first, then this directory, so `postgres_url` resolves here and `auth`
@@ -19,3 +21,8 @@ if str(_API_DIR) not in sys.path:
     sys.path.insert(0, str(_API_DIR))
 if str(_TESTS_DIR) not in sys.path:
     sys.path.insert(0, str(_TESTS_DIR))
+
+# Credentials come from the environment (PB-119), so the suite loads the same
+# gitignored .env the app loads in `main.py`. `load_dotenv` does not override an
+# existing variable, so CI's step `env:` still wins.
+load_dotenv(_API_DIR.parents[1] / ".env")
