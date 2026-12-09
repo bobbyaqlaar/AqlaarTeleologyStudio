@@ -174,6 +174,10 @@ test.describe("SSO required API", () => {
       },
     });
 
+    // Direct URL on purpose, and left exactly as it was by S14: this spec runs
+    // only in the `sso-required` project, which needs Keycloak on :8081 — held
+    // here by an unrelated process (PB-121) — so it could not be run. Changing
+    // an unrunnable spec's navigation is what S14 step 1 exists to prevent.
     await page.goto(`${REQUIRED_WEB}/engagements/${engagementId}/streams`);
 
     await expect(page.getByText("Sign in to see engagements")).toBeVisible();

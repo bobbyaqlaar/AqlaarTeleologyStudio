@@ -1,5 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { pickOption } from "./lib/demo-recording-flow";
+import {
+  confirmO2cAndP2pScope,
+  continueTo,
+  createEngagementViaUi,
+  pickOption,
+} from "./lib/demo-recording-flow";
 
 /**
  * Schema.org map → Promote to engagement seeds.
@@ -8,22 +13,26 @@ import { pickOption } from "./lib/demo-recording-flow";
 test("schema map then promote shows Demote", async ({ page }) => {
   const name = `Seed E2E ${Date.now()}`;
 
-  await page.goto("/engagements");
-  await page.getByRole("button", { name: "New engagement" }).click();
-  await page.locator("#engagement-name").fill(name);
-  await page.locator("#engagement-client").fill("Seed Client");
-  await page.locator("#engagement-industry").click();
-  await pickOption(page, "Cross-industry (APQC)");
-  await page.getByRole("button", { name: "Create and open streams" }).click();
-  await expect(page).toHaveURL(/\/streams$/);
+  // S14: was an inline copy of createEngagementViaUi, carrying its own
+  // stale "Create and open streams". Four specs held that same copy, so one
+  // wrong button name broke all four; the shared helper is now the only
+  // place that knows this dialog.
+  await createEngagementViaUi(page, {
+    name: name,
+    client: "Seed Client",
+    industry: "Cross-industry (APQC)",
+  });
   const engagementId = page.url().match(/\/engagements\/(eng-[a-f0-9]+)\//)?.[1];
   expect(engagementId).toBeTruthy();
 
-  const o2c = page.locator('[data-slot="card"]').filter({ hasText: "O2C" });
-  await o2c.getByRole("button", { name: "Load baseline" }).click();
-  await expect(o2c.getByText("Loaded", { exact: true })).toBeVisible();
+  // S14: the stale `button "Load baseline"` again. Scope is confirmed through
+  // the helper, and the ontology page is reached by the wizard's own Continue
+  // controls rather than by URL.
+  await confirmO2cAndP2pScope(page);
 
-  await page.goto(`/engagements/${engagementId}/streams/o2c/ontology`);
+  await continueTo(page, "Continue to Current Flow");
+  await continueTo(page, "Continue to Data Model");
+  await expect(page).toHaveURL(/\/streams\/o2c\/ontology$/);
   await expect(page.getByText("Thesaurus", { exact: true })).toBeVisible({
     timeout: 60_000,
   });
@@ -31,7 +40,14 @@ test("schema map then promote shows Demote", async ({ page }) => {
   // Select first class in the tree so Map is enabled
   await page.locator("button").filter({ hasText: /.+/ }).first().click();
 
-  await page.getByRole("combobox").filter({ hasText: /APQC|Schema/ }).click();
+  // Case-insensitive on purpose: this trigger is a bare <SelectValue />
+  // (components/ontology/thesaurus-panel.tsx:183-185) and renders the
+  // framework's id ("apqc"), not the label ("APQC PCF") its options are listed
+  // by — the same nit as the function-unit trigger, declared in Pass 11.
+  await page
+    .getByRole("combobox")
+    .filter({ hasText: /apqc|schema/i })
+    .click();
   await pickOption(page, "Schema.org");
   await page.getByPlaceholder("Search concepts…").fill("Order");
   const mapButton = page.getByRole("button", { name: "Map" }).first();

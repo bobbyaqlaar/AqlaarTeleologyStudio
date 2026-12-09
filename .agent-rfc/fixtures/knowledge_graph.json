@@ -1524,7 +1524,7 @@
       "node_type": "CodebaseFile",
       "language": "typescript",
       "symbols": [],
-      "last_modified": "2026-08-16T15:48:44Z",
+      "last_modified": "2026-12-09T17:46:51Z",
       "id": "apps/web/e2e/seed-promote.spec.ts"
     },
     {
@@ -1532,24 +1532,25 @@
       "language": "typescript",
       "symbols": [
         "pickOption",
+        "continueTo",
         "CreateEngagementViaUiOptions",
         "createEngagementViaUi",
         "DemoFlowOptions",
-        "loadO2cAndP2pBaselines",
+        "confirmO2cAndP2pScope",
         "discoverValueStream",
         "discoverOntology",
         "discoverTeleology",
         "runDemoRecordingFlow",
         "runParallelConsultantDiscovery"
       ],
-      "last_modified": "2026-12-09T12:08:18Z",
+      "last_modified": "2026-12-09T17:54:58Z",
       "id": "apps/web/e2e/lib/demo-recording-flow.ts"
     },
     {
       "node_type": "CodebaseFile",
       "language": "typescript",
       "symbols": [],
-      "last_modified": "2026-12-09T12:54:45Z",
+      "last_modified": "2026-12-09T17:07:54Z",
       "id": "apps/web/e2e/sso-required.spec.ts"
     },
     {
@@ -1572,14 +1573,14 @@
       "node_type": "CodebaseFile",
       "language": "typescript",
       "symbols": [],
-      "last_modified": "2026-12-05T21:24:39Z",
+      "last_modified": "2026-12-09T17:46:14Z",
       "id": "apps/web/e2e/process-actor-method.spec.ts"
     },
     {
       "node_type": "CodebaseFile",
       "language": "typescript",
       "symbols": [],
-      "last_modified": "2026-08-14T13:54:17Z",
+      "last_modified": "2026-12-09T17:40:19Z",
       "id": "apps/web/e2e/ask-show-and-tell.spec.ts"
     },
     {
@@ -1600,7 +1601,7 @@
       "node_type": "CodebaseFile",
       "language": "typescript",
       "symbols": [],
-      "last_modified": "2026-12-09T12:08:18Z",
+      "last_modified": "2026-12-09T17:54:58Z",
       "id": "apps/web/e2e/reality-scoped-edit.spec.ts"
     },
     {
@@ -6627,7 +6628,7 @@
       "node_type": "CodebaseFile",
       "language": "typescript",
       "symbols": [],
-      "last_modified": "2026-12-09T12:57:24Z",
+      "last_modified": "2026-12-09T13:06:09Z",
       "id": "apps/web/lib/config/credentials.test.ts"
     },
     {

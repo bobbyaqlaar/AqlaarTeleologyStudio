@@ -1525,18 +1525,179 @@ Open** at `docs/PRODUCT_BACKLOG.md:124` — projector-safe theme, large type,
 labelled controls. F16 is the reachability defect and closing it does not close
 PB-093; the commit body says so.
 
+## Pass 11 — findings: 3
+
+S14. F11 and F12. The e2e half, run for the first time on this machine: PB-118
+moved the auth-required API off the port another project's container holds, so
+`npx playwright test --project=chromium` starts instead of dying on a 120s
+webServer timeout.
+
+**The plan's premise was wrong, and the run said so in 45 seconds.** Before any
+repair: **8 failed, 2 skipped, 0 passed**, and *seven of the eight failed in the
+same place* — `createEngagementViaUi`, waiting for
+`button "Create and open streams"`. The dialog's confirm button is
+**"Create and open Step 1"** (`components/engagements/create-engagement-dialog.tsx:202`).
+Not one spec reached a single selector in § S14's evidence table. The plan and
+both handoffs call that helper clean — "do not rewrite what four specs depend
+on" — and the file:line wins: it was the one break behind the whole suite.
+The other eleven rows of that table were real, and unreachable behind it.
+
+**Nine stale strings this plan's table does not list**, each read off the source
+and each proved by a run:
+
+| Asserted | Actually rendered |
+|---|---|
+| `button "Create and open streams"` | `"Create and open Step 1"` (`create-engagement-dialog.tsx:202`) |
+| `getByText("Loaded")` after a load | `"Native template"` / `"Copied template"` (`vertical-process-matrix.tsx:326-327`) |
+| `button "Save row"` → `"Teleology row saved."` | `"Save outcomes"` (`teleology-row-editor.tsx:187`) → **`"Target outcomes saved."`** (`teleology-workspace.tsx:187`) |
+| `placeholder "Add goal…"` | `button "Add objective"` + `placeholder "What outcome are we targeting?"` (`objectives-editor.tsx`) |
+| `heading "Reality ↔ Objectives"` | **neither a link nor a heading** — the only render of that string is the loading line `"Loading Reality ↔ Objectives…"` (`reality-workspace.tsx:217`). The heading is `"Reality ↔ Target"` (`reality/page.tsx:46`) |
+| `heading /Process · Order to Cash/` | `"Current Flow · Order to Cash"` (`streams/[streamId]/process/page.tsx:78`) |
+| `link "Ontology"`, `link "Continue to teleology"`, `link "Alignment"`, `link "Overview"` | none exist. The wizard's own footer carries the journey: `"Continue to Current Flow"`, `"Continue to Data Model"`, `"Continue to Target State"`, `"Continue to Gap Analysis"`, `"Continue to Initiatives"`, `"Continue to Review"` (`lib/constants/navigation.ts:36-102`) |
+| `link "Gap Analysis", exact` | a complete stepper chip is named `"<ShortLabel>, complete for every loaded stream in scope"` (`lib/scope/step-complete-label.ts:17`) and an incomplete one carries its number, so an exact match on the bare word can never hit either |
+| `button /Develop Sales Proposal/` on the BPMN tab | **a step is not a button.** bpmn-js renders the diagram as one SVG that the accessibility tree exposes as a single `img` carrying every label as text; the inspector says it outright — "Select a process step on the canvas to assign a function unit." Clicked by `.djs-element[data-element-id="Task_etom_EARoot_EA5_EA1_EA2_EA7571"]`, the telecom baseline's own id |
+
+**Four specs held a private copy of engagement creation** (`no-copy-paste`):
+`seed-promote`, `process-actor-method`, `ask-show-and-tell` and
+`reality-scoped-edit` each inlined the eight lines `createEngagementViaUi`
+already provides, differing only in name, client and industry — which is why one
+wrong button name broke four specs at once. All four now call the helper.
+
+**Two siblings the plan does not name**, found by `grep -rn "Load baseline\|Reality ↔ Objectives\|Add goal…\|Save row" apps/web/e2e/`:
+`ask-show-and-tell` and `seed-promote` clicked the same non-existent
+`"Load baseline"`, and `reality-scoped-edit` carried the whole stale step-4
+trio. Repairing only `demo-recording-flow.ts`, as step 2 says, would have left
+three specs clicking a button that exists nowhere — the same fixture-truth error
+in another file. This is the sixth slice running to fix a sibling its plan
+section does not list.
+
+**`loadO2cAndP2pBaselines` was renamed `confirmO2cAndP2pScope`.** Nothing is
+loaded by hand any more: `scope-directory-workspace.tsx:288` auto-loads the
+native templates with the vertical, which engagement creation sets, and
+`baseline_loaded` is flipped by the step-1 save
+(`engagements_router.py:625-632`, `autoLoadTemplates` always true in
+`buildStep1ConfigPayload`). A name that says "load" when it confirms is the
+defect this slice is about, aimed at the helper itself.
+
+### The three findings, all in my own repair
+
+- **finding: the first draft waited for a control the screen has no reason to
+  show.** `confirmO2cAndP2pScope` required `button "Save Step 1"`, which renders
+  only when the form is dirty (`scope-directory-workspace.tsx:437`). With the
+  natives already loaded there is nothing to save, and the run timed out on it.
+  It now saves when there is something to save, and the footer's label is
+  matched as a substring so it matches both `"Continue to Current Flow"` and
+  `"Save & Continue to Current Flow"`.
+- **finding: the repair typed an objective into the wrong stream's row.** The
+  Target State editor opens on whichever row it defaults to; a run put
+  "Ship orders same day" on **c2m** while the Reality page reads o2c — verified
+  in the database, `teleology_rows` for that engagement showed the goal on c2m
+  and empty o2c. Silent, and exactly the class of mismatch this suite exists to
+  catch. Both call sites now click the `O2C` chip first
+  (`components/streams/stream-chip-bar.tsx:51-58`).
+- **finding: two assertions were written against labels the controls do not
+  render.** `#function-unit` shows the unit's **id** (`sales`), not the label
+  (`Sales`) its option was picked by, and the thesaurus trigger is a bare
+  `<SelectValue />` (`thesaurus-panel.tsx:183-185`) showing `apqc`, not
+  `APQC PCF`. Both are matched case-insensitively now, each with a comment
+  saying why — and both are declared below as product nits rather than hidden
+  behind the matcher.
+
+### Every `page.goto` accounted for (step 3)
+
+`grep -rn "\.goto(" apps/web/e2e` → 12. Seven are `page.goto("/engagements")`,
+the list root, which the plan itself calls a legitimate entry point. The rest:
+
+- `demo-recording-flow.ts:378,383,388` — the three notebooks of
+  `runParallelConsultantDiscovery`. **Direct URL is the point**, now said in a
+  comment: the spec exists to prove three tabs can be worked in parallel, which
+  is a direct-URL entry by definition. Everything downstream of them is clicked.
+- `demo-recording-flow.ts`'s old `goto` into `/reality` — now a click, through
+  the Continue chain and `"Compare against the loaded baseline"`.
+- `ask-show-and-tell.spec.ts` and `reality-scoped-edit.spec.ts` (two gotos) —
+  all now clicks.
+- `seed-promote.spec.ts`'s goto into `/streams/o2c/ontology` — now two Continue
+  clicks.
+- `sso-required.spec.ts:177` — **left exactly as it was**, with a comment saying
+  why: it runs only in the `sso-required` project, which needs Keycloak on
+  :8081, held here by an unrelated process (PB-121). Changing the navigation of
+  a spec that cannot be run is what step 1 exists to prevent.
+
+## Pass 12 — findings: 0
+
+The suite re-run, selector by selector, with every repair seen to fail first.
+
+**Passing, from 0 before:** `consultant-parallel-discovery` (25.5s),
+`ask-show-and-tell` (19.3s), `process-actor-method` (9.9s). The first of those is
+the whole parallel journey including the click-walk to Reality.
+
+**Four remaining failures, each named with a cause that is not a selector:**
+
+1. `consultant-flow` and `demo-script` — the LLM. The page says it plainly:
+   *"Gap bridging failed: Gap-bridge agent unavailable: 400 Your credit balance
+   is too low to access the Anthropic API."* The app is behaving correctly —
+   it reports the failure instead of faking a result. To learn whether anything
+   past that wall is still stale, those two assertions were **temporarily**
+   removed in a probe, the suite run, and the file restored byte-identical by
+   hash; the probe reached the Review page, so nothing between is stale. The
+   probe's own `toHaveCount(4)` mismatch (it saw 2) proves nothing, because the
+   probe skipped the work that marks those steps complete — so that assertion is
+   **left untouched**.
+2. `reality-scoped-edit` — the membership gate, working as designed. Its API
+   section expects `200` from a stakeholder PATCH and gets **404**. Verified in
+   the database: that engagement's `participants` holds exactly one entry,
+   `user-consultant`, and `user-stakeholder-1` is not a participant.
+   `membership.py:3-6,56-61` returns 404 for a non-participant on purpose —
+   "404 so a guessed id is not confirmed". The spec predates engagement
+   membership (PB-047 / PB-048); making it pass means adding a participant
+   through the product, which is those rows' work, not this slice's. The
+   assertion is left failing rather than weakened.
+3. `seed-promote` — a real product defect, filed as **PB-122**. On a
+   Cross-industry (APQC) engagement the step-3 screen renders the app's own
+   error boundary: "This screen failed to render · The error is in the app, not
+   the service". Not a missing fixture — `data/baselines/generic/` holds the same
+   ten files as `telecom/`. The client-side cause is not established and is not
+   guessed at. This is the first defect the suite has been able to find here.
+4. `p0-scope-gates` — pre-existing and untouched by S14: `:57` expects 403 from
+   `POST /api/v1/teleology/{id}/rows/{rowId}/status` and gets 404. The route
+   exists (`teleology_router.py:371`) and `_get_row_or_404` runs before
+   `require_edit_unit` (`:381-382`), so it is a lookup miss, not a scope denial.
+   Also most likely the membership gate of (2).
+
+`sso-login`'s two tests are **skipped**, not failed: `test.skip(!keycloakAvailable)`.
+
+**No unit test was added, and no mutation was run.** This slice changes only
+`apps/web/e2e/**`, which no gate runs (`docs/review-levers.md` § Repo gates, E2E
+row, which S14 step 5 made say so). Its red-then-green evidence is the run
+itself, per selector: eight failures on one wrong button name, then each repair
+watched to fail and pass — `Save Step 1`, the BPMN canvas, `sales` vs `Sales`,
+the overview's missing stepper, the c2m row, the thesaurus id, the process
+heading. Claiming mutations here would be claiming a gate that does not exist.
+
+**Product nits declared, not filed** (none owned by this slice): `#function-unit`
+and the thesaurus trigger both render an id where the option was picked by a
+label — the same family as PB-109 and the step-6 review's finding. The step-1
+matrix cannot be saved when nothing is dirty, so a fresh engagement's
+`baseline_loaded` depends entirely on creation having set it.
+
+**Engagement state:** 513 engagements and 1801 audit rows before, 534 and 1854
+after — 21 engagements and 53 audit rows from these runs, left by the specs that
+failed before their own cleanup. Nothing pre-existing was deleted, and
+`eng-a774560a` and `eng-f27e122e`, which the handoff relies on, were re-read
+after the runs and are intact.
+
 ## Sign-off
 
-Covers **S4, S5, S6, S7, S8, S9, S10, S11, S12 and S13**, cumulatively. S14 and
-S15 have not landed under this design; this block is rewritten as each lands.
+Covers **S4, S5, S6, S7, S8, S9, S10, S11, S12, S13 and S14**, cumulatively.
+S15 has not landed under this design; this block is rewritten as each lands.
 
 ```
-Group 1 · DRY & shared code           [x] checked — S7 copies alignment/page.tsx's prop expressions rather than inventing a shape; S6's and S12's tests went into the existing nav-truth.test.ts, S7's into lib/shell/, S8's into lib/alignment/, S9's and S11's into lib/process/, S10's into a new lib/initiatives/. S11 imports the BPMN namespace from bpmn_utils rather than restating it. S12 LIFTS a rule out of a component into lib/constants/navigation.ts so the stepper holds no copy of it. S13 does the same for the rails — railVisibilityClass and nextOpenRail live in lib/workshop/rails.ts and the component holds no breakpoint — and DECLINES the plan's key-handler.test.ts, which would have been a second predicate beside lib/workshop/key-intent.ts
+Group 1 · DRY & shared code           [x] checked — S7 copies alignment/page.tsx's prop expressions rather than inventing a shape; S6's and S12's tests went into the existing nav-truth.test.ts, S7's into lib/shell/, S8's into lib/alignment/, S9's and S11's into lib/process/, S10's into a new lib/initiatives/. S11 imports the BPMN namespace from bpmn_utils rather than restating it. S14 DELETES four private copies of engagement creation from four specs, which is why one wrong button name broke all four, and renames loadO2cAndP2pBaselines to confirmO2cAndP2pScope because nothing is loaded by hand any more. S12 LIFTS a rule out of a component into lib/constants/navigation.ts so the stepper holds no copy of it. S13 does the same for the rails — railVisibilityClass and nextOpenRail live in lib/workshop/rails.ts and the component holds no breakpoint — and DECLINES the plan's key-handler.test.ts, which would have been a second predicate beside lib/workshop/key-intent.ts
 Group 2 · Quality / safety            [x] checked — ci-web's ratchets have not moved across ten UI slices (45/45, then 38/38 once PB-117 cleared seven TS7053; 543/543 throughout). S9, S10 and S11 are the safety slices; S12 removes a jump into a step the engagement is not ready for; S13 adds no write path and no new dependency, and leaves the no-rail-pinned behaviour byte-identical to before
-Group 3 · Architecture / hygiene      [x] checked — thirteen out-of-scope or out-of-plan items surfaced and declared rather than folded in silently: PB-116, PB-117, the breadcrumb defect (Pass 3), S8's step 5 (Pass 5), PB-111's recovery gap (Pass 6), the shared DraftActionCard gate, the F7 residue in initiative_draft.py, DialogFooter's mobile button order (Pass 7), the private-name import from bpmn_utils, the unblocked "Replace steps from diagram" (Pass 8), the wizard footer left ungated on purpose and three lower-case "sign-off" strings left standing (Pass 9), and from S13 — next build cannot run on this tree at all, failing on one of PB-113's own 38 errors in a file no slice here touches
-Group 4 · Process                     [x] checked — ten slices, ten commits, both trailers each; every departure recorded in the pass that made it, including S8's undone step, S9's two unnamed siblings, S10's refused step 4, S11's deliberate non-blocking of seed_from_process, S12's two resolutions of contradictions inside its own plan section, and S13's four: a struck step verified rather than redone, a Tests bullet declared moot, a >= 10 floor moved to >= 4, and three stale plan anchors corrected against the files
-Group 5 · Intuitive UI                [x] checked — S6 walked at two viewports; S7's before/after read off the running app (11 → 10); S8's renamed strings read off Gap Analysis and Reality; S9's three dialogs opened, cancelled and twice confirmed; S10's three card states put on one screen and every control clicked; S11's blocked state produced on a real 140-step diagram; S12's gated stepper produced on a real engagement with scope deliberately not ready; S13's presenter driven at five widths — 900, 1024, 1280, 1440, 1536 — with every rail pinned and unpinned and the stage width measured at each
-Group 6 · Signal integrity            [x] checked — 91 mutations across the ten slices. Ninety fired. One SURVIVED (S11's count threshold) and closing it exposed a control with no disabled prop at all; one further mutation (S12's #8) reported "survived" because the MUTATION was wrong, not the test, and fired once written properly. S13 confirmed all 25 of its own mutations CHANGED the file before running them, for exactly that reason, and none survived. Three slices have had an assertion of the author's own strengthened before shipping: S9, S10, S11
+Group 3 · Architecture / hygiene      [x] checked — thirteen out-of-scope or out-of-plan items surfaced and declared rather than folded in silently: PB-116, PB-117, the breadcrumb defect (Pass 3), S8's step 5 (Pass 5), PB-111's recovery gap (Pass 6), the shared DraftActionCard gate, the F7 residue in initiative_draft.py, DialogFooter's mobile button order (Pass 7), the private-name import from bpmn_utils, the unblocked "Replace steps from diagram" (Pass 8), the wizard footer left ungated on purpose and three lower-case "sign-off" strings left standing (Pass 9), and from S13 — next build cannot run on this tree at all, failing on one of PB-113's own 38 errors in a file no slice here touches; and from S14 — PB-122 (step 3 fails to render for a Cross-industry engagement, the first defect this suite has been able to find here), two id-for-label nits on the function-unit and thesaurus triggers, reality-scoped-edit's API section left failing on the membership gate that PB-047/PB-048 own, and sso-required.spec.ts:177 left untouched because its project cannot be run
+Group 4 · Process                     [x] checked — ten slices, ten commits, both trailers each; every departure recorded in the pass that made it, including S8's undone step, S9's two unnamed siblings, S10's refused step 4, S11's deliberate non-blocking of seed_from_process, S12's two resolutions of contradictions inside its own plan section, and S13's four: a struck step verified rather than redone, a Tests bullet declared moot, a >= 10 floor moved to >= 4, and three stale plan anchors corrected against the files. S14's departure is the largest: its plan section's premise was wrong — seven of eight specs failed on createEngagementViaUi, the one helper the plan calls clean, before reaching any selector in its table — so the slice repaired that helper, nine strings the table does not list, and three sibling specs step 2 says to leave alone
+Group 5 · Intuitive UI                [x] checked — S6 walked at two viewports; S7's before/after read off the running app (11 → 10); S8's renamed strings read off Gap Analysis and Reality; S9's three dialogs opened, cancelled and twice confirmed; S10's three card states put on one screen and every control clicked; S11's blocked state produced on a real 140-step diagram; S12's gated stepper produced on a real engagement with scope deliberately not ready; S13's presenter driven at five widths — 900, 1024, 1280, 1440, 1536 — with every rail pinned and unpinned and the stage width measured at each; S14 walked the whole seven-step journey in a real browser by clicking only what the screens afford, which is how it found that the overview offers no stepper, that a BPMN step is not a button, and that the Target State editor opens on a row the Reality page does not read
+Group 6 · Signal integrity            [x] checked — 91 mutations across the ten slices. Ninety fired. One SURVIVED (S11's count threshold) and closing it exposed a control with no disabled prop at all; one further mutation (S12's #8) reported "survived" because the MUTATION was wrong, not the test, and fired once written properly. S13 confirmed all 25 of its own mutations CHANGED the file before running them, for exactly that reason, and none survived. Three slices have had an assertion of the author's own strengthened before shipping: S9, S10, S11. S14 adds no mutation and says why: it changes only apps/web/e2e/**, which no gate runs, so its red-then-green evidence is the run itself — eight failures on one button name, then each repair watched to fail and pass — and three of its own assertions were found wrong by that run and fixed
 Group 7 · Auth & session integrity    [x] n/a — no cookie, header, session, scope or auth path touched by any of the ten slices. "scopeReady" is wizard progress, not authorisation; S13's pinned rail is local React state that is never persisted and never sent
 
 Unverifiable-by-machine levers:
@@ -1642,13 +1803,25 @@ Tests added:           S4: test_every_called_workflow_exists
                             the plan's "every icon-only button carries a label".
                             NOT added: the plan's apps/web/lib/workshop/key-handler.test.ts —
                             its step 1 is struck and done, and key-intent.test.ts already is it.
-Mutation-checked:      yes — 91 across the ten slices. S13's 25 are listed in Pass 10 with the assertion
+                       S14: none, and the reason is in Pass 12 — the slice changes only
+                            apps/web/e2e/**, which no gate runs, so a unit test would assert
+                            nothing the suite does not already assert by running.
+Mutation-checked:      yes — 91 across S4-S13. S13's 25 are listed in Pass 10 with the assertion
                        each one fired, and all 25 were confirmed to CHANGE the file before being run,
                        because S12 shipped one that did not. A mutation that does not mutate is not
                        evidence.
-Fixtures re-pinned:    apps/web/ci-baseline.json (S5, new; unmoved by S6–S13 — none lowers a count).
+                       S14: none. It adds no unit test, and mutating an e2e spec no gate runs would
+                       prove only that Playwright reads the file. Its evidence is the run: 8 failed /
+                       0 passed before, 3 passing after, with each repair seen to fail first and the
+                       four remaining failures named with causes that are not selectors. One
+                       temporary probe past the LLM wall was restored byte-identical by hash.
+Fixtures re-pinned:    apps/web/ci-baseline.json (S5, new; unmoved by S6–S14 — none lowers a count;
+                       PB-120 now owns the fact that its eslint_errors: 543 was measured on a tree
+                       holding generated .next-sso-required output, and reads 14 without it).
                        .agent-rfc/fixtures/knowledge_graph.json rebuilt in each slice's own commit; S13
-                       ADDS three files, so the file count moves 420 -> 423.
+                       ADDS three files, so the file count moves 420 -> 423. S14 adds no source file;
+                       431 / 177 / 113 at this commit, the rise since 423 / 173 / 104 being PB-118's and
+                       PB-119's four new modules, not S14's.
 Gates run (S13):       ci-web.yml's three steps, as CI will run them, extracted from the workflow:
                          Unit (npm test)                 195 pass, 0 fail   exit 0
                          Type errors do not increase     38  / baseline 38  exit 0
@@ -1720,6 +1893,26 @@ Known red, declared:   PB-113 — tsc 38 / eslint 543 absolute counts. Ratcheted
                        S13 is the keyboard slice and deliberately did not widen to it.
                        draft-action-card.tsx's docstring and its border-emerald-500/40 (Pass 7). Unowned.
                        The breadcrumb defect (Pass 3), still unfiled and in F13's family.
+Gates run (S14):       ci-web.yml's three steps, extracted from the workflow, with BOTH
+                       .next/dev/types and .next-sso-required cleared first (PB-120: the second makes
+                       lint read 591 instead of 14):
+                         Unit (npm test)                 207 pass, 0 fail   exit 0
+                         Type errors do not increase     38  / baseline 38  exit 0
+                         Lint errors do not increase     14  / baseline 543 exit 0
+                       API suite (Postgres 5434 + Fuseki 3030 up)           432 passed — S14 changes no
+                         Python; run to show it changed nothing
+                       ruff==0.15.20:  ruff check . → All checks passed!
+                                       ruff format --check . → 170 files already formatted
+                       bash .githooks/process-gate kg check                 green, 431 / 177 / 113
+                       npx playwright test --project=chromium:
+                         before S14   8 failed, 2 skipped, 0 passed — 7 of the 8 on one wrong button name
+                         after S14    3 passed (consultant-parallel-discovery, ask-show-and-tell,
+                                      process-actor-method), 2 skipped (no Keycloak), 4 failed and every
+                                      one named in Pass 12 with a cause that is not a selector: the LLM
+                                      has no credit (x2), the membership gate 404s a non-participant,
+                                      and PB-122
+                       apps/web/playwright.config.ts: NOT touched by S14. It is gated and outside this
+                         design's seventeen globs; PB-118 and PB-119 changed it under their own records.
 GitHub Actions:        still has executed nothing. Measure the lead with
                        `git rev-list --count origin/main..HEAD`; unpushed.
 ```

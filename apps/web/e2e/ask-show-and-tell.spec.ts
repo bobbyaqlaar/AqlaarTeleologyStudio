@@ -1,5 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { pickOption } from "./lib/demo-recording-flow";
+import {
+  confirmO2cAndP2pScope,
+  continueTo,
+  createEngagementViaUi,
+  pickOption,
+} from "./lib/demo-recording-flow";
 
 /**
  * Ask rail on Reality: prompts load; Focus mode switches without losing queue.
@@ -8,28 +13,35 @@ import { pickOption } from "./lib/demo-recording-flow";
 test("reality Ask rail shows prompts; Focus mode works", async ({ page }) => {
   const engagementName = `Ask E2E ${Date.now()}`;
 
-  await page.goto("/engagements");
-  await page.getByRole("button", { name: "New engagement" }).click();
-  await page.locator("#engagement-name").fill(engagementName);
-  await page.locator("#engagement-client").fill("Ask Client");
-  await page.locator("#engagement-industry").click();
-  await pickOption(page, "Telecom (TM Forum eTOM)");
-  await page.getByRole("button", { name: "Create and open streams" }).click();
-  await expect(page).toHaveURL(/\/engagements\/eng-[a-f0-9]+\/streams$/);
+  // S14: was an inline copy of createEngagementViaUi, carrying its own
+  // stale "Create and open streams". Four specs held that same copy, so one
+  // wrong button name broke all four; the shared helper is now the only
+  // place that knows this dialog.
+  await createEngagementViaUi(page, {
+    name: engagementName,
+    client: "Ask Client",
+    industry: "Telecom (TM Forum eTOM)",
+  });
   const match = page.url().match(/\/engagements\/(eng-[a-f0-9]+)\//);
   const engagementId = match?.[1];
   expect(engagementId).toBeTruthy();
 
-  const o2cCard = page
-    .locator('[data-slot="card"]')
-    .filter({ hasText: "O2C · Order to Cash" });
-  await o2cCard.getByRole("button", { name: "Load baseline" }).click();
-  await expect(o2cCard.getByText("Loaded", { exact: true })).toBeVisible();
+  // S14: this spec carried the same two stale selectors as the shared helper —
+  // a `button "Load baseline"` that exists nowhere, and a heading that is only
+  // ever a loading line. It now uses the helper and walks to /reality.
+  await confirmO2cAndP2pScope(page);
 
-  await page.goto(`/engagements/${engagementId}/reality`);
+  await continueTo(page, "Continue to Current Flow");
+  await continueTo(page, "Continue to Data Model");
+  await continueTo(page, "Continue to Target State");
+  await continueTo(page, "Continue to Gap Analysis");
+  await page
+    .getByRole("link", { name: "Compare against the loaded baseline" })
+    .click();
+  await expect(page).toHaveURL(/\/reality$/);
   await expect(
-    page.getByRole("heading", { name: "Reality ↔ Objectives" }),
-  ).toBeVisible();
+    page.getByRole("heading", { name: "Reality ↔ Target" }),
+  ).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('[data-slot="ask-rail"]')).toBeVisible({
     timeout: 30_000,
   });

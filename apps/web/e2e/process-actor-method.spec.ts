@@ -1,5 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { pickOption } from "./lib/demo-recording-flow";
+import {
+  confirmO2cAndP2pScope,
+  continueTo,
+  createEngagementViaUi,
+  pickOption,
+} from "./lib/demo-recording-flow";
 
 /**
  * PB-033 — Actor–Method Steps as default Process UX.
@@ -8,22 +13,23 @@ import { pickOption } from "./lib/demo-recording-flow";
 test("process Steps: seed → Apply & check → BPMN tab", async ({ page }) => {
   const engagementName = `AM Process ${Date.now()}`;
 
-  await page.goto("/engagements");
-  await page.getByRole("button", { name: "New engagement" }).click();
-  await page.locator("#engagement-name").fill(engagementName);
-  await page.locator("#engagement-client").fill("AM Client");
-  await page.locator("#engagement-industry").click();
-  await pickOption(page, "Telecom (TM Forum eTOM)");
-  await page.getByRole("button", { name: "Create and open streams" }).click();
-  await expect(page).toHaveURL(/\/engagements\/eng-[a-f0-9]+\/streams$/);
+  // S14: was an inline copy of createEngagementViaUi, carrying its own
+  // stale "Create and open streams". Four specs held that same copy, so one
+  // wrong button name broke all four; the shared helper is now the only
+  // place that knows this dialog.
+  await createEngagementViaUi(page, {
+    name: engagementName,
+    client: "AM Client",
+    industry: "Telecom (TM Forum eTOM)",
+  });
 
-  const o2cCard = page
-    .locator('[data-slot="card"]')
-    .filter({ hasText: "O2C · Order to Cash" });
-  await o2cCard.getByRole("button", { name: "Load baseline" }).click();
-  await expect(o2cCard.getByText("Loaded", { exact: true })).toBeVisible();
+  // S14: the same stale pair as the shared helper — a `button "Load baseline"`
+  // that exists nowhere and a card-level "Edit process" that lives only on the
+  // stream page. Scope is confirmed through the helper and the wizard's own
+  // footer carries the journey.
+  await confirmO2cAndP2pScope(page);
 
-  await o2cCard.getByRole("button", { name: "Edit process" }).click();
+  await continueTo(page, "Continue to Current Flow");
   await expect(page).toHaveURL(/\/streams\/o2c\/process$/);
 
   // Default = Steps (Actor–Method)

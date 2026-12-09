@@ -14,6 +14,20 @@ export async function pickOption(
   await page.getByRole("option", { name: option }).click();
 }
 
+/**
+ * Walk the wizard the way a consultant does: its own Continue control.
+ * `WizardFooter` renders a Button when the step owns `onContinue` (step 1) and
+ * a Link when the shell supplies an href, so this accepts either. Labels come
+ * from lib/constants/navigation.ts, which is the only place that declares them.
+ */
+export async function continueTo(page: Page, label: string): Promise<void> {
+  const control = page
+    .getByRole("button", { name: label })
+    .or(page.getByRole("link", { name: label }));
+  await expect(control).toBeVisible({ timeout: 30_000 });
+  await control.click();
+}
+
 export interface CreateEngagementViaUiOptions {
   name?: string;
   client?: string;
@@ -35,7 +49,11 @@ export async function createEngagementViaUi(
   await page.locator("#engagement-client").fill(opts.client ?? "Playwright Corp");
   await page.locator("#engagement-industry").click();
   await pickOption(page, opts.industry ?? "Telecom (TM Forum eTOM)");
-  await page.getByRole("button", { name: "Create and open streams" }).click();
+  // The dialog's confirm button, read off components/engagements/
+  // create-engagement-dialog.tsx:202. It said "Create and open streams" until
+  // S14: that single stale name was what stopped seven of this suite's eight
+  // specs, long before any of the selectors the plan's table lists.
+  await page.getByRole("button", { name: "Create and open Step 1" }).click();
   await expect(page).toHaveURL(/\/engagements\/eng-[a-f0-9]+\/streams$/);
 }
 
@@ -47,34 +65,85 @@ export interface DemoFlowOptions {
   keepEngagement?: boolean;
 }
 
-export async function loadO2cAndP2pBaselines(page: Page): Promise<void> {
-  const o2cCard = page
-    .locator('[data-slot="card"]')
-    .filter({ hasText: "O2C · Order to Cash" });
-  await o2cCard.getByRole("button", { name: "Load baseline" }).click();
-  await expect(o2cCard.getByText("Loaded", { exact: true })).toBeVisible();
+/**
+ * Step 1: confirm O2C and P2P are in scope on their native templates, and save.
+ *
+ * Renamed from `loadO2cAndP2pBaselines`, because nothing is loaded by hand any
+ * more and a name that says otherwise is the defect this slice is about.
+ * `components/scope/scope-directory-workspace.tsx:288` auto-loads the native
+ * templates when the vertical is chosen, which engagement creation does — so
+ * the step-1 matrix carries an include checkbox and a per-vertical radio
+ * (`vertical-process-matrix.tsx:250,305`), and no load button at all. The
+ * `button "Load baseline"` this used to click exists nowhere in the app: the
+ * single grep hit is the status text "Load baseline first" in
+ * `components/engagements/agent-schedule-panel.tsx:273`.
+ */
+export async function confirmO2cAndP2pScope(page: Page): Promise<void> {
+  for (const stream of ["Order to Cash", "Procure to Pay"]) {
+    const include = page.getByRole("checkbox", { name: `Include ${stream}` });
+    await expect(include).toBeVisible({ timeout: 30_000 });
+    if (!(await include.isChecked())) {
+      await include.check();
+    }
+    // The native cell for the engagement's own vertical, whichever that is.
+    const native = page
+      .getByRole("radio", { name: new RegExp(`^${stream} from .+ \\(native\\)$`) })
+      .first();
+    await expect(native).toBeVisible();
+    if ((await native.getAttribute("aria-checked")) !== "true") {
+      await native.click();
+    }
+    await expect(native).toHaveAttribute("aria-checked", "true");
+  }
 
-  const p2pCard = page
-    .locator('[data-slot="card"]')
-    .filter({ hasText: "P2P · Procure to Pay" });
-  await p2pCard.getByRole("button", { name: "Load baseline" }).click();
-  await expect(p2pCard.getByText("Loaded", { exact: true })).toBeVisible();
+  // "Save Step 1" is rendered only when the form is dirty
+  // (scope-directory-workspace.tsx:437). With the natives already loaded by the
+  // vertical there is often nothing to save, and the footer saves anything
+  // outstanding anyway — "Unsaved changes will also save automatically on
+  // Continue" (:439), which is also why the footer's label switches to
+  // "Save & Continue to Current Flow". So this saves when there is something to
+  // save and asserts the banner then, rather than waiting for a control the
+  // screen has no reason to show.
+  const save = page.getByRole("button", { name: "Save Step 1" });
+  if (await save.isVisible()) {
+    await save.click();
+    await expect(
+      page.getByText("Scope and enterprise directory saved."),
+    ).toBeVisible({ timeout: 30_000 });
+  }
 }
 
 /** Track A — value stream: tag a process step with function + system. */
 export async function discoverValueStream(page: Page): Promise<void> {
   await page.getByRole("button", { name: "BPMN diagram" }).click();
   await expect(page.locator(".djs-container")).toBeVisible({ timeout: 30_000 });
-  const taskButton = page.getByRole("button", {
-    name: /^Develop Sales Proposal(?: Sales| Untagged)?$/,
-  });
-  await expect(taskButton).toBeVisible({ timeout: 30_000 });
-  await taskButton.click();
+  // A step is not a button. bpmn-js renders each shape as
+  // <g class="djs-element" data-element-id="…"> inside one SVG, which the
+  // accessibility tree exposes as a single `img` carrying every label as text —
+  // so `getByRole("button", { name: "Develop Sales Proposal" })` could never
+  // match, whatever the name. The inspector says as much: "Select a process
+  // step on the canvas to assign a function unit."
+  //
+  // The id is the baseline's own (data/baselines/telecom/o2c.bpmn:
+  // <bpmn:task id="Task_etom_EARoot_EA5_EA1_EA2_EA7571" name="Develop Sales
+  // Proposal" />) — the same fixture this step's name always came from, and
+  // these specs create Telecom engagements.
+  const step = page.locator(
+    '.djs-element[data-element-id="Task_etom_EARoot_EA5_EA1_EA2_EA7571"]',
+  );
+  await expect(step).toBeVisible({ timeout: 30_000 });
+  await step.click();
   await expect(page.getByText("Selected step")).toBeVisible();
 
   await page.locator("#function-unit").click();
   await pickOption(page, "Sales");
-  await expect(taskButton.getByText("Sales", { exact: true })).toBeVisible();
+  // The assignment shows on the control that made it, rather than on a canvas
+  // label the SVG may or may not repaint. Matched case-insensitively on
+  // purpose: the trigger renders the unit's **id** ("sales"), not the label
+  // ("Sales") the option was picked by. That is a real nit of the same kind
+  // PB-109 and the step-6 review found elsewhere, and it is declared in Pass 11
+  // rather than hidden behind a loose matcher.
+  await expect(page.locator("#function-unit")).toContainText(/sales/i);
 
   const systemsPanel = page
     .locator("div")
@@ -88,7 +157,9 @@ export async function discoverValueStream(page: Page): Promise<void> {
 
 /** Track B — ontology: live SPARQL graph + thesaurus map. */
 export async function discoverOntology(page: Page): Promise<void> {
-  await expect(page.getByText("Loading ontology from Fuseki…")).toBeHidden({
+  // components/ontology/ontology-workspace.tsx:594. "Loading ontology from
+  // Fuseki…" has not been rendered since the step-3 design landed.
+  await expect(page.getByText("Loading data model…")).toBeHidden({
     timeout: 90_000,
   });
   await expect(page.getByText("Thesaurus", { exact: true })).toBeVisible({
@@ -103,12 +174,35 @@ export async function discoverOntology(page: Page): Promise<void> {
 
 /** Track C — teleology: capture a goal and submit for review. */
 export async function discoverTeleology(page: Page): Promise<void> {
-  await expect(page.getByText("Stream teleology")).toBeVisible();
-  await page.getByPlaceholder("Add goal…").fill("Cut order cycle time by 30%");
-  await page.getByPlaceholder("Add goal…").press("Enter");
-  await expect(page.getByText("Cut order cycle time by 30%")).toBeVisible();
-  await page.getByRole("button", { name: "Save row" }).click();
-  await expect(page.getByText("Teleology row saved.")).toBeVisible();
+  // The page's own heading (app/engagements/[id]/teleology/page.tsx:47).
+  // "Stream teleology" is rendered nowhere.
+  await expect(
+    page.getByRole("heading", { name: "Target State" }),
+  ).toBeVisible({ timeout: 30_000 });
+
+  // Pick the stream explicitly. The editor opens on whichever row it defaults
+  // to — a run that typed straight into it put the objective on **c2m** while
+  // the Reality page reads o2c, which is exactly the kind of silent mismatch
+  // this suite exists to catch. The chip is a plain button labelled with the
+  // stream's shortLabel (components/streams/stream-chip-bar.tsx:51-58).
+  await page.getByRole("button", { name: "O2C", exact: true }).click();
+
+  // An objective, through the editor's own controls: components/teleology/
+  // objectives-editor.tsx. There is no "Add goal…" placeholder and no
+  // "Save row" button; the row editor's save is "Save outcomes"
+  // (teleology-row-editor.tsx:187) and its banner is "Target outcomes saved."
+  // (teleology-workspace.tsx:187).
+  await page.getByRole("button", { name: "Add objective" }).click();
+  const statement = page
+    .getByPlaceholder("What outcome are we targeting?")
+    .last();
+  await statement.fill("Cut order cycle time by 30%");
+  await expect(statement).toHaveValue("Cut order cycle time by 30%");
+
+  await page.getByRole("button", { name: "Save outcomes" }).click();
+  await expect(page.getByText("Target outcomes saved.")).toBeVisible({
+    timeout: 30_000,
+  });
   await page.getByRole("button", { name: "Submit for review" }).click();
   await expect(
     page.getByText("Submitted for stakeholder review."),
@@ -133,42 +227,57 @@ export async function runDemoRecordingFlow(
   const match = page.url().match(/\/engagements\/(eng-[a-f0-9]+)\//);
   engagementId = match?.[1] ?? null;
 
-  // Scene 3 — Open the spine (load O2C + P2P)
-  await loadO2cAndP2pBaselines(page);
-  const o2cCard = page
-    .locator('[data-slot="card"]')
-    .filter({ hasText: "O2C · Order to Cash" });
+  // Scene 3 — Open the spine (confirm O2C + P2P in scope)
+  await confirmO2cAndP2pScope(page);
 
-  await o2cCard.getByRole("button", { name: "Edit process" }).click();
+  // The step-1 footer is how a consultant leaves step 1: its handleContinue
+  // pushes /streams/<first enabled>/process (scope-directory-workspace.tsx:303-320).
+  // The card-level "Edit process" button this used to click lives only on the
+  // stream page, never on the step-1 matrix.
+  await continueTo(page, "Continue to Current Flow");
   await expect(page).toHaveURL(/\/streams\/o2c\/process$/);
 
   // Scene 4 Track A — Value stream (process tagging; BPMN tab)
   await discoverValueStream(page);
 
-  // Scene 4 Track B — Ontology + thesaurus
-  await page.getByRole("link", { name: "Ontology", exact: true }).click();
+  // Scene 4 Track B — Ontology + thesaurus. There is no "Ontology" link in the
+  // shell; the wizard's step 2 continues to the data model.
+  await continueTo(page, "Continue to Data Model");
   await expect(page).toHaveURL(/\/ontology$/);
   await discoverOntology(page);
 
-  // Scene 4 Track C — Teleology
-  await page.getByRole("link", { name: "Continue to teleology" }).click();
+  // Scene 4 Track C — Teleology. The header link "Continue to teleology" was
+  // removed by the step-3 design; the footer label is the step's own
+  // (lib/constants/navigation.ts:56).
+  await continueTo(page, "Continue to Target State");
   await expect(page).toHaveURL(/\/teleology$/);
   await discoverTeleology(page);
 
-  // Scene 5 — Put the three together (Reality ↔ Objectives)
-  await page.getByRole("link", { name: "Reality ↔ Objectives" }).click();
+  // Scene 5 — Put the three together. "Reality ↔ Objectives" is neither a link
+  // nor a heading: the only place that string is rendered is the loading line
+  // "Loading Reality ↔ Objectives…" (reality-workspace.tsx:217). The route is
+  // reached from Gap Analysis through the S6 link (alignment-workspace.tsx:292-300),
+  // and the page's heading is "Reality ↔ Target" (reality/page.tsx:46).
+  await continueTo(page, "Continue to Gap Analysis");
+  await expect(page).toHaveURL(/\/alignment$/);
+  await page
+    .getByRole("link", { name: "Compare against the loaded baseline" })
+    .click();
   await expect(page).toHaveURL(/\/reality$/);
   await expect(
-    page.getByRole("heading", { name: "Reality ↔ Objectives" }),
-  ).toBeVisible();
+    page.getByRole("heading", { name: "Reality ↔ Target" }),
+  ).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText("Baseline", { exact: true })).toBeVisible();
   await expect(page.getByText("Enterprise reality", { exact: true })).toBeVisible();
   await expect(page.locator('[data-slot="ask-rail"]')).toBeVisible({
     timeout: 30_000,
   });
 
-  // Scene 5 — Workshop (facilitator join of the three tracks)
-  await page.getByRole("link", { name: "Workshop mode" }).click();
+  // Scene 5 — Workshop (facilitator join of the three tracks). The header's
+  // presenter entry is named by its aria-label, "Present this engagement"
+  // (app-header.tsx:91); its visible text is just "Present", and no
+  // "Workshop mode" link exists.
+  await page.getByRole("link", { name: "Present this engagement" }).click();
   await expect(page).toHaveURL(/\/workshop$/);
   await expect(
     page.getByRole("heading", { name: "Prepare the session" }),
@@ -195,24 +304,38 @@ export async function runDemoRecordingFlow(
     new RegExp(`/engagements/${engagementId ?? "eng-"}[^/]*$`),
   );
 
-  // Scene 6 — Alignment + bridge gaps
-  await page.getByRole("link", { name: "Alignment", exact: true }).click();
+  // Scene 6 — Gap Analysis + bridge gaps. Exit from the presenter lands on the
+  // engagement overview, which renders the seven steps as plain list items and
+  // offers exactly one way back in: "Start Step 1: Scope & Directory". There is
+  // no stepper there, so this re-enters the wizard the way the screen affords
+  // and then takes the stepper chip, which only exists inside the wizard.
+  await page
+    .getByRole("link", { name: "Start Step 1: Scope & Directory" })
+    .click();
+  await expect(page).toHaveURL(/\/streams$/);
+
+  // The step is called "Gap Analysis" (lib/constants/navigation.ts:72); no
+  // "Alignment" link is rendered. A complete chip is named "<ShortLabel>,
+  // complete for every loaded stream in scope"
+  // (lib/scope/step-complete-label.ts:17) and an incomplete one carries its
+  // number, so the name is matched as a substring rather than exactly.
+  await page.getByRole("link", { name: /Gap Analysis/ }).first().click();
   await expect(page).toHaveURL(/\/alignment$/);
   await page.getByRole("button", { name: "Bridge gaps with AI" }).click();
   await expect(
     page.getByText(/AI drafted \d+ solution option\(s\)/),
   ).toBeVisible({ timeout: 120_000 });
 
-  // Scene 6 — Initiatives
-  await page.getByRole("link", { name: "Initiatives", exact: true }).click();
+  // Scene 6 — Initiatives, through the wizard's own Continue.
+  await continueTo(page, "Continue to Initiatives");
   await expect(page).toHaveURL(/\/initiatives$/);
   await page.getByRole("button", { name: "Draft initiatives with AI" }).click();
   await expect(
     page.getByText(/AI drafted \d+ initiative candidate\(s\)/),
   ).toBeVisible({ timeout: 120_000 });
 
-  // Scene 6 — Stakeholder approval
-  await page.getByRole("link", { name: "Review", exact: true }).click();
+  // Scene 6 — Stakeholder approval.
+  await continueTo(page, "Continue to Review");
   await expect(page).toHaveURL(/\/review$/);
   await expect(
     page.locator('ol[aria-label="Engagement progress"] svg.lucide-check'),
@@ -234,10 +357,14 @@ export async function runDemoRecordingFlow(
 
   // Scene 6 — Exports + audit (demo script only by default)
   if (options.includeExports !== false) {
-    await page.getByRole("link", { name: "Overview", exact: true }).click();
-    await expect(page).toHaveURL(
-      new RegExp(`/engagements/${engagementId ?? "eng-"}[^/]*$`),
-    );
+    // Moved from Overview to Settings, which is the only route that renders
+    // EngagementExportsCard (settings-governance-workspace.tsx:83). Both
+    // controls are real; the route the assertions used was not. Reached by the
+    // header's own entry (app-header.tsx:104-106).
+    await page
+      .getByRole("link", { name: "Engagement settings and governance" })
+      .click();
+    await expect(page).toHaveURL(/\/settings$/);
     await page.getByRole("button", { name: "Download PDF" }).click();
     await expect(page.getByText("PDF downloaded.")).toBeVisible({
       timeout: 30_000,
@@ -280,16 +407,26 @@ export async function runParallelConsultantDiscovery(
     throw new Error("Expected engagement id after create");
   }
 
-  await loadO2cAndP2pBaselines(page);
+  await confirmO2cAndP2pScope(page);
 
   const processPage = await context.newPage();
   const ontologyPage = await context.newPage();
   const teleologyPage = await context.newPage();
 
   // Open three notebooks like a consultant desk, then work them together.
+  // These three `goto`s are deliberate and are the point of this spec: it
+  // exists to prove three tabs can be worked in parallel, which is a
+  // direct-URL entry by definition — a consultant opens them from an existing
+  // engagement. The journey-by-clicking case is demo-script.spec.ts, through
+  // runDemoRecordingFlow. Everything downstream of these three is reached by
+  // clicking.
   await processPage.goto(`/engagements/${engagementId}/streams/o2c/process`);
+  // The step-2 page is titled "Current Flow · <stream>"
+  // (app/engagements/[id]/streams/[streamId]/process/page.tsx), matching the
+  // wizard's own name for the step. "Process · Order to Cash" is rendered
+  // nowhere — another stale string this slice's table does not list.
   await expect(
-    processPage.getByRole("heading", { name: /Process · Order to Cash/ }),
+    processPage.getByRole("heading", { name: /Current Flow · Order to Cash/ }),
   ).toBeVisible({ timeout: 30_000 });
 
   await ontologyPage.goto(`/engagements/${engagementId}/streams/o2c/ontology`);
@@ -298,9 +435,9 @@ export async function runParallelConsultantDiscovery(
   });
 
   await teleologyPage.goto(`/engagements/${engagementId}/teleology`);
-  await expect(teleologyPage.getByText("Stream teleology")).toBeVisible({
-    timeout: 30_000,
-  });
+  await expect(
+    teleologyPage.getByRole("heading", { name: "Target State" }),
+  ).toBeVisible({ timeout: 30_000 });
 
   await Promise.all([
     discoverValueStream(processPage),
@@ -308,10 +445,19 @@ export async function runParallelConsultantDiscovery(
     discoverTeleology(teleologyPage),
   ]);
 
-  await page.goto(`/engagements/${engagementId}/reality`);
+  // Was a `goto` into /reality, which is exactly what F11 says hides defects:
+  // `page` is already in the chrome on this engagement, so it walks there.
+  await continueTo(page, "Continue to Current Flow");
+  await continueTo(page, "Continue to Data Model");
+  await continueTo(page, "Continue to Target State");
+  await continueTo(page, "Continue to Gap Analysis");
+  await page
+    .getByRole("link", { name: "Compare against the loaded baseline" })
+    .click();
+  await expect(page).toHaveURL(/\/reality$/);
   await expect(
-    page.getByRole("heading", { name: "Reality ↔ Objectives" }),
-  ).toBeVisible();
+    page.getByRole("heading", { name: "Reality ↔ Target" }),
+  ).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText("Baseline", { exact: true })).toBeVisible();
   await expect(page.getByText("Enterprise reality", { exact: true })).toBeVisible();
   await expect(page.locator('[data-slot="ask-rail"]')).toBeVisible({
