@@ -18,7 +18,7 @@ Group 1 · DRY & shared code           [x] checked
 Group 2 · Quality / safety            [x] checked
 Group 3 · Architecture / hygiene      [x] checked
 Group 4 · Process                     [x] checked
-Group 5 · Intuitive UI                [x] checked
+Group 5 · Intuitive UI                [x] gap — Pass 1 walked one lever on the screen; see the Group 5 split below
 Group 6 · Signal integrity            [x] checked
 Group 7 · Auth & session integrity    [x] n/a — no session change
 
@@ -27,3 +27,27 @@ Mutation-checked:      not run — custom stream asserted on the alignment repor
 Fixtures re-pinned:    n/a — no golden eval fixture
 Gates run:             pytest steps 1–6: 30 pass. Browser: eng-66d8348d Gap Analysis.
 ```
+
+**Group 5, split (2026-12-09, plan S14 / F12).** `[x] checked` said nothing
+about which of Group 5's nine levers were exercised. AgentSmith's
+`validation-checklist.md` Step 2.4 requires that an unwalked lever and a
+satisfied one not read the same way, and names three that this repo's tooling
+cannot walk. No pass's finding count is changed by this edit.
+
+- Walked on the rendered screen, Pass 1 `:10` — `intuitive-journey`.
+  `eng-66d8348d` `/alignment`: heading "Gap Analysis", lowest-scores-first copy,
+  the Claims Intake chip, the Back to Target State / Continue to Initiatives
+  footer.
+- Walked in the handler, not on a screen, Pass 1 `:12` —
+  `failure-is-not-a-result`. `LlmUnavailable` on gap suggestions keeps the
+  heuristic list and is marked fail-open; recorded under Group 2's
+  `when-the-fallback-fails`. Empty, unavailable and zero were not compared as
+  three renderings on the screen.
+- Not walked, and not claimed: `irreversible-needs-confirmation`,
+  `no-double-submit`, `denied-vs-missing`, `stale-data-is-labelled`.
+- Not walkable from this repo's tooling (Step 2.4):
+  `keyboard-and-screen-reader-operable`, `works-at-real-viewport-sizes` and
+  `matches-the-existing-component-language` are hand checks here, not gates.
+  The trigger that would bring someone back to them is the first gate that
+  drives a browser; today none does — `docs/review-levers.md` § Repo gates,
+  E2E row.

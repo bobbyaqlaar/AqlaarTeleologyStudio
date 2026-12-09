@@ -40,7 +40,7 @@ Group 1 · DRY & shared code           [x] checked
 Group 2 · Quality / safety            [x] checked
 Group 3 · Architecture / hygiene      [x] checked
 Group 4 · Process                     [x] checked
-Group 5 · Intuitive UI                [x] checked — Pass 4. New heuristic sentences use the client label. Accept sits inside the scrolling main, clear of the footer.
+Group 5 · Intuitive UI                [x] gap — Pass 3 and Pass 4 walked two levers to a finding and back; five are unwalked. Split below
 Group 6 · Signal integrity            [x] checked
 Group 7 · Auth & session integrity    [x] n/a — no cookie, bearer, or session change
 
@@ -49,6 +49,39 @@ Mutation-checked:      not run — 409, custom stream, and bad-stream drop asser
 Fixtures re-pinned:    n/a — no pinned eval fixture
 Gates run:             npm test 112 pass; pytest test_step6_initiatives.py plus steps 1–5: 30 pass. Browser 2026-11-23 on eng-66d8348d after the shell and label fixes.
 ```
+
+**Group 5, split (2026-12-09, plan S14 / F12).** `[x] checked` said nothing
+about which of Group 5's nine levers were exercised. AgentSmith's
+`validation-checklist.md` Step 2.4 requires that an unwalked lever and a
+satisfied one not read the same way, and names three that this repo's tooling
+cannot walk. No pass's finding count is changed by this edit.
+
+- Walked on the rendered screen to a finding and back — the only two levers in
+  the six wizard records that were:
+  - `intuitive-journey`. Pass 3 `:30` found the heuristic sentence printing the
+    raw id `custom-claims-intake`; Pass 4 `:88` reads the engagement's
+    `value_streams_config` label ("Claims Intake 10/100").
+  - `keyboard-and-screen-reader-operable`. Pass 3 `:31` found Accept under the
+    sticky `WizardFooter`, where the first click hit Continue; Pass 4 `:89` has
+    Accept inside the scrolling `main` and clear of it (Accept bottom 377,
+    footer 540).
+- Walked in code, not on a screen, Pass 2 `:20` —
+  `matches-the-existing-component-language`. `StatusBanner`, `StreamChipBar`,
+  `WizardFooter` and the status tokens are named in the source; that pass states
+  the browser was not run.
+- Walked at one size only, Pass 4 `:89` — `works-at-real-viewport-sizes`.
+  `AppShell` is `h-dvh` with `main` as the scrollport. One reading, not a range.
+- Not walked, and not claimed: `failure-is-not-a-result` (the empty-redraft case
+  is recorded at Pass 2 `:21` under Group 6's `ambiguous-signals`, not as three
+  renderings), `irreversible-needs-confirmation` (Accept and Dismiss were not
+  walked as irreversible actions by any pass here),
+  `no-double-submit`, `denied-vs-missing`, `stale-data-is-labelled`.
+- Not walkable from this repo's tooling (Step 2.4):
+  `keyboard-and-screen-reader-operable`, `works-at-real-viewport-sizes` and
+  `matches-the-existing-component-language` are hand checks here, not gates.
+  The trigger that would bring someone back to them is the first gate that
+  drives a browser; today none does — `docs/review-levers.md` § Repo gates,
+  E2E row.
 
 ## Pass 4 — findings: 0
 

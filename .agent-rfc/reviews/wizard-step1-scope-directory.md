@@ -21,7 +21,7 @@ Group 1 · DRY & shared code           [x] checked
 Group 2 · Quality / safety            [x] checked
 Group 3 · Architecture / hygiene      [x] checked
 Group 4 · Process                     [x] checked
-Group 5 · Intuitive UI                [x] checked
+Group 5 · Intuitive UI                [x] gap — Pass 1 walked two of nine levers; see the Group 5 split below
 Group 6 · Signal integrity            [x] checked
 Group 7 · Auth & session integrity    [x] n/a — no new session channel; consultant gate unchanged
 
@@ -30,3 +30,26 @@ Mutation-checked:      not run — 409 and slug rejection asserted directly
 Fixtures re-pinned:    n/a — no golden eval fixture
 Gates run:             pytest steps 1–6: 30 pass. npm test: 112 pass. Browser: eng-66d8348d Step 1.
 ```
+
+**Group 5, split (2026-12-09, plan S14 / F12).** `[x] checked` said nothing
+about which of Group 5's nine levers were exercised. AgentSmith's
+`validation-checklist.md` Step 2.4 requires that an unwalked lever and a
+satisfied one not read the same way, and names three that this repo's tooling
+cannot walk. No pass's finding count is changed by this edit.
+
+- Walked on the rendered screen, Pass 1 `:12` — `intuitive-journey`.
+  `eng-66d8348d` `/streams`: Step 1 heading, matrix radios, the Claims Intake
+  custom process, the function directory, Continue to Current Flow.
+- Walked by hand measurement, one viewport, Pass 1 `:13` —
+  `works-at-real-viewport-sizes`. `h-dvh` shell, scrolling `main`, the footer
+  outside that scrollport, measured on the initiatives screen. No second size is
+  recorded, so this is one reading, not a range.
+- Not walked, and not claimed: `failure-is-not-a-result`,
+  `irreversible-needs-confirmation` (Step 1 carries the engagement delete path),
+  `no-double-submit`, `denied-vs-missing`, `stale-data-is-labelled`.
+- Not walkable from this repo's tooling (Step 2.4):
+  `keyboard-and-screen-reader-operable`, `works-at-real-viewport-sizes` and
+  `matches-the-existing-component-language` are hand checks here, not gates.
+  The trigger that would bring someone back to them is the first gate that
+  drives a browser; today none does — `docs/review-levers.md` § Repo gates,
+  E2E row.

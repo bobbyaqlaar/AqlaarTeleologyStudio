@@ -18,7 +18,7 @@ Group 1 · DRY & shared code           [x] checked
 Group 2 · Quality / safety            [x] checked
 Group 3 · Architecture / hygiene      [x] checked
 Group 4 · Process                     [x] checked
-Group 5 · Intuitive UI                [x] checked
+Group 5 · Intuitive UI                [x] gap — Pass 1 walked one lever on the screen; see the Group 5 split below
 Group 6 · Signal integrity            [x] checked
 Group 7 · Auth & session integrity    [x] n/a — consultant gate unchanged
 
@@ -27,3 +27,26 @@ Mutation-checked:      not run — bad stream id asserted as 400
 Fixtures re-pinned:    n/a — no golden eval fixture
 Gates run:             pytest steps 1–6: 30 pass. Browser: eng-66d8348d O2C process.
 ```
+
+**Group 5, split (2026-12-09, plan S14 / F12).** `[x] checked` said nothing
+about which of Group 5's nine levers were exercised. AgentSmith's
+`validation-checklist.md` Step 2.4 requires that an unwalked lever and a
+satisfied one not read the same way, and names three that this repo's tooling
+cannot walk. No pass's finding count is changed by this edit.
+
+- Walked on the rendered screen, Pass 1 `:12` — `intuitive-journey`.
+  `eng-66d8348d` `/streams/o2c/process`: heading "Current Flow · Order to Cash",
+  the Claims Intake Custom chip, the Back to Scope / Continue to Data Model
+  footer. The pass itself records that the model was **still loading**, so the
+  loaded screen was never seen.
+- Walked in code and a test, not on a screen, Pass 1 `:11` —
+  `failure-is-not-a-result`. A blank custom BPMN does not fall back to baseline
+  tasks; asserted on the API, not observed as three renderings on a screen.
+- Not walked, and not claimed: `irreversible-needs-confirmation`,
+  `no-double-submit`, `denied-vs-missing`, `stale-data-is-labelled`.
+- Not walkable from this repo's tooling (Step 2.4):
+  `keyboard-and-screen-reader-operable`, `works-at-real-viewport-sizes` and
+  `matches-the-existing-component-language` are hand checks here, not gates.
+  The trigger that would bring someone back to them is the first gate that
+  drives a browser; today none does — `docs/review-levers.md` § Repo gates,
+  E2E row.
