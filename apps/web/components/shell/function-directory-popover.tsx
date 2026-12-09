@@ -6,6 +6,7 @@ import { buttonVariants } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
@@ -50,10 +51,15 @@ export function FunctionDirectoryPopover({
         <ChevronDown className="size-3 opacity-60" aria-hidden />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-72 p-2">
-        <DropdownMenuLabel className="flex items-center justify-between px-2 py-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-          <span>Enterprise functions</span>
-          <span className="font-mono">{functions.length}</span>
-        </DropdownMenuLabel>
+        {/* Base UI's GroupLabel needs a Group ancestor; without one it throws
+            "MenuGroupContext is missing" the moment the menu opens, and the
+            error boundary takes the whole screen (PB-122). */}
+        <DropdownMenuGroup>
+          <DropdownMenuLabel className="flex items-center justify-between px-2 py-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            <span>Enterprise functions</span>
+            <span className="font-mono">{functions.length}</span>
+          </DropdownMenuLabel>
+        </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <ul className="max-h-72 space-y-1 overflow-y-auto py-1">
           {functions.map((fn) => {

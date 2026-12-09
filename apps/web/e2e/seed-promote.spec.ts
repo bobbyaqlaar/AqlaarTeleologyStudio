@@ -37,8 +37,16 @@ test("schema map then promote shows Demote", async ({ page }) => {
     timeout: 60_000,
   });
 
-  // Select first class in the tree so Map is enabled
-  await page.locator("button").filter({ hasText: /.+/ }).first().click();
+  // Select the first class in the tree so Map is enabled. PB-122: this used to
+  // be page.locator("button").filter({ hasText: /.+/ }).first(), which is not
+  // the first class — it is the first button on the page with any text, and
+  // that is the header's Enterprise functions directory. Clicking it is how
+  // this spec found the crash PB-122 fixes. A concept button is the one thing
+  // on this screen carrying the ontology URI, so it says so.
+  await page
+    .getByRole("button", { name: /ots:/ })
+    .first()
+    .click();
 
   // Case-insensitive on purpose: this trigger is a bare <SelectValue />
   // (components/ontology/thesaurus-panel.tsx:183-185) and renders the
@@ -60,6 +68,14 @@ test("schema map then promote shows Demote", async ({ page }) => {
   });
   await expect(promote).toBeVisible({ timeout: 15_000 });
   await promote.click();
-  await expect(page.getByText(/Promoted seed/i)).toBeVisible();
-  await expect(page.getByRole("button", { name: /^Demote$/i })).toBeVisible();
+  // Assert the state, not the toast. `ontology-workspace.tsx` keeps ONE banner
+  // (`:102,109-119`), so an async "Link draft failed: …" from the drafting
+  // agent (`:180`) overwrites "Promoted seed for …" (`:389`) — which is exactly
+  // what happens on a machine whose LLM has no credit, and it made this
+  // assertion fail while the promote had in fact succeeded: the API showed
+  // equivalentSeeds ["https://schema.org/Order"] on the concept. The Demote
+  // control is the durable evidence, so it is what this asserts.
+  await expect(page.getByRole("button", { name: /^Demote$/i })).toBeVisible({
+    timeout: 30_000,
+  });
 });
