@@ -409,12 +409,15 @@
       "language": "python",
       "symbols": [
         "LlmUnavailable",
+        "provider",
+        "_ollama_base",
+        "_ollama_json",
         "_anthropic_client",
         "_claude_json",
         "_openrouter_json",
         "generate_json"
       ],
-      "last_modified": "2026-11-23T06:03:09Z",
+      "last_modified": "2026-12-10T11:57:40Z",
       "id": "services/api/llm.py"
     },
     {
@@ -1363,7 +1366,7 @@
       "node_type": "CodebaseFile",
       "language": "typescript",
       "symbols": [],
-      "last_modified": "2026-12-09T13:02:27Z",
+      "last_modified": "2026-12-10T11:53:45Z",
       "id": "apps/web/playwright.config.ts"
     },
     {
@@ -5074,7 +5077,7 @@
       "node_type": "CodebaseFile",
       "language": "python",
       "symbols": [],
-      "last_modified": "2026-12-09T12:54:45Z",
+      "last_modified": "2026-12-10T11:53:44Z",
       "id": "services/api/tests/conftest.py"
     },
     {
@@ -6741,6 +6744,57 @@
       "pillar": null,
       "created_at": "2026-12-10T06:11:01Z",
       "id": "rfc:reviews/pb-122-function-directory-menu.md"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "python",
+      "symbols": [
+        "_Recorder",
+        "no_hosted",
+        "test_the_suite_itself_selects_the_local_provider",
+        "test_the_conftest_overrides_a_dotenv_that_says_otherwise",
+        "test_an_unset_provider_leaves_the_hosted_chain_alone",
+        "test_the_local_provider_answers_and_names_itself",
+        "test_a_local_failure_never_falls_back_to_a_hosted_model",
+        "test_the_hosted_chain_still_works_when_it_is_selected",
+        "test_the_local_call_asks_for_the_schema_and_no_streaming",
+        "test_the_daemon_url_comes_from_the_config_file_not_a_literal",
+        "test_an_environment_variable_wins_over_the_file",
+        "test_llm_is_importable_under_both_of_its_names",
+        "test_the_e2e_webservers_select_the_local_provider",
+        "test_ci_selects_the_local_provider_for_pytest",
+        "__init__",
+        "__call__",
+        "acall",
+        "_local",
+        "_down",
+        "_openrouter",
+        "_Response",
+        "_Client",
+        "raise_for_status",
+        "json",
+        "__aenter__",
+        "__aexit__",
+        "post"
+      ],
+      "last_modified": "2026-12-10T11:55:01Z",
+      "id": "services/api/tests/test_llm_provider.py"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "PB-124 \u2014 tests call a local model, never a hosted one",
+      "source_file": ".agent-rfc/designs/pb-124-local-llm-for-tests.md",
+      "pillar": null,
+      "created_at": "2026-12-10T12:23:55Z",
+      "id": "rfc:designs/pb-124-local-llm-for-tests.md"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "Review \u2014 pb-124-local-llm-for-tests",
+      "source_file": ".agent-rfc/reviews/pb-124-local-llm-for-tests.md",
+      "pillar": null,
+      "created_at": "2026-12-10T12:23:55Z",
+      "id": "rfc:reviews/pb-124-local-llm-for-tests.md"
     }
   ],
   "edges": [
@@ -6767,6 +6821,11 @@
     {
       "edge_type": "IMPORTS",
       "source": "services/api/ontology_router.py",
+      "target": "services/__init__.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/llm.py",
       "target": "services/__init__.py"
     },
     {

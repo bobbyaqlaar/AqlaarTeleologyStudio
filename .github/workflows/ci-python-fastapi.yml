@@ -130,6 +130,13 @@ jobs:
           FUSEKI_USER: admin
           FUSEKI_PASSWORD: admin
           ENVIRONMENT: "testing"
+          # PB-124. No Ollama runs on this runner, and that is the point: under
+          # this provider generate_json has no fallback, so the suite cannot
+          # reach OpenRouter or Anthropic even if a key is added here later. The
+          # answer to an unmocked call is LlmUnavailable, which is exactly what
+          # it is today with no keys at all — measured: 438 passed with both
+          # hosted keys emptied.
+          OTS_LLM_PROVIDER: "ollama"
         # This repository has tests. Exit 5 (none collected) fails the job.
         # A bare pytest at the repo root still collection-fails (no psycopg);
         # the command below is the API gate in docs/review-levers.md.

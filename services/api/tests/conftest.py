@@ -7,6 +7,7 @@ imports can sit at the top of each test module.
 
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
@@ -26,3 +27,11 @@ if str(_TESTS_DIR) not in sys.path:
 # gitignored .env the app loads in `main.py`. `load_dotenv` does not override an
 # existing variable, so CI's step `env:` still wins.
 load_dotenv(_API_DIR.parents[1] / ".env")
+
+# PB-124. The suite talks to a LOCAL model or to nothing: `generate_json` under
+# this provider has no fallback, so a module that forgets to monkeypatch it
+# cannot reach OpenRouter or Anthropic — and the .env just loaded holds working
+# keys for both, which is how a test run came to be billed.
+# Assigned, not setdefault: a stray OTS_LLM_PROVIDER in that .env must not be
+# able to put the suite back on a hosted model.
+os.environ["OTS_LLM_PROVIDER"] = "ollama"

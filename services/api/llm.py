@@ -1,10 +1,19 @@
-"""Shared LLM JSON generation: OpenRouter primary, Claude exception fallback.
+"""Shared LLM JSON generation: a local model, or the hosted chain.
 
-OpenRouter (OTS_LLM_MODEL / legacy OTS_GAP_FALLBACK_MODEL) is tried first
-with prompt-enforced JSON and lenient parsing. Any failure retries once
-through Anthropic claude-opus-4-8 (OTS_LLM_FALLBACK_MODEL / OTS_GAP_MODEL)
-with adaptive thinking + JSON-schema output when credentials work.
-Raises LlmUnavailable when both paths fail so callers can surface it.
+OTS_LLM_PROVIDER picks one, and it is the only switch (PB-124):
+
+- ``ollama``  — the local daemon, and NOTHING else. A failure raises
+  LlmUnavailable rather than falling back, because a fallback would put a run
+  that is meant to be local back on a billed, closed-weights call whenever the
+  daemon was slow or stopped. Every test surface sets this: conftest.py,
+  playwright.config.ts's two API webServers, and ci-python-fastapi.yml.
+- unset / anything else — the hosted chain, unchanged. OpenRouter
+  (OTS_LLM_MODEL / legacy OTS_GAP_FALLBACK_MODEL) is tried first with
+  prompt-enforced JSON and lenient parsing. Any failure retries once through
+  Anthropic claude-opus-4-8 (OTS_LLM_FALLBACK_MODEL / OTS_GAP_MODEL) with
+  adaptive thinking + JSON-schema output when credentials work.
+
+Raises LlmUnavailable when the selected path fails, so callers can surface it.
 """
 
 from __future__ import annotations
@@ -27,9 +36,66 @@ CLAUDE_MODEL = (
 )
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 
+# A model id is not an endpoint, so it is not in apps/web/config/endpoints.json
+# (that file says so itself). Same shape as OPENROUTER_MODEL above.
+OLLAMA_MODEL = os.getenv("OTS_OLLAMA_MODEL") or "qwen3:4b"
+
 
 class LlmUnavailable(Exception):
-    """Neither OpenRouter nor the Claude fallback produced a result."""
+    """The selected provider produced no result."""
+
+
+def provider() -> str:
+    """``ollama`` or ``hosted``. Read here, nowhere else."""
+    return "ollama" if os.getenv("OTS_LLM_PROVIDER") == "ollama" else "hosted"
+
+
+def _ollama_base() -> str:
+    """The daemon's URL: env var, then the config file, then an error (PB-118).
+
+    The import is here, and tried both ways, on purpose. This module loads under
+    two names — as ``llm`` when uvicorn runs with ``--app-dir services/api``,
+    and as ``services.api.llm`` from services/ingest/industry_agent/refine.py,
+    where services/api is NOT on sys.path. A module-level ``from endpoints
+    import ...``, the shape fuseki_client.py and credentials.py use, would break
+    that second import and nothing else in the suite would notice.
+    """
+    try:
+        from endpoints import endpoint_from_env_or
+    except ModuleNotFoundError:  # imported as services.api.llm
+        from services.api.endpoints import endpoint_from_env_or
+
+    return endpoint_from_env_or("OTS_OLLAMA_URL", "services.ollama.url")
+
+
+async def _ollama_json(system: str, user: str, schema: dict, max_tokens: int) -> dict:
+    """One non-streamed reply, decoded under the schema by the daemon itself.
+
+    Ollama's ``format`` takes a JSON Schema and constrains decoding to it, so
+    validity is the runtime's job rather than the model's good intentions. No
+    credential is sent: the daemon does not take one.
+    """
+    base = _ollama_base().rstrip("/")
+    async with httpx.AsyncClient(timeout=600) as http:
+        response = await http.post(
+            f"{base}/api/chat",
+            json={
+                "model": OLLAMA_MODEL,
+                "stream": False,
+                "format": schema,
+                "think": False,
+                "options": {"num_predict": max_tokens, "temperature": 0},
+                "messages": [
+                    {"role": "system", "content": system},
+                    {"role": "user", "content": user},
+                ],
+            },
+        )
+    response.raise_for_status()
+    content = response.json().get("message", {}).get("content")
+    if not isinstance(content, str) or not content.strip():
+        raise ValueError(f"{OLLAMA_MODEL} returned no message content")
+    return json.loads(content)
 
 
 @lru_cache(maxsize=1)
@@ -97,7 +163,16 @@ async def _openrouter_json(
 async def generate_json(
     system: str, user: str, schema: dict, max_tokens: int = 4096
 ) -> tuple[dict, str]:
-    """Returns (payload, source) where source is 'openrouter' or 'claude'."""
+    """Returns (payload, source): 'ollama', 'openrouter' or 'claude'."""
+    if provider() == "ollama":
+        # Deliberately no fallback — see the module docstring. The hosted
+        # functions are not reachable from here, which is the guarantee
+        # test_a_local_failure_never_falls_back_to_a_hosted_model holds.
+        try:
+            return await _ollama_json(system, user, schema, max_tokens), "ollama"
+        except Exception as exc:
+            raise LlmUnavailable(f"{OLLAMA_MODEL} at {_ollama_base()}: {exc}") from exc
+
     try:
         return await _openrouter_json(system, user, schema, max_tokens), "openrouter"
     except Exception:
