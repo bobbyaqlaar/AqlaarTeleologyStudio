@@ -61,9 +61,21 @@ export function describeSlowAction(
   kind: OntologyActionKind,
   delayMs: number = ONTOLOGY_SLOW_ACTION_MS,
 ): string {
+  return describeSlowWork(GERUND[kind], delayMs);
+}
+
+/**
+ * The same sentence for work that is not a concept action (PB-127).
+ *
+ * Seven other handlers on this screen write to the same API and had the same
+ * silence. They take a gerund — "Saving the class", "Linking the step" —
+ * rather than growing `OntologyActionKind` with names for things that are not
+ * concept actions.
+ */
+export function describeSlowWork(gerund: string, delayMs: number): string {
   const seconds = Math.round(delayMs / 1000);
   return (
-    `${GERUND[kind]} is taking longer than usual — the server has not answered ` +
+    `${gerund} is taking longer than usual — the server has not answered ` +
     `in ${seconds} seconds. The change may still be saved; reload the graph to ` +
     `see where it got to.`
   );

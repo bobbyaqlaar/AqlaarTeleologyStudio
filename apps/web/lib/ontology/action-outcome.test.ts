@@ -8,6 +8,7 @@ import {
   describeActionRefused,
   describePendingAction,
   describeSlowAction,
+  describeSlowWork,
   runWithSlowNotice,
 } from "@/lib/ontology/action-outcome";
 
@@ -77,6 +78,21 @@ test("the slow notice names the action and does not claim failure", () => {
     assert.doesNotMatch(describeSlowAction(kind), /failed/i);
     assert.notEqual(describeSlowAction(kind), "");
   }
+});
+
+test("work that is not a concept action gets the same sentence", () => {
+  // PB-127: seven other handlers on this screen had the same silence. They
+  // supply a gerund instead of OntologyActionKind growing names for things
+  // that are not concept actions.
+  const saving = describeSlowWork("Saving the class", 8_000);
+  assert.match(saving, /^Saving the class is taking longer than usual/);
+  assert.match(saving, /8 seconds/);
+  assert.doesNotMatch(saving, /failed/i);
+  // And the four concept actions are the same sentence, not a second copy.
+  assert.equal(
+    describeSlowAction("promote", 8_000),
+    describeSlowWork("Promoting the seed", 8_000),
+  );
 });
 
 test("the slow notice quotes the deadline it was given", () => {

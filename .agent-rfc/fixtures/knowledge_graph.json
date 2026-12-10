@@ -328,7 +328,7 @@
         "_iri",
         "_escape"
       ],
-      "last_modified": "2026-12-10T14:04:31Z",
+      "last_modified": "2026-12-10T15:38:54Z",
       "id": "services/api/fuseki_client.py"
     },
     {
@@ -403,7 +403,7 @@
         "RunDueResultModel",
         "RunDueResponseModel"
       ],
-      "last_modified": "2026-11-24T20:25:55Z",
+      "last_modified": "2026-12-10T15:36:59Z",
       "id": "services/api/models.py"
     },
     {
@@ -1723,7 +1723,7 @@
         "ReviewQueue",
         "AuditEvent"
       ],
-      "last_modified": "2026-12-10T05:46:39Z",
+      "last_modified": "2026-12-10T15:36:59Z",
       "id": "apps/web/lib/types/index.ts"
     },
     {
@@ -2811,7 +2811,7 @@
       "symbols": [
         "ThesaurusPanel"
       ],
-      "last_modified": "2026-12-10T14:15:54Z",
+      "last_modified": "2026-12-10T15:37:49Z",
       "id": "apps/web/components/ontology/thesaurus-panel.tsx"
     },
     {
@@ -2865,7 +2865,7 @@
       "symbols": [
         "OntologyWorkspace"
       ],
-      "last_modified": "2026-12-10T14:14:47Z",
+      "last_modified": "2026-12-10T15:38:41Z",
       "id": "apps/web/components/ontology/ontology-workspace.tsx"
     },
     {
@@ -6806,20 +6806,21 @@
         "ONTOLOGY_SLOW_ACTION_MS",
         "describePendingAction",
         "describeSlowAction",
+        "describeSlowWork",
         "describeActionFailure",
         "describeActionRefused",
         "SlowNoticeTimers",
         "SlowNoticeOptions",
         "runWithSlowNotice"
       ],
-      "last_modified": "2026-12-10T14:14:16Z",
+      "last_modified": "2026-12-10T15:36:59Z",
       "id": "apps/web/lib/ontology/action-outcome.ts"
     },
     {
       "node_type": "CodebaseFile",
       "language": "typescript",
       "symbols": [],
-      "last_modified": "2026-12-10T14:15:21Z",
+      "last_modified": "2026-12-10T15:36:59Z",
       "id": "apps/web/lib/ontology/action-outcome.test.ts"
     },
     {
@@ -6849,6 +6850,66 @@
       "pillar": null,
       "created_at": "2026-12-10T14:16:50Z",
       "id": "rfc:designs/pb-125-silent-promote.md"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "typescript",
+      "symbols": [
+        "ConceptSeedState",
+        "SeedBearingClass",
+        "conceptSeedState",
+        "describeUnknownSeedBadge",
+        "describeUnknownSeedState"
+      ],
+      "last_modified": "2026-12-10T15:37:49Z",
+      "id": "apps/web/lib/ontology/seed-promotion.ts"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "typescript",
+      "symbols": [],
+      "last_modified": "2026-12-10T15:38:07Z",
+      "id": "apps/web/lib/ontology/seed-promotion.test.ts"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "python",
+      "symbols": [
+        "StubClient",
+        "one_class",
+        "enrich",
+        "test_only_the_promoted_concept_is_named",
+        "test_a_class_with_no_promoted_concept_says_so",
+        "test_two_concepts_resolving_to_one_seed_are_both_promoted",
+        "test_a_seed_already_on_the_class_counts_as_promoted",
+        "test_an_unresolvable_concept_is_not_promoted_and_does_not_raise",
+        "test_the_field_is_set_when_the_seeds_graph_is_missing",
+        "test_the_field_is_set_when_the_seeds_graph_is_empty",
+        "test_a_class_with_no_mapped_concept_gets_an_empty_list",
+        "test_the_model_carries_the_pairing_under_its_wire_name",
+        "test_the_field_is_derived_and_never_passed_through",
+        "__init__",
+        "fetch_graph",
+        "resolve_concept_exact_match"
+      ],
+      "last_modified": "2026-12-10T15:38:53Z",
+      "id": "services/api/tests/test_seed_pairing.py"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "PB-127 \u2014 one banner slot for three kinds of news, and a Demote that guesses",
+      "source_file": ".agent-rfc/designs/pb-127-one-slot-three-meanings.md",
+      "pillar": null,
+      "created_at": "2026-12-10T15:40:43Z",
+      "id": "rfc:designs/pb-127-one-slot-three-meanings.md"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "Review \u2014 pb-125-silent-promote",
+      "source_file": ".agent-rfc/reviews/pb-125-silent-promote.md",
+      "pillar": null,
+      "created_at": "2026-12-10T15:40:45Z",
+      "id": "rfc:reviews/pb-125-silent-promote.md"
     }
   ],
   "edges": [

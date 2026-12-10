@@ -20,6 +20,11 @@ import {
   type OntologyActionKind,
   describePendingAction,
 } from "@/lib/ontology/action-outcome";
+import {
+  conceptSeedState,
+  describeUnknownSeedBadge,
+  describeUnknownSeedState,
+} from "@/lib/ontology/seed-promotion";
 import type {
   OwlClass,
   ThesaurusConcept,
@@ -101,12 +106,18 @@ export function ThesaurusPanel({
     return () => clearTimeout(timer);
   }, [framework, query]);
 
-  const equivalentSeeds = selectedClass?.equivalentSeeds ?? [];
-
   const isWorking = (
     kind: OntologyActionKind,
     conceptUri: string,
   ): boolean => pending?.kind === kind && pending.conceptUri === conceptUri;
+
+  // Said once for the list. One sentence per row repeated it as many times as
+  // the class had promotable concepts.
+  const anyUnknownSeed = (selectedClass?.mappedConcepts ?? []).some(
+    (conceptUri) =>
+      isPromotableConcept(conceptUri) &&
+      conceptSeedState(selectedClass, conceptUri) === "unknown",
+  );
 
   return (
     <div className="space-y-3 rounded-lg border border-border bg-card p-4">
@@ -130,8 +141,13 @@ export function ThesaurusPanel({
         <div className="space-y-1">
           {selectedClass.mappedConcepts.map((conceptUri) => {
             const promotable = isPromotableConcept(conceptUri);
-            const showDemote = promotable && equivalentSeeds.length > 0;
-            const showPromote = promotable && canPromote && !showDemote;
+            // PB-127: asked per concept, not inferred from the class's seed
+            // list. `unknown` is a real answer — see `seed-promotion.ts`.
+            const seedState = conceptSeedState(selectedClass, conceptUri);
+            const showDemote = promotable && seedState === "promoted";
+            const showPromote =
+              promotable && canPromote && seedState === "not-promoted";
+            const showUnknownSeed = promotable && seedState === "unknown";
 
             return (
               <div
@@ -207,10 +223,21 @@ export function ThesaurusPanel({
                     Engagement seed
                   </Badge>
                 ) : null}
+                {showUnknownSeed ? (
+                  <Badge variant="outline" className="w-fit text-[10px]">
+                    {describeUnknownSeedBadge()}
+                  </Badge>
+                ) : null}
               </div>
             );
           })}
         </div>
+      ) : null}
+
+      {anyUnknownSeed ? (
+        <p className="text-[11px] text-muted-foreground">
+          {describeUnknownSeedState()}
+        </p>
       ) : null}
 
       <div className="flex gap-2">

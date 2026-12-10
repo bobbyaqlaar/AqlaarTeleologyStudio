@@ -341,6 +341,13 @@ export interface OwlClass {
   supportsGoals: string[];
   /** Schema.org / DC IRIs linked via equivalentClass or seeds-graph join. */
   equivalentSeeds?: string[];
+  /**
+   * PB-127: which of `mappedConcepts` are promoted to engagement seeds.
+   * `equivalentSeeds` is a class-level fact and cannot answer this per
+   * concept. Optional on purpose — an API older than that change omits it,
+   * and `conceptSeedState` reads the absence as "the server did not say".
+   */
+  promotedConcepts?: string[];
 }
 
 export type ThesaurusFramework =

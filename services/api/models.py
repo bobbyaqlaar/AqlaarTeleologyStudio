@@ -26,6 +26,11 @@ class OwlClassModel(BaseModel):
     mapped_concepts: list[str] = Field(default_factory=list, alias="mappedConcepts")
     supports_goals: list[str] = Field(default_factory=list, alias="supportsGoals")
     equivalent_seeds: list[str] = Field(default_factory=list, alias="equivalentSeeds")
+    # PB-127: WHICH of `mapped_concepts` are promoted. `equivalent_seeds` is a
+    # property of the class, so a client that reads it per concept gets every
+    # concept wrong but one. Always present, never null: a missing field means
+    # "this server does not say", which the web side renders as its own state.
+    promoted_concepts: list[str] = Field(default_factory=list, alias="promotedConcepts")
 
 
 class OntologyEdgeModel(BaseModel):

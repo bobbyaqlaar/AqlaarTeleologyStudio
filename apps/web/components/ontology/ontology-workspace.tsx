@@ -35,6 +35,7 @@ import {
   describeActionFailure,
   describeActionRefused,
   describeSlowAction,
+  describeSlowWork,
   runWithSlowNotice,
 } from "@/lib/ontology/action-outcome";
 import { GoalLinkPanel } from "@/components/ontology/goal-link-panel";
@@ -62,6 +63,8 @@ type InspectorTab = "details" | "ai" | "links";
 type BannerState = {
   variant: "info" | "success" | "warning" | "error";
   message: string;
+  /** PB-127: who wrote this. Carried by the message, not fixed to the slot. */
+  title?: string;
 } | null;
 
 interface OntologyWorkspaceProps {
@@ -121,7 +124,13 @@ export function OntologyWorkspace({
     ConceptProposal[]
   >([]);
   const [violations, setViolations] = useState<ShaclViolation[]>([]);
-  const [banner, setBanner] = useState<BannerState>(null);
+  // PB-127: two slots, by author. `actionBanner` is the result of something
+  // the consultant just did; `backgroundBanner` is news from work they did not
+  // start. One slot held both, so a drafting agent's failure arriving ~25s
+  // after the page settled could replace "Promoted seed for …" — or be
+  // replaced by it.
+  const [actionBanner, setActionBanner] = useState<BannerState>(null);
+  const [backgroundBanner, setBackgroundBanner] = useState<BannerState>(null);
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>("details");
   const [triggerBanner, setTriggerBanner] = useState<string | null>(null);
   const autoLinksTriggered = useRef(false);
@@ -129,16 +138,49 @@ export function OntologyWorkspace({
   const isCustomOrigin = streamOrigin === "custom";
 
   const showNeutralStatus = (message: string | null): void => {
-    setBanner(message ? { variant: "info", message } : null);
+    setActionBanner(message ? { variant: "info", message } : null);
   };
 
   const showSuccessStatus = (message: string): void => {
-    setBanner({ variant: "success", message });
+    setActionBanner({ variant: "success", message });
   };
 
   const showWarningStatus = (message: string): void => {
-    setBanner({ variant: "warning", message });
+    setActionBanner({ variant: "warning", message });
   };
+
+  /**
+   * News from a job the consultant did not start. Its own slot, and its own
+   * author named on the screen: `StatusBanner` already takes a `title`, so the
+   * author is a heading rather than a prefix glued onto the message, and it
+   * travels with the message so a second background writer cannot inherit the
+   * first one's name.
+   */
+  const showBackgroundWarning = (author: string, message: string): void => {
+    setBackgroundBanner({ variant: "warning", title: author, message });
+  };
+
+  /**
+   * PB-127 — the same deadline notice for work that is not a concept action.
+   *
+   * PB-125 gave the four thesaurus actions a notice at eight seconds. The
+   * seven handlers below write to the same API, and its measured worst case
+   * (000 after 120.1s under contention, 3.0s idle) is a property of that API,
+   * not of one route. `handleDraftLinksWithAi` is deliberately not here: it
+   * takes ~195s with a local model and has its own in-flight state, so an
+   * eight-second notice would be noise and a two-hundred-second one would be
+   * a number invented from one run.
+   */
+  const withSlowNotice = <T,>(
+    gerund: string,
+    run: () => Promise<T>,
+  ): Promise<T> =>
+    runWithSlowNotice({
+      run,
+      onSlow: (elapsedMs) =>
+        showWarningStatus(describeSlowWork(gerund, elapsedMs)),
+      timers: BROWSER_TIMERS,
+    });
 
   const loadData = useCallback(async (): Promise<void> => {
     const generation = loadGeneration.current + 1;
@@ -199,7 +241,11 @@ export function OntologyWorkspace({
           if (!message || generation !== loadGeneration.current) {
             return;
           }
-          showWarningStatus(`Link draft failed: ${message}`);
+          showBackgroundWarning(
+            "Automatic link draft",
+            `${message}. Nothing you did caused this, and nothing you did ` +
+              `was lost.`,
+          );
         });
       },
       (kind) => {
@@ -273,13 +319,15 @@ export function OntologyWorkspace({
     }
     setLinking(true);
     try {
-      await ontologyService.linkBpmnElement(
-        engagementId,
-        streamType,
-        proposal.classUri,
-        proposal.taskId,
-      );
-      await refreshGraph();
+      await withSlowNotice("Applying the step link", async () => {
+        await ontologyService.linkBpmnElement(
+          engagementId,
+          streamType,
+          proposal.classUri,
+          proposal.taskId,
+        );
+        await refreshGraph();
+      });
       setBpmnLinkSuggestions((current) =>
         current.filter(
           (item) =>
@@ -314,13 +362,15 @@ export function OntologyWorkspace({
     }
     setLinking(true);
     try {
-      await ontologyService.mapConcept(
-        engagementId,
-        streamType,
-        proposal.classUri,
-        proposal.conceptUri,
-      );
-      await refreshGraph();
+      await withSlowNotice("Applying the concept mapping", async () => {
+        await ontologyService.mapConcept(
+          engagementId,
+          streamType,
+          proposal.classUri,
+          proposal.conceptUri,
+        );
+        await refreshGraph();
+      });
       setConceptMappingSuggestions((current) =>
         current.filter(
           (item) =>
@@ -482,11 +532,13 @@ export function OntologyWorkspace({
     setSavingClass(true);
     showNeutralStatus(null);
     try {
-      const updated = await ontologyService.updateClass(
-        engagementId,
-        streamType,
-        selectedClass.uri,
-        updates,
+      const updated = await withSlowNotice("Saving the class", () =>
+        ontologyService.updateClass(
+          engagementId,
+          streamType,
+          selectedClass.uri,
+          updates,
+        ),
       );
       applyClassUpdate(updated);
       setViolations([]);
@@ -513,7 +565,9 @@ export function OntologyWorkspace({
     setValidatingStream(true);
     showNeutralStatus(null);
     try {
-      const result = await ontologyService.validateStream(engagementId, streamType);
+      const result = await withSlowNotice("Validating the data model", () =>
+        ontologyService.validateStream(engagementId, streamType),
+      );
       setViolations(result.violations);
       if (result.valid) {
         showSuccessStatus("Data model looks consistent.");
@@ -543,20 +597,23 @@ export function OntologyWorkspace({
     }
     setLinking(true);
     try {
-      const updated =
-        action === "link"
-          ? await ontologyService.linkGoal(
-              engagementId,
-              streamType,
-              selectedClass.uri,
-              teleologyRowId,
-            )
-          : await ontologyService.unlinkGoal(
-              engagementId,
-              streamType,
-              selectedClass.uri,
-              teleologyRowId,
-            );
+      const updated = await withSlowNotice(
+        action === "link" ? "Linking the goal" : "Removing the goal link",
+        () =>
+          action === "link"
+            ? ontologyService.linkGoal(
+                engagementId,
+                streamType,
+                selectedClass.uri,
+                teleologyRowId,
+              )
+            : ontologyService.unlinkGoal(
+                engagementId,
+                streamType,
+                selectedClass.uri,
+                teleologyRowId,
+              ),
+      );
       applyClassUpdate(updated);
       showNeutralStatus(
         action === "link"
@@ -584,23 +641,15 @@ export function OntologyWorkspace({
 
     setLinking(true);
     try {
-      const updated = await ontologyService.linkBpmnElement(
-        engagementId,
-        streamType,
-        selectedClass.uri,
-        taskId,
+      const updated = await withSlowNotice("Linking the step", () =>
+        ontologyService.linkBpmnElement(
+          engagementId,
+          streamType,
+          selectedClass.uri,
+          taskId,
+        ),
       );
-      setGraph((current) =>
-        current
-          ? {
-              ...current,
-              classes: current.classes.map((item) =>
-                item.uri === updated.uri ? updated : item,
-              ),
-            }
-          : current,
-      );
-      setSelectedClass(updated);
+      applyClassUpdate(updated);
       setSelectedTaskId(taskId);
       showNeutralStatus(`Linked ${taskId} to ${updated.label}.`);
     } catch (err) {
@@ -621,11 +670,13 @@ export function OntologyWorkspace({
 
     setLinking(true);
     try {
-      const updated = await ontologyService.unlinkBpmnElement(
-        engagementId,
-        streamType,
-        classUri,
-        taskId,
+      const updated = await withSlowNotice("Removing the step link", () =>
+        ontologyService.unlinkBpmnElement(
+          engagementId,
+          streamType,
+          classUri,
+          taskId,
+        ),
       );
       setGraph((current) =>
         current
@@ -708,11 +759,19 @@ export function OntologyWorkspace({
           onDismiss={() => setTriggerBanner(null)}
         />
       ) : null}
-      {banner ? (
+      {actionBanner ? (
         <StatusBanner
-          variant={banner.variant}
-          message={banner.message}
-          onDismiss={() => setBanner(null)}
+          variant={actionBanner.variant}
+          message={actionBanner.message}
+          onDismiss={() => setActionBanner(null)}
+        />
+      ) : null}
+      {backgroundBanner ? (
+        <StatusBanner
+          variant={backgroundBanner.variant}
+          title={backgroundBanner.title}
+          message={backgroundBanner.message}
+          onDismiss={() => setBackgroundBanner(null)}
         />
       ) : null}
       <ShaclViolationsPanel violations={violations} />

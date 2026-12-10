@@ -799,9 +799,22 @@ class FusekiClient:
         engagement_id: str,
         classes: list[dict[str, Any]],
     ) -> list[dict[str, Any]]:
-        """Union owl:equivalentClass with mapped concepts whose exactMatch is in seeds."""
+        """Union owl:equivalentClass with mapped concepts whose exactMatch is in seeds.
+
+        Also records WHICH concept each seed came from, as `promotedConcepts`
+        (PB-127). The pairing was already computed here and discarded, and it
+        is the only place that can compute it: a client holds concept URIs and
+        seed IRIs with no way to relate them. `promotedConcepts` is set on
+        every class on every path out of this method, the two early returns
+        included — a field that is sometimes absent is a third state, and the
+        web side reads absence as "this server does not say".
+        """
         if not classes:
             return classes
+        for item in classes:
+            # Assigned, not setdefault: the field is DERIVED here on every
+            # path, so a value that arrived with the dict must not survive.
+            item["promotedConcepts"] = []
         try:
             seeds = await self.fetch_graph(self.seeds_graph_uri(engagement_id))
         except FusekiError:
@@ -813,6 +826,7 @@ class FusekiClient:
         concept_cache: dict[str, str] = {}
         for item in classes:
             seeds_list: list[str] = list(item.get("equivalentSeeds") or [])
+            promoted: list[str] = []
             for concept_uri in item.get("mappedConcepts") or []:
                 if concept_uri not in concept_cache:
                     try:
@@ -825,7 +839,13 @@ class FusekiClient:
                 seed_iri = concept_cache[concept_uri]
                 if seed_iri and seed_iri in seed_uris and seed_iri not in seeds_list:
                     seeds_list.append(seed_iri)
+                # Membership, not append order: two concepts can resolve to one
+                # seed, and `seeds_list` de-duplicates seeds. Both concepts are
+                # promoted — `demote_seed` undoes either one.
+                if seed_iri and seed_iri in seeds_list:
+                    promoted.append(concept_uri)
             item["equivalentSeeds"] = seeds_list
+            item["promotedConcepts"] = promoted
         return classes
 
     @staticmethod
