@@ -29,6 +29,14 @@ import { OwlClassPanel } from "@/components/ontology/owl-class-panel";
 import { ShaclViolationsPanel } from "@/components/ontology/shacl-violations-panel";
 import { BpmnLinkPanel } from "@/components/ontology/bpmn-link-panel";
 import { missingProcessLinks } from "@/lib/process/process-targets";
+import {
+  type OntologyActionKind,
+  type SlowNoticeTimers,
+  describeActionFailure,
+  describeActionRefused,
+  describeSlowAction,
+  runWithSlowNotice,
+} from "@/lib/ontology/action-outcome";
 import { GoalLinkPanel } from "@/components/ontology/goal-link-panel";
 import { ThesaurusPanel } from "@/components/ontology/thesaurus-panel";
 import { AiLinkSuggestionsPanel } from "@/components/ontology/ai-link-suggestions-panel";
@@ -67,6 +75,14 @@ interface OntologyWorkspaceProps {
   streamOrigin?: ProcessOrigin;
 }
 
+/** PB-125: the real clock, injected so `runWithSlowNotice` stays testable. */
+const BROWSER_TIMERS: SlowNoticeTimers = {
+  setTimer: (fn, ms) => window.setTimeout(fn, ms),
+  clearTimer: (handle) => {
+    window.clearTimeout(handle as number);
+  },
+};
+
 export function OntologyWorkspace({
   engagementId,
   streamType,
@@ -91,6 +107,12 @@ export function OntologyWorkspace({
   const [savingClass, setSavingClass] = useState(false);
   const [validatingStream, setValidatingStream] = useState(false);
   const [linking, setLinking] = useState(false);
+  // PB-125: which concept's control is working, so a slow promote looks like a
+  // slow promote instead of a dead button.
+  const [pendingAction, setPendingAction] = useState<{
+    kind: OntologyActionKind;
+    conceptUri: string;
+  } | null>(null);
   const [draftingLinks, setDraftingLinks] = useState(false);
   const [bpmnLinkSuggestions, setBpmnLinkSuggestions] = useState<LinkProposal[]>(
     [],
@@ -216,6 +238,7 @@ export function OntologyWorkspace({
 
   const handleDraftLinksWithAi = async (): Promise<void> => {
     if (!canEditAll) {
+      showWarningStatus("Only a consultant can draft links with AI.");
       return;
     }
     setDraftingLinks(true);
@@ -243,6 +266,9 @@ export function OntologyWorkspace({
   const handleApplyBpmnLink = async (proposal: LinkProposal): Promise<void> => {
     const unit = graph?.classes.find((c) => c.uri === proposal.classUri)?.functionUnit;
     if (!canEditElement(unit)) {
+      showWarningStatus(
+        "That proposal is for a class in a function unit you cannot edit.",
+      );
       return;
     }
     setLinking(true);
@@ -281,6 +307,9 @@ export function OntologyWorkspace({
   ): Promise<void> => {
     const unit = graph?.classes.find((c) => c.uri === proposal.classUri)?.functionUnit;
     if (!canEditElement(unit)) {
+      showWarningStatus(
+        "That proposal is for a class in a function unit you cannot edit.",
+      );
       return;
     }
     setLinking(true);
@@ -327,103 +356,126 @@ export function OntologyWorkspace({
     setSelectedClass(updated);
   };
 
-  const handleMapConcept = async (conceptUri: string): Promise<void> => {
-    if (!selectedClass || !selectedClassEditable) {
+  /**
+   * PB-125 — one way through, and no exit without a word.
+   *
+   * The four thesaurus actions were four copies of the same shape, and each
+   * copy had three exits: success, caught failure, and a bare `return` from
+   * the guard. The guard said nothing, and neither did a request that never
+   * settled — which is what a promote looked like when the server took two
+   * minutes to answer. Every exit here speaks, including the 8-second mark.
+   */
+  const runConceptAction = async (options: {
+    kind: OntologyActionKind;
+    conceptUri: string;
+    allowed: boolean;
+    run: (target: OwlClass) => Promise<OwlClass>;
+    success: (updated: OwlClass) => string;
+  }): Promise<void> => {
+    const { kind, conceptUri, allowed, run, success } = options;
+    const target = selectedClass;
+    if (!target) {
+      showWarningStatus(describeActionRefused(kind, "no-selection"));
+      return;
+    }
+    if (!allowed) {
+      showWarningStatus(describeActionRefused(kind, "not-editable"));
       return;
     }
     setLinking(true);
+    setPendingAction({ kind, conceptUri });
     try {
-      const updated = await ontologyService.mapConcept(
-        engagementId,
-        streamType,
-        selectedClass.uri,
-        conceptUri,
-      );
+      const updated = await runWithSlowNotice({
+        run: () => run(target),
+        onSlow: (elapsedMs) =>
+          showWarningStatus(describeSlowAction(kind, elapsedMs)),
+        timers: BROWSER_TIMERS,
+      });
       applyClassUpdate(updated);
-      showNeutralStatus(`Mapped ${updated.label} to thesaurus concept.`);
+      showNeutralStatus(success(updated));
     } catch (err) {
       showWarningStatus(
-        err instanceof OntologyApiError ? err.message : "Concept map failed.",
+        describeActionFailure(
+          kind,
+          err instanceof OntologyApiError ? err.message : null,
+        ),
       );
     } finally {
+      setPendingAction(null);
       setLinking(false);
     }
   };
 
-  const handleUnmapConcept = async (conceptUri: string): Promise<void> => {
-    if (!selectedClass || !selectedClassEditable) {
-      return;
-    }
-    setLinking(true);
-    try {
-      const updated = await ontologyService.unmapConcept(
-        engagementId,
-        streamType,
-        selectedClass.uri,
-        conceptUri,
-      );
-      applyClassUpdate(updated);
-      showNeutralStatus("Concept mapping removed.");
-    } catch (err) {
-      showWarningStatus(
-        err instanceof OntologyApiError ? err.message : "Unmap failed.",
-      );
-    } finally {
-      setLinking(false);
-    }
-  };
+  const handleMapConcept = (conceptUri: string): Promise<void> =>
+    runConceptAction({
+      kind: "map",
+      conceptUri,
+      allowed: selectedClassEditable,
+      run: (target) =>
+        ontologyService.mapConcept(
+          engagementId,
+          streamType,
+          target.uri,
+          conceptUri,
+        ),
+      success: (updated) => `Mapped ${updated.label} to thesaurus concept.`,
+    });
 
-  const handlePromoteSeed = async (conceptUri: string): Promise<void> => {
-    if (!selectedClass || !canEditAll) {
-      return;
-    }
-    setLinking(true);
-    try {
-      const updated = await ontologyService.promoteSeed(
-        engagementId,
-        streamType,
-        selectedClass.uri,
-        conceptUri,
-      );
-      applyClassUpdate(updated);
-      showNeutralStatus(`Promoted seed for ${updated.label}.`);
-    } catch (err) {
-      showWarningStatus(
-        err instanceof OntologyApiError ? err.message : "Promote failed.",
-      );
-    } finally {
-      setLinking(false);
-    }
-  };
+  const handleUnmapConcept = (conceptUri: string): Promise<void> =>
+    runConceptAction({
+      kind: "unmap",
+      conceptUri,
+      allowed: selectedClassEditable,
+      run: (target) =>
+        ontologyService.unmapConcept(
+          engagementId,
+          streamType,
+          target.uri,
+          conceptUri,
+        ),
+      success: () => "Concept mapping removed.",
+    });
 
-  const handleDemoteSeed = async (conceptUri: string): Promise<void> => {
-    if (!selectedClass || !canEditAll) {
-      return;
-    }
-    setLinking(true);
-    try {
-      const updated = await ontologyService.demoteSeed(
-        engagementId,
-        streamType,
-        selectedClass.uri,
-        conceptUri,
-      );
-      applyClassUpdate(updated);
-      showNeutralStatus(`Demoted seed for ${updated.label}.`);
-    } catch (err) {
-      showWarningStatus(
-        err instanceof OntologyApiError ? err.message : "Demote failed.",
-      );
-    } finally {
-      setLinking(false);
-    }
-  };
+  const handlePromoteSeed = (conceptUri: string): Promise<void> =>
+    runConceptAction({
+      kind: "promote",
+      conceptUri,
+      allowed: canEditAll,
+      run: (target) =>
+        ontologyService.promoteSeed(
+          engagementId,
+          streamType,
+          target.uri,
+          conceptUri,
+        ),
+      success: (updated) => `Promoted seed for ${updated.label}.`,
+    });
+
+  const handleDemoteSeed = (conceptUri: string): Promise<void> =>
+    runConceptAction({
+      kind: "demote",
+      conceptUri,
+      allowed: canEditAll,
+      run: (target) =>
+        ontologyService.demoteSeed(
+          engagementId,
+          streamType,
+          target.uri,
+          conceptUri,
+        ),
+      success: (updated) => `Demoted seed for ${updated.label}.`,
+    });
 
   const handleSaveClass = async (updates: {
     label: string;
     functionUnit?: string;
   }): Promise<void> => {
-    if (!selectedClass || !selectedClassEditable) {
+    if (!selectedClass) {
+      showWarningStatus("Select a class before you save it.");
+      return;
+    }
+    if (!selectedClassEditable) {
+      showWarningStatus("You cannot edit a class in this function unit.");
       return;
     }
 
@@ -481,7 +533,12 @@ export function OntologyWorkspace({
     teleologyRowId: string,
     action: "link" | "unlink",
   ): Promise<void> => {
-    if (!selectedClass || !selectedClassEditable) {
+    if (!selectedClass) {
+      showWarningStatus("Select a class before you link it to a goal.");
+      return;
+    }
+    if (!selectedClassEditable) {
+      showWarningStatus("You cannot link a goal on this class.");
       return;
     }
     setLinking(true);
@@ -516,7 +573,12 @@ export function OntologyWorkspace({
   };
 
   const handleLink = async (taskId: string): Promise<void> => {
-    if (!selectedClass || !selectedClassEditable) {
+    if (!selectedClass) {
+      showWarningStatus("Select a class before you link it to a step.");
+      return;
+    }
+    if (!selectedClassEditable) {
+      showWarningStatus("You cannot link a step on this class.");
       return;
     }
 
@@ -553,6 +615,7 @@ export function OntologyWorkspace({
     classUri: string,
   ): Promise<void> => {
     if (!selectedClassEditable) {
+      showWarningStatus("You cannot unlink a step on this class.");
       return;
     }
 
@@ -748,6 +811,7 @@ export function OntologyWorkspace({
                 canEdit={selectedClassEditable}
                 canPromote={canEditAll}
                 mapping={linking}
+                pending={pendingAction}
                 onMap={(conceptUri) => void handleMapConcept(conceptUri)}
                 onUnmap={(conceptUri) => void handleUnmapConcept(conceptUri)}
                 onPromote={(conceptUri) => void handlePromoteSeed(conceptUri)}

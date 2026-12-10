@@ -318,6 +318,8 @@
         "set_link",
         "clear_bpmn_link",
         "remove_class_link",
+        "framework_from_concept_uri",
+        "_concept_exact_match_in",
         "resolve_concept_exact_match",
         "_class_has_concept_mapping",
         "promote_seed",
@@ -326,7 +328,7 @@
         "_iri",
         "_escape"
       ],
-      "last_modified": "2026-12-09T13:02:13Z",
+      "last_modified": "2026-12-10T14:04:31Z",
       "id": "services/api/fuseki_client.py"
     },
     {
@@ -2809,7 +2811,7 @@
       "symbols": [
         "ThesaurusPanel"
       ],
-      "last_modified": "2026-11-23T04:16:21Z",
+      "last_modified": "2026-12-10T14:15:54Z",
       "id": "apps/web/components/ontology/thesaurus-panel.tsx"
     },
     {
@@ -2863,7 +2865,7 @@
       "symbols": [
         "OntologyWorkspace"
       ],
-      "last_modified": "2026-11-25T12:13:53Z",
+      "last_modified": "2026-12-10T14:14:47Z",
       "id": "apps/web/components/ontology/ontology-workspace.tsx"
     },
     {
@@ -6795,6 +6797,58 @@
       "pillar": null,
       "created_at": "2026-12-10T12:23:55Z",
       "id": "rfc:reviews/pb-124-local-llm-for-tests.md"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "typescript",
+      "symbols": [
+        "OntologyActionKind",
+        "ONTOLOGY_SLOW_ACTION_MS",
+        "describePendingAction",
+        "describeSlowAction",
+        "describeActionFailure",
+        "describeActionRefused",
+        "SlowNoticeTimers",
+        "SlowNoticeOptions",
+        "runWithSlowNotice"
+      ],
+      "last_modified": "2026-12-10T14:14:16Z",
+      "id": "apps/web/lib/ontology/action-outcome.ts"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "typescript",
+      "symbols": [],
+      "last_modified": "2026-12-10T14:15:21Z",
+      "id": "apps/web/lib/ontology/action-outcome.test.ts"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "python",
+      "symbols": [
+        "RecordingClient",
+        "test_framework_comes_from_the_concept_uri",
+        "test_framework_is_none_when_the_uri_names_nothing_we_ship",
+        "test_resolve_loads_only_the_graph_the_uri_names",
+        "test_resolve_loads_only_one_graph_for_the_last_sorting_framework",
+        "test_resolve_falls_back_to_the_scan_when_the_named_graph_is_silent",
+        "test_resolve_scans_everything_when_the_uri_names_no_framework",
+        "test_no_graph_declares_another_frameworks_concept",
+        "test_alignments_exact_matches_are_unreachable_pb_126",
+        "__init__",
+        "ensure_thesaurus_loaded",
+        "query"
+      ],
+      "last_modified": "2026-12-10T14:11:06Z",
+      "id": "services/api/tests/test_thesaurus_resolve.py"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "PB-125 \u2014 Promote to engagement seeds can do nothing, silently",
+      "source_file": ".agent-rfc/designs/pb-125-silent-promote.md",
+      "pillar": null,
+      "created_at": "2026-12-10T14:16:50Z",
+      "id": "rfc:designs/pb-125-silent-promote.md"
     }
   ],
   "edges": [

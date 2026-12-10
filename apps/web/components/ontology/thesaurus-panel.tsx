@@ -16,6 +16,10 @@ import { AuthRequiredState } from "@/components/engagements/auth-required-state"
 import { isAuthRequiredError } from "@/lib/api/auth-required-error";
 import { OntologyApiError, ontologyService } from "@/lib/api/ontology-service";
 import { THESAURUS_FRAMEWORKS } from "@/lib/constants/thesauri";
+import {
+  type OntologyActionKind,
+  describePendingAction,
+} from "@/lib/ontology/action-outcome";
 import type {
   OwlClass,
   ThesaurusConcept,
@@ -38,6 +42,12 @@ interface ThesaurusPanelProps {
   onPromote: (conceptUri: string) => void;
   onDemote: (conceptUri: string) => void;
   mapping: boolean;
+  /**
+   * PB-125: which concept's control is in flight. `mapping` only says that
+   * SOMETHING is running, which is why a two-minute promote rendered as a
+   * dead button.
+   */
+  pending: { kind: OntologyActionKind; conceptUri: string } | null;
 }
 
 export function ThesaurusPanel({
@@ -49,6 +59,7 @@ export function ThesaurusPanel({
   onPromote,
   onDemote,
   mapping,
+  pending,
 }: ThesaurusPanelProps): React.ReactNode {
   const [framework, setFramework] = useState<ThesaurusFramework>("apqc");
   const [query, setQuery] = useState("");
@@ -91,6 +102,11 @@ export function ThesaurusPanel({
   }, [framework, query]);
 
   const equivalentSeeds = selectedClass?.equivalentSeeds ?? [];
+
+  const isWorking = (
+    kind: OntologyActionKind,
+    conceptUri: string,
+  ): boolean => pending?.kind === kind && pending.conceptUri === conceptUri;
 
   return (
     <div className="space-y-3 rounded-lg border border-border bg-card p-4">
@@ -136,9 +152,17 @@ export function ThesaurusPanel({
                       className="size-6 p-0"
                       disabled={mapping}
                       onClick={() => onUnmap(conceptUri)}
-                      aria-label="Remove concept mapping"
+                      aria-label={
+                        isWorking("unmap", conceptUri)
+                          ? describePendingAction("unmap")
+                          : "Remove concept mapping"
+                      }
                     >
-                      <X className="size-3.5" />
+                      {isWorking("unmap", conceptUri) ? (
+                        <Loader2 className="size-3.5 animate-spin" />
+                      ) : (
+                        <X className="size-3.5" />
+                      )}
                     </Button>
                   ) : null}
                 </div>
@@ -150,7 +174,14 @@ export function ThesaurusPanel({
                     disabled={mapping}
                     onClick={() => onPromote(conceptUri)}
                   >
-                    Promote to engagement seeds
+                    {isWorking("promote", conceptUri) ? (
+                      <>
+                        <Loader2 className="mr-1 size-3 animate-spin" />
+                        {describePendingAction("promote")}
+                      </>
+                    ) : (
+                      "Promote to engagement seeds"
+                    )}
                   </Button>
                 ) : null}
                 {showDemote && canPromote ? (
@@ -161,7 +192,14 @@ export function ThesaurusPanel({
                     disabled={mapping}
                     onClick={() => onDemote(conceptUri)}
                   >
-                    Demote
+                    {isWorking("demote", conceptUri) ? (
+                      <>
+                        <Loader2 className="mr-1 size-3 animate-spin" />
+                        {describePendingAction("demote")}
+                      </>
+                    ) : (
+                      "Demote"
+                    )}
                   </Button>
                 ) : null}
                 {showDemote && !canPromote ? (
@@ -243,8 +281,17 @@ export function ThesaurusPanel({
                   }
                   onClick={() => onMap(concept.uri)}
                 >
-                  <Link2 className="size-3.5" />
-                  Map
+                  {isWorking("map", concept.uri) ? (
+                    <>
+                      <Loader2 className="size-3.5 animate-spin" />
+                      {describePendingAction("map")}
+                    </>
+                  ) : (
+                    <>
+                      <Link2 className="size-3.5" />
+                      Map
+                    </>
+                  )}
                 </Button>
               ) : null}
             </div>

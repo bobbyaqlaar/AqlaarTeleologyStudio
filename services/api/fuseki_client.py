@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import re
 from pathlib import Path
 from typing import Any
 
@@ -20,6 +21,9 @@ BASELINE_DIR = Path(
 THESAURUS_DIR = Path(
     os.getenv("OTS_THESAURUS_DIR", str(_REPO_DATA_DIR / "thesaurus"))
 ).resolve()
+
+
+_CONCEPT_FRAMEWORK = re.compile(r"/thesaurus/([^/]+)/")
 
 
 class FusekiError(Exception):
@@ -619,35 +623,71 @@ class FusekiClient:
         """
         await self.update(update)
 
-    async def resolve_concept_exact_match(self, concept_uri: str) -> tuple[str, str]:
-        """Return (seed_iri, label) for a thesaurus concept URI."""
-        concept_iri = self._iri(concept_uri)
-        for framework in self.list_thesauri():
-            await self.ensure_thesaurus_loaded(framework)
-            graph_uri = self.thesaurus_graph_uri(framework)
-            query = f"""
-            PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+    def framework_from_concept_uri(self, concept_uri: str) -> str | None:
+        """The thesaurus a concept URI names, when we ship that thesaurus.
 
-            SELECT ?match ?label WHERE {{
-              GRAPH <{graph_uri}> {{
-                {concept_iri} a skos:Concept .
-                OPTIONAL {{ {concept_iri} skos:prefLabel ?label }}
-                OPTIONAL {{ {concept_iri} skos:exactMatch ?match }}
-              }}
-            }}
-            LIMIT 1
-            """
-            result = await self.query(query)
-            bindings = result.get("results", {}).get("bindings", [])
-            if not bindings:
+        Concept URIs are `http://ots.local/thesaurus/<framework>/<local>`, so
+        the framework is already in the URI and does not have to be found by
+        loading every graph in turn (PB-125). Returns None when the URI names no
+        thesaurus we have, so the caller falls back to the scan: the segment is
+        checked against `list_thesauri()`, which reads the TTLs on disk, so
+        nothing taken from the URI is ever interpolated into a graph name.
+        """
+        found = _CONCEPT_FRAMEWORK.search(concept_uri)
+        if not found:
+            return None
+        framework = found.group(1)
+        return framework if framework in self.list_thesauri() else None
+
+    async def _concept_exact_match_in(
+        self, framework: str, concept_uri: str
+    ) -> tuple[str, str] | None:
+        """(seed_iri, label) from one thesaurus graph, or None if it is silent."""
+        await self.ensure_thesaurus_loaded(framework)
+        concept_iri = self._iri(concept_uri)
+        graph_uri = self.thesaurus_graph_uri(framework)
+        query = f"""
+        PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+
+        SELECT ?match ?label WHERE {{
+          GRAPH <{graph_uri}> {{
+            {concept_iri} a skos:Concept .
+            OPTIONAL {{ {concept_iri} skos:prefLabel ?label }}
+            OPTIONAL {{ {concept_iri} skos:exactMatch ?match }}
+          }}
+        }}
+        LIMIT 1
+        """
+        result = await self.query(query)
+        bindings = result.get("results", {}).get("bindings", [])
+        if not bindings:
+            return None
+        binding = bindings[0]
+        label = binding.get("label", {}).get(
+            "value", concept_uri.rstrip("/").split("/")[-1]
+        )
+        match = binding.get("match", {}).get("value")
+        return (match if match else concept_uri), label
+
+    async def resolve_concept_exact_match(self, concept_uri: str) -> tuple[str, str]:
+        """Return (seed_iri, label) for a thesaurus concept URI.
+
+        The graph the URI names is tried first. Everything else is a fallback
+        and is only paid for when that graph does not answer, because loading
+        the other sixteen costs 12.9 MB of TTL at up to 60s an upload to answer
+        a lookup in one of them (PB-125).
+        """
+        named = self.framework_from_concept_uri(concept_uri)
+        if named is not None:
+            found = await self._concept_exact_match_in(named, concept_uri)
+            if found is not None:
+                return found
+        for framework in self.list_thesauri():
+            if framework == named:
                 continue
-            binding = bindings[0]
-            label = binding.get("label", {}).get(
-                "value", concept_uri.rstrip("/").split("/")[-1]
-            )
-            match = binding.get("match", {}).get("value")
-            seed_iri = match if match else concept_uri
-            return seed_iri, label
+            found = await self._concept_exact_match_in(framework, concept_uri)
+            if found is not None:
+                return found
         raise FusekiError(f"Thesaurus concept not found: {concept_uri}", 404)
 
     async def _class_has_concept_mapping(
