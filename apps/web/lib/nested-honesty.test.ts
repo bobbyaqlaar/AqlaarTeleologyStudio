@@ -118,11 +118,31 @@ test("process mutations catch; xml change restores previousXml", () => {
     assert.match(fn, /catch/);
     assert.match(fn, /setSaveMessage\(null\)/);
   }
+  // Plan S15 — F9 moved this guarantee, it did not drop it. handleXmlChange no
+  // longer writes: it hands the command to the coalescer
+  // (lib/process/xml-save-coalesce.ts), which holds the trailing window and the
+  // in-flight guard. So the three things this test has always demanded — the
+  // message cleared before a write, a failure caught, and the ROLLBACK going to
+  // a previous XML rather than to the last keystroke — are asserted where they
+  // now live. `previousXml` became the coalescer's `acknowledged`, which is the
+  // last XML the SERVER took; that is strictly stronger than the local value
+  // this test used to name.
   const xml = fnBody(body, "handleXmlChange");
-  assert.match(xml, /previousXml/);
-  assert.match(xml, /catch/);
-  assert.match(xml, /setSaveMessage\(null\)/);
-  assert.match(xml, /bpmnXml: previousXml/);
+  assert.match(xml, /xmlSavesRef\.current\?\.submit\(xml\)/);
+
+  const write = fnBody(body, "writeXml");
+  assert.match(write, /setSaveMessage\(null\)/);
+
+  const failure = fnBody(body, "reportXmlSaveFailure");
+  assert.match(failure, /restore\.kind === "restore"/);
+  assert.match(failure, /bpmnXml: restore\.xml/);
+  assert.match(failure, /setSaveMessage\(message\)/);
+
+  const coalescer = src("lib/process/xml-save-coalesce.ts");
+  assert.match(coalescer, /acknowledged = xml;/);
+  assert.match(coalescer, /\{ kind: "restore", xml: acknowledged \}/);
+  assert.match(coalescer, /\(error: unknown\) => \{/);
+
   assert.doesNotMatch(body, HEX_OR_OKLCH);
 });
 

@@ -309,6 +309,11 @@ export interface ProcessState {
   streamType: string;
   bpmnXml: string;
   elementMeta: Record<string, BpmnElementMeta>;
+  /** Plan S15 — F9. The row's write stamp, as the API returned it. A client
+   * quotes it back as `expectedUpdatedAt` so a stale save is refused with 409
+   * instead of overwriting a newer one. Optional: a response from an API that
+   * predates the field simply carries none (`two-owners-two-cadences`). */
+  updatedAt?: string;
 }
 
 export interface AiGapSuggestion {

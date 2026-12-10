@@ -545,7 +545,7 @@
         "set_element_meta",
         "_run"
       ],
-      "last_modified": "2026-11-23T09:35:14Z",
+      "last_modified": "2026-12-10T06:10:28Z",
       "id": "services/api/process_router.py"
     },
     {
@@ -1496,7 +1496,7 @@
       "node_type": "CodebaseFile",
       "language": "typescript",
       "symbols": [],
-      "last_modified": "2026-12-05T19:38:07Z",
+      "last_modified": "2026-12-10T06:03:47Z",
       "id": "apps/web/lib/nested-honesty.test.ts"
     },
     {
@@ -1718,7 +1718,7 @@
         "ReviewQueue",
         "AuditEvent"
       ],
-      "last_modified": "2026-12-06T19:27:20Z",
+      "last_modified": "2026-12-10T05:46:39Z",
       "id": "apps/web/lib/types/index.ts"
     },
     {
@@ -2290,7 +2290,7 @@
         "commentService",
         "aiGapService"
       ],
-      "last_modified": "2026-11-25T08:57:41Z",
+      "last_modified": "2026-12-10T05:46:39Z",
       "id": "apps/web/lib/services/process-service.ts"
     },
     {
@@ -2934,7 +2934,7 @@
         "BpmnSelection",
         "BpmnEditor"
       ],
-      "last_modified": "2026-07-11T09:17:06Z",
+      "last_modified": "2026-12-10T05:46:39Z",
       "id": "apps/web/components/bpmn/bpmn-editor.tsx"
     },
     {
@@ -3071,7 +3071,7 @@
       "symbols": [
         "ProcessWorkspace"
       ],
-      "last_modified": "2026-12-05T21:24:39Z",
+      "last_modified": "2026-12-10T05:51:53Z",
       "id": "apps/web/components/process/process-workspace.tsx"
     },
     {
@@ -6692,6 +6692,55 @@
       "pillar": null,
       "created_at": "2026-12-09T19:46:15Z",
       "id": "rfc:designs/pb-122-function-directory-menu.md"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "typescript",
+      "symbols": [],
+      "last_modified": "2026-12-10T05:51:51Z",
+      "id": "apps/web/lib/process/xml-save-coalesce.test.ts"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "typescript",
+      "symbols": [
+        "XML_SAVE_DEBOUNCE_MS",
+        "TimerHandle",
+        "XmlRestore",
+        "XmlSaveCoalescerOptions",
+        "XmlSaveCoalescer",
+        "createXmlSaveCoalescer"
+      ],
+      "last_modified": "2026-12-10T05:46:39Z",
+      "id": "apps/web/lib/process/xml-save-coalesce.ts"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "python",
+      "symbols": [
+        "_client",
+        "_engagement",
+        "_state",
+        "_edited",
+        "_audit_rows",
+        "client",
+        "test_the_state_carries_the_write_stamp",
+        "test_a_matching_precondition_saves",
+        "test_a_stale_precondition_is_409",
+        "test_no_precondition_still_saves",
+        "test_the_precondition_can_fail",
+        "test_a_refused_write_records_no_audit_row"
+      ],
+      "last_modified": "2026-12-10T05:46:39Z",
+      "id": "services/api/tests/test_process_xml_precondition.py"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "Review \u2014 pb-122-function-directory-menu",
+      "source_file": ".agent-rfc/reviews/pb-122-function-directory-menu.md",
+      "pillar": null,
+      "created_at": "2026-12-10T06:11:01Z",
+      "id": "rfc:reviews/pb-122-function-directory-menu.md"
     }
   ],
   "edges": [
@@ -7259,6 +7308,16 @@
       "edge_type": "IMPORTS",
       "source": "apps/web/lib/config/credentials.test.ts",
       "target": "apps/web/lib/config/credentials.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/lib/process/xml-save-coalesce.test.ts",
+      "target": "apps/web/lib/process/xml-save-coalesce.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/tests/test_process_xml_precondition.py",
+      "target": "main.py"
     }
   ]
 }

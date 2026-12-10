@@ -230,7 +230,20 @@ batched behind another.
   levers declared rather than implied.
 - **S15 · One BPMN command, one save — and a precondition on the write** (F9).
   The largest slice: debounce, coalesce, an in-flight guard, and a precondition so
-  a stale save cannot overwrite a newer one.
+  a stale save cannot overwrite a newer one. **The `updated_at` compatibility
+  window, stated here because `two-owners-two-cadences` requires it:** the web
+  app and the API ship independently, so `expectedUpdatedAt` on `SaveXmlRequest`
+  is **optional**, and `ProcessStateModel` gains `updatedAt` so a client has a
+  value to quote back. Three combinations therefore have to keep working, and
+  `services/api/tests/test_process_xml_precondition.py` pins each: a new client
+  against a new API sends the stamp and gets **409** on a stale write; an **old
+  client** against a new API sends nothing and keeps last-write-wins, exactly as
+  before (`test_no_precondition_still_saves`); a **new client** against an old
+  API sends a field that Pydantic's default model config ignores, so the write
+  proceeds — no worse than today, and never an error the consultant sees. The
+  window stays open until a slice that owns both sides can make the field
+  required; nothing in this plan closes it, and closing it is not a
+  client-side change.
 
 Out of scope, each with its own backlog row and needing its own design: F3 (no
 create-class path — PB-106 area, tracked as the plan's S16 with its own record),
@@ -446,6 +459,22 @@ S5 adds a committed JSON baseline, not a dependency.
   component renders.
 - `out-of-order-and-repeated` — caught F9: two saves can arrive reversed, and
   the second overwrites the first; S15 adds the precondition.
+- `provenance-and-precedence` — F9's write had no stamp to argue from: whoever
+  saved last won, and nothing recorded which read the write was based on. S15
+  makes the row's `updated_at` the thing a client quotes back, so precedence is
+  decided by the server against a value the client can show.
+- `two-owners-two-cadences` — the web app and the API ship independently, so the
+  precondition field is optional and the compatibility window is stated in
+  `## Approach` above and pinned by `test_no_precondition_still_saves`.
+- `early-exit-keeps-the-record` — found while writing S15: `save_xml` assigned
+  the XML and then called `record_audit` with nothing between them, so a
+  rejection added anywhere after the assignment would have audited a save that
+  never happened. The 409 is raised **before** the assignment, and
+  `test_a_refused_write_records_no_audit_row` pins it.
+- `when-the-fallback-fails` — S15's rollback can itself race a new command. The
+  coalescer answers it explicitly: a failed write asks for the last
+  server-acknowledged XML, but reports `keep` instead when a newer command is
+  already queued, so the fallback never discards work the consultant can see.
 - `declared-vs-enforced` — caught F3 (a control the design specified and the
   build omitted) and drives P13's split of proven half from declared gap.
 - `backlog-discipline` — every deferred finding leaves this design with a row of

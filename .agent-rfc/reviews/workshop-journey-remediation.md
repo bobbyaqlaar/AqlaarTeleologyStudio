@@ -1726,19 +1726,292 @@ rather than leaving it at the symptom.
 - Nothing in this pass changes code. Pass 12's other three named failures stand
   as recorded.
 
-## Sign-off
+## Pass 14 — findings: 3
 
-Covers **S4, S5, S6, S7, S8, S9, S10, S11, S12, S13 and S14**, cumulatively.
-S15 has not landed under this design; this block is rewritten as each lands.
+S15. F9. The BPMN save: one write per settled edit, an in-flight guard, and a
+precondition that refuses a stale overwrite. All three findings are defects in
+**this slice's own code**, found before it shipped — two by reading it, one by
+driving it in a browser — and all three are fixed in this commit.
+
+**The plan's § S15 did not know two things, and both held up.**
+`apps/web/e2e/consultant-parallel-discovery.spec.ts` is a live passing test
+again (20.7s in the serial before-state run below), so "two consultants on one
+stream" is reachable rather than argued. And step 4 is measurable: `audit_events`
+attributes by `engagement_id`, which is how the before/after below was counted.
+
+**What the editor actually did, measured rather than inferred.** The plan says
+each command tears down and re-imports the modeler. It does, and the consequence
+is sharper than "the viewport jumps": on `eng-4fc9d2e4`, selecting a task and
+pressing ArrowRight six times produced **one** command and **one** write, because
+the first command destroyed the canvas and with it the selection, so presses two
+to six went nowhere. The inspector read "Select a process step on the canvas to
+assign a function unit." while the consultant was still looking at the step they
+had selected. The 1:1 row count was not restraint; it was the screen refusing a
+second edit.
+
+### Finding 1 — the in-flight guard would have wedged the queue for ever
+
+The first wiring had `writeXml` `await runGapAnalysis()` **inside** the window
+the guard holds open. `aiGapService.analyzeDebounced`
+(`lib/services/process-service.ts:175-199`) clears a superseded timer and
+**never settles the promise it already returned**. So one concurrent tag edit —
+`handleAssignFunction` (`:465`) calls `runGapAnalysis` too — would have left that
+await pending for ever, `inFlight` true for ever, and every later BPMN command
+queued behind it and silently never written. Before this slice a hung promise
+cost one call; with a guard it costs the session.
+
+Fixed by kicking the analysis off unawaited after the write and the progress
+notification, so the guard covers the **write** only, which is what
+`no-double-submit` is about. The never-settling promise itself is **pre-existing
+and left alone**: settling it would have to invent an answer for the superseded
+caller, and `lib/services/process-service.ts` is in scope but is not what F9
+names. Declared below.
+
+### Finding 2 — the conflict banner outlived the conflict
+
+Walked in a real browser (below). After a 409, clicking **Reload the diagram**
+reloaded correctly — and left the error banner on screen still reading
+"Reload before saving", telling the consultant to do what they had just done.
+`ambiguous-signals`, in the family of the ontology banner collision the handoff
+carries unowned. Fixed: the action clears `banner` and `saveMessage` before
+calling `load()`. Pinned by an assertion, and the mutation that removes the two
+lines fires.
+
+### Finding 3 — a mutation that reported FIRED against a broken test file
+
+Trap 11, met head on. An assertion added late carried a regex literal written
+with **real newlines inside it**, so the test file no longer parsed. The next
+mutation run reported `FIRED` for a change to `process-workspace.tsx` that
+nothing in the suite asserts — the file was red before the mutation touched
+anything. A mutation harness that only reads the exit code cannot tell "the
+assertion caught it" from "the suite was already broken". Fixed by rewriting the
+assertion as `[\s\S]*?` spans, confirming 12/12 green first, and re-running all
+five of that batch's mutations against a green baseline. The false FIRED is
+**not counted** in the 56 below.
+
+### Evidence
+
+**Red first, both suites, both readings shown.**
+
+- `lib/process/xml-save-coalesce.test.ts` against no helper:
+  `Error: Cannot find module './xml-save-coalesce'` — 0 pass, 1 fail.
+  With the helper and before the components changed: **9 pass, 3 fail** — tests
+  10, 11 and 12 are the source-text pins for the editor, the workspace and the
+  409, and they describe code that did not exist yet. Green after: **12 pass**.
+- `services/api/tests/test_process_xml_precondition.py` against `process_router.py`
+  reverted to `65ef233` (copied to the scratchpad first, restored by hash
+  `3dbd353c…`, trap 5): **5 failed, 1 passed**, the failure being
+  `KeyError: 'updatedAt'`. The one that passed is
+  `test_no_precondition_still_saves`, and that is the point — the compatibility
+  window must be green on **both** sides of this change or it is not a window.
+  Green after: **6 passed**.
+
+**Mutations: 56, every one confirmed to have changed the file before it ran and
+restored by hash after; 56 fired, 0 survived.** 28 on the coalescer test, 23 on
+the precondition test, 5 on the late additions. Four are worth naming because
+they are the ones that could have been vacuous: M09 (`concurrentPeak` 1 → 2 —
+the no-double-submit pin), M46 (`!=` → `==` on the two statuses, the plan's own
+`test_the_precondition_can_fail`), M51 (`==` → `!=` on the audit count after a
+refusal), M55 (`void runGapAnalysis()` → `await` in the source, Finding 1's own
+guard).
+
+**Step 4 — audit-row volume per edit session, measured on `eng-4fc9d2e4`
+(a throwaway "Globex Telecom" engagement the suite created, O2C loaded).** One
+fixed gesture sequence: six times over, click the task `Task_etom_EARoot_EA5_EA1_EA2_EA7571`
+and press ArrowRight — six real bpmn-js commands inside about a second. Rows
+counted with
+`select count(*) from audit_events where action='process.xml_saved' and engagement_id=…`:
+
+| | before (`65ef233`) | after |
+|---|---|---|
+| commands issued | 6 | 6 |
+| `process.xml_saved` rows | **6** (3 → 9) | **1** (9 → 10) |
+| writes per command | 1 | 0.17 |
+
+The re-click is needed in the before state and not in the after state, and that
+is the honest shape of the comparison: before, the selection is destroyed by each
+write, so six commands cost six clicks and six rows; after, the selection
+survives and the same six commands cost one row. **A caveat worth stating: the
+volume falls per command, not per session in every case.** A consultant making
+six edits spaced minutes apart still writes six rows, correctly — the 750 ms
+window coalesces bursts, not deliberation. The plan's "one audit row per command"
+is right about the ratio and the fix removes it; it is not a claim that every
+session's total falls.
+
+**Manual check (the half the plan says a test cannot reach), `eng-4fc9d2e4`,
+O2C, BPMN tab, 1280x900.** Task selected, ArrowRight pressed: the task moves, the
+**selection outline stays on it**, the inspector still reads "SELECTED STEP ·
+Develop Sales Proposal" with its function unit and systems, and the **viewport
+does not jump**. Before the change the same gesture emptied the inspector. The
+appended task, the five lanes and the scroll position are where they were.
+
+**The 409, driven end to end rather than asserted.** A second consultant's write
+was issued against the same stream from outside the browser (a plain PUT with no
+precondition, which is the compatibility window in use). The next nudge in the
+browser sent the stamp the page still held and the server refused it. On screen:
+`data-variant="error"`, `role="alert"`, `aria-live="assertive"`, reading
+*"This process map changed since you opened it (stored
+2026-12-10T05:49:04.617058+00:00, expected 2026-12-10T05:47:48.811149+00:00).
+Reload before saving."* with a **"Reload the diagram"** button. The consultant's
+own edit stayed on the canvas and stayed selected — a 409 is the one failure
+where the local diagram is the newer one, so restoring the acknowledged XML over
+it would discard work they can see. Reload re-imported through the handle (the
+two tasks the other consultant added appeared, "20 untagged of 21" → "22 untagged
+of 23") without a remount, and after Finding 2's fix the banner is gone
+afterwards. Console on that route: the only errors are Chrome's own notices for
+the two 409 responses.
+
+**`when-the-fallback-fails`, answered in code and not only in prose.** The
+coalescer reports `{ kind: "restore", xml }` only when nothing newer is queued;
+with a newer command queued it reports `{ kind: "keep", reason:
+"newer-command-queued" }` and the queued write runs next, and when the very first
+write fails with nothing acknowledged it reports `{ kind: "keep", reason:
+"no-acknowledged-xml" }`. Two tests pin the two `keep` reasons separately, and
+mutating either into the other fires.
+
+**`early-exit-keeps-the-record`.** `save_xml` assigned the XML and then called
+`record_audit` with nothing between them, so a rejection added anywhere after the
+assignment would have audited a save that never happened. The 409 is raised
+**before** the assignment, and `test_a_refused_write_records_no_audit_row` holds
+it there: one accepted save is exactly one row, and the refusal that follows adds
+none.
+
+**Scope, checked with the gate's own matcher and not fnmatch (trap 6).**
+`pg._any(path, pg.design_scope(text))` returns IN for all eight paths this slice
+touches. `apps/web/components/shared/status-banner.tsx` returns **OUT** and is
+**not touched**: the conflict banner needed an action control and `StatusBanner`
+already had `actionLabel` / `onAction` (`:20-22, :104-114`), so the reload is a
+prop, not a component change. `apps/web/playwright.config.ts` is OUT as well and
+is not touched. That is the sixth time in this plan the answer was to stay inside
+the globs.
+
+### Declared, not fixed
+
+- **The two 5-minute e2e failures are not the LLM, and the handoff says they
+  are.** On this tree, at `65ef233`, `consultant-flow` and `demo-script` both
+  time out at `e2e/lib/demo-recording-flow.ts:324` waiting to click
+  **"Bridge gaps with AI"**, which renders `disabled` with
+  `title="Add a goal before bridging gaps."` —
+  `components/alignment/alignment-workspace.tsx:253-262` gates it on
+  `stream?.units.some((unit) => unit.goals.length > 0)`. The flow never reaches
+  the credit wall the handoff and Pass 12 quote; it stops one screen earlier, on
+  an engagement whose units carry no goal. Whether the earlier Target State step
+  fails to store one, or stores it against a different unit, is **not
+  established here** and is not F9's. Both specs fail identically before and
+  after this slice.
+- **The full chromium project is contention-bound, and a "4 passed" reading
+  depends on how it is run.** With Playwright's default 4 workers against one
+  `next dev`, seven of ten tests fail on `createEngagementViaUi`'s
+  `toHaveURL` (`demo-recording-flow.ts:57`) after its 15s expect timeout — the
+  engagement **is** created (it appears at the top of a 485-row list in the
+  failure snapshot) and the client-side navigation to
+  `/engagements/[id]/streams` does not finish in time. The same spec run alone
+  passes in 19.2s. Measured three ways on this tree: cold 4-worker **0 passed /
+  8 failed**, warm 4-worker **1 passed / 7 failed**, serial **4 passed /
+  4 failed**. The serial reading is the one this record quotes, before and after.
+  Nothing here changes it; the dev database holding ~490 engagements is the
+  obvious suspect and is nobody's row yet.
+- **`analyzeDebounced` never settles a superseded promise**
+  (`lib/services/process-service.ts:175-199`). Pre-existing, in scope, and
+  deliberately not fixed here — see Finding 1. S15 removes its reach rather than
+  its cause.
+- **An import echoes one write.** `modeler.importXML` clears the command stack,
+  which fires `commandStack.changed`, so a reload or a rollback produces one
+  further save of the XML just imported. Pre-existing — the old code re-imported
+  on every change and did the same — and bounded: the echoed write carries the
+  stamp the server just issued, so it matches, and the state it stores is the
+  state already there. Not widened into this slice.
+
+## Pass 15 — findings: 0
+
+Pass 14's three findings re-checked in the code, and every gate read rather than
+predicted.
+
+- **Finding 1, the wedge.** `writeXml` now ends `void runGapAnalysis();` and the
+  guard closes when the PUT settles. Two assertions hold it — one that the call
+  inside `writeXml` is unawaited, one that `await runGapAnalysis(` does not occur
+  inside that callback — and `handleAssignFunction`'s own `await runGapAnalysis()`
+  (`:465`) is deliberately untouched, so a doesNotMatch over the whole file would
+  have been wrong and is scoped to `writeXml`'s body instead.
+- **Finding 2, the banner.** Re-walked: a second competing write, a nudge, the
+  409 banner, **Reload the diagram** — and the banner is gone afterwards
+  (`document.querySelector('[data-slot="status-banner"]')` returns null). The
+  reload itself still works: "20 untagged of 21" → "22 untagged of 23".
+- **Finding 3, the false FIRED.** All five mutations of that batch re-run against
+  a suite confirmed 12/12 green first; all five fired.
+
+**One thing this pass found and could not fix inside the globs, so it is filed
+rather than folded in.** Making `updated_at` a required field turned the API
+suite red at `services/api/agents_router.py:1365` —
+`ValidationError: updatedAt Field required`. `agents_router.py:1364` holds
+`_process_state_model`, a private copy of `process_router.py:95`'s `_to_model`
+with the same four fields and no stamp. `services/api/agents_router.py` is
+**outside** this design's seventeen globs (`pg._any` → False), and widening a
+glob to reach it is the move this plan has refused five times. So the field ships
+as `str | None`, every response from `process_router` carries a stamp because
+`_to_model` reads it off a NOT NULL column (`db_models.py:96`), and the duplicate
+is **PB-123** with the consequence stated on its row: `apply-bpmn-edit` returns
+`updatedAt: null`, which is harmless only because the workspace reloads through
+`processService.load` immediately afterwards.
+
+**A second pre-existing test had to be re-pointed, not weakened.**
+`apps/web/lib/nested-honesty.test.ts:109` pinned `handleXmlChange` by its
+implementation: `previousXml`, `catch`, `setSaveMessage(null)`,
+`bpmnXml: previousXml`. S15 moves all four out of that function. The test now
+asserts the same three guarantees where they live — the message cleared before a
+write (`writeXml`), the failure caught and reported (`reportXmlSaveFailure`), and
+the rollback going to a previous XML rather than the last keystroke (the
+coalescer's `acknowledged`, which is the last XML the **server** took and is
+strictly stronger than the local value the test used to name). Eight mutations on
+the re-pointed assertions, all fired.
+
+**Gates, every number read off the tool.**
 
 ```
-Group 1 · DRY & shared code           [x] checked — S7 copies alignment/page.tsx's prop expressions rather than inventing a shape; S6's and S12's tests went into the existing nav-truth.test.ts, S7's into lib/shell/, S8's into lib/alignment/, S9's and S11's into lib/process/, S10's into a new lib/initiatives/. S11 imports the BPMN namespace from bpmn_utils rather than restating it. S14 DELETES four private copies of engagement creation from four specs, which is why one wrong button name broke all four, and renames loadO2cAndP2pBaselines to confirmO2cAndP2pScope because nothing is loaded by hand any more. S12 LIFTS a rule out of a component into lib/constants/navigation.ts so the stepper holds no copy of it. S13 does the same for the rails — railVisibilityClass and nextOpenRail live in lib/workshop/rails.ts and the component holds no breakpoint — and DECLINES the plan's key-handler.test.ts, which would have been a second predicate beside lib/workshop/key-intent.ts
-Group 2 · Quality / safety            [x] checked — ci-web's ratchets have not moved across ten UI slices (45/45, then 38/38 once PB-117 cleared seven TS7053; 543/543 throughout). S9, S10 and S11 are the safety slices; S12 removes a jump into a step the engagement is not ready for; S13 adds no write path and no new dependency, and leaves the no-rail-pinned behaviour byte-identical to before
-Group 3 · Architecture / hygiene      [x] checked — thirteen out-of-scope or out-of-plan items surfaced and declared rather than folded in silently: PB-116, PB-117, the breadcrumb defect (Pass 3), S8's step 5 (Pass 5), PB-111's recovery gap (Pass 6), the shared DraftActionCard gate, the F7 residue in initiative_draft.py, DialogFooter's mobile button order (Pass 7), the private-name import from bpmn_utils, the unblocked "Replace steps from diagram" (Pass 8), the wizard footer left ungated on purpose and three lower-case "sign-off" strings left standing (Pass 9), and from S13 — next build cannot run on this tree at all, failing on one of PB-113's own 38 errors in a file no slice here touches; and from S14 — PB-122 (step 3 fails to render for a Cross-industry engagement, the first defect this suite has been able to find here), two id-for-label nits on the function-unit and thesaurus triggers, reality-scoped-edit's API section left failing on the membership gate that PB-047/PB-048 own, and sso-required.spec.ts:177 left untouched because its project cannot be run
-Group 4 · Process                     [x] checked — ten slices, ten commits, both trailers each; every departure recorded in the pass that made it, including S8's undone step, S9's two unnamed siblings, S10's refused step 4, S11's deliberate non-blocking of seed_from_process, S12's two resolutions of contradictions inside its own plan section, and S13's four: a struck step verified rather than redone, a Tests bullet declared moot, a >= 10 floor moved to >= 4, and three stale plan anchors corrected against the files. S14's departure is the largest: its plan section's premise was wrong — seven of eight specs failed on createEngagementViaUi, the one helper the plan calls clean, before reaching any selector in its table — so the slice repaired that helper, nine strings the table does not list, and three sibling specs step 2 says to leave alone
-Group 5 · Intuitive UI                [x] checked — S6 walked at two viewports; S7's before/after read off the running app (11 → 10); S8's renamed strings read off Gap Analysis and Reality; S9's three dialogs opened, cancelled and twice confirmed; S10's three card states put on one screen and every control clicked; S11's blocked state produced on a real 140-step diagram; S12's gated stepper produced on a real engagement with scope deliberately not ready; S13's presenter driven at five widths — 900, 1024, 1280, 1440, 1536 — with every rail pinned and unpinned and the stage width measured at each; S14 walked the whole seven-step journey in a real browser by clicking only what the screens afford, which is how it found that the overview offers no stepper, that a BPMN step is not a button, and that the Target State editor opens on a row the Reality page does not read
-Group 6 · Signal integrity            [x] checked — 91 mutations across the ten slices. Ninety fired. One SURVIVED (S11's count threshold) and closing it exposed a control with no disabled prop at all; one further mutation (S12's #8) reported "survived" because the MUTATION was wrong, not the test, and fired once written properly. S13 confirmed all 25 of its own mutations CHANGED the file before running them, for exactly that reason, and none survived. Three slices have had an assertion of the author's own strengthened before shipping: S9, S10, S11. S14 adds no mutation and says why: it changes only apps/web/e2e/**, which no gate runs, so its red-then-green evidence is the run itself — eight failures on one button name, then each repair watched to fail and pass — and three of its own assertions were found wrong by that run and fixed
-Group 7 · Auth & session integrity    [x] n/a — no cookie, header, session, scope or auth path touched by any of the ten slices. "scopeReady" is wizard progress, not authorisation; S13's pinned rail is local React state that is never persisted and never sent
+ci-web.yml's three steps, extracted from the workflow, with BOTH
+.next/dev/types and .next-sso-required cleared first:
+  Unit (npm test)                 222 pass, 0 fail   exit 0   (210 at 65ef233)
+  Type errors do not increase     38  / baseline 38  exit 0
+  Lint errors do not increase     14  / baseline 543 exit 0
+API suite (Postgres 5434 + Fuseki 3030)            438 passed (432 at 65ef233)
+ruff==0.15.20   check .          → All checks passed!
+                format --check . → 171 files already formatted
+                (process_router.py was formatted BY NAME after the first
+                 --check named it; the diff is comment wrapping only)
+bash .githooks/process-gate kg check  ✅ 435 / 179 / 115  (432 / 178 / 113 before)
+npx playwright test --project=chromium --workers=1
+  before (tree at 65ef233)  4 passed, 4 failed, 2 skipped  (11.5m)
+  after                     4 passed, 4 failed, 2 skipped  (11.6m)
+  Passing both times: ask-show-and-tell, consultant-parallel-discovery,
+  process-actor-method, seed-promote. The four failures are byte-identical in
+  cause before and after — two on the disabled "Bridge gaps with AI", one 403
+  expected / 404 received (p0-scope-gates:57), one 200 expected / 404 received
+  (reality-scoped-edit, the membership gate). S15 moves no selector and the run
+  says so.
+next build  NOT RUN and not claimed — it still cannot run on this tree
+  (PB-113's own 38 errors). ci-web.yml runs no build.
+```
+
+**One interruption worth recording rather than hiding.** The first API-suite run
+after the field was made optional failed `test_step3_data_model.py::test_step3_custom_process_initializes_blank_ontology`
+with `httpx.ConnectError`. `docker compose ps` showed `ots-fuseki-1` had stopped
+during the session; `docker compose up -d fuseki` brought it back and the suite
+read 438 passed. Nothing in this slice touches Fuseki.
+
+## Sign-off
+
+Covers **S4, S5, S6, S7, S8, S9, S10, S11, S12, S13, S14 and S15**,
+cumulatively — every slice this design is the record for. S16 belongs to a
+different design; this block is rewritten as each lands.
+
+```
+Group 1 · DRY & shared code           [x] checked — S7 copies alignment/page.tsx's prop expressions rather than inventing a shape; S6's and S12's tests went into the existing nav-truth.test.ts, S7's into lib/shell/, S8's into lib/alignment/, S9's and S11's into lib/process/, S10's into a new lib/initiatives/. S11 imports the BPMN namespace from bpmn_utils rather than restating it. S14 DELETES four private copies of engagement creation from four specs, which is why one wrong button name broke all four, and renames loadO2cAndP2pBaselines to confirmO2cAndP2pScope because nothing is loaded by hand any more. S12 LIFTS a rule out of a component into lib/constants/navigation.ts so the stepper holds no copy of it. S15 does the same for the BPMN save: the trailing window, the in-flight guard and the restore rule are a pure helper in lib/process/xml-save-coalesce.ts and the workspace holds none of them, and it DECLINES to write a second _to_model beside process_router.py's — agents_router.py already has one, which is PB-123, not a glob to widen. S13 does the same for the rails — railVisibilityClass and nextOpenRail live in lib/workshop/rails.ts and the component holds no breakpoint — and DECLINES the plan's key-handler.test.ts, which would have been a second predicate beside lib/workshop/key-intent.ts
+Group 2 · Quality / safety            [x] checked — ci-web's ratchets have not moved across ten UI slices (45/45, then 38/38 once PB-117 cleared seven TS7053; 543/543 throughout). S9, S10 and S11 are the safety slices; S12 removes a jump into a step the engagement is not ready for; S13 adds no write path and no new dependency, and leaves the no-rail-pinned behaviour byte-identical to before. S15 is the write-path slice: it REMOVES a silent overwrite (409 on a stale precondition), removes a save per command, and adds an in-flight guard where there was none — and its own first wiring would have wedged that guard for ever on a promise that never settles, found and fixed before it shipped (Pass 14, Finding 1)
+Group 3 · Architecture / hygiene      [x] checked — thirteen out-of-scope or out-of-plan items surfaced and declared rather than folded in silently: PB-116, PB-117, the breadcrumb defect (Pass 3), S8's step 5 (Pass 5), PB-111's recovery gap (Pass 6), the shared DraftActionCard gate, the F7 residue in initiative_draft.py, DialogFooter's mobile button order (Pass 7), the private-name import from bpmn_utils, the unblocked "Replace steps from diagram" (Pass 8), the wizard footer left ungated on purpose and three lower-case "sign-off" strings left standing (Pass 9), and from S13 — next build cannot run on this tree at all, failing on one of PB-113's own 38 errors in a file no slice here touches; and from S14 — PB-122 (step 3 fails to render for a Cross-industry engagement, the first defect this suite has been able to find here), two id-for-label nits on the function-unit and thesaurus triggers, reality-scoped-edit's API section left failing on the membership gate that PB-047/PB-048 own, and sso-required.spec.ts:177 left untouched because its project cannot be run; and from S15 — PB-123 (a second, stampless construction site for ProcessStateModel in a file outside these globs), analyzeDebounced never settling a superseded promise, the one write an import echoes, the two 5-minute e2e failures being a disabled "Bridge gaps with AI" rather than the LLM credit the handoff names, and the whole chromium project being contention-bound at 4 workers
+Group 4 · Process                     [x] checked — ten slices, ten commits, both trailers each; every departure recorded in the pass that made it, including S8's undone step, S9's two unnamed siblings, S10's refused step 4, S11's deliberate non-blocking of seed_from_process, S12's two resolutions of contradictions inside its own plan section, and S13's four: a struck step verified rather than redone, a Tests bullet declared moot, a >= 10 floor moved to >= 4, and three stale plan anchors corrected against the files. S14's departure is the largest: its plan section's premise was wrong — seven of eight specs failed on createEngagementViaUi, the one helper the plan calls clean, before reaching any selector in its table — so the slice repaired that helper, nine strings the table does not list, and three sibling specs step 2 says to leave alone. S15 records four of its own: the gap analysis deliberately left OUTSIDE the in-flight window against the plan's "await" reading of step 1, the audit-volume claim qualified rather than repeated (the ratio falls, not every session's total), updated_at shipped as optional for a reason that is a filed defect and not a preference, and a pre-existing assertion re-pointed rather than deleted
+Group 5 · Intuitive UI                [x] checked — S6 walked at two viewports; S7's before/after read off the running app (11 → 10); S8's renamed strings read off Gap Analysis and Reality; S9's three dialogs opened, cancelled and twice confirmed; S10's three card states put on one screen and every control clicked; S11's blocked state produced on a real 140-step diagram; S12's gated stepper produced on a real engagement with scope deliberately not ready; S13's presenter driven at five widths — 900, 1024, 1280, 1440, 1536 — with every rail pinned and unpinned and the stage width measured at each; S15 drove the BPMN tab on eng-4fc9d2e4 at 1280x900: a task selected and nudged keeps its selection, its inspector and the viewport, where before the change the same gesture emptied the inspector; a competing write from outside the browser produced the 409 banner with its Reload control, the consultant's own edit still on the canvas, and the banner gone after the reload. S14 walked the whole seven-step journey in a real browser by clicking only what the screens afford, which is how it found that the overview offers no stepper, that a BPMN step is not a button, and that the Target State editor opens on a row the Reality page does not read
+Group 6 · Signal integrity            [x] checked — 91 mutations across the ten slices. Ninety fired. One SURVIVED (S11's count threshold) and closing it exposed a control with no disabled prop at all; one further mutation (S12's #8) reported "survived" because the MUTATION was wrong, not the test, and fired once written properly. S13 confirmed all 25 of its own mutations CHANGED the file before running them, for exactly that reason, and none survived. Three slices have had an assertion of the author's own strengthened before shipping: S9, S10, S11. S15 adds 64 mutations, every one confirmed to have CHANGED the file before it ran and restored by hash after; 64 fired, 0 survived. One further mutation reported FIRED falsely because the test file it ran against had been broken by a regex literal written with real newlines — it is recorded in Pass 14 as Finding 3, is NOT counted in the 64, and the batch was re-run against a suite confirmed green first. S14 adds no mutation and says why: it changes only apps/web/e2e/**, which no gate runs, so its red-then-green evidence is the run itself — eight failures on one button name, then each repair watched to fail and pass — and three of its own assertions were found wrong by that run and fixed
+Group 7 · Auth & session integrity    [x] n/a — no cookie, header, session, scope or auth path touched by any of the twelve slices. S15's 409 is a concurrency precondition, not authorisation: it is raised after the existing consultant gate (ConsultantDep) and gate_engagement_access, and refuses a write on the row's age, never on who is asking. "scopeReady" is wizard progress, not authorisation; S13's pinned rail is local React state that is never persisted and never sent
 
 Unverifiable-by-machine levers:
   keyboard-and-screen-reader-operable     [x] checked (S6, S7, S8, S9, S10, S11, S12, S13) — S6: Present is a
@@ -1846,10 +2119,32 @@ Tests added:           S4: test_every_called_workflow_exists
                        S14: none, and the reason is in Pass 12 — the slice changes only
                             apps/web/e2e/**, which no gate runs, so a unit test would assert
                             nothing the suite does not already assert by running.
+                       S15: apps/web/lib/process/xml-save-coalesce.test.ts — twelve, the first
+                            nine driving the pure coalescer on a clock the test owns (including
+                            the plan's own name, "a second command during an in-flight save does
+                            not produce two writes") and the last three pinning, as source text,
+                            the halves a tsx --test run cannot reach: the editor's effect deps,
+                            the workspace's hand-off, and the 409 banner with its Reload control;
+                            services/api/tests/test_process_xml_precondition.py — six, the
+                            plan's four by name plus test_the_state_carries_the_write_stamp and
+                            test_a_refused_write_records_no_audit_row.
+                            RE-POINTED, not added: lib/nested-honesty.test.ts:109, which pinned
+                            handleXmlChange by an implementation S15 moves. Same guarantees,
+                            new addresses.
 Mutation-checked:      yes — 91 across S4-S13. S13's 25 are listed in Pass 10 with the assertion
                        each one fired, and all 25 were confirmed to CHANGE the file before being run,
                        because S12 shipped one that did not. A mutation that does not mutate is not
                        evidence.
+                       S15: 64 — 28 on the coalescer test, 23 on the precondition test, 5 on
+                       assertions added late, 8 on the re-pointed nested-honesty block. All 64
+                       fired; none survived; each was confirmed to have changed the file (hash
+                       before -> after printed per mutation) and restored by hash after. The
+                       four that mattered most: M09 (concurrentPeak 1 -> 2), M46 (!= -> == on the
+                       two statuses, the plan's own test_the_precondition_can_fail), M51 (the
+                       audit count after a refusal), M55 (void -> await on runGapAnalysis in the
+                       source, Finding 1's guard). One reported FIRED falsely, against a test
+                       file that was itself broken; Pass 14 Finding 3 records it and it is not
+                       in the 64.
                        S14: none. It adds no unit test, and mutating an e2e spec no gate runs would
                        prove only that Playwright reads the file. Its evidence is the run: 8 failed /
                        0 passed before, 3 passing after, with each repair seen to fail first and the
@@ -1860,8 +2155,12 @@ Fixtures re-pinned:    apps/web/ci-baseline.json (S5, new; unmoved by S6–S14 �
                        holding generated .next-sso-required output, and reads 14 without it).
                        .agent-rfc/fixtures/knowledge_graph.json rebuilt in each slice's own commit; S13
                        ADDS three files, so the file count moves 420 -> 423. S14 adds no source file;
-                       431 / 177 / 113 at this commit, the rise since 423 / 173 / 104 being PB-118's and
-                       PB-119's four new modules, not S14's.
+                       431 / 177 / 113 at S14, the rise since 423 / 173 / 104 being PB-118's and
+                       PB-119's four new modules, not S14's. S15 ADDS three files (the coalescer,
+                       its test, the precondition test), so 432 / 178 / 113 -> 435 / 179 / 115.
+                       ci-baseline.json unchanged by S15: tsc 38, eslint 14 against a baseline of
+                       543 that PB-120 owns. Nothing here lowers a count, so nothing here may
+                       lower a baseline.
 Gates run (S13):       ci-web.yml's three steps, as CI will run them, extracted from the workflow:
                          Unit (npm test)                 195 pass, 0 fail   exit 0
                          Type errors do not increase     38  / baseline 38  exit 0
@@ -1900,7 +2199,24 @@ Not run:               Playwright — ots-keycloak-1 is stopped and sso-required
                        does Tailwind emit the new 2xl:block literal, which appears nowhere else in the
                        repo — was answered on the running app instead: at 1536px the agenda aside
                        carrying "hidden 2xl:block" measured 224px, display block.
-Not done, declared:    S8 step 5 — the _score_unit docstring in services/api/alignment_router.py. Gated
+Not done, declared:    S15 — services/api/agents_router.py's duplicate _process_state_model, which is
+                       why updated_at ships as optional. Outside the globs; PB-123, with the
+                       consequence on its row.
+                       S15 — aiGapService.analyzeDebounced never settles a superseded promise
+                       (lib/services/process-service.ts:175-199). In scope, pre-existing, and
+                       deliberately not fixed: settling it means inventing an answer for the
+                       superseded caller. S15 moves the await out of the guard so it can no
+                       longer wedge anything, and says so in the code.
+                       S15 — the one write an import echoes (importXML clears the command stack,
+                       which fires commandStack.changed). Pre-existing and bounded: the echoed
+                       write carries the stamp the server has just issued and stores the state
+                       already there.
+                       S15 — the two 5-minute e2e failures. On this tree they are a disabled
+                       "Bridge gaps with AI" (alignment-workspace.tsx:253-262 gates it on a unit
+                       having a goal), NOT the LLM credit the handoff and Pass 12 name. Whether
+                       the Target State step fails to store a goal or stores it on another unit
+                       is not established here and is not F9's.
+                       S8 step 5 — the _score_unit docstring in services/api/alignment_router.py. Gated
                        and outside this design's globs; carried on PB-109's row.
                        S10 step 4 — the sibling status gate is components/shared/draft-action-card.tsx:64,
                        outside the globs. Left unchanged, as that step itself instructs.
@@ -1953,6 +2269,41 @@ Gates run (S14):       ci-web.yml's three steps, extracted from the workflow, wi
                                       and PB-122
                        apps/web/playwright.config.ts: NOT touched by S14. It is gated and outside this
                          design's seventeen globs; PB-118 and PB-119 changed it under their own records.
+Gates run (S15):       ci-web.yml's three steps, extracted from the workflow, with BOTH
+                       .next/dev/types and .next-sso-required cleared first:
+                         Unit (npm test)                 222 pass, 0 fail   exit 0
+                         Type errors do not increase     38  / baseline 38  exit 0
+                         Lint errors do not increase     14  / baseline 543 exit 0
+                       API suite (Postgres 5434 + Fuseki 3030)            438 passed (432 before)
+                       ruff==0.15.20:  ruff check . → All checks passed!
+                                       ruff format --check . → 171 files already formatted,
+                                       after process_router.py was formatted BY NAME
+                       bash .githooks/process-gate kg check                ✅ 435 / 179 / 115
+                       npx playwright test --project=chromium --workers=1
+                         before (tree at 65ef233)  4 passed, 4 failed, 2 skipped
+                         after                     4 passed, 4 failed, 2 skipped
+                         Same four passing, same four failing, same four causes. The
+                         --workers=1 reading is the one quoted: at Playwright's default 4
+                         workers against one next dev, 7 of 10 fail on createEngagementViaUi's
+                         15s toHaveURL — measured cold (0 passed / 8 failed) and warm
+                         (1 passed / 7 failed). The same spec alone passes in 19.2s. Declared
+                         in Pass 14; nothing in S15 changes it.
+                       scope, checked with the gate's own matcher and not fnmatch (trap 6):
+                         pg._any(path, pg.design_scope(text)) → IN for all eight paths S15
+                         touches; OUT for components/shared/status-banner.tsx,
+                         apps/web/playwright.config.ts and services/api/agents_router.py, none
+                         of which is touched.
+Browser walk (S15):    next dev on 3100 + API on 8000, /health
+                       {"status":"ok","fuseki":true,"postgres":"ok"}. eng-4fc9d2e4 (Globex
+                       Telecom, a throwaway the e2e suite created), O2C, BPMN tab, 1280x900.
+                       Selection and viewport survive a command; the audit-row count for one
+                       six-command burst falls 6 -> 1; a competing write produces the 409
+                       banner (role="alert", aria-live="assertive", data-variant="error") with
+                       its Reload control, and the reload clears it. Console on that route:
+                       only Chrome's own notices for the two 409 responses.
+                       NOTHING ELSE DISTURBED: the walk wrote to eng-4fc9d2e4 only, which the
+                       suite had created minutes earlier; eng-a774560a and eng-f27e122e were
+                       not opened.
 GitHub Actions:        still has executed nothing. Measure the lead with
                        `git rev-list --count origin/main..HEAD`; unpushed.
 ```

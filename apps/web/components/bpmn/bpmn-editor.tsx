@@ -9,6 +9,11 @@ import "bpmn-js/dist/assets/bpmn-font/css/bpmn-embedded.css";
 
 export interface BpmnEditorHandle {
   selectElement: (elementId: string) => void;
+  /** Plan S15 — F9. Replace the diagram from outside without tearing the
+   * modeler down. `xml` is read once per mount (see the effect below), so an
+   * external change — a reload, a rollback, an AI structure proposal — comes
+   * through here instead of through a dependency that destroys the canvas. */
+  importXml: (nextXml: string) => Promise<void>;
 }
 
 export interface BpmnSelection {
@@ -33,11 +38,18 @@ export const BpmnEditor = forwardRef<BpmnEditorHandle, BpmnEditorProps>(
     const modelerRef = useRef<BpmnModeler | NavigatedViewer | null>(null);
     const onSelectionChangeRef = useRef(onSelectionChange);
     const onXmlChangeRef = useRef(onXmlChange);
+    // Plan S15 — F9. The modeler effect below used to list `xml`, and its
+    // cleanup is modeler.destroy(), so every command the editor reported came
+    // back as a prop and tore the canvas down — losing selection, zoom and
+    // scroll mid-drag. The XML is held here instead and imported once per
+    // mount; later external changes arrive through importXml on the handle.
+    const xmlRef = useRef(xml);
 
     useEffect(() => {
       onSelectionChangeRef.current = onSelectionChange;
       onXmlChangeRef.current = onXmlChange;
-    }, [onSelectionChange, onXmlChange]);
+      xmlRef.current = xml;
+    }, [onSelectionChange, onXmlChange, xml]);
 
     useImperativeHandle(ref, () => ({
       selectElement(elementId: string): void {
@@ -49,6 +61,21 @@ export const BpmnEditor = forwardRef<BpmnEditorHandle, BpmnEditorProps>(
         const element = modeler.get("elementRegistry").get(elementId);
         if (element) {
           modeler.get("selection").select(element);
+        }
+      },
+
+      async importXml(nextXml: string): Promise<void> {
+        const modeler = modelerRef.current;
+        xmlRef.current = nextXml;
+        if (!modeler) {
+          // Not mounted yet: the mount effect imports xmlRef.current.
+          return;
+        }
+
+        try {
+          await modeler.importXML(nextXml);
+        } catch {
+          onSelectionChangeRef.current(null);
         }
       },
     }));
@@ -101,7 +128,7 @@ export const BpmnEditor = forwardRef<BpmnEditorHandle, BpmnEditorProps>(
         });
       }
 
-      void modeler.importXML(xml).catch(() => {
+      void modeler.importXML(xmlRef.current).catch(() => {
         onSelectionChangeRef.current(null);
       });
 
@@ -109,7 +136,10 @@ export const BpmnEditor = forwardRef<BpmnEditorHandle, BpmnEditorProps>(
         modeler.destroy();
         modelerRef.current = null;
       };
-    }, [readOnly, xml]);
+      // `xml` is deliberately absent: see xmlRef above. A readOnly change must
+      // still rebuild, because that picks the modeler class (NavigatedViewer
+      // vs BpmnModeler) a few lines up.
+    }, [readOnly]);
 
     return (
       <div className="relative h-full min-h-[420px] overflow-hidden rounded-lg border border-border bg-card">

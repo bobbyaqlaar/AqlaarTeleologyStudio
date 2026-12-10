@@ -43,6 +43,12 @@ import {
   processService,
 } from "@/lib/services/process-service";
 import { primaryBeforeDraft } from "@/lib/primary-before-draft";
+import { BackendApiError } from "@/lib/api/backend";
+import {
+  createXmlSaveCoalescer,
+  type XmlRestore,
+  type XmlSaveCoalescer,
+} from "@/lib/process/xml-save-coalesce";
 import { processModelService } from "@/lib/api/process-model-service";
 import {
   runWorkspaceLoad,
@@ -80,6 +86,9 @@ type InspectorTab = "tag" | "steps" | "notes";
 type BannerState = {
   variant: "info" | "success" | "warning" | "error";
   message: string;
+  /** Plan S15 — F9. A refused stale write needs a way back, not just a word. */
+  actionLabel?: string;
+  onAction?: () => void;
 } | null;
 
 interface ProcessWorkspaceProps {
@@ -142,6 +151,15 @@ export function ProcessWorkspace({
   const [loadKind, setLoadKind] = useState<WorkspaceLoadKind>("ok");
   const [pendingReplaceSteps, setPendingReplaceSteps] = useState(false);
   const loadGeneration = useRef(0);
+  // Plan S15 — F9. What the mounted editor already holds, so an external
+  // change is imported and the editor's own output is not echoed back at it.
+  const editorXmlRef = useRef<{ key: string; xml: string } | null>(null);
+  // The `updatedAt` the API last returned: this client's precondition.
+  const ackUpdatedAtRef = useRef<string | undefined>(undefined);
+  // The editor's mount identity. It is deliberately the same expression the
+  // `key` below uses: a change here is a remount, and a remount imports the
+  // XML it is handed rather than needing one pushed.
+  const editorKey = `${engagementId}-${streamType}-${canEditAll ? "edit" : "view"}`;
 
   const directory = useMemo(
     () => resolveEnterpriseFunctions(enterpriseFunctions, functionUnits),
@@ -472,33 +490,154 @@ export function ProcessWorkspace({
     }
   };
 
-  const handleXmlChange = async (xml: string): Promise<void> => {
+  // Plan S15 — F9, step 1. One write per settled edit, not one per bpmn-js
+  // command. The pure half — the trailing window, the in-flight guard and the
+  // rule for a restore that races a newer command — is
+  // lib/process/xml-save-coalesce.ts.
+  const writeXml = useCallback(
+    async (xml: string): Promise<void> => {
+      setSaveMessage(null);
+      const next = await processService.saveXml(
+        engagementId,
+        streamType,
+        xml,
+        ackUpdatedAtRef.current,
+      );
+      ackUpdatedAtRef.current = next.updatedAt;
+      setProcessState((current) =>
+        current ? { ...current, updatedAt: next.updatedAt } : current,
+      );
+      notifyWizardProgressChanged();
+      // The gap analysis is deliberately NOT awaited here. The in-flight
+      // window exists to stop two WRITES racing; holding it open across a read
+      // would wedge the queue, because aiGapService.analyzeDebounced
+      // (lib/services/process-service.ts:175-199) clears a superseded timer
+      // without settling the promise it already returned — so one concurrent
+      // tag edit, which calls runGapAnalysis too, would leave this await
+      // pending for ever and every later command queued behind it. The
+      // never-settling promise is pre-existing and declared in the review
+      // record; keeping it outside the guard is what makes it harmless here.
+      void runGapAnalysis();
+    },
+    [engagementId, streamType, runGapAnalysis],
+  );
+
+  const reportXmlSaveFailure = useCallback(
+    (error: unknown, restore: XmlRestore): void => {
+      const stale = error instanceof BackendApiError && error.status === 409;
+
+      // A refused stale write is the one failure where the LOCAL diagram is
+      // the newer one. Putting the acknowledged XML back would discard the
+      // consultant's work to undo a write the server never took, so the
+      // diagram stays and the banner offers the reload instead.
+      if (restore.kind === "restore" && !stale) {
+        editorXmlRef.current = { key: editorKey, xml: restore.xml };
+        setProcessState((current) =>
+          current ? { ...current, bpmnXml: restore.xml } : current,
+        );
+        void editorRef.current?.importXml(restore.xml);
+      }
+
+      const message = stale
+        ? error.message
+        : error instanceof Error
+          ? error.message
+          : "Could not save process map.";
+      setSaveMessage(message);
+      setBanner(
+        stale
+          ? {
+              variant: "error",
+              message,
+              actionLabel: "Reload the diagram",
+              onAction: () => {
+                // Clear the conflict before reloading, or the banner that sent
+                // the consultant here is still on screen afterwards telling
+                // them to do what they have just done (`ambiguous-signals`).
+                setBanner(null);
+                setSaveMessage(null);
+                void load();
+              },
+            }
+          : { variant: "error", message },
+      );
+    },
+    [editorKey, load],
+  );
+
+  const writeXmlRef = useRef(writeXml);
+  const reportXmlSaveFailureRef = useRef(reportXmlSaveFailure);
+
+  useEffect(() => {
+    writeXmlRef.current = writeXml;
+    reportXmlSaveFailureRef.current = reportXmlSaveFailure;
+  }, [writeXml, reportXmlSaveFailure]);
+
+  // One coalescer per engagement and stream: a payload queued for one stream
+  // must never be written to the next one. It is built in an effect, not in a
+  // useMemo, because its two callbacks read refs and a ref must not be handed
+  // to a function during render (react-hooks/refs).
+  const xmlSavesRef = useRef<XmlSaveCoalescer | null>(null);
+
+  useEffect(() => {
+    const coalescer = createXmlSaveCoalescer({
+      save: (xml: string) => writeXmlRef.current(xml),
+      onFailed: (error: unknown, restore: XmlRestore) =>
+        reportXmlSaveFailureRef.current(error, restore),
+    });
+    xmlSavesRef.current = coalescer;
+
+    return () => {
+      coalescer.cancel();
+      if (xmlSavesRef.current === coalescer) {
+        xmlSavesRef.current = null;
+      }
+    };
+  }, [engagementId, streamType]);
+
+  const handleXmlChange = (xml: string): void => {
     if (!canEditAll) {
       return;
     }
 
-    const previousXml = processState?.bpmnXml;
+    // The editor produced this; it must not be imported back into the editor.
+    editorXmlRef.current = { key: editorKey, xml };
     setStructureProposals([]);
     setProcessState((current) =>
       current ? { ...current, bpmnXml: xml } : current,
     );
-    try {
-      setSaveMessage(null);
-      await processService.saveXml(engagementId, streamType, xml);
-      await runGapAnalysis();
-      notifyWizardProgressChanged();
-    } catch (error: unknown) {
-      if (previousXml !== undefined) {
-        setProcessState((current) =>
-          current ? { ...current, bpmnXml: previousXml } : current,
-        );
-      }
-      const message =
-        error instanceof Error ? error.message : "Could not save process map.";
-      setSaveMessage(message);
-      setBanner({ variant: "error", message });
-    }
+    xmlSavesRef.current?.submit(xml);
   };
+
+  const currentXml = processState?.bpmnXml;
+  const currentUpdatedAt = processState?.updatedAt;
+
+  useEffect(() => {
+    ackUpdatedAtRef.current = currentUpdatedAt;
+  }, [currentUpdatedAt]);
+
+  // Plan S15 — F9, step 2. The editor imports once per mount, so every later
+  // change the server makes — a reload, a rollback, an applied AI structure
+  // proposal — is pushed through the handle instead of through a prop whose
+  // effect cleanup is modeler.destroy().
+  useEffect(() => {
+    if (currentXml === undefined) {
+      return;
+    }
+
+    const seen = editorXmlRef.current;
+    if (seen === null || seen.key !== editorKey) {
+      // The editor mounts, or remounts under this key, holding exactly this.
+      editorXmlRef.current = { key: editorKey, xml: currentXml };
+      return;
+    }
+    if (seen.xml === currentXml) {
+      return;
+    }
+
+    editorXmlRef.current = { key: editorKey, xml: currentXml };
+    void editorRef.current?.importXml(currentXml);
+  }, [currentXml, editorKey]);
 
   const handleSave = async (): Promise<void> => {
     if (!processState || !canEditAll) {
@@ -651,6 +790,8 @@ export function ProcessWorkspace({
         <StatusBanner
           variant={banner?.variant ?? "info"}
           message={banner?.message ?? saveMessage ?? ""}
+          actionLabel={banner?.actionLabel}
+          onAction={banner?.onAction}
           onDismiss={() => {
             setBanner(null);
             setSaveMessage(null);
@@ -663,7 +804,7 @@ export function ProcessWorkspace({
           <div className="h-[520px]">
             <BpmnEditor
               ref={editorRef}
-              key={`${engagementId}-${streamType}-${canEditAll ? "edit" : "view"}`}
+              key={editorKey}
               xml={processState.bpmnXml}
               readOnly={!canEditAll}
               onSelectionChange={(selection) => {
@@ -674,7 +815,7 @@ export function ProcessWorkspace({
                   setInspectorTab("tag");
                 }
               }}
-              onXmlChange={(xml) => void handleXmlChange(xml)}
+              onXmlChange={handleXmlChange}
             />
           </div>
 

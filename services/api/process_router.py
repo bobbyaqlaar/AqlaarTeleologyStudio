@@ -58,12 +58,28 @@ class ProcessStateModel(BaseModel):
     stream_type: str = Field(alias="streamType")
     bpmn_xml: str = Field(alias="bpmnXml")
     element_meta: dict = Field(alias="elementMeta")
+    # Plan S15 — F9. The row's own write stamp, returned so a client can quote
+    # it back as a precondition on its next save (see SaveXmlRequest).
+    #
+    # Optional only because this model has a SECOND construction site outside
+    # this design's globs: agents_router.py:1364's `_process_state_model` is a
+    # private copy of `_to_model` below and sets no stamp. Every response from
+    # THIS router carries one — `_to_model` reads it off the row, which is
+    # NOT NULL (db_models.py:96). Declared as PB-123 rather than fixed by
+    # widening a glob (`single-source-of-truth`).
+    updated_at: str | None = Field(default=None, alias="updatedAt")
 
 
 class SaveXmlRequest(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
     bpmn_xml: str = Field(alias="bpmnXml")
+    # Plan S15 — F9, optional on purpose. Web and API ship independently
+    # (`two-owners-two-cadences`), so a client that predates this field keeps
+    # working and keeps last-write-wins; a client that sends it gets 409
+    # instead of silently overwriting a newer save. The design's ## Approach
+    # states the compatibility window.
+    expected_updated_at: str | None = Field(default=None, alias="expectedUpdatedAt")
 
 
 class ElementMetaRequest(BaseModel):
@@ -83,6 +99,7 @@ def _to_model(row: ProcessStateRow) -> ProcessStateModel:
         stream_type=row.stream_type,
         bpmn_xml=row.bpmn_xml,
         element_meta=row.element_meta or {},
+        updated_at=row.updated_at,
     )
 
 
@@ -165,6 +182,22 @@ async def save_xml(
     def _run() -> ProcessStateModel:
         with get_session() as session:
             row = _ensure_state(session, engagement_id, stream_type)
+            if (
+                payload.expected_updated_at is not None
+                and payload.expected_updated_at != row.updated_at
+            ):
+                # Someone else saved between this client's read and its write.
+                # 409 rather than a silent overwrite: the caller reloads and
+                # decides. Absent the field the write proceeds, which is the
+                # compatibility window this slice ships behind.
+                raise HTTPException(
+                    status_code=409,
+                    detail=(
+                        "This process map changed since you opened it "
+                        f"(stored {row.updated_at}, expected "
+                        f"{payload.expected_updated_at}). Reload before saving."
+                    ),
+                )
             row.bpmn_xml = payload.bpmn_xml
             row.updated_at = now_iso()
             session.add(row)

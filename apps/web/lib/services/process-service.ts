@@ -23,14 +23,25 @@ export const processService = {
     return saveProcessState(state);
   },
 
+  /** Plan S15 — F9. `expectedUpdatedAt` is the `updatedAt` this client last
+   * received. Sent, the API answers 409 rather than overwriting a save that
+   * landed in between; omitted, the write proceeds as it always did. */
   async saveXml(
     engagementId: string,
     streamType: string,
     bpmnXml: string,
+    expectedUpdatedAt?: string,
   ): Promise<ProcessState> {
     const state = await apiFetch<ProcessState>(
       `/api/v1/process/${engagementId}/${streamType}`,
-      { method: "PUT", body: JSON.stringify({ bpmnXml }) },
+      {
+        method: "PUT",
+        body: JSON.stringify(
+          expectedUpdatedAt === undefined
+            ? { bpmnXml }
+            : { bpmnXml, expectedUpdatedAt },
+        ),
+      },
     );
     return saveProcessState(state);
   },
