@@ -149,7 +149,7 @@ then discovers process, ontology, and teleology on that engagement
 ```bash
 curl -s -X POST http://localhost:8000/api/v1/gaps/eng-globex-002/o2c/analyze | python3 -m json.tool
 ```
-- [ ] `"source": "heuristic+llm"` (OpenRouter primary), `"heuristic+llm(claude)"` if Claude fallback used, or `"heuristic+ollama"` with `OTS_LLM_PROVIDER=ollama`. Heuristic suggestions always present.
+- [ ] `"source": "heuristic+llm"` (OpenRouter primary), `"heuristic+llm(claude)"` if Claude fallback used, or `"heuristic+ollama"` with `OTS_LLM_PROVIDER=ollama`, with at most 6 suggestions from the model. Heuristic suggestions always present. A plain `"heuristic"` means the model produced nothing usable; the API log then carries a `fell back to heuristics` warning with the cause.
 
 ---
 

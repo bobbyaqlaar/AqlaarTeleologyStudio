@@ -4,14 +4,18 @@ POST /api/v1/gaps/{engagement}/{stream}/analyze reads the persisted process
 state (BPMN XML + element meta) and the engagement's ontology classes, then:
 
 1. always runs deterministic heuristics (missing function tags / systems), and
-2. asks the shared LLM module (Claude primary, OpenRouter exception fallback)
-   to compare the customized process against the industry baseline and suggest
-   gaps — merged after the heuristics. LLM failure degrades to heuristics-only.
+2. asks the shared LLM module (llm.generate_json: ollama under
+   OTS_LLM_PROVIDER=ollama, else OpenRouter then Claude) for at most
+   MAX_GAP_SUGGESTIONS gaps, merged after the heuristics. A model failure
+   degrades to heuristics-only, logs a warning naming the cause, and leaves
+   ``source`` as plain "heuristic" (PB-131).
 
 Response items match the web app's AiGapSuggestion type.
 """
 
 from __future__ import annotations
+
+import logging
 
 from audit import Actor
 from bpmn_utils import extract_tasks
@@ -33,12 +37,20 @@ router = APIRouter(
     dependencies=[Depends(gate_engagement_access)],
 )
 fuseki = FusekiClient()
+logger = logging.getLogger(__name__)
+
+# PB-131: the one bound on what the model may suggest, read by the prompt, the
+# schema and the parser. Measured on a 140-task prompt: without maxItems the
+# reply ran to the 2048-token cap (288.2s, unparseable, discarded); with it,
+# 479 tokens, 89.6s, 6 suggestions.
+MAX_GAP_SUGGESTIONS = 6
 
 GAP_SCHEMA = {
     "type": "object",
     "properties": {
         "suggestions": {
             "type": "array",
+            "maxItems": MAX_GAP_SUGGESTIONS,
             "items": {
                 "type": "object",
                 "properties": {
@@ -56,7 +68,7 @@ GAP_SCHEMA = {
     "additionalProperties": False,
 }
 
-SYSTEM_PROMPT = """You are a business process consultant reviewing a BPMN \
+SYSTEM_PROMPT = f"""You are a business process consultant reviewing a BPMN \
 process map that a consultant is customizing with client stakeholders during \
 a workshop. The map was seeded from an industry-standard baseline (APQC PCF \
 or TM Forum eTOM). Identify gaps concisely and practically:
@@ -66,7 +78,7 @@ or TM Forum eTOM). Identify gaps concisely and practically:
 - sequencing or hand-off risks between function units
 - anything a stakeholder review would likely flag
 
-Rules: at most 6 suggestions, each one sentence, workshop-friendly language. \
+Rules: at most {MAX_GAP_SUGGESTIONS} suggestions, each one sentence, workshop-friendly language. \
 Use severity "warning" for likely problems and "info" for observations. Set \
 elementId/elementLabel when a suggestion concerns one existing step, else \
 null. Do not repeat missing-function-tag issues; those are already flagged \
@@ -87,7 +99,9 @@ class GapAnalysisResponse(BaseModel):
     model_config = ConfigDict(populate_by_name=True, ser_json_by_alias=True)
 
     suggestions: list[GapSuggestionModel]
-    source: str  # "heuristic" | "heuristic+llm" | "heuristic+llm(claude)"
+    # "heuristic" only when the model produced nothing usable; otherwise who
+    # answered, from _SOURCE_LABEL — even when the answer was no suggestions.
+    source: str
 
 
 def _heuristics(
@@ -166,9 +180,21 @@ def _build_user_prompt(
     )
 
 
+# The two hosted labels are published in docs/UserManual.md; the ollama one in
+# docs/manual-test-script.md. An ollama answer used to be labelled Claude's.
+_SOURCE_LABEL = {
+    "openrouter": "heuristic+llm",
+    "claude": "heuristic+llm(claude)",
+    "ollama": "heuristic+ollama",
+}
+
+
 def _parse_suggestions(payload: dict) -> list[GapSuggestionModel]:
+    """At most MAX_GAP_SUGGESTIONS: OpenRouter gets the schema only as prose and
+    Claude only as a description, so the bound is enforced here as well."""
     suggestions = []
-    for index, item in enumerate(payload.get("suggestions", [])):
+    items = payload.get("suggestions", [])[:MAX_GAP_SUGGESTIONS]
+    for index, item in enumerate(items):
         suggestions.append(
             GapSuggestionModel(
                 id=f"gap-llm-{index}",
@@ -229,17 +255,16 @@ async def analyze(
         payload, llm_source = await generate_json(
             SYSTEM_PROMPT, user_prompt, GAP_SCHEMA, max_tokens=2048
         )
-        llm = _parse_suggestions(payload)
-        if llm:
-            suggestions.extend(llm)
-            source = (
-                "heuristic+llm"
-                if llm_source == "openrouter"
-                else "heuristic+llm(claude)"
-            )
-    except (
-        LlmUnavailable
-    ):  # fail-open: LLM down keeps the heuristic suggestions already built
-        pass
+    except LlmUnavailable as exc:
+        # Fail open to the heuristic suggestions already built, but not silently.
+        logger.warning(
+            "gap analysis for %s/%s fell back to heuristics: %s",
+            engagement_id,
+            stream_type,
+            exc,
+        )
+    else:
+        suggestions.extend(_parse_suggestions(payload))
+        source = _SOURCE_LABEL.get(llm_source, f"heuristic+{llm_source}")
 
     return GapAnalysisResponse(suggestions=suggestions, source=source)

@@ -12,6 +12,7 @@ rows are refreshed. Every run is audit-logged with the LLM source.
 
 from __future__ import annotations
 
+import logging
 import uuid
 from datetime import UTC, datetime
 from typing import Literal
@@ -69,6 +70,7 @@ router = APIRouter(
     dependencies=[Depends(gate_engagement_access)],
 )
 fuseki = FusekiClient()
+logger = logging.getLogger(__name__)
 
 STRING_LIST = {"type": "array", "items": {"type": "string"}}
 
@@ -605,11 +607,18 @@ async def bridge_gaps(
 
 # --- Initiative candidates agent (cross-stream) -----------------------------
 
+# PB-131: the prompt's upper bound, read by the prompt, the schema and the
+# route. Without maxItems, constrained decoding lets a model write to the token
+# cap (measured on gap analysis: 2048 tokens, truncated, discarded). No
+# minItems: a floor would make the model invent initiatives to fill it.
+MAX_INITIATIVES = 5
+
 INITIATIVES_SCHEMA = {
     "type": "object",
     "properties": {
         "initiatives": {
             "type": "array",
+            "maxItems": MAX_INITIATIVES,
             "items": {
                 "type": "object",
                 "properties": {
@@ -674,7 +683,7 @@ INITIATIVES_SCHEMA = {
     "additionalProperties": False,
 }
 
-INITIATIVES_SYSTEM_PROMPT = """You are a transformation consultant's \
+INITIATIVES_SYSTEM_PROMPT = f"""You are a transformation consultant's \
 initiative-drafting agent. You see the WHOLE engagement: every value \
 stream's alignment picture (teleology targets, stated gaps, current-state \
 evidence, scores) plus the stream-scoped solution options already drafted \
@@ -686,7 +695,7 @@ streams: e.g. a master-data backbone that O2C, P2P and C2M all depend on, \
 or an automation platform reused across function units.
 
 Rules:
-- 2-5 initiatives, each spanning AT LEAST TWO streams. Single-stream ideas \
+- 2-{MAX_INITIATIVES} initiatives, each spanning AT LEAST TWO streams. Single-stream ideas \
 belong to solution options, not here.
 - streamLinks: for each touched stream, its role in the initiative (one \
 short phrase) and the exact step names / ontology class labels it connects. \
@@ -772,11 +781,21 @@ async def draft_initiatives(
             INITIATIVES_SCHEMA,
             max_tokens=8192,
         )
-    except LlmUnavailable:
+    except LlmUnavailable as exc:
+        # Fall back to the deterministic candidates, but not silently (PB-131).
+        logger.warning(
+            "initiative drafting for %s fell back to heuristics: %s",
+            engagement_id,
+            exc,
+        )
         llm_source = None
     else:
         seen = {item["name"].casefold() for item in heuristic_items}
         for raw in payload.get("initiatives", []):
+            # OpenRouter enforces no schema and Claude reads the bound only as a
+            # description, so it is enforced here too.
+            if len(llm_items) >= MAX_INITIATIVES:
+                break
             normalized = normalize_initiative_item(raw, allowed)
             if normalized is None:
                 continue

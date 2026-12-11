@@ -19,7 +19,11 @@ from credentials import database_url  # noqa: E402 — same sys.path insert
 config = context.config
 
 if config.config_file_name is not None:
-    fileConfig(config.config_file_name)
+    # PB-131: the default (True) disabled every logger that already existed.
+    # init_db() runs this from the API's startup, after every router is
+    # imported, so 40 loggers went silent on a running API, gaps_router and
+    # agents_router among them. Alembic's own handler and levels still apply.
+    fileConfig(config.config_file_name, disable_existing_loggers=False)
 
 target_metadata = SQLModel.metadata
 

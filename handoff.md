@@ -2,16 +2,17 @@
 
 **Date:** 2026-12-12
 **Branch:** `main`
-**HEAD:** the PB-130 commit, which carries this file. The last code commit
-before it was `d15b743` (PB-128).
-**Remote:** local `main` is **82 commits ahead** of `origin/main` after PB-130.
+**HEAD:** the PB-131 commit, which carries this file. Before it: `e4b7538`
+(PB-130), then `d15b743` (PB-128).
+**Remote:** local `main` is **83 commits ahead** of `origin/main` after PB-131.
 **Do not push unless asked.** Measure it, never copy:
 `git rev-list --count origin/main..HEAD`.
 
 **PB-130 is measured and its code half is landed; the rest is the owner's call**
 (§ 4). The e2e journey still cannot finish on this machine, because the cause
-is the host's memory, not the code. **Next, unasked:** PB-131 (small, ready, and
-it cuts `gaps/analyze` from ~5 minutes of discarded output), then PB-132. S16 of
+is the host's memory, not the code. **PB-131 is landed** (below). **Next,
+unasked:** PB-132 (sync DB reads in async handlers), or PB-133 (the screen half
+of PB-131, a web slice). S16 of
 `docs/superpowers/plans/2026-12-04-workshop-journey-remediation.md` is the
 alternative if you want product surface instead; it is unstarted and needs its
 own design record.
@@ -30,10 +31,11 @@ own design and review record.
 | `31592ab` | PB-125 | A slow promote no longer looks like one that did nothing. The filed diagnosis was **wrong** and the record says so: the trace shows the `seeds/promote` POST **sent** with status `-1`. `resolve_concept_exact_match` was scanning all 17 thesauri (`schema` sorts 16th) to answer a lookup in a 1,091-byte graph — **12.9 MB** of TTL at up to 60s an upload. Cold **7.4s → 0.2s**. The four thesaurus actions now go through one runner where no exit is silent |
 | `d4747e0` | PB-127 | The server says **which** concept is promoted (`promotedConcepts`), so `Demote` stops guessing; two banner slots by author, so a background job's failure can no longer overwrite your own action's result; and seven more handlers got the 8-second notice |
 | `d15b743` | PB-128 | Thirty bare timeout literals across nine files became five named budgets in `apps/web/lib/testing/budgets.ts`, each carrying its measurement. **Only `MODEL_STEP` moved** (120s → 300s against a measured 206.2s). **It did not make the suite green** — see § 4 |
-| PB-130 commit | PB-130 | **Measured, not guessed:** the e2e stall is **host memory**, not the API. The hosted Anthropic fallback **did** hold the event loop for the whole call (ticker ran 0 times in 2.0s); it now uses `AsyncAnthropic`, and `test_llm_event_loop.py` fails if any model path stalls the loop. API 468 → **470** |
+| `e4b7538` | PB-130 | **Measured, not guessed:** the e2e stall is **host memory**, not the API. The hosted Anthropic fallback **did** hold the event loop for the whole call (ticker ran 0 times in 2.0s); it now uses `AsyncAnthropic`, and `test_llm_event_loop.py` fails if any model path stalls the loop. API 468 → **470** |
+| PB-131 commit | PB-131 | `gaps/analyze` no longer discards its reply. The schema now carries the prompt's bound (`maxItems`), so the live route went from 341s returning `heuristic` to **81.1s returning `heuristic+ollama` with 6 suggestions**. Initiative drafting got the same bound. Both fail-open routes log the cause. Claude receives the bound as a description, because `anthropic.transform_schema` raises on this API's type lists. **And API startup disabled 40 module loggers** through alembic's `fileConfig`, so no warning had reached an operator on a running API. Fixed in `migrations/env.py`. API 470 → **483** |
 
 Rows opened by that work and still open: **PB-126**, **PB-129**, **PB-130**
-(now owner-only), **PB-131**, **PB-132**.
+(now owner-only), **PB-132**, **PB-133**. PB-131 is archived.
 Rows archived: PB-118, PB-119, PB-122 (by `5b9be61`), PB-125, PB-127, PB-128.
 
 ---
@@ -88,10 +90,10 @@ figures, re-measured 2026-12-12:
 | Gate | Reading |
 |------|---------|
 | Unit — `cd apps/web && npm test` | **254 passed** |
-| API — `uv run --with-requirements services/api/requirements.txt --with pytest -- python -m pytest services/api/tests` | **470 passed** (measured with PB-130) |
+| API — `uv run --with-requirements services/api/requirements.txt --with pytest -- python -m pytest services/api/tests` | **483 passed** (measured with PB-131) |
 | `npx tsc --noEmit` | **38 errors** — the committed `apps/web/ci-baseline.json` ratchet, PB-113 owns it |
 | `npm run lint` | **14 errors, 10 warnings** against a committed baseline of **543**, which PB-120 owns |
-| `bash .githooks/process-gate kg check` | green — 445 files, 189 guardrails, 125 edges |
+| `bash .githooks/process-gate kg check` | green — 446 files, 190 guardrails, 126 edges |
 | ruff, as CI pins it — `uv run --with "ruff==0.15.20" -- ruff check .` and `ruff format --check .` | clean, 174 files formatted |
 
 **Two things that will give you a wrong reading if you skip them.**
@@ -192,16 +194,16 @@ hold a thread of the default executor the DB reads share.
 
 **Found on the way, filed:**
 
-- **PB-131.** `gaps/analyze` spends ~5 min producing a reply it throws away.
-  `GAP_SCHEMA` has no `maxItems`, so the model writes to `max_tokens=2048`,
-  the JSON is truncated, and `except LlmUnavailable: pass` hides it. Measured:
-  324.2s, `Unterminated string … char 8958`.
+- **PB-131 (landed).** `gaps/analyze` spent ~5 min producing a reply it threw
+  away. `GAP_SCHEMA` had no `maxItems`; it now does.
 - **PB-132.** Sync `get_session()` calls inside `async def` handlers.
 
 ## 5. Open, and owner-only
 
 1. **PB-130** — § 4. Cause measured (host memory); the remedy is a trade.
-   **PB-131** and **PB-132** are ready code slices that need no decision.
+   **PB-132** is a ready code slice that needs no decision. **PB-133** is the
+   web half of PB-131: the gap drawer drops `source`, so it cannot say the
+   model failed.
 2. **PB-129** — the e2e suite waits on a real model at ~200s a step. A stub is
    the obvious answer and is **the owner's call**: this suite is currently the
    only place the real `generate_json` path runs against a live daemon.

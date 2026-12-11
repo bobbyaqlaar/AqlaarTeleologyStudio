@@ -151,7 +151,7 @@
         "_parse_suggestions",
         "analyze"
       ],
-      "last_modified": "2026-11-23T09:35:15Z",
+      "last_modified": "2026-12-11T22:41:20Z",
       "id": "services/api/gaps_router.py"
     },
     {
@@ -414,11 +414,12 @@
         "provider",
         "_ollama_base",
         "_ollama_json",
+        "_length_bounds_as_descriptions",
         "_claude_json",
         "_openrouter_json",
         "generate_json"
       ],
-      "last_modified": "2026-12-11T21:43:07Z",
+      "last_modified": "2026-12-11T22:42:40Z",
       "id": "services/api/llm.py"
     },
     {
@@ -869,7 +870,7 @@
         "_run_scheduled_job",
         "run_due"
       ],
-      "last_modified": "2026-11-25T05:46:05Z",
+      "last_modified": "2026-12-11T22:28:02Z",
       "id": "services/api/agents_router.py"
     },
     {
@@ -880,7 +881,7 @@
         "run_migrations_offline",
         "run_migrations_online"
       ],
-      "last_modified": "2026-12-09T12:53:57Z",
+      "last_modified": "2026-12-11T22:40:47Z",
       "id": "services/api/migrations/env.py"
     },
     {
@@ -5429,11 +5430,16 @@
         "test_step6_one_stream_still_409",
         "test_step6_empty_redraft_keeps_prior_drafts",
         "test_step6_llm_rows_drop_bad_streams_and_keep_accepted",
+        "_llm_initiative",
+        "test_step6_the_schema_and_prompt_share_one_upper_bound",
+        "test_step6_model_initiatives_are_cut_to_the_bound",
+        "test_step6_a_failed_model_call_is_logged",
         "_down",
         "_high",
-        "_llm"
+        "_llm",
+        "_seven"
       ],
-      "last_modified": "2026-11-25T05:46:35Z",
+      "last_modified": "2026-12-11T22:26:35Z",
       "id": "services/api/tests/test_step6_initiatives.py"
     },
     {
@@ -6997,6 +7003,54 @@
       "pillar": null,
       "created_at": "2026-12-11T21:45:23Z",
       "id": "rfc:reviews/pb-130-model-call-stalls-api.md"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "python",
+      "symbols": [
+        "_suggestion",
+        "_client",
+        "_engagement_with_custom_stream",
+        "_analyze",
+        "_keys",
+        "_from_model",
+        "test_the_schema_carries_the_bound_the_prompt_states",
+        "test_an_overlong_reply_is_cut_to_the_bound",
+        "test_the_source_names_the_model_that_answered",
+        "test_an_empty_answer_is_still_the_models_answer",
+        "test_a_failed_model_call_is_logged_and_labelled_heuristic",
+        "test_the_claude_fallback_receives_a_schema_it_accepts",
+        "test_a_field_named_like_a_keyword_is_left_alone",
+        "test_startup_does_not_silence_the_api_loggers",
+        "_nine",
+        "_one",
+        "_none",
+        "_truncated",
+        "_openrouter_down",
+        "_AsyncSdk",
+        "__init__",
+        "__aenter__",
+        "__aexit__",
+        "create"
+      ],
+      "last_modified": "2026-12-11T22:43:03Z",
+      "id": "services/api/tests/test_gap_reply_bounded.py"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "PB-131 \u2014 gap analysis throws away the model's whole reply, and says nothing",
+      "source_file": ".agent-rfc/designs/pb-131-gap-reply-discarded.md",
+      "pillar": null,
+      "created_at": "2026-12-11T22:41:39Z",
+      "id": "rfc:designs/pb-131-gap-reply-discarded.md"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "Review \u2014 pb-131-gap-reply-discarded",
+      "source_file": ".agent-rfc/reviews/pb-131-gap-reply-discarded.md",
+      "pillar": null,
+      "created_at": "2026-12-11T22:46:05Z",
+      "id": "rfc:reviews/pb-131-gap-reply-discarded.md"
     }
   ],
   "edges": [
@@ -7623,6 +7677,11 @@
     {
       "edge_type": "IMPORTS",
       "source": "services/api/tests/test_process_xml_precondition.py",
+      "target": "main.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/tests/test_gap_reply_bounded.py",
       "target": "main.py"
     }
   ]

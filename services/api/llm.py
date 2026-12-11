@@ -97,6 +97,43 @@ async def _ollama_json(system: str, user: str, schema: dict, max_tokens: int) ->
     return json.loads(content)
 
 
+_LENGTH_BOUNDS = ("maxItems", "minItems", "maxLength", "minLength")
+
+
+def _length_bounds_as_descriptions(node: object) -> object:
+    """A copy of a JSON Schema with length bounds moved into ``description``.
+
+    PB-131: Anthropic structured outputs do not accept array- or string-length
+    constraints, and gap analysis and initiative drafting now send ``maxItems``
+    (ollama needs it, or the reply runs to the token cap). The caller's schema
+    is not touched, and callers enforce the bound themselves.
+
+    Not ``anthropic.transform_schema``, which does this too: it raises on
+    ``"type": ["string", "null"]``, which five of this API's schemas use, so it
+    would turn those routes' Claude fallback into LlmUnavailable. The
+    description format is the SDK's own (``{maxItems: 6}``).
+    """
+    if isinstance(node, list):
+        return [_length_bounds_as_descriptions(item) for item in node]
+    if not isinstance(node, dict):
+        return node
+    copied: dict = {}
+    for key, value in node.items():
+        if key == "properties" and isinstance(value, dict):
+            # A map of field names to schemas: a field may be CALLED maxItems.
+            copied[key] = {
+                name: _length_bounds_as_descriptions(sub) for name, sub in value.items()
+            }
+        else:
+            copied[key] = _length_bounds_as_descriptions(value)
+    moved = [f"{{{key}: {copied.pop(key)}}}" for key in _LENGTH_BOUNDS if key in copied]
+    if moved:
+        notes = "\n\n".join(moved)
+        description = copied.get("description")
+        copied["description"] = f"{description}\n\n{notes}" if description else notes
+    return copied
+
+
 async def _claude_json(system: str, user: str, schema: dict, max_tokens: int) -> dict:
     """The SDK's async client, so the call awaits instead of holding the loop.
 
@@ -118,7 +155,12 @@ async def _claude_json(system: str, user: str, schema: dict, max_tokens: int) ->
             max_tokens=max_tokens,
             thinking={"type": "adaptive"},
             system=system,
-            output_config={"format": {"type": "json_schema", "schema": schema}},
+            output_config={
+                "format": {
+                    "type": "json_schema",
+                    "schema": _length_bounds_as_descriptions(schema),
+                }
+            },
             messages=[{"role": "user", "content": user}],
         )
     if response.stop_reason == "refusal":

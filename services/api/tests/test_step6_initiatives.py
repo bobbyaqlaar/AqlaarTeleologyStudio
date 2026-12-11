@@ -377,3 +377,80 @@ def test_step6_llm_rows_drop_bad_streams_and_keep_accepted(
     )
     kept = next(item for item in listed.json() if item["id"] == accepted_id)
     assert kept["status"] == "accepted"
+
+
+def _llm_initiative(name: str) -> dict:
+    return {
+        "name": name,
+        "narrative": "AI add.",
+        "streams": ["o2c", "custom-claims-intake"],
+        "functionUnits": [],
+        "streamLinks": [],
+        "consolidates": [],
+        "orgImpact": {"revenue": "", "cost": "", "cx": "", "ttm": ""},
+        "horizon": "next",
+    }
+
+
+def test_step6_the_schema_and_prompt_share_one_upper_bound() -> None:
+    """PB-131: "2-5 initiatives" was prose only; the schema now says it too."""
+    import agents_router
+
+    bound = agents_router.MAX_INITIATIVES
+    schema = agents_router.INITIATIVES_SCHEMA["properties"]["initiatives"]
+    assert schema["maxItems"] == bound
+    assert "minItems" not in schema, "a floor would make the model invent initiatives"
+    assert f"2-{bound} initiatives" in agents_router.INITIATIVES_SYSTEM_PROMPT
+
+
+def test_step6_model_initiatives_are_cut_to_the_bound(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """OpenRouter enforces no schema, so the route keeps at most the bound."""
+    import agents_router
+
+    async def _seven(*_args, **_kwargs):
+        return (
+            {"initiatives": [_llm_initiative(f"Spine {i}") for i in range(7)]},
+            "openrouter",
+        )
+
+    monkeypatch.setattr("agents_router.generate_json", _seven)
+    client = _client()
+    headers = {"X-OTS-Role": "consultant"}
+    eng_id = _two_stream_engagement(client, headers)
+    drafted = client.post(f"/api/v1/agents/{eng_id}/draft-initiatives", headers=headers)
+    assert drafted.status_code == 200, drafted.text
+    names = [
+        item["name"]
+        for item in drafted.json()["initiatives"]
+        if item["source"] == "openrouter"
+    ]
+    assert names == [f"Spine {i}" for i in range(agents_router.MAX_INITIATIVES)]
+
+
+def test_step6_a_failed_model_call_is_logged(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """PB-131: the fallback to deterministic candidates used to leave no trace."""
+    import logging
+
+    cause = "qwen3:4b at http://daemon: Unterminated string starting at char 31337"
+
+    async def _down(*_args, **_kwargs):
+        raise LlmUnavailable(cause)
+
+    monkeypatch.setattr("agents_router.generate_json", _down)
+    client = _client()
+    headers = {"X-OTS-Role": "consultant"}
+    eng_id = _two_stream_engagement(client, headers)
+    with caplog.at_level(logging.WARNING, logger="agents_router"):
+        drafted = client.post(
+            f"/api/v1/agents/{eng_id}/draft-initiatives", headers=headers
+        )
+    assert drafted.status_code == 200, drafted.text
+    assert drafted.json()["source"] == "heuristic"
+    logged = [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING]
+    assert any(cause in line and eng_id in line for line in logged), (
+        f"the failure left no warning naming its cause: {logged}"
+    )

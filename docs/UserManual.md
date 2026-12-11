@@ -371,7 +371,10 @@ Every mutation (baseline load, tag, agent run, approval) is logged.
 ```bash
 # Gap analysis (heuristics + LLM)
 curl -s -X POST http://localhost:8000/api/v1/gaps/eng-acme-001/o2c/analyze | python3 -m json.tool
-# Expect source: "heuristic+llm" (OpenRouter) or "heuristic+llm(claude)" (fallback)
+# Expect source: "heuristic+llm" (OpenRouter), "heuristic+llm(claude)" (fallback),
+# or "heuristic+ollama" under OTS_LLM_PROVIDER=ollama; at most 6 model suggestions.
+# Plain "heuristic" means the model produced nothing usable: the API log has a
+# "fell back to heuristics" warning naming the cause.
 
 # Draft process tags
 curl -s -X POST http://localhost:8000/api/v1/agents/eng-acme-001/o2c/draft-process-tags | python3 -m json.tool
