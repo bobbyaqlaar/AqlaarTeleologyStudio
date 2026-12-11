@@ -20,7 +20,6 @@ from __future__ import annotations
 
 import json
 import os
-from functools import lru_cache
 
 import httpx
 
@@ -98,28 +97,30 @@ async def _ollama_json(system: str, user: str, schema: dict, max_tokens: int) ->
     return json.loads(content)
 
 
-@lru_cache(maxsize=1)
-def _anthropic_client():
-    try:
-        import anthropic
+async def _claude_json(system: str, user: str, schema: dict, max_tokens: int) -> dict:
+    """The SDK's async client, so the call awaits instead of holding the loop.
 
-        return anthropic.Anthropic()
-    except Exception:
-        return None
+    PB-130: this used the synchronous client inline, and every request on the
+    worker stopped for the whole call (measured: a 50 ms ticker ran 0 times in
+    a 2.0s call). Not ``asyncio.to_thread`` either: that holds a thread of the
+    default executor, the pool every ``to_thread`` DB read in the API shares.
 
+    One client per call, closed by ``async with``, and deliberately not cached:
+    services/ingest/industry_agent/refine.py runs ``asyncio.run`` once per
+    proposal, and a cached client would keep a pool bound to a closed loop.
+    Missing credentials raise from the SDK and become LlmUnavailable upstream.
+    """
+    import anthropic
 
-def _claude_json(system: str, user: str, schema: dict, max_tokens: int) -> dict:
-    client = _anthropic_client()
-    if client is None:
-        raise RuntimeError("Anthropic credentials unavailable")
-    response = client.messages.create(
-        model=CLAUDE_MODEL,
-        max_tokens=max_tokens,
-        thinking={"type": "adaptive"},
-        system=system,
-        output_config={"format": {"type": "json_schema", "schema": schema}},
-        messages=[{"role": "user", "content": user}],
-    )
+    async with anthropic.AsyncAnthropic() as client:
+        response = await client.messages.create(
+            model=CLAUDE_MODEL,
+            max_tokens=max_tokens,
+            thinking={"type": "adaptive"},
+            system=system,
+            output_config={"format": {"type": "json_schema", "schema": schema}},
+            messages=[{"role": "user", "content": user}],
+        )
     if response.stop_reason == "refusal":
         raise RuntimeError("Claude refused the request")
     text = next((b.text for b in response.content if b.type == "text"), "{}")
@@ -177,6 +178,6 @@ async def generate_json(
         return await _openrouter_json(system, user, schema, max_tokens), "openrouter"
     except Exception:
         try:
-            return _claude_json(system, user, schema, max_tokens), "claude"
+            return await _claude_json(system, user, schema, max_tokens), "claude"
         except Exception as exc:
             raise LlmUnavailable(str(exc)) from exc

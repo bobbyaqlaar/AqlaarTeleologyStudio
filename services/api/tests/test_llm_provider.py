@@ -63,7 +63,7 @@ def no_hosted(monkeypatch: pytest.MonkeyPatch) -> tuple[_Recorder, _Recorder]:
     openrouter = _Recorder(boom=AssertionError("OpenRouter was called"))
     claude = _Recorder(boom=AssertionError("Anthropic was called"))
     monkeypatch.setattr(llm, "_openrouter_json", openrouter.acall)
-    monkeypatch.setattr(llm, "_claude_json", claude)
+    monkeypatch.setattr(llm, "_claude_json", claude.acall)
     return openrouter, claude
 
 

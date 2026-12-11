@@ -414,12 +414,11 @@
         "provider",
         "_ollama_base",
         "_ollama_json",
-        "_anthropic_client",
         "_claude_json",
         "_openrouter_json",
         "generate_json"
       ],
-      "last_modified": "2026-12-10T11:57:40Z",
+      "last_modified": "2026-12-11T21:43:07Z",
       "id": "services/api/llm.py"
     },
     {
@@ -6779,7 +6778,7 @@
         "__aexit__",
         "post"
       ],
-      "last_modified": "2026-12-10T11:55:01Z",
+      "last_modified": "2026-12-11T21:30:58Z",
       "id": "services/api/tests/test_llm_provider.py"
     },
     {
@@ -6960,6 +6959,44 @@
       "pillar": null,
       "created_at": "2026-12-11T21:07:08Z",
       "id": "rfc:reviews/pb-128-e2e-waits-for-a-working-model.md"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "python",
+      "symbols": [
+        "_stall_during",
+        "_reply",
+        "_SyncSdk",
+        "_AsyncSdk",
+        "test_the_hosted_fallback_does_not_hold_the_event_loop",
+        "test_the_local_model_call_does_not_hold_the_event_loop",
+        "_ticker",
+        "__init__",
+        "create",
+        "__aenter__",
+        "__aexit__",
+        "_openrouter_down",
+        "_slow_daemon",
+        "_client"
+      ],
+      "last_modified": "2026-12-11T21:42:48Z",
+      "id": "services/api/tests/test_llm_event_loop.py"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "PB-130 \u2014 one model call makes every other request wait",
+      "source_file": ".agent-rfc/designs/pb-130-model-call-stalls-api.md",
+      "pillar": null,
+      "created_at": "2026-12-11T21:39:45Z",
+      "id": "rfc:designs/pb-130-model-call-stalls-api.md"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "Review \u2014 pb-130-model-call-stalls-api",
+      "source_file": ".agent-rfc/reviews/pb-130-model-call-stalls-api.md",
+      "pillar": null,
+      "created_at": "2026-12-11T21:45:23Z",
+      "id": "rfc:reviews/pb-130-model-call-stalls-api.md"
     }
   ],
   "edges": [

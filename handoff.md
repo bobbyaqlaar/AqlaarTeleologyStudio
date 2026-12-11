@@ -2,15 +2,16 @@
 
 **Date:** 2026-12-12
 **Branch:** `main`
-**HEAD:** this handoff's own commit. The last **code** commit is `d15b743` —
-`fix: give every e2e wait a name and a measurement` (PB-128).
-**Remote:** local `main` is **80 commits ahead** of `origin/main` at `d15b743`,
-and this file makes 81. **Do not push unless asked.** Measure it, never copy:
+**HEAD:** the PB-130 commit, which carries this file. The last code commit
+before it was `d15b743` (PB-128).
+**Remote:** local `main` is **82 commits ahead** of `origin/main` after PB-130.
+**Do not push unless asked.** Measure it, never copy:
 `git rev-list --count origin/main..HEAD`.
 
-**Next slice: PB-130**, and read § 4 before you plan it. It is the measured
-reason the e2e journey cannot finish, and it is the first thing on this project
-in a while that is a product question rather than a signal question. S16 of
+**PB-130 is measured and its code half is landed; the rest is the owner's call**
+(§ 4). The e2e journey still cannot finish on this machine, because the cause
+is the host's memory, not the code. **Next, unasked:** PB-131 (small, ready, and
+it cuts `gaps/analyze` from ~5 minutes of discarded output), then PB-132. S16 of
 `docs/superpowers/plans/2026-12-04-workshop-journey-remediation.md` is the
 alternative if you want product surface instead; it is unstarted and needs its
 own design record.
@@ -29,8 +30,10 @@ own design and review record.
 | `31592ab` | PB-125 | A slow promote no longer looks like one that did nothing. The filed diagnosis was **wrong** and the record says so: the trace shows the `seeds/promote` POST **sent** with status `-1`. `resolve_concept_exact_match` was scanning all 17 thesauri (`schema` sorts 16th) to answer a lookup in a 1,091-byte graph — **12.9 MB** of TTL at up to 60s an upload. Cold **7.4s → 0.2s**. The four thesaurus actions now go through one runner where no exit is silent |
 | `d4747e0` | PB-127 | The server says **which** concept is promoted (`promotedConcepts`), so `Demote` stops guessing; two banner slots by author, so a background job's failure can no longer overwrite your own action's result; and seven more handlers got the 8-second notice |
 | `d15b743` | PB-128 | Thirty bare timeout literals across nine files became five named budgets in `apps/web/lib/testing/budgets.ts`, each carrying its measurement. **Only `MODEL_STEP` moved** (120s → 300s against a measured 206.2s). **It did not make the suite green** — see § 4 |
+| PB-130 commit | PB-130 | **Measured, not guessed:** the e2e stall is **host memory**, not the API. The hosted Anthropic fallback **did** hold the event loop for the whole call (ticker ran 0 times in 2.0s); it now uses `AsyncAnthropic`, and `test_llm_event_loop.py` fails if any model path stalls the loop. API 468 → **470** |
 
-Rows opened by that work and still open: **PB-126**, **PB-129**, **PB-130**.
+Rows opened by that work and still open: **PB-126**, **PB-129**, **PB-130**
+(now owner-only), **PB-131**, **PB-132**.
 Rows archived: PB-118, PB-119, PB-122 (by `5b9be61`), PB-125, PB-127, PB-128.
 
 ---
@@ -85,10 +88,10 @@ figures, re-measured 2026-12-12:
 | Gate | Reading |
 |------|---------|
 | Unit — `cd apps/web && npm test` | **254 passed** |
-| API — `uv run --with-requirements services/api/requirements.txt --with pytest -- python -m pytest services/api/tests` | **468 passed** (measured on `d4747e0`; `d15b743` changes no Python) |
+| API — `uv run --with-requirements services/api/requirements.txt --with pytest -- python -m pytest services/api/tests` | **470 passed** (measured with PB-130) |
 | `npx tsc --noEmit` | **38 errors** — the committed `apps/web/ci-baseline.json` ratchet, PB-113 owns it |
 | `npm run lint` | **14 errors, 10 warnings** against a committed baseline of **543**, which PB-120 owns |
-| `bash .githooks/process-gate kg check` | green — 444 files, 187 guardrails, 125 edges |
+| `bash .githooks/process-gate kg check` | green — 445 files, 189 guardrails, 125 edges |
 | ruff, as CI pins it — `uv run --with "ruff==0.15.20" -- ruff check .` and `ruff format --check .` | clean, 174 files formatted |
 
 **Two things that will give you a wrong reading if you skip them.**
@@ -146,45 +149,59 @@ figures, re-measured 2026-12-12:
 
 ---
 
-## 4. PB-130 · what to know before you start
+## 4. PB-130 · measured, and what is left
 
-**One model call makes every other request on the API wait, by about 25x.**
+Full numbers: `.agent-rfc/designs/pb-130-model-call-stalls-api.md`. The
+harness fires four probes a second:
 
-From the `demo-script` after-run trace (`0-trace.network` / `1-trace.network`):
-`POST /api/v1/gaps/{eng}/o2c/analyze` took **79.0s** — it calls `generate_json`
-(`services/api/gaps_router.py:25,229`) — and while it was in flight a plain
-`GET /api/v1/engagements/{eng}/progress` took **40.8s**, against **1.5–1.9s**
-for the same call moments earlier. A second `analyze` POST and two later
-`progress` GETs never completed at all.
+- `GET /openapi.json`: the event loop only;
+- `GET …/progress`;
+- Fuseki, queried **directly**;
+- Postgres, queried **directly**.
 
-**What this breaks.** `demo-script` fails at 2.0m waiting 90s for the ontology
-page's "Loading data model…" to clear, because that page's three reads are
-queued behind a model call. PB-128 deliberately did **not** raise that budget:
-fitting a number to a saturated server is not a fix.
+It also samples `ps`, `vm_stat` and the load average. It is not in the repo.
+Rebuild it from the design record if you need it.
 
-**What is NOT established.** Whether the cause is the event loop, the Postgres
-pool, Fuseki, or ollama holding the machine's CPU. Nothing on these paths emits
-a span (**PB-103**), so the trace is the only evidence there is. Do not write a
-cause into a record you have not measured.
+- **Not the event loop:** the loop probe stayed ≤0.86s while `progress` hit
+  15.7s.
+- **Not the API at all:** with ollama called directly and the API idle,
+  `progress` still hit 22.4s, Fuseki 8.9s and Postgres 3.7s.
+- **Not ollama's CPU:** 19–41% of 800%; the model is `100% GPU`.
+- **Two workers are worse:** `progress` max went to 59.7s.
+- **It is host memory.** 8 GB unified; the Docker VM holds 4 GB (Fuseki 2.0 GB
+  of it), and the model 3.2 GB that cannot be paged. Swap reached 4.75 GB, with
+  ~580k swap-outs in one call, and load went 6 → 30.
 
-**Starting points, none of them verified.**
+**Landed:** the production version of the symptom. `_claude_json` called the
+**sync** Anthropic SDK inside `async generate_json`, which froze every request
+on the worker for the whole call. It now uses `AsyncAnthropic`, one client per
+call in `async with`. It is deliberately not cached: `refine.py:113` runs
+`asyncio.run` per proposal. It is not `to_thread` either, because that would
+hold a thread of the default executor the DB reads share.
 
-- `services/api/llm.py` `_ollama_json` uses `httpx.AsyncClient` with
-  `timeout=600` and awaits properly, so a blocked event loop would have to come
-  from somewhere else.
-- `uvicorn` runs single-worker here. Measure with two before concluding.
-- A 4B model saturating the machine's CPU would slow the API process itself
-  without any code being at fault. `ollama ps` and a CPU reading during a call
-  would settle it.
-- **PB-129** (a deterministic stub for e2e) removes the symptom from the test
-  suite without answering the question for production. It is a trade and it is
-  the owner's call — do not take it unasked.
+**Owner's call, every option a trade:**
 
----
+- more host memory;
+- a smaller Docker VM allotment or Fuseki heap;
+- a smaller model or context;
+- ollama `keep_alive: 0`;
+- ollama on another host;
+- PB-129's stub.
+
+**No budget was raised.**
+
+**Found on the way, filed:**
+
+- **PB-131.** `gaps/analyze` spends ~5 min producing a reply it throws away.
+  `GAP_SCHEMA` has no `maxItems`, so the model writes to `max_tokens=2048`,
+  the JSON is truncated, and `except LlmUnavailable: pass` hides it. Measured:
+  324.2s, `Unterminated string … char 8958`.
+- **PB-132.** Sync `get_session()` calls inside `async def` handlers.
 
 ## 5. Open, and owner-only
 
-1. **PB-130** — § 4. The blocker.
+1. **PB-130** — § 4. Cause measured (host memory); the remedy is a trade.
+   **PB-131** and **PB-132** are ready code slices that need no decision.
 2. **PB-129** — the e2e suite waits on a real model at ~200s a step. A stub is
    the obvious answer and is **the owner's call**: this suite is currently the
    only place the real `generate_json` path runs against a live daemon.
