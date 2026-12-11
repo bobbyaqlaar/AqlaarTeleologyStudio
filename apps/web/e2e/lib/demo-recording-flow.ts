@@ -1,6 +1,16 @@
-import { expect, type APIRequestContext, type BrowserContext, type Page } from "@playwright/test";
+import { expect, test, type APIRequestContext, type BrowserContext, type Page } from "@playwright/test";
 
 import { endpoint } from "../../lib/config/endpoints";
+import {
+  API_WRITE,
+  BASELINE_LOAD,
+  MODEL_STEP,
+  MODEL_STEPS_IN_DEMO_FLOW,
+  UI_SETTLE,
+  describeMissingBudget,
+  describeModelWait,
+  testTimeoutFor,
+} from "../../lib/testing/budgets";
 
 const API = endpoint("profiles.e2e.api");
 
@@ -24,7 +34,7 @@ export async function continueTo(page: Page, label: string): Promise<void> {
   const control = page
     .getByRole("button", { name: label })
     .or(page.getByRole("link", { name: label }));
-  await expect(control).toBeVisible({ timeout: 30_000 });
+  await expect(control).toBeVisible({ timeout: UI_SETTLE });
   await control.click();
 }
 
@@ -81,7 +91,7 @@ export interface DemoFlowOptions {
 export async function confirmO2cAndP2pScope(page: Page): Promise<void> {
   for (const stream of ["Order to Cash", "Procure to Pay"]) {
     const include = page.getByRole("checkbox", { name: `Include ${stream}` });
-    await expect(include).toBeVisible({ timeout: 30_000 });
+    await expect(include).toBeVisible({ timeout: UI_SETTLE });
     if (!(await include.isChecked())) {
       await include.check();
     }
@@ -109,14 +119,14 @@ export async function confirmO2cAndP2pScope(page: Page): Promise<void> {
     await save.click();
     await expect(
       page.getByText("Scope and enterprise directory saved."),
-    ).toBeVisible({ timeout: 30_000 });
+    ).toBeVisible({ timeout: API_WRITE });
   }
 }
 
 /** Track A — value stream: tag a process step with function + system. */
 export async function discoverValueStream(page: Page): Promise<void> {
   await page.getByRole("button", { name: "BPMN diagram" }).click();
-  await expect(page.locator(".djs-container")).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator(".djs-container")).toBeVisible({ timeout: UI_SETTLE });
   // A step is not a button. bpmn-js renders each shape as
   // <g class="djs-element" data-element-id="…"> inside one SVG, which the
   // accessibility tree exposes as a single `img` carrying every label as text —
@@ -131,7 +141,7 @@ export async function discoverValueStream(page: Page): Promise<void> {
   const step = page.locator(
     '.djs-element[data-element-id="Task_etom_EARoot_EA5_EA1_EA2_EA7571"]',
   );
-  await expect(step).toBeVisible({ timeout: 30_000 });
+  await expect(step).toBeVisible({ timeout: UI_SETTLE });
   await step.click();
   await expect(page.getByText("Selected step")).toBeVisible();
 
@@ -160,16 +170,21 @@ export async function discoverOntology(page: Page): Promise<void> {
   // components/ontology/ontology-workspace.tsx:594. "Loading ontology from
   // Fuseki…" has not been rendered since the step-3 design landed.
   await expect(page.getByText("Loading data model…")).toBeHidden({
-    timeout: 90_000,
+    timeout: BASELINE_LOAD,
   });
   await expect(page.getByText("Thesaurus", { exact: true })).toBeVisible({
-    timeout: 30_000,
+    timeout: UI_SETTLE,
   });
   await page.getByPlaceholder("Search concepts…").fill("order");
   const mapButton = page.getByRole("button", { name: "Map" }).first();
-  await expect(mapButton).toBeVisible();
+  await expect(mapButton).toBeVisible({ timeout: UI_SETTLE });
   await mapButton.click();
-  await expect(page.getByText(/Mapped .+ to thesaurus concept\./)).toBeVisible();
+  // PB-128: this named NO budget and inherited the config's 15s, which is what
+  // `demo-script` died on at 2.5m — the drafting agent was in flight, and
+  // PB-125 measured an ordinary write at 6–12s under exactly that.
+  await expect(
+    page.getByText(/Mapped .+ to thesaurus concept\./),
+  ).toBeVisible({ timeout: API_WRITE });
 }
 
 /** Track C — teleology: capture a goal and submit for review. */
@@ -178,7 +193,7 @@ export async function discoverTeleology(page: Page): Promise<void> {
   // "Stream teleology" is rendered nowhere.
   await expect(
     page.getByRole("heading", { name: "Target State" }),
-  ).toBeVisible({ timeout: 30_000 });
+  ).toBeVisible({ timeout: UI_SETTLE });
 
   // Pick the stream explicitly. The editor opens on whichever row it defaults
   // to — a run that typed straight into it put the objective on **c2m** while
@@ -201,7 +216,7 @@ export async function discoverTeleology(page: Page): Promise<void> {
 
   await page.getByRole("button", { name: "Save outcomes" }).click();
   await expect(page.getByText("Target outcomes saved.")).toBeVisible({
-    timeout: 30_000,
+    timeout: API_WRITE,
   });
   await page.getByRole("button", { name: "Submit for review" }).click();
   await expect(
@@ -214,6 +229,17 @@ export async function runDemoRecordingFlow(
   request: APIRequestContext,
   options: DemoFlowOptions = {},
 ): Promise<string | null> {
+  // PB-128: this flow takes MODEL_STEPS_IN_DEMO_FLOW model steps, each allowed
+  // MODEL_STEP. A caller whose own timeout cannot cover that would die INSIDE
+  // a model call, at a point that looks like a product defect — which is how a
+  // previous session came to diagnose one. Fail now, and say what to add.
+  const needed = testTimeoutFor(MODEL_STEPS_IN_DEMO_FLOW);
+  const available = test.info().timeout;
+  expect(
+    available,
+    describeMissingBudget(available, needed),
+  ).toBeGreaterThanOrEqual(needed);
+
   const clientName = options.clientName ?? "Playwright Corp";
   const engagementName =
     options.engagementName ?? `E2E Telecom ${Date.now()}`;
@@ -266,11 +292,11 @@ export async function runDemoRecordingFlow(
   await expect(page).toHaveURL(/\/reality$/);
   await expect(
     page.getByRole("heading", { name: "Reality ↔ Target" }),
-  ).toBeVisible({ timeout: 30_000 });
+  ).toBeVisible({ timeout: UI_SETTLE });
   await expect(page.getByText("Baseline", { exact: true })).toBeVisible();
   await expect(page.getByText("Enterprise reality", { exact: true })).toBeVisible();
   await expect(page.locator('[data-slot="ask-rail"]')).toBeVisible({
-    timeout: 30_000,
+    timeout: UI_SETTLE,
   });
 
   // Scene 5 — Workshop (facilitator join of the three tracks). The header's
@@ -324,7 +350,8 @@ export async function runDemoRecordingFlow(
   await page.getByRole("button", { name: "Bridge gaps with AI" }).click();
   await expect(
     page.getByText(/AI drafted \d+ solution option\(s\)/),
-  ).toBeVisible({ timeout: 120_000 });
+    describeModelWait("solution options", MODEL_STEP),
+  ).toBeVisible({ timeout: MODEL_STEP });
 
   // Scene 6 — Initiatives, through the wizard's own Continue.
   await continueTo(page, "Continue to Initiatives");
@@ -332,7 +359,8 @@ export async function runDemoRecordingFlow(
   await page.getByRole("button", { name: "Draft initiatives with AI" }).click();
   await expect(
     page.getByText(/AI drafted \d+ initiative candidate\(s\)/),
-  ).toBeVisible({ timeout: 120_000 });
+    describeModelWait("initiative candidates", MODEL_STEP),
+  ).toBeVisible({ timeout: MODEL_STEP });
 
   // Scene 6 — Stakeholder approval.
   await continueTo(page, "Continue to Review");
@@ -367,7 +395,7 @@ export async function runDemoRecordingFlow(
     await expect(page).toHaveURL(/\/settings$/);
     await page.getByRole("button", { name: "Download PDF" }).click();
     await expect(page.getByText("PDF downloaded.")).toBeVisible({
-      timeout: 30_000,
+      timeout: API_WRITE,
     });
     await page.getByRole("link", { name: "View audit trail" }).click();
     await expect(page).toHaveURL(/\/audit$/);
@@ -427,17 +455,17 @@ export async function runParallelConsultantDiscovery(
   // nowhere — another stale string this slice's table does not list.
   await expect(
     processPage.getByRole("heading", { name: /Current Flow · Order to Cash/ }),
-  ).toBeVisible({ timeout: 30_000 });
+  ).toBeVisible({ timeout: UI_SETTLE });
 
   await ontologyPage.goto(`/engagements/${engagementId}/streams/o2c/ontology`);
   await expect(ontologyPage.getByText("Thesaurus", { exact: true })).toBeVisible({
-    timeout: 90_000,
+    timeout: BASELINE_LOAD,
   });
 
   await teleologyPage.goto(`/engagements/${engagementId}/teleology`);
   await expect(
     teleologyPage.getByRole("heading", { name: "Target State" }),
-  ).toBeVisible({ timeout: 30_000 });
+  ).toBeVisible({ timeout: UI_SETTLE });
 
   await Promise.all([
     discoverValueStream(processPage),
@@ -457,11 +485,11 @@ export async function runParallelConsultantDiscovery(
   await expect(page).toHaveURL(/\/reality$/);
   await expect(
     page.getByRole("heading", { name: "Reality ↔ Target" }),
-  ).toBeVisible({ timeout: 30_000 });
+  ).toBeVisible({ timeout: UI_SETTLE });
   await expect(page.getByText("Baseline", { exact: true })).toBeVisible();
   await expect(page.getByText("Enterprise reality", { exact: true })).toBeVisible();
   await expect(page.locator('[data-slot="ask-rail"]')).toBeVisible({
-    timeout: 30_000,
+    timeout: UI_SETTLE,
   });
 
   await processPage.close();

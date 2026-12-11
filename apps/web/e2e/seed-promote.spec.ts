@@ -5,6 +5,7 @@ import {
   createEngagementViaUi,
   pickOption,
 } from "./lib/demo-recording-flow";
+import { API_WRITE, BASELINE_LOAD, UI_SETTLE } from "../lib/testing/budgets";
 
 /**
  * Schema.org map → Promote to engagement seeds.
@@ -34,7 +35,7 @@ test("schema map then promote shows Demote", async ({ page }) => {
   await continueTo(page, "Continue to Data Model");
   await expect(page).toHaveURL(/\/streams\/o2c\/ontology$/);
   await expect(page.getByText("Thesaurus", { exact: true })).toBeVisible({
-    timeout: 60_000,
+    timeout: BASELINE_LOAD,
   });
 
   // Select the first class in the tree so Map is enabled. PB-122: this used to
@@ -59,14 +60,14 @@ test("schema map then promote shows Demote", async ({ page }) => {
   await pickOption(page, "Schema.org");
   await page.getByPlaceholder("Search concepts…").fill("Order");
   const mapButton = page.getByRole("button", { name: "Map" }).first();
-  await expect(mapButton).toBeVisible({ timeout: 30_000 });
+  await expect(mapButton).toBeVisible({ timeout: UI_SETTLE });
   await mapButton.click();
   await expect(page.getByText(/Mapped .+ to thesaurus concept\./)).toBeVisible();
 
   const promote = page.getByRole("button", {
     name: /Promote to engagement seeds/i,
   });
-  await expect(promote).toBeVisible({ timeout: 15_000 });
+  await expect(promote).toBeVisible({ timeout: UI_SETTLE });
   await promote.click();
   // Assert the state, not the toast. `ontology-workspace.tsx` keeps ONE banner
   // (`:102,109-119`), so an async "Link draft failed: …" from the drafting
@@ -76,6 +77,6 @@ test("schema map then promote shows Demote", async ({ page }) => {
   // equivalentSeeds ["https://schema.org/Order"] on the concept. The Demote
   // control is the durable evidence, so it is what this asserts.
   await expect(page.getByRole("button", { name: /^Demote$/i })).toBeVisible({
-    timeout: 30_000,
+    timeout: API_WRITE,
   });
 });

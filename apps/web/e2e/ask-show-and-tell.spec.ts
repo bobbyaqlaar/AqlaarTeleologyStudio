@@ -5,6 +5,7 @@ import {
   createEngagementViaUi,
   pickOption,
 } from "./lib/demo-recording-flow";
+import { UI_SETTLE } from "../lib/testing/budgets";
 
 /**
  * Ask rail on Reality: prompts load; Focus mode switches without losing queue.
@@ -41,9 +42,9 @@ test("reality Ask rail shows prompts; Focus mode works", async ({ page }) => {
   await expect(page).toHaveURL(/\/reality$/);
   await expect(
     page.getByRole("heading", { name: "Reality ↔ Target" }),
-  ).toBeVisible({ timeout: 30_000 });
+  ).toBeVisible({ timeout: UI_SETTLE });
   await expect(page.locator('[data-slot="ask-rail"]')).toBeVisible({
-    timeout: 30_000,
+    timeout: UI_SETTLE,
   });
   await expect(page.getByText("Ask", { exact: true }).first()).toBeVisible();
 

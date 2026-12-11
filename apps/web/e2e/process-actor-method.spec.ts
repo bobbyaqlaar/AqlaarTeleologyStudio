@@ -5,6 +5,7 @@ import {
   createEngagementViaUi,
   pickOption,
 } from "./lib/demo-recording-flow";
+import { BASELINE_LOAD } from "../lib/testing/budgets";
 
 /**
  * PB-033 — Actor–Method Steps as default Process UX.
@@ -39,12 +40,14 @@ test("process Steps: seed → Apply & check → BPMN tab", async ({ page }) => {
   ).toBeVisible();
 
   await page.getByRole("button", { name: "Seed from baseline" }).click();
-  await expect(page.getByText(/step/i).first()).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText(/step/i).first()).toBeVisible({
+    timeout: BASELINE_LOAD,
+  });
 
   await page.getByRole("button", { name: /Apply.*check/i }).click();
   await expect(
     page.getByText(/Consistent|issue|warning/i).first(),
-  ).toBeVisible({ timeout: 60_000 });
+  ).toBeVisible({ timeout: BASELINE_LOAD });
 
   await page.getByRole("button", { name: "BPMN diagram" }).click();
   await expect(page.locator(".djs-container")).toBeVisible();

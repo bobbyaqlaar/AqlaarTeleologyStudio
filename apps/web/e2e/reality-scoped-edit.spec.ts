@@ -6,6 +6,7 @@ import {
   pickOption,
 } from "./lib/demo-recording-flow";
 import { endpoint } from "../lib/config/endpoints";
+import { API_WRITE, UI_SETTLE } from "../lib/testing/budgets";
 
 const API = endpoint("profiles.e2e.api");
 
@@ -49,7 +50,7 @@ test("reality panes load; stakeholder can edit in-scope element meta", async ({
   const taskButton = page.locator(
     '.djs-element[data-element-id="Task_etom_EARoot_EA5_EA1_EA2_EA7571"]',
   );
-  await expect(taskButton).toBeVisible({ timeout: 30_000 });
+  await expect(taskButton).toBeVisible({ timeout: UI_SETTLE });
   await taskButton.click();
   await page.locator("#function-unit").click();
   await pickOption(page, "Sales");
@@ -74,7 +75,7 @@ test("reality panes load; stakeholder can edit in-scope element meta", async ({
   await statement.fill("Ship orders same day");
   await page.getByRole("button", { name: "Save outcomes" }).click();
   await expect(page.getByText("Target outcomes saved.")).toBeVisible({
-    timeout: 30_000,
+    timeout: API_WRITE,
   });
 
   // Reality workspace three panes, through the Gap Analysis link.
@@ -85,7 +86,7 @@ test("reality panes load; stakeholder can edit in-scope element meta", async ({
   await expect(page).toHaveURL(/\/reality$/);
   await expect(
     page.getByRole("heading", { name: "Reality ↔ Target" }),
-  ).toBeVisible({ timeout: 30_000 });
+  ).toBeVisible({ timeout: UI_SETTLE });
   await expect(page.getByText("Baseline", { exact: true })).toBeVisible();
   await expect(page.getByText("Enterprise reality", { exact: true })).toBeVisible();
   await expect(page.getByText("Objectives", { exact: true })).toBeVisible();

@@ -1,5 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 import { endpoint, portOf } from "./lib/config/endpoints";
+import { UI_SETTLE, testTimeoutFor } from "./lib/testing/budgets";
 import {
   KEYCLOAK_ISSUER,
   REQUIRED_API,
@@ -23,8 +24,14 @@ const API = endpoint("profiles.e2e.api");
  */
 export default defineConfig({
   testDir: "./e2e",
-  timeout: 300_000,
-  expect: { timeout: 15_000 },
+  // PB-128: derived, not typed. `testTimeoutFor(0)` is the journey budget with
+  // NO model step, so a spec that waits on no model still fails fast; the two
+  // specs that call `runDemoRecordingFlow` raise their own from the same
+  // function. `expect`'s default was 15_000, which every assertion that names
+  // no budget inherited — and that is what `demo-script` died on at 2.5m,
+  // waiting for a concept-map banner while the drafting agent was in flight.
+  timeout: testTimeoutFor(0),
+  expect: { timeout: UI_SETTLE },
   fullyParallel: false,
   retries: 0,
   reporter: [["list"]],

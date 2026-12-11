@@ -1,6 +1,7 @@
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
 
 import { endpoint } from "../../lib/config/endpoints";
+import { SSO_CALLBACK, UI_SETTLE } from "../../lib/testing/budgets";
 
 export const KEYCLOAK_ISSUER = endpoint("services.keycloak.issuer");
 export const KEYCLOAK_CLIENT_ID = "ots-web";
@@ -68,7 +69,9 @@ export async function loginViaKeycloak(
   await page.locator("#username").fill(opts.username);
   await page.locator("#password").fill(opts.password);
   await page.getByRole("button", { name: /sign in/i }).click();
-  await expect(page).toHaveURL(/\/auth\/callback/, { timeout: 15_000 });
-  await expect(page).toHaveURL(/\/engagements/, { timeout: 30_000 });
+  await expect(page).toHaveURL(/\/auth\/callback/, {
+    timeout: SSO_CALLBACK,
+  });
+  await expect(page).toHaveURL(/\/engagements/, { timeout: UI_SETTLE });
   await expect(page.getByRole("button", { name: opts.expectHeaderName })).toBeVisible();
 }

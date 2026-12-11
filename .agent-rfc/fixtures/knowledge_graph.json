@@ -1368,7 +1368,7 @@
       "node_type": "CodebaseFile",
       "language": "typescript",
       "symbols": [],
-      "last_modified": "2026-12-10T11:53:45Z",
+      "last_modified": "2026-12-11T20:52:39Z",
       "id": "apps/web/playwright.config.ts"
     },
     {
@@ -1383,7 +1383,7 @@
         "getPasswordToken",
         "loginViaKeycloak"
       ],
-      "last_modified": "2026-12-09T12:14:45Z",
+      "last_modified": "2026-12-11T20:50:27Z",
       "id": "apps/web/e2e/lib/keycloak.ts"
     },
     {
@@ -1529,7 +1529,7 @@
       "node_type": "CodebaseFile",
       "language": "typescript",
       "symbols": [],
-      "last_modified": "2026-12-09T19:44:51Z",
+      "last_modified": "2026-12-11T20:52:49Z",
       "id": "apps/web/e2e/seed-promote.spec.ts"
     },
     {
@@ -1548,7 +1548,7 @@
         "runDemoRecordingFlow",
         "runParallelConsultantDiscovery"
       ],
-      "last_modified": "2026-12-09T17:54:58Z",
+      "last_modified": "2026-12-11T20:46:02Z",
       "id": "apps/web/e2e/lib/demo-recording-flow.ts"
     },
     {
@@ -1578,14 +1578,14 @@
       "node_type": "CodebaseFile",
       "language": "typescript",
       "symbols": [],
-      "last_modified": "2026-12-09T17:46:14Z",
+      "last_modified": "2026-12-11T20:46:27Z",
       "id": "apps/web/e2e/process-actor-method.spec.ts"
     },
     {
       "node_type": "CodebaseFile",
       "language": "typescript",
       "symbols": [],
-      "last_modified": "2026-12-09T17:40:19Z",
+      "last_modified": "2026-12-11T20:46:27Z",
       "id": "apps/web/e2e/ask-show-and-tell.spec.ts"
     },
     {
@@ -1599,21 +1599,21 @@
       "node_type": "CodebaseFile",
       "language": "typescript",
       "symbols": [],
-      "last_modified": "2026-09-01T18:32:30Z",
+      "last_modified": "2026-12-11T20:58:35Z",
       "id": "apps/web/e2e/demo-script.spec.ts"
     },
     {
       "node_type": "CodebaseFile",
       "language": "typescript",
       "symbols": [],
-      "last_modified": "2026-12-09T17:54:58Z",
+      "last_modified": "2026-12-11T20:46:27Z",
       "id": "apps/web/e2e/reality-scoped-edit.spec.ts"
     },
     {
       "node_type": "CodebaseFile",
       "language": "typescript",
       "symbols": [],
-      "last_modified": "2026-07-12T18:52:19Z",
+      "last_modified": "2026-12-11T20:46:02Z",
       "id": "apps/web/e2e/consultant-flow.spec.ts"
     },
     {
@@ -6910,6 +6910,48 @@
       "pillar": null,
       "created_at": "2026-12-10T15:40:45Z",
       "id": "rfc:reviews/pb-125-silent-promote.md"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "typescript",
+      "symbols": [
+        "MEASURED_SLOWEST_MODEL_MS",
+        "UI_SETTLE",
+        "API_WRITE",
+        "BASELINE_LOAD",
+        "SSO_CALLBACK",
+        "MODEL_STEP",
+        "JOURNEY_OVERHEAD",
+        "MODEL_STEPS_IN_DEMO_FLOW",
+        "testTimeoutFor",
+        "describeModelWait",
+        "describeMissingBudget"
+      ],
+      "last_modified": "2026-12-11T20:52:38Z",
+      "id": "apps/web/lib/testing/budgets.ts"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "typescript",
+      "symbols": [],
+      "last_modified": "2026-12-11T20:57:30Z",
+      "id": "apps/web/lib/testing/budgets.test.ts"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "PB-128 \u2014 the e2e waits were written against a model that failed instantly",
+      "source_file": ".agent-rfc/designs/pb-128-e2e-waits-for-a-working-model.md",
+      "pillar": null,
+      "created_at": "2026-12-11T20:59:42Z",
+      "id": "rfc:designs/pb-128-e2e-waits-for-a-working-model.md"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "Review \u2014 pb-127-one-slot-three-meanings",
+      "source_file": ".agent-rfc/reviews/pb-127-one-slot-three-meanings.md",
+      "pillar": null,
+      "created_at": "2026-12-11T20:59:43Z",
+      "id": "rfc:reviews/pb-127-one-slot-three-meanings.md"
     }
   ],
   "edges": [
@@ -7040,8 +7082,18 @@
     },
     {
       "edge_type": "IMPORTS",
+      "source": "apps/web/playwright.config.ts",
+      "target": "apps/web/lib/testing/budgets.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
       "source": "apps/web/e2e/lib/keycloak.ts",
       "target": "apps/web/lib/config/endpoints.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/e2e/lib/keycloak.ts",
+      "target": "apps/web/lib/testing/budgets.ts"
     },
     {
       "edge_type": "IMPORTS",
@@ -7065,8 +7117,18 @@
     },
     {
       "edge_type": "IMPORTS",
+      "source": "apps/web/e2e/seed-promote.spec.ts",
+      "target": "apps/web/lib/testing/budgets.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
       "source": "apps/web/e2e/lib/demo-recording-flow.ts",
       "target": "apps/web/lib/config/endpoints.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/e2e/lib/demo-recording-flow.ts",
+      "target": "apps/web/lib/testing/budgets.ts"
     },
     {
       "edge_type": "IMPORTS",
@@ -7105,8 +7167,18 @@
     },
     {
       "edge_type": "IMPORTS",
+      "source": "apps/web/e2e/process-actor-method.spec.ts",
+      "target": "apps/web/lib/testing/budgets.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
       "source": "apps/web/e2e/ask-show-and-tell.spec.ts",
       "target": "apps/web/e2e/lib/demo-recording-flow.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/e2e/ask-show-and-tell.spec.ts",
+      "target": "apps/web/lib/testing/budgets.ts"
     },
     {
       "edge_type": "IMPORTS",
@@ -7120,6 +7192,11 @@
     },
     {
       "edge_type": "IMPORTS",
+      "source": "apps/web/e2e/demo-script.spec.ts",
+      "target": "apps/web/lib/testing/budgets.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
       "source": "apps/web/e2e/reality-scoped-edit.spec.ts",
       "target": "apps/web/e2e/lib/demo-recording-flow.ts"
     },
@@ -7130,8 +7207,18 @@
     },
     {
       "edge_type": "IMPORTS",
+      "source": "apps/web/e2e/reality-scoped-edit.spec.ts",
+      "target": "apps/web/lib/testing/budgets.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
       "source": "apps/web/e2e/consultant-flow.spec.ts",
       "target": "apps/web/e2e/lib/demo-recording-flow.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/e2e/consultant-flow.spec.ts",
+      "target": "apps/web/lib/testing/budgets.ts"
     },
     {
       "edge_type": "IMPORTS",
