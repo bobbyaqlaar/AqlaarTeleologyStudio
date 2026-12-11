@@ -23,7 +23,7 @@
 |-------|------|---------------|
 | **Provision** | Containers and credentials available | `docker compose`, `.env` |
 | **Bootstrap** | Schema, baselines, API + web healthy | Alembic (auto), `ots-ingest` / `ots-industry-agent`, uvicorn, `npm run dev` |
-| **Operate** | Consultants run engagements | Web :3001, agents via OpenRouter |
+| **Operate** | Consultants run engagements | Web :3001, agents via OpenRouter (tests: a local ollama model, no fallback — PB-124) |
 | **Maintain** | Keep industry baselines current | `ots-industry-agent check\|sync` |
 | **Verify** | Regression + compliance artefacts | Playwright, audit CSV, PDF export |
 | **Retire** | Remove test/demo engagements | `DELETE /api/v1/engagements/{id}` |
@@ -400,6 +400,9 @@ docker compose down
 | Postgres port bind fails | Another stack published host `5434` | See §2.4 — stop other Postgres or remap OTS port + `OTS_DATABASE_URL` |
 | Changes vanish on reload | API offline → Couldn't load / write error | Start API from repo root |
 | Drafting buttons fail | Missing OpenRouter key | Set `.env`, restart API |
+| Drafting takes minutes, other pages crawl | `OTS_LLM_PROVIDER=ollama` — a local model, measured 206.2s for `draft-initiatives` and 79.0s for `gaps/analyze`, and an unrelated `GET …/progress` took 40.8s while one was in flight | Expected under that provider; it is set for **tests**, not dev. Unset it to use the hosted chain. The concurrency defect is **PB-130** |
+| Promote / Map looks dead | A slow write; the control shows *Promoting…* / *Mapping…* and a banner appears at 8s | Wait, then reload the graph. The write often lands (PB-125) |
+| Demote offered on a concept nobody promoted | An API older than PB-127, which sends no `promotedConcepts` | Row reads *Seed state unknown*; update the API |
 | Initiatives 409 | &lt;2 streams loaded | Load second baseline |
 | E2E "Another next dev" | Two Next processes | Kill PID shown; re-run |
 | API silent fail | `cd services/api && uv run` | Run uvicorn with `--app-dir services/api` from **root** |

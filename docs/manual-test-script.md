@@ -79,18 +79,25 @@ then discovers process, ontology, and teleology on that engagement
 - [ ] In *Systems*, use "Add system…" → pick **Salesforce**; a Salesforce badge appears.
 - [ ] **Reload the page** — tags survive (persisted in Postgres, not client state).
 
-### 4.4 AI gap analysis (OpenRouter primary)
+### 4.4 AI gap analysis (OpenRouter primary; `ollama` in tests)
 - [ ] The *Gap suggestions* drawer below the canvas refreshes after tagging.
 - [ ] With `OPENROUTER_API_KEY` set you should see **rich, sentence-level
       suggestions** (missing steps, hand-off risks) from OpenRouter
       (`heuristic+llm`) — not only "missing function tag" heuristics.
       Claude appears only as fallback (`heuristic+llm(claude)`).
+- [ ] With `OTS_LLM_PROVIDER=ollama` the source reads `heuristic+ollama` and
+      there is **no** fallback — a dead daemon raises `LlmUnavailable` rather
+      than reaching a hosted model (PB-124). Expect it to be **slow**: this
+      endpoint measured **79.0s**, and an unrelated `GET …/progress` took
+      **40.8s** while it was in flight (PB-130).
 
 ### 4.5 Thesaurus concept mapping
 - [ ] Click **Ontology** (top right of the process page).
 - [ ] Wait for the graph + class tree (Fuseki-backed); a class is auto-selected.
 - [ ] In *Thesaurus*, type `order` in "Search concepts…" (framework: APQC PCF).
 - [ ] Click **Map** on any result → status shows *"Mapped … to thesaurus concept."*
+      The button reads *Mapping…* while the write is in flight; if the server
+      has not answered in 8s a banner says so without claiming failure (PB-125).
 
 ### 4.6 Teleology
 - [ ] Go to `/engagements/<id>/teleology`.
@@ -142,7 +149,7 @@ then discovers process, ontology, and teleology on that engagement
 ```bash
 curl -s -X POST http://localhost:8000/api/v1/gaps/eng-globex-002/o2c/analyze | python3 -m json.tool
 ```
-- [ ] `"source": "heuristic+llm"` (OpenRouter primary) or `"heuristic+llm(claude)"` if Claude fallback used. Heuristic suggestions always present.
+- [ ] `"source": "heuristic+llm"` (OpenRouter primary), `"heuristic+llm(claude)"` if Claude fallback used, or `"heuristic+ollama"` with `OTS_LLM_PROVIDER=ollama`. Heuristic suggestions always present.
 
 ---
 
