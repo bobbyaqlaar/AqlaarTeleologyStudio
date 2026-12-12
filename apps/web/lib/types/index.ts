@@ -324,6 +324,12 @@ export interface AiGapSuggestion {
   message: string;
 }
 
+/** `gaps/analyze`'s reply. Read `source` with `lib/ai/model-source.ts`. */
+export interface GapAnalysis {
+  suggestions: AiGapSuggestion[];
+  source: string;
+}
+
 export interface ShaclViolation {
   focus: string;
   path: string;

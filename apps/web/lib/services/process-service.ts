@@ -2,8 +2,8 @@ import { apiFetch } from "@/lib/api/backend";
 import { saveProcessState } from "@/lib/mock/process-store";
 import { tasksFromStoredProcess } from "@/lib/process/stored-tasks";
 import type {
-  AiGapSuggestion,
   AiTagSuggestion,
+  GapAnalysis,
   ProcessComment,
   ProcessState,
 } from "@/lib/types";
@@ -173,12 +173,12 @@ export const commentService = {
 async function analyzeGaps(
   engagementId: string,
   streamType: string,
-): Promise<AiGapSuggestion[]> {
-  const result = await apiFetch<{ suggestions: AiGapSuggestion[] }>(
+): Promise<GapAnalysis> {
+  // The whole reply: `source` says whether the model answered (PB-133).
+  return apiFetch<GapAnalysis>(
     `/api/v1/gaps/${engagementId}/${streamType}/analyze`,
     { method: "POST" },
   );
-  return result.suggestions;
 }
 
 /** Live gap analysis via the API. Throws on failed HTTP responses. */
@@ -189,7 +189,7 @@ export const aiGapService = {
     return (
       engagementId: string,
       streamType: string,
-    ): Promise<AiGapSuggestion[]> => {
+    ): Promise<GapAnalysis> => {
       const key = `${engagementId}:${streamType}`;
 
       return new Promise((resolve, reject) => {
@@ -212,7 +212,7 @@ export const aiGapService = {
   analyze(
     engagementId: string,
     streamType: string,
-  ): Promise<AiGapSuggestion[]> {
+  ): Promise<GapAnalysis> {
     return analyzeGaps(engagementId, streamType);
   },
 };

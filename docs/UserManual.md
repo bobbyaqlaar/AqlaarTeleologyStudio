@@ -65,7 +65,7 @@ Agents need `OPENROUTER_API_KEY` in the repo-root `.env` (loaded by the API). Op
 | `OTS_LLM_PROVIDER` | unset | `ollama` sends every drafting call to a local model and **disables the fallback**. Tests set it; set it in dev only if you want it (PB-124) |
 | `OTS_OLLAMA_MODEL` | `qwen3:4b` | Local model, when `OTS_LLM_PROVIDER=ollama` |
 
-Without a key, gap analysis still returns heuristic suggestions; drafting buttons show errors.
+Without a key, gap analysis still returns heuristic suggestions, and the **Gap suggestions** drawer says *AI unavailable* so they are not mistaken for the model's; drafting buttons show errors.
 
 ### 1.5 SSO (optional)
 
@@ -177,7 +177,7 @@ Second tab is **BPMN diagram**: full editable map; `process_states.bpmn_xml` is 
 
 | Action | How |
 |--------|-----|
-| Gap suggestions | **Gap suggestions** drawer — auto-refreshes; calls gap analysis API |
+| Gap suggestions | **Gap suggestions** drawer — auto-refreshes; calls gap analysis API. When the model did not answer, the header reads *AI unavailable · …* and the open drawer says only the rule-based checks ran. With no suggestions it reads *No gaps found.* when the model answered, and *The rule-based checks found nothing.* when it did not |
 | Draft tags (manual) | **Draft tags with AI** on BPMN tab |
 | Draft tags (auto) | Triggered on baseline load (banner on streams page) |
 | Draft structure (BPMN) | **Draft structure with AI** on BPMN tab — returns proposal cards (op, rationale). Accept applies proposal (persists BPMN); Dismiss removes local proposal. |
@@ -273,6 +273,8 @@ Accepted options surface in **Review**.
 **Requires ≥2 loaded baselines.**
 
 1. Click **Draft initiatives with AI**.
+   - If the model did not answer, a **warning** banner says *The AI model was unavailable* — with the candidates drafted from alignment scores, or *Nothing new was drafted* when there were none.
+   - If the model answered with nothing new, an info banner names the model and says nothing new was drafted.
 2. Review cards — each spans multiple streams with linkage visual.
 3. **Accept** or **Dismiss** per initiative.
 

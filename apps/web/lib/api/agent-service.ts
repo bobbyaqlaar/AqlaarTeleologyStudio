@@ -27,7 +27,8 @@ export interface BridgeGapsResult {
 export interface DraftInitiativesResult {
   engagementId: string;
   initiatives: Initiative[];
-  source: "claude" | "openrouter";
+  /** `heuristic` or `heuristic+<model>`: read it with `lib/ai/model-source.ts`. */
+  source: string;
 }
 
 export interface TagSuggestion {

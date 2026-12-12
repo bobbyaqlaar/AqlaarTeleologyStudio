@@ -1705,6 +1705,7 @@
         "ProcessComment",
         "ProcessState",
         "AiGapSuggestion",
+        "GapAnalysis",
         "ShaclViolation",
         "OwlClass",
         "ThesaurusFramework",
@@ -1752,7 +1753,7 @@
         "ReviewQueue",
         "AuditEvent"
       ],
-      "last_modified": "2026-12-10T15:36:59Z",
+      "last_modified": "2026-12-12T09:48:04Z",
       "id": "apps/web/lib/types/index.ts"
     },
     {
@@ -2249,7 +2250,7 @@
         "DraftBpmnEditsResult",
         "agentService"
       ],
-      "last_modified": "2026-11-23T04:16:21Z",
+      "last_modified": "2026-12-12T09:48:04Z",
       "id": "apps/web/lib/api/agent-service.ts"
     },
     {
@@ -2324,7 +2325,7 @@
         "commentService",
         "aiGapService"
       ],
-      "last_modified": "2026-12-10T05:46:39Z",
+      "last_modified": "2026-12-12T09:53:05Z",
       "id": "apps/web/lib/services/process-service.ts"
     },
     {
@@ -2804,7 +2805,7 @@
       "symbols": [
         "InitiativesWorkspace"
       ],
-      "last_modified": "2026-12-06T14:07:57Z",
+      "last_modified": "2026-12-12T09:53:14Z",
       "id": "apps/web/components/initiatives/initiatives-workspace.tsx"
     },
     {
@@ -2921,7 +2922,7 @@
       "symbols": [
         "GapSuggestionsDrawer"
       ],
-      "last_modified": "2026-11-23T04:16:21Z",
+      "last_modified": "2026-12-12T09:53:07Z",
       "id": "apps/web/components/ai/gap-suggestions-drawer.tsx"
     },
     {
@@ -3105,7 +3106,7 @@
       "symbols": [
         "ProcessWorkspace"
       ],
-      "last_modified": "2026-12-10T05:51:53Z",
+      "last_modified": "2026-12-12T09:53:11Z",
       "id": "apps/web/components/process/process-workspace.tsx"
     },
     {
@@ -7118,6 +7119,46 @@
       "pillar": null,
       "created_at": "2026-12-12T01:38:14Z",
       "id": "rfc:reviews/pb-132-db-reads-off-the-loop.md"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "typescript",
+      "symbols": [
+        "MODEL_UNAVAILABLE_SOURCE",
+        "modelWasUnavailable",
+        "SCORE_CANDIDATE_SOURCE",
+        "GAP_MODEL_UNAVAILABLE_BADGE",
+        "GAP_MODEL_UNAVAILABLE_NOTE",
+        "GapAnalysisState",
+        "describeGapAnalysis",
+        "DraftOutcome",
+        "describeInitiativeDraft"
+      ],
+      "last_modified": "2026-12-12T09:53:13Z",
+      "id": "apps/web/lib/ai/model-source.ts"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "typescript",
+      "symbols": [],
+      "last_modified": "2026-12-12T09:53:04Z",
+      "id": "apps/web/lib/ai/model-source.test.ts"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "PB-133 \u2014 the screen cannot tell \"the model found no gaps\" from \"the model failed\"",
+      "source_file": ".agent-rfc/designs/pb-133-model-unavailable-on-screen.md",
+      "pillar": null,
+      "created_at": "2026-12-12T09:52:07Z",
+      "id": "rfc:designs/pb-133-model-unavailable-on-screen.md"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "Review \u2014 pb-133-model-unavailable-on-screen",
+      "source_file": ".agent-rfc/reviews/pb-133-model-unavailable-on-screen.md",
+      "pillar": null,
+      "created_at": "2026-12-12T09:54:28Z",
+      "id": "rfc:reviews/pb-133-model-unavailable-on-screen.md"
     }
   ],
   "edges": [

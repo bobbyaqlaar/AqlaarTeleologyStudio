@@ -135,6 +135,8 @@ export function ProcessWorkspace({
   const [selectedType, setSelectedType] = useState<string | null>(null);
   const [filterFunction, setFilterFunction] = useState<string | "all">("all");
   const [suggestions, setSuggestions] = useState<AiGapSuggestion[]>([]);
+  // The reply's `source`; null until an analysis returns (PB-133).
+  const [gapSource, setGapSource] = useState<string | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [draftingTags, setDraftingTags] = useState(false);
@@ -195,7 +197,8 @@ export function ProcessWorkspace({
         engagementId,
         streamType,
       );
-      setSuggestions(result);
+      setSuggestions(result.suggestions);
+      setGapSource(result.source);
     } catch (error: unknown) {
       const message =
         error instanceof Error ? error.message : "Could not analyze gaps.";
@@ -211,6 +214,7 @@ export function ProcessWorkspace({
     loadGeneration.current = generation;
     setLoading(true);
     setSuggestions([]);
+    setGapSource(null);
     await runWorkspaceLoad(async () => {
       const { primary, draftSettled } = await primaryBeforeDraft(
         () => processService.load(engagementId, streamType, industry),
@@ -221,7 +225,8 @@ export function ProcessWorkspace({
             if (generation !== loadGeneration.current) {
               return;
             }
-            setSuggestions(next);
+            setSuggestions(next.suggestions);
+            setGapSource(next.source);
           } finally {
             if (generation === loadGeneration.current) {
               setAnalyzing(false);
@@ -822,6 +827,7 @@ export function ProcessWorkspace({
           <GapSuggestionsDrawer
             suggestions={suggestions}
             loading={analyzing}
+            modelSource={gapSource}
             onSelectElement={handleSelectTask}
             collapsible
           />

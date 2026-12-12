@@ -2,19 +2,21 @@
 
 **Date:** 2026-12-12
 **Branch:** `main`
-**HEAD:** the PB-132 commit, which carries this file. Before it: `385856c`
-(PB-131), `e4b7538` (PB-130), `d15b743` (PB-128).
-**Remote:** local `main` is **84 commits ahead** of `origin/main` after PB-132.
+**HEAD:** the PB-133 commit, which carries this file. Before it: `163e6d8`
+(PB-132), `385856c` (PB-131), `e4b7538` (PB-130).
+**Remote:** local `main` is **85 commits ahead** of `origin/main` after PB-133
+(84 measured before it).
 **Do not push unless asked.** Measure it, never copy:
 `git rev-list --count origin/main..HEAD`.
 
 **PB-130 is measured and its code half is landed; the rest is the owner's call**
 (§ 4). The e2e journey still cannot finish on this machine, because the cause
-is the host's memory, not the code. **PB-131 and PB-132 are landed** (below).
-**Next, unasked:** PB-133 (the screen half of PB-131, a web slice). S16 of
-`docs/superpowers/plans/2026-12-04-workshop-journey-remediation.md` is the
-alternative if you want product surface instead; it is unstarted and needs its
-own design record.
+is the host's memory, not the code. **PB-131, PB-132 and PB-133 are landed**
+(below). **Next, unasked:** PB-134 (small: two more false `source` types) or
+PB-120 (the lint ratchet — CI's own step now prints "lower `eslint_errors` to
+14"). S16 of `docs/superpowers/plans/2026-12-04-workshop-journey-remediation.md`
+is the alternative if you want product surface instead; it is unstarted and
+needs its own design record.
 
 This replaces the 2026-12-10 (`65ef233`) handoff wholesale. The plan's S1–S15
 are landed; everything since has been one backlog row per commit, each with its
@@ -32,10 +34,11 @@ own design and review record.
 | `d15b743` | PB-128 | Thirty bare timeout literals across nine files became five named budgets in `apps/web/lib/testing/budgets.ts`, each carrying its measurement. **Only `MODEL_STEP` moved** (120s → 300s against a measured 206.2s). **It did not make the suite green** — see § 4 |
 | `e4b7538` | PB-130 | **Measured, not guessed:** the e2e stall is **host memory**, not the API. The hosted Anthropic fallback **did** hold the event loop for the whole call (ticker ran 0 times in 2.0s); it now uses `AsyncAnthropic`, and `test_llm_event_loop.py` fails if any model path stalls the loop. API 468 → **470** |
 | `385856c` | PB-131 | `gaps/analyze` no longer discards its reply. The schema now carries the prompt's bound (`maxItems`), so the live route went from 341s returning `heuristic` to **81.1s returning `heuristic+ollama` with 6 suggestions**. Initiative drafting got the same bound. Both fail-open routes log the cause. Claude receives the bound as a description, because `anthropic.transform_schema` raises on this API's type lists. **And API startup disabled 40 module loggers** through alembic's `fileConfig`, so no warning had reached an operator on a running API. Fixed in `migrations/env.py`. API 470 → **483** |
-| PB-132 commit | PB-132 | **No `async def` touches the DB on the event loop any more.** Measured with a held table lock: an inline read froze the API's loop for 4.13s; after, 0.03s. 27 functions moved to `asyncio.to_thread` (17 self-contained blocks; the 9 process-model routes through a split `_build_response`; `run_due`). `main.lifespan` is exempt. `test_event_loop_db.py` enforces it statically and behaviourally. API 483 → **489** |
+| `163e6d8` | PB-132 | **No `async def` touches the DB on the event loop any more.** Measured with a held table lock: an inline read froze the API's loop for 4.13s; after, 0.03s. 27 functions moved to `asyncio.to_thread` (17 self-contained blocks; the 9 process-model routes through a split `_build_response`; `run_due`). `main.lifespan` is exempt. `test_event_loop_db.py` enforces it statically and behaviourally. API 483 → **489** |
+| PB-133 commit | PB-133 | **The screen says when the model did not answer.** `aiGapService` dropped `source`; the gap drawer now reads it through `lib/ai/model-source.ts::modelWasUnavailable` and renders three states (not analysed / *No gaps found.* / *AI unavailable* in the collapsed header plus a `role="status"` note). Initiative drafting's banner is a **warning** whenever the model did not answer, including the zero-candidate case that used to read like a result. `DraftInitiativesResult.source` lied (`"claude" \| "openrouter"`), which was a `tsc` error: **38 → 37**, ratchet lowered. Unit 254 → **266**; 47 mutations; API unchanged |
 
 Rows opened by that work and still open: **PB-126**, **PB-129**, **PB-130**
-(now owner-only), **PB-133**. PB-131 and PB-132 are archived.
+(now owner-only), **PB-134**. PB-131, PB-132 and PB-133 are archived.
 Rows archived: PB-118, PB-119, PB-122 (by `5b9be61`), PB-125, PB-127, PB-128.
 
 ---
@@ -89,11 +92,11 @@ figures, re-measured 2026-12-12:
 
 | Gate | Reading |
 |------|---------|
-| Unit — `cd apps/web && npm test` | **254 passed** |
+| Unit — `cd apps/web && npm test` | **266 passed** (PB-133) |
 | API — `uv run --with-requirements services/api/requirements.txt --with pytest -- python -m pytest services/api/tests` | **489 passed** (measured with PB-132) |
-| `npx tsc --noEmit` | **38 errors** — the committed `apps/web/ci-baseline.json` ratchet, PB-113 owns it |
+| `npx tsc --noEmit` | **37 errors** — the committed `apps/web/ci-baseline.json` ratchet (lowered by PB-133), PB-113 owns it |
 | `npm run lint` | **14 errors, 10 warnings** against a committed baseline of **543**, which PB-120 owns |
-| `bash .githooks/process-gate kg check` | green — 447 files, 192 guardrails, 128 edges |
+| `bash .githooks/process-gate kg check` | green — 449 files, 195 guardrails, 128 edges (PB-133) |
 | ruff, as CI pins it — `uv run --with "ruff==0.15.20" -- ruff check .` and `ruff format --check .` | clean, 174 files formatted |
 
 **Two things that will give you a wrong reading if you skip them.**
@@ -201,8 +204,9 @@ hold a thread of the default executor the DB reads share.
 ## 5. Open, and owner-only
 
 1. **PB-130** — § 4. Cause measured (host memory); the remedy is a trade.
-   **PB-133** is the web half of PB-131: the gap drawer drops `source`, so it cannot say the
-   model failed.
+   **PB-134** — `DraftTeleologyResult.source` and `BridgeGapsResult.source` are
+   typed `"claude" | "openrouter"`; the API also sends `"ollama"`. Both routes
+   answer 502 on failure, so nothing is hidden on screen; the type lies. Small.
 2. **PB-129** — the e2e suite waits on a real model at ~200s a step. A stub is
    the obvious answer and is **the owner's call**: this suite is currently the
    only place the real `generate_json` path runs against a live daemon.
@@ -220,7 +224,7 @@ hold a thread of the default executor the DB reads share.
    that fail if they silently change.
 6. **PB-123** — `ProcessStateModel` has a second, private construction site that
    sets no write stamp.
-7. **PB-113** — 38 `tsc` errors, ratcheted not zeroed; one of them is why
+7. **PB-113** — 37 `tsc` errors, ratcheted not zeroed; one of them is why
    `next build` cannot run at all.
 8. **PB-103** — no LLM call emits a span and none routes through a gateway or a
    tenant `models.yaml`. Every record since S14 carries P3 and P10 as gaps

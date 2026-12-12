@@ -85,6 +85,15 @@ then discovers process, ontology, and teleology on that engagement
       suggestions** (missing steps, hand-off risks) from OpenRouter
       (`heuristic+llm`) — not only "missing function tag" heuristics.
       Claude appears only as fallback (`heuristic+llm(claude)`).
+- [ ] Make the model unreachable (dev: no OpenRouter or Claude key; under
+      `OTS_LLM_PROVIDER=ollama`: the `ollama serve` daemon stopped — `ollama
+      stop` only unloads the model) and edit the map: the drawer's
+      collapsed header reads **AI unavailable · …**, and opened it says the AI
+      model was unavailable, so only the rule-based checks ran (PB-133). With a
+      working model the note is absent, and an empty answer reads
+      *No gaps found.*
+- [ ] **Draft initiatives with AI** with the model down: a **warning** banner
+      says *The AI model was unavailable*, even when nothing was drafted.
 - [ ] With `OTS_LLM_PROVIDER=ollama` the source reads `heuristic+ollama` and
       there is **no** fallback — a dead daemon raises `LlmUnavailable` rather
       than reaching a hosted model (PB-124). Expect it to be **slow**: this

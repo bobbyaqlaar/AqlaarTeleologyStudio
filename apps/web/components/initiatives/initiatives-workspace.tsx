@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Loader2, Sparkles } from "lucide-react";
+import { describeInitiativeDraft } from "@/lib/ai/model-source";
 import { agentService } from "@/lib/api/agent-service";
 import { solutionsService } from "@/lib/api/solutions-service";
 import { runWorkspaceLoad, type WorkspaceLoadKind } from "@/lib/api/workspace-load";
@@ -159,25 +160,7 @@ export function InitiativesWorkspace({
       const result = await agentService.draftInitiatives(engagementId);
       await load();
       notifyWizardProgressChanged();
-      const count = result.initiatives.length;
-      const fromScores = result.initiatives.filter(
-        (item) => item.source === "heuristic",
-      ).length;
-      if (result.source === "heuristic") {
-        setBanner({
-          variant: count > 0 ? "success" : "info",
-          message:
-            count > 0
-              ? `Drafted ${count} initiative candidate(s) from alignment scores (AI unavailable).`
-              : "No shared low scores across processes. Nothing new was drafted.",
-        });
-      } else {
-        const fromAi = count - fromScores;
-        setBanner({
-          variant: "success",
-          message: `AI drafted ${fromAi} initiative candidate(s) (${result.source}) — ${fromScores} from alignment scores.`,
-        });
-      }
+      setBanner(describeInitiativeDraft(result));
     } catch (error) {
       setBanner({
         variant: "error",
