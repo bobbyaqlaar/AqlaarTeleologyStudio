@@ -14,6 +14,7 @@ fallback for API-down/unconfigured dev.
 
 from __future__ import annotations
 
+import asyncio
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -407,25 +408,29 @@ async def connect(
     except connector_clients.ConnectorError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
 
-    with get_session() as session:
-        _ensure_state(session, engagement_id)
-        row = _connection_or_404(session, engagement_id, connector_type)
-        row.connected = True
-        row.instance_url = instance_url
-        row.last_sync_at = now_iso()
-        session.add(row)
-        record_audit(
-            session,
-            actor,
-            action="connector.connected",
-            artefact_type="connector",
-            artefact_id=f"{engagement_id}/{connector_type}",
-            engagement_id=engagement_id,
-            detail={"connectorType": connector_type, "instanceUrl": instance_url},
-        )
-        session.commit()
-        session.refresh(row)
-        return _to_connection(row)
+    def _record() -> ConnectionModel:
+        # PB-132: in a thread, so a slow DB call cannot stop the whole API.
+        with get_session() as session:
+            _ensure_state(session, engagement_id)
+            row = _connection_or_404(session, engagement_id, connector_type)
+            row.connected = True
+            row.instance_url = instance_url
+            row.last_sync_at = now_iso()
+            session.add(row)
+            record_audit(
+                session,
+                actor,
+                action="connector.connected",
+                artefact_type="connector",
+                artefact_id=f"{engagement_id}/{connector_type}",
+                engagement_id=engagement_id,
+                detail={"connectorType": connector_type, "instanceUrl": instance_url},
+            )
+            session.commit()
+            session.refresh(row)
+            return _to_connection(row)
+
+    return await asyncio.to_thread(_record)
 
 
 @router.post(
@@ -633,14 +638,18 @@ async def preview(
     require_consultant(actor, "Only consultants may run connector preview")
     stream_type = payload.stream_type
 
-    with get_session() as session:
-        _ensure_state(session, engagement_id)
-        connection = _connection_or_404(session, engagement_id, connector_type)
-        if not connection.connected:
-            return _blank_preview(
-                connector_type, stream_type, "Connect to the system before importing."
-            )
-        instance_url = connection.instance_url
+    def _connection() -> tuple[bool, str]:
+        # PB-132: in a thread, so a slow DB call cannot stop the whole API.
+        with get_session() as session:
+            _ensure_state(session, engagement_id)
+            connection = _connection_or_404(session, engagement_id, connector_type)
+            return connection.connected, connection.instance_url
+
+    connected, instance_url = await asyncio.to_thread(_connection)
+    if not connected:
+        return _blank_preview(
+            connector_type, stream_type, "Connect to the system before importing."
+        )
 
     try:
         document = await EXTRACTORS[connector_type](instance_url, extracted_by=actor.id)
@@ -652,38 +661,43 @@ async def preview(
             f"Connector error — no merge performed. {exc}",
         )
 
-    with get_session() as session:
-        snapshot_id = evidence_store.store_document(
-            session,
-            document,
-            engagement_id=engagement_id,
-            stream_type=stream_type,
-            actor=actor,
-        )
-        result = _match_snapshot(
-            session,
-            engagement_id=engagement_id,
-            connector_type=connector_type,
-            stream_type=stream_type,
-            snapshot_id=snapshot_id,
-        )
-        row = _connection_or_404(session, engagement_id, connector_type)
-        row.last_preview_at = now_iso()
-        session.add(row)
-        record_audit(
-            session,
-            actor,
-            action="connector.previewed",
-            artefact_type="connector",
-            artefact_id=f"{engagement_id}/{connector_type}",
-            engagement_id=engagement_id,
-            detail={
-                "streamType": stream_type,
-                "snapshotId": snapshot_id,
-                **result.summary.model_dump(),
-            },
-        )
-        session.commit()
+    def _store_and_match() -> PreviewResultModel:
+        # PB-132: in a thread, so a slow DB call cannot stop the whole API.
+        with get_session() as session:
+            snapshot_id = evidence_store.store_document(
+                session,
+                document,
+                engagement_id=engagement_id,
+                stream_type=stream_type,
+                actor=actor,
+            )
+            result = _match_snapshot(
+                session,
+                engagement_id=engagement_id,
+                connector_type=connector_type,
+                stream_type=stream_type,
+                snapshot_id=snapshot_id,
+            )
+            row = _connection_or_404(session, engagement_id, connector_type)
+            row.last_preview_at = now_iso()
+            session.add(row)
+            record_audit(
+                session,
+                actor,
+                action="connector.previewed",
+                artefact_type="connector",
+                artefact_id=f"{engagement_id}/{connector_type}",
+                engagement_id=engagement_id,
+                detail={
+                    "streamType": stream_type,
+                    "snapshotId": snapshot_id,
+                    **result.summary.model_dump(),
+                },
+            )
+            session.commit()
+            return result
+
+    result = await asyncio.to_thread(_store_and_match)
 
     return result
 

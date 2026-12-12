@@ -15,6 +15,7 @@ Response items match the web app's AiGapSuggestion type.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 
 from audit import Actor
@@ -218,30 +219,33 @@ async def analyze(
     del actor  # auth gate only
     validate_stream_or_custom(stream_type)
 
-    with get_session() as session:
-        engagement = session.get(EngagementRow, engagement_id)
-        if not engagement:
-            raise HTTPException(status_code=404, detail="Engagement not found")
-        state = session.get(ProcessStateRow, (engagement_id, stream_type))
-        if not state:
-            raise HTTPException(status_code=404, detail="Process state not found")
-        stream_cfg = next(
-            (
-                item
-                for item in (engagement.value_streams_config or [])
-                if isinstance(item, dict) and item.get("type") == stream_type
-            ),
-            None,
-        )
-        industry = (
-            str(stream_cfg["sourceIndustry"])
-            if stream_cfg
-            and stream_cfg.get("origin") == "copied"
-            and stream_cfg.get("sourceIndustry")
-            else engagement.industry
-        )
-        bpmn_xml = state.bpmn_xml
-        element_meta = state.element_meta or {}
+    def _load() -> tuple[str, str, dict]:
+        # PB-132: in a thread, so a slow read cannot stop the whole API.
+        with get_session() as session:
+            engagement = session.get(EngagementRow, engagement_id)
+            if not engagement:
+                raise HTTPException(status_code=404, detail="Engagement not found")
+            state = session.get(ProcessStateRow, (engagement_id, stream_type))
+            if not state:
+                raise HTTPException(status_code=404, detail="Process state not found")
+            stream_cfg = next(
+                (
+                    item
+                    for item in (engagement.value_streams_config or [])
+                    if isinstance(item, dict) and item.get("type") == stream_type
+                ),
+                None,
+            )
+            industry = (
+                str(stream_cfg["sourceIndustry"])
+                if stream_cfg
+                and stream_cfg.get("origin") == "copied"
+                and stream_cfg.get("sourceIndustry")
+                else engagement.industry
+            )
+            return industry, state.bpmn_xml, state.element_meta or {}
+
+    industry, bpmn_xml, element_meta = await asyncio.to_thread(_load)
 
     tasks = extract_tasks(bpmn_xml)
     suggestions = _heuristics(tasks, element_meta)

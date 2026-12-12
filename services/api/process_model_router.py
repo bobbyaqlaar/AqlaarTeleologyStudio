@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import asyncio
 import uuid
+from collections.abc import Callable
+from dataclasses import dataclass
 
 from xml.etree import ElementTree as ET
 
@@ -34,7 +36,7 @@ from process_validation import validate_process
 from profiles import FUNCTION_UNIT_LIBRARY
 from pydantic import BaseModel, ConfigDict, Field
 from scope import require_consultant
-from sqlmodel import select
+from sqlmodel import Session, select
 from stream_ids import is_custom_stream_type, validate_stream_or_custom
 
 router = APIRouter(
@@ -507,9 +509,21 @@ def _globals_for(
     ).all()
 
 
-async def _build_response(
-    session, engagement_id: str, stream_type: str
-) -> ProcessModelResponse:
+@dataclass(frozen=True)
+class _LoadedModel:
+    """What _build_response needs from the database, read before any await."""
+
+    step_models: list[StepModel]
+    global_models: list[GlobalModel]
+    method_models: dict[str, MethodModel]
+    concept_uris: list[str]
+    steps: list[dict]
+    globals_: list[dict]
+    blocked_reason: str | None
+
+
+def _load_model(session, engagement_id: str, stream_type: str) -> _LoadedModel:
+    """Every DB read the response needs, as plain data (PB-132: runs in a thread)."""
     step_rows = _steps_for(session, engagement_id, stream_type)
     global_rows = _globals_for(session, engagement_id, stream_type)
 
@@ -552,12 +566,12 @@ async def _build_response(
     concept_uris: list[str] = [g.concept_uri for g in global_rows]
     for model in method_models.values():
         concept_uris.extend(p.concept_uri for p in model.params)
-    ancestors = await fuseki.ancestor_map(concept_uris)
-
-    def is_a(actual: str, expected: str) -> bool:
-        return actual == expected or expected in ancestors.get(actual, set())
-
-    problems = validate_process(
+    state_row = session.get(ProcessStateRow, (engagement_id, stream_type))
+    return _LoadedModel(
+        step_models=step_models,
+        global_models=global_models,
+        method_models=method_models,
+        concept_uris=concept_uris,
         steps=[
             {
                 "id": s.id,
@@ -568,18 +582,48 @@ async def _build_response(
             }
             for s in step_rows
         ],
-        methods={mid: _method_dict(m) for mid, m in method_models.items()},
         globals_=[{"name": g.name, "concept_uri": g.concept_uri} for g in global_rows],
+        blocked_reason=_steps_blocked_reason(state_row.bpmn_xml if state_row else ""),
+    )
+
+
+async def _build_response(
+    engagement_id: str,
+    stream_type: str,
+    write: Callable[[Session], None] | None = None,
+) -> ProcessModelResponse:
+    """Run ``write`` then load, in one session in a thread; then ask Fuseki.
+
+    PB-132: the session used to stay open across ``await fuseki.ancestor_map``
+    on the event loop, so every DB call here stopped the whole API. ``write``
+    keeps each editing route's mutation and commit in the same session as the
+    read that follows it, as before.
+    """
+
+    def _write_then_load() -> _LoadedModel:
+        with get_session() as session:
+            if write is not None:
+                write(session)
+            return _load_model(session, engagement_id, stream_type)
+
+    loaded = await asyncio.to_thread(_write_then_load)
+    ancestors = await fuseki.ancestor_map(loaded.concept_uris)
+
+    def is_a(actual: str, expected: str) -> bool:
+        return actual == expected or expected in ancestors.get(actual, set())
+
+    problems = validate_process(
+        steps=loaded.steps,
+        methods={mid: _method_dict(m) for mid, m in loaded.method_models.items()},
+        globals_=loaded.globals_,
         is_a=is_a,
     )
-    state_row = session.get(ProcessStateRow, (engagement_id, stream_type))
-    blocked_reason = _steps_blocked_reason(state_row.bpmn_xml if state_row else "")
     return ProcessModelResponse(
-        steps=step_models,
-        globals=global_models,
+        steps=loaded.step_models,
+        globals=loaded.global_models,
         problems=problems,
-        steps_editable=blocked_reason is None,
-        steps_blocked_reason=blocked_reason,
+        steps_editable=loaded.blocked_reason is None,
+        steps_blocked_reason=loaded.blocked_reason,
     )
 
 
@@ -588,8 +632,7 @@ async def get_process_model(
     engagement_id: str, stream_type: str, actor: Actor = ActorDep
 ) -> ProcessModelResponse:
     validate_stream_or_custom(stream_type)
-    with get_session() as session:
-        return await _build_response(session, engagement_id, stream_type)
+    return await _build_response(engagement_id, stream_type)
 
 
 @router.get("/{engagement_id}/{stream_type}/validate")
@@ -597,16 +640,15 @@ async def validate(
     engagement_id: str, stream_type: str, actor: Actor = ActorDep
 ) -> dict:
     validate_stream_or_custom(stream_type)
-    with get_session() as session:
-        response = await _build_response(session, engagement_id, stream_type)
-        errors = [p for p in response.problems if p.get("severity") != "warning"]
-        warnings = [p for p in response.problems if p.get("severity") == "warning"]
-        return {
-            "valid": not errors,
-            "errors": len(errors),
-            "warnings": len(warnings),
-            "problems": response.problems,
-        }
+    response = await _build_response(engagement_id, stream_type)
+    errors = [p for p in response.problems if p.get("severity") != "warning"]
+    warnings = [p for p in response.problems if p.get("severity") == "warning"]
+    return {
+        "valid": not errors,
+        "errors": len(errors),
+        "warnings": len(warnings),
+        "problems": response.problems,
+    }
 
 
 @router.get("/{engagement_id}/{stream_type}/bpmn")
@@ -637,7 +679,8 @@ async def add_step(
 ) -> ProcessModelResponse:
     require_consultant(actor, "Only consultants may edit the process model")
     validate_stream_or_custom(stream_type)
-    with get_session() as session:
+
+    def _write(session: Session) -> None:
         if not session.get(EngagementRow, engagement_id):
             raise HTTPException(status_code=404, detail="Engagement not found")
         if not session.get(MethodRow, payload.method_id):
@@ -663,7 +706,8 @@ async def add_step(
         session.flush()
         _persist_generated_bpmn(session, engagement_id, stream_type)
         session.commit()
-        return await _build_response(session, engagement_id, stream_type)
+
+    return await _build_response(engagement_id, stream_type, _write)
 
 
 @router.patch(
@@ -679,7 +723,8 @@ async def update_step(
 ) -> ProcessModelResponse:
     require_consultant(actor, "Only consultants may edit the process model")
     validate_stream_or_custom(stream_type)
-    with get_session() as session:
+
+    def _write(session: Session) -> None:
         row = session.get(ProcessStepRow, step_id)
         if not row:
             raise HTTPException(status_code=404, detail="Step not found")
@@ -695,7 +740,8 @@ async def update_step(
         session.flush()
         _persist_generated_bpmn(session, engagement_id, stream_type)
         session.commit()
-        return await _build_response(session, engagement_id, stream_type)
+
+    return await _build_response(engagement_id, stream_type, _write)
 
 
 @router.delete(
@@ -710,14 +756,16 @@ async def delete_step(
 ) -> ProcessModelResponse:
     require_consultant(actor, "Only consultants may edit the process model")
     validate_stream_or_custom(stream_type)
-    with get_session() as session:
+
+    def _write(session: Session) -> None:
         row = session.get(ProcessStepRow, step_id)
         if row:
             session.delete(row)
             session.flush()
             _persist_generated_bpmn(session, engagement_id, stream_type)
             session.commit()
-        return await _build_response(session, engagement_id, stream_type)
+
+    return await _build_response(engagement_id, stream_type, _write)
 
 
 @router.post(
@@ -731,7 +779,8 @@ async def add_global(
 ) -> ProcessModelResponse:
     require_consultant(actor, "Only consultants may edit the process model")
     validate_stream_or_custom(stream_type)
-    with get_session() as session:
+
+    def _write(session: Session) -> None:
         session.add(
             ProcessGlobalRow(
                 id=f"global-{uuid.uuid4().hex[:8]}",
@@ -744,7 +793,8 @@ async def add_global(
             )
         )
         session.commit()
-        return await _build_response(session, engagement_id, stream_type)
+
+    return await _build_response(engagement_id, stream_type, _write)
 
 
 @router.delete(
@@ -759,12 +809,14 @@ async def delete_global(
 ) -> ProcessModelResponse:
     require_consultant(actor, "Only consultants may edit the process model")
     validate_stream_or_custom(stream_type)
-    with get_session() as session:
+
+    def _write(session: Session) -> None:
         row = session.get(ProcessGlobalRow, global_id)
         if row:
             session.delete(row)
             session.commit()
-        return await _build_response(session, engagement_id, stream_type)
+
+    return await _build_response(engagement_id, stream_type, _write)
 
 
 # --- Phase 2: seed the process model from BPMN tasks ---------------------
@@ -894,7 +946,8 @@ async def seed_from_baseline(
     """Bootstrap from industry baseline BPMN file. Idempotent replace for stream."""
     require_consultant(actor, "Only consultants may seed the process model")
     validate_stream_or_custom(stream_type)
-    with get_session() as session:
+
+    def _write(session: Session) -> None:
         engagement = session.get(EngagementRow, engagement_id)
         if not engagement:
             raise HTTPException(status_code=404, detail="Engagement not found")
@@ -925,7 +978,8 @@ async def seed_from_baseline(
         tasks = extract_baseline_task_units(bpmn_path.read_text(encoding="utf-8"))
         _seed_from_tasks(session, engagement_id, stream_type, tasks)
         session.commit()
-        return await _build_response(session, engagement_id, stream_type)
+
+    return await _build_response(engagement_id, stream_type, _write)
 
 
 @router.post(
@@ -938,7 +992,8 @@ async def seed_from_process(
     """Re-seed steps from the engagement's stored process BPMN (file of record)."""
     require_consultant(actor, "Only consultants may seed the process model")
     validate_stream_or_custom(stream_type)
-    with get_session() as session:
+
+    def _write(session: Session) -> None:
         if not session.get(EngagementRow, engagement_id):
             raise HTTPException(status_code=404, detail="Engagement not found")
         state = session.get(ProcessStateRow, (engagement_id, stream_type))
@@ -955,4 +1010,5 @@ async def seed_from_process(
             )
         _seed_from_tasks(session, engagement_id, stream_type, tasks)
         session.commit()
-        return await _build_response(session, engagement_id, stream_type)
+
+    return await _build_response(engagement_id, stream_type, _write)

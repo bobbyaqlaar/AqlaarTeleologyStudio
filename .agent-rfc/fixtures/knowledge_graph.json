@@ -149,9 +149,10 @@
         "_heuristics",
         "_build_user_prompt",
         "_parse_suggestions",
-        "analyze"
+        "analyze",
+        "_load"
       ],
-      "last_modified": "2026-12-11T22:41:20Z",
+      "last_modified": "2026-12-12T01:36:00Z",
       "id": "services/api/gaps_router.py"
     },
     {
@@ -182,9 +183,12 @@
         "_blank_preview",
         "_match_snapshot",
         "preview",
-        "apply_preview"
+        "apply_preview",
+        "_record",
+        "_connection",
+        "_store_and_match"
       ],
-      "last_modified": "2026-12-04T13:42:43Z",
+      "last_modified": "2026-12-12T01:26:53Z",
       "id": "services/api/connectors_router.py"
     },
     {
@@ -255,9 +259,10 @@
         "compare_to_baseline",
         "teleology_was_recorded",
         "_class_models",
-        "get_reality_report"
+        "get_reality_report",
+        "_load"
       ],
-      "last_modified": "2026-11-25T05:46:06Z",
+      "last_modified": "2026-12-12T01:32:23Z",
       "id": "services/api/reality_router.py"
     },
     {
@@ -360,7 +365,7 @@
         "_validate_stream",
         "_stream_origin_and_industry"
       ],
-      "last_modified": "2026-11-25T12:13:39Z",
+      "last_modified": "2026-12-12T01:32:26Z",
       "id": "services/api/ontology_router.py"
     },
     {
@@ -653,6 +658,8 @@
         "delete_method",
         "_steps_for",
         "_globals_for",
+        "_LoadedModel",
+        "_load_model",
         "_build_response",
         "get_process_model",
         "validate",
@@ -668,10 +675,12 @@
         "seed_from_baseline",
         "seed_from_process",
         "_create",
+        "_write_then_load",
         "is_a",
-        "_run"
+        "_run",
+        "_write"
       ],
-      "last_modified": "2026-12-06T19:29:51Z",
+      "last_modified": "2026-12-12T01:32:18Z",
       "id": "services/api/process_model_router.py"
     },
     {
@@ -727,9 +736,11 @@
         "_clone",
         "_load_db_state",
         "_update",
-        "clear"
+        "clear",
+        "_delete_rows",
+        "_record_leftover"
       ],
-      "last_modified": "2026-12-05T18:31:19Z",
+      "last_modified": "2026-12-12T01:27:20Z",
       "id": "services/api/engagements_router.py"
     },
     {
@@ -830,9 +841,11 @@
         "build_alignment_stream_slice",
         "build_alignment_report",
         "get_alignment",
-        "unit_of"
+        "unit_of",
+        "_load_slice",
+        "_load_report"
       ],
-      "last_modified": "2026-12-05T18:31:19Z",
+      "last_modified": "2026-12-12T01:26:24Z",
       "id": "services/api/alignment_router.py"
     },
     {
@@ -868,9 +881,22 @@
         "apply_bpmn_edit",
         "_cron_actor",
         "_run_scheduled_job",
-        "run_due"
+        "run_due",
+        "_load_context",
+        "_persist_rows",
+        "_persist_options",
+        "_load_stream_labels",
+        "_load_option_lines",
+        "_persist_initiatives",
+        "_load_tags_context",
+        "_persist_suggestions",
+        "_load_links_context",
+        "_record_drafted",
+        "_load_edit_context",
+        "_load_due",
+        "_persist_runs"
       ],
-      "last_modified": "2026-12-11T22:28:02Z",
+      "last_modified": "2026-12-12T01:35:46Z",
       "id": "services/api/agents_router.py"
     },
     {
@@ -951,9 +977,12 @@
         "_agents_test_client",
         "test_run_due_endpoint_rejects_missing_secret",
         "test_run_due_endpoint_rejects_bad_secret",
-        "test_upsert_schedule_row_enabling_sets_next_due"
+        "test_upsert_schedule_row_enabling_sets_next_due",
+        "test_run_due_persists_each_run_and_its_audit",
+        "_only_this_engagement",
+        "_job"
       ],
-      "last_modified": "2026-11-23T06:03:09Z",
+      "last_modified": "2026-12-12T01:32:15Z",
       "id": "services/api/tests/test_agent_schedules.py"
     },
     {
@@ -7051,6 +7080,44 @@
       "pillar": null,
       "created_at": "2026-12-11T22:46:05Z",
       "id": "rfc:reviews/pb-131-gap-reply-discarded.md"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "python",
+      "symbols": [
+        "_calls_outside_nested",
+        "_scan",
+        "test_no_async_function_touches_the_database_on_the_loop",
+        "test_no_async_function_is_handed_a_session",
+        "test_the_exemption_is_still_needed_and_the_scan_sees_the_database",
+        "_SlowSession",
+        "_slow_get_session",
+        "_engagement_with_custom_stream",
+        "_actor",
+        "test_the_process_model_read_does_not_stall_the_loop",
+        "test_gap_analysis_does_not_stall_the_loop",
+        "visit",
+        "__enter__",
+        "_answer"
+      ],
+      "last_modified": "2026-12-12T01:36:07Z",
+      "id": "services/api/tests/test_event_loop_db.py"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "PB-132 \u2014 synchronous database reads inside `async def` hold the event loop",
+      "source_file": ".agent-rfc/designs/pb-132-db-reads-off-the-loop.md",
+      "pillar": null,
+      "created_at": "2026-12-12T01:38:14Z",
+      "id": "rfc:designs/pb-132-db-reads-off-the-loop.md"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "Review \u2014 pb-132-db-reads-off-the-loop",
+      "source_file": ".agent-rfc/reviews/pb-132-db-reads-off-the-loop.md",
+      "pillar": null,
+      "created_at": "2026-12-12T01:38:14Z",
+      "id": "rfc:reviews/pb-132-db-reads-off-the-loop.md"
     }
   ],
   "edges": [
@@ -7088,6 +7155,11 @@
       "edge_type": "IMPORTS",
       "source": "services/api/engagements_router.py",
       "target": "services/__init__.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/tests/test_agent_schedules.py",
+      "target": "main.py"
     },
     {
       "edge_type": "IMPORTS",
@@ -7682,6 +7754,11 @@
     {
       "edge_type": "IMPORTS",
       "source": "services/api/tests/test_gap_reply_bounded.py",
+      "target": "main.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/tests/test_event_loop_db.py",
       "target": "main.py"
     }
   ]

@@ -93,8 +93,9 @@ async def initialize_graph(
 ) -> InitializeResponse:
     _validate_stream(stream_type)
     graph_uri = fuseki.graph_uri(engagement_id, stream_type)
-    origin, resolved_industry = _stream_origin_and_industry(
-        engagement_id, stream_type, industry
+    # PB-132: reads the engagement row, so it runs in a thread.
+    origin, resolved_industry = await asyncio.to_thread(
+        _stream_origin_and_industry, engagement_id, stream_type, industry
     )
 
     try:
@@ -142,8 +143,9 @@ async def _load_ontology_payload(
     origin = None
     resolved_industry = industry
     if engagement_id:
-        origin, resolved_industry = _stream_origin_and_industry(
-            engagement_id, stream_type, industry
+        # PB-132: reads the engagement row, so it runs in a thread.
+        origin, resolved_industry = await asyncio.to_thread(
+            _stream_origin_and_industry, engagement_id, stream_type, industry
         )
 
     count = await fuseki.graph_triple_count(graph_uri)
@@ -374,10 +376,11 @@ async def create_link(
                 status_code=422,
                 detail="That step is not in this stream's process.",
             )
-        require_edit_element(
-            actor,
-            _step_function_unit(engagement_id, stream_type, payload.bpmn_element_id),
+        # PB-132: reads the process state, so it runs in a thread.
+        unit = await asyncio.to_thread(
+            _step_function_unit, engagement_id, stream_type, payload.bpmn_element_id
         )
+        require_edit_element(actor, unit)
         await fuseki.set_link(graph_uri, payload.class_uri, payload.bpmn_element_id)
         return await _class_or_404(engagement_id, graph_uri, payload.class_uri)
     except FusekiError as error:
@@ -398,10 +401,11 @@ async def unlink(
 
     try:
         await _require_class_scope(actor, graph_uri, payload.class_uri)
-        require_edit_element(
-            actor,
-            _step_function_unit(engagement_id, stream_type, payload.bpmn_element_id),
+        # PB-132: reads the process state, so it runs in a thread.
+        unit = await asyncio.to_thread(
+            _step_function_unit, engagement_id, stream_type, payload.bpmn_element_id
         )
+        require_edit_element(actor, unit)
         await fuseki.remove_class_link(
             graph_uri,
             payload.class_uri,

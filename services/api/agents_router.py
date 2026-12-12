@@ -12,6 +12,7 @@ rows are refreshed. Every run is audit-logged with the LLM source.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import uuid
 from datetime import UTC, datetime
@@ -209,28 +210,33 @@ async def draft_teleology(
 ) -> DraftResultModel:
     validate_stream_or_custom(stream_type)
 
-    with get_session() as session:
-        engagement = session.get(EngagementRow, engagement_id)
-        if not engagement:
-            raise HTTPException(status_code=404, detail="Engagement not found")
-        industry = _draft_context_industry(engagement, stream_type)
-        state = session.get(ProcessStateRow, (engagement_id, stream_type))
-        if not state:
-            raise HTTPException(
-                status_code=409,
-                detail="Load the stream baseline and open the process map first.",
-            )
-        tasks = extract_tasks(state.bpmn_xml)
-        element_meta = dict(state.element_meta or {})
-        comments = session.exec(
-            select(CommentRow).where(
-                CommentRow.engagement_id == engagement_id,
-                CommentRow.stream_type == stream_type,
-                CommentRow.resolved.is_(False),
-            )
-        ).all()
-        for comment in comments:
-            session.expunge(comment)
+    def _load_context():
+        # PB-132: in a thread, so a slow DB call cannot stop the whole API.
+        with get_session() as session:
+            engagement = session.get(EngagementRow, engagement_id)
+            if not engagement:
+                raise HTTPException(status_code=404, detail="Engagement not found")
+            industry = _draft_context_industry(engagement, stream_type)
+            state = session.get(ProcessStateRow, (engagement_id, stream_type))
+            if not state:
+                raise HTTPException(
+                    status_code=409,
+                    detail="Load the stream baseline and open the process map first.",
+                )
+            tasks = extract_tasks(state.bpmn_xml)
+            element_meta = dict(state.element_meta or {})
+            comments = session.exec(
+                select(CommentRow).where(
+                    CommentRow.engagement_id == engagement_id,
+                    CommentRow.stream_type == stream_type,
+                    CommentRow.resolved.is_(False),
+                )
+            ).all()
+            for comment in comments:
+                session.expunge(comment)
+            return industry, tasks, element_meta, comments
+
+    industry, tasks, element_meta, comments = await asyncio.to_thread(_load_context)
 
     classes = await fetch_graph_or_empty(fuseki, engagement_id, stream_type)
     labels = [item["label"] for item in classes]
@@ -261,75 +267,82 @@ async def draft_teleology(
         ) from exc
 
     results: list[DraftedRowModel] = []
-    with get_session() as session:
-        for drafted in payload.get("rows", []):
-            function_unit = drafted.get("functionUnit") or None
-            existing = session.exec(
-                select(TeleologyRowDB).where(
-                    TeleologyRowDB.engagement_id == engagement_id,
-                    TeleologyRowDB.stream_type == stream_type,
-                    TeleologyRowDB.function_unit == function_unit,
-                )
-            ).first()
 
-            if existing and existing.approval_status != "draft":
-                results.append(
-                    DraftedRowModel(
-                        id=existing.id,
+    def _persist_rows():
+        # PB-132: in a thread, so a slow DB call cannot stop the whole API.
+        with get_session() as session:
+            for drafted in payload.get("rows", []):
+                function_unit = drafted.get("functionUnit") or None
+                existing = session.exec(
+                    select(TeleologyRowDB).where(
+                        TeleologyRowDB.engagement_id == engagement_id,
+                        TeleologyRowDB.stream_type == stream_type,
+                        TeleologyRowDB.function_unit == function_unit,
+                    )
+                ).first()
+
+                if existing and existing.approval_status != "draft":
+                    results.append(
+                        DraftedRowModel(
+                            id=existing.id,
+                            function_unit=function_unit,
+                            action="skipped_not_draft",
+                        )
+                    )
+                    continue
+
+                org = {**EMPTY_ORG, **(drafted.get("orgAmbitions") or {})}
+                if existing:
+                    existing.goals = drafted.get("goals", [])
+                    existing.gaps = drafted.get("gaps", [])
+                    existing.ambitions = drafted.get("ambitions", [])
+                    existing.org_ambitions = org
+                    existing.updated_at = now_iso()
+                    session.add(existing)
+                    results.append(
+                        DraftedRowModel(
+                            id=existing.id,
+                            function_unit=function_unit,
+                            action="updated",
+                        )
+                    )
+                else:
+                    suffix = f"-{function_unit}" if function_unit else "-stream"
+                    row = TeleologyRowDB(
+                        id=f"tel-{stream_type}{suffix}-{engagement_id[-8:]}",
+                        engagement_id=engagement_id,
+                        stream_type=stream_type,
                         function_unit=function_unit,
-                        action="skipped_not_draft",
+                        goals=drafted.get("goals", []),
+                        gaps=drafted.get("gaps", []),
+                        ambitions=drafted.get("ambitions", []),
+                        org_ambitions=org,
+                        approval_status="draft",
+                        updated_at=now_iso(),
                     )
-                )
-                continue
+                    session.add(row)
+                    results.append(
+                        DraftedRowModel(
+                            id=row.id, function_unit=function_unit, action="created"
+                        )
+                    )
 
-            org = {**EMPTY_ORG, **(drafted.get("orgAmbitions") or {})}
-            if existing:
-                existing.goals = drafted.get("goals", [])
-                existing.gaps = drafted.get("gaps", [])
-                existing.ambitions = drafted.get("ambitions", [])
-                existing.org_ambitions = org
-                existing.updated_at = now_iso()
-                session.add(existing)
-                results.append(
-                    DraftedRowModel(
-                        id=existing.id, function_unit=function_unit, action="updated"
-                    )
-                )
-            else:
-                suffix = f"-{function_unit}" if function_unit else "-stream"
-                row = TeleologyRowDB(
-                    id=f"tel-{stream_type}{suffix}-{engagement_id[-8:]}",
-                    engagement_id=engagement_id,
-                    stream_type=stream_type,
-                    function_unit=function_unit,
-                    goals=drafted.get("goals", []),
-                    gaps=drafted.get("gaps", []),
-                    ambitions=drafted.get("ambitions", []),
-                    org_ambitions=org,
-                    approval_status="draft",
-                    updated_at=now_iso(),
-                )
-                session.add(row)
-                results.append(
-                    DraftedRowModel(
-                        id=row.id, function_unit=function_unit, action="created"
-                    )
-                )
+            record_audit(
+                session,
+                actor,
+                action="agent.teleology_drafted",
+                artefact_type="teleology_row",
+                artefact_id=f"{engagement_id}/{stream_type}",
+                engagement_id=engagement_id,
+                detail={
+                    "streamType": stream_type,
+                    "source": source,
+                    "rows": [r.action for r in results],
+                },
+            )
+            session.commit()
 
-        record_audit(
-            session,
-            actor,
-            action="agent.teleology_drafted",
-            artefact_type="teleology_row",
-            artefact_id=f"{engagement_id}/{stream_type}",
-            engagement_id=engagement_id,
-            detail={
-                "streamType": stream_type,
-                "source": source,
-                "rows": [r.action for r in results],
-            },
-        )
-        session.commit()
+    await asyncio.to_thread(_persist_rows)
 
     return DraftResultModel(
         engagement_id=engagement_id,
@@ -540,62 +553,67 @@ async def bridge_gaps(
         ) from exc
 
     models: list[SolutionOptionModel] = []
-    with get_session() as session:
-        # Refresh drafts; accepted/dismissed options are history and stay.
-        stale = session.exec(
-            select(SolutionOptionRow).where(
-                SolutionOptionRow.engagement_id == engagement_id,
-                SolutionOptionRow.stream_type == stream_type,
-                SolutionOptionRow.status == "draft",
-            )
-        ).all()
-        for row in stale:
-            session.delete(row)
 
-        for item in payload.get("options", []):
-            unit = item.get("functionUnit") or None
-            row = SolutionOptionRow(
-                id=f"opt-{uuid.uuid4().hex[:12]}",
+    def _persist_options():
+        # PB-132: in a thread, so a slow DB call cannot stop the whole API.
+        with get_session() as session:
+            # Refresh drafts; accepted/dismissed options are history and stay.
+            stale = session.exec(
+                select(SolutionOptionRow).where(
+                    SolutionOptionRow.engagement_id == engagement_id,
+                    SolutionOptionRow.stream_type == stream_type,
+                    SolutionOptionRow.status == "draft",
+                )
+            ).all()
+            for row in stale:
+                session.delete(row)
+
+            for item in payload.get("options", []):
+                unit = item.get("functionUnit") or None
+                row = SolutionOptionRow(
+                    id=f"opt-{uuid.uuid4().hex[:12]}",
+                    engagement_id=engagement_id,
+                    stream_type=stream_type,
+                    function_unit=unit,
+                    teleology_row_id=row_id_by_unit.get(unit),
+                    title=item.get("title", "Untitled option"),
+                    option_type=item.get("optionType", "strategic"),
+                    rationale=item.get("rationale", ""),
+                    proposed_changes=item.get("proposedChanges", []),
+                    impacted_steps=[
+                        {"name": name} for name in item.get("impactedStepNames", [])
+                    ],
+                    impacted_classes=[
+                        {"label": label, "uri": class_by_label.get(label)}
+                        for label in item.get("impactedClassLabels", [])
+                    ],
+                    effort=item.get("effort", "medium"),
+                    impact=item.get("impact", "medium"),
+                    status="draft",
+                    source=source,
+                    created_at=now_iso(),
+                    updated_at=now_iso(),
+                )
+                session.add(row)
+                models.append(option_to_model(row))
+
+            record_audit(
+                session,
+                actor,
+                action="agent.gaps_bridged",
+                artefact_type="solution_option",
+                artefact_id=f"{engagement_id}/{stream_type}",
                 engagement_id=engagement_id,
-                stream_type=stream_type,
-                function_unit=unit,
-                teleology_row_id=row_id_by_unit.get(unit),
-                title=item.get("title", "Untitled option"),
-                option_type=item.get("optionType", "strategic"),
-                rationale=item.get("rationale", ""),
-                proposed_changes=item.get("proposedChanges", []),
-                impacted_steps=[
-                    {"name": name} for name in item.get("impactedStepNames", [])
-                ],
-                impacted_classes=[
-                    {"label": label, "uri": class_by_label.get(label)}
-                    for label in item.get("impactedClassLabels", [])
-                ],
-                effort=item.get("effort", "medium"),
-                impact=item.get("impact", "medium"),
-                status="draft",
-                source=source,
-                created_at=now_iso(),
-                updated_at=now_iso(),
+                detail={
+                    "streamType": stream_type,
+                    "source": source,
+                    "drafted": len(models),
+                    "replacedDrafts": len(stale),
+                },
             )
-            session.add(row)
-            models.append(option_to_model(row))
+            session.commit()
 
-        record_audit(
-            session,
-            actor,
-            action="agent.gaps_bridged",
-            artefact_type="solution_option",
-            artefact_id=f"{engagement_id}/{stream_type}",
-            engagement_id=engagement_id,
-            detail={
-                "streamType": stream_type,
-                "source": source,
-                "drafted": len(models),
-                "replacedDrafts": len(stale),
-            },
-        )
-        session.commit()
+    await asyncio.to_thread(_persist_options)
 
     return BridgeResultModel(
         engagement_id=engagement_id,
@@ -734,33 +752,43 @@ async def draft_initiatives(
 
     allowed = {stream.stream_type for stream in report.streams}
     stream_labels: dict[str, str] = {}
-    with get_session() as session:
-        engagement = session.get(EngagementRow, engagement_id)
-        if engagement is not None:
-            for item in engagement.value_streams_config or []:
-                if not isinstance(item, dict):
-                    continue
-                stream_type = str(item.get("type") or "").strip()
-                label = str(item.get("label") or "").strip()
-                if stream_type and label:
-                    stream_labels[stream_type] = label
+
+    def _load_stream_labels():
+        # PB-132: in a thread, so a slow DB call cannot stop the whole API.
+        with get_session() as session:
+            engagement = session.get(EngagementRow, engagement_id)
+            if engagement is not None:
+                for item in engagement.value_streams_config or []:
+                    if not isinstance(item, dict):
+                        continue
+                    stream_type = str(item.get("type") or "").strip()
+                    label = str(item.get("label") or "").strip()
+                    if stream_type and label:
+                        stream_labels[stream_type] = label
+
+    await asyncio.to_thread(_load_stream_labels)
     heuristic_items = deterministic_initiatives(report, stream_labels)
     llm_items: list[dict] = []
     llm_source: str | None = None
 
     sections = [_serialize_stream_alignment(s) for s in report.streams]
 
-    with get_session() as session:
-        options = session.exec(
-            select(SolutionOptionRow).where(
-                SolutionOptionRow.engagement_id == engagement_id,
-                SolutionOptionRow.status != "dismissed",
-            )
-        ).all()
-        option_lines = [
-            f"- [{o.stream_type.upper()}/{o.status}] {o.title} ({o.option_type}): {o.rationale}"
-            for o in options
-        ]
+    def _load_option_lines() -> list[str]:
+        # PB-132: in a thread, so a slow DB call cannot stop the whole API.
+        with get_session() as session:
+            options = session.exec(
+                select(SolutionOptionRow).where(
+                    SolutionOptionRow.engagement_id == engagement_id,
+                    SolutionOptionRow.status != "dismissed",
+                )
+            ).all()
+            option_lines = [
+                f"- [{o.stream_type.upper()}/{o.status}] {o.title} ({o.option_type}): {o.rationale}"
+                for o in options
+            ]
+            return option_lines
+
+    option_lines = await asyncio.to_thread(_load_option_lines)
 
     user_prompt = "\n".join(sections)
     if option_lines:
@@ -810,55 +838,60 @@ async def draft_initiatives(
     ] + [(item, llm_source or "heuristic") for item in llm_items]
 
     models: list[InitiativeModel] = []
-    replaced = 0
-    with get_session() as session:
-        if staged:
-            stale = session.exec(
-                select(InitiativeRow).where(
-                    InitiativeRow.engagement_id == engagement_id,
-                    InitiativeRow.status == "draft",
-                )
-            ).all()
-            replaced = len(stale)
-            for row in stale:
-                session.delete(row)
 
-            for item, row_source in staged:
-                row = InitiativeRow(
-                    id=f"init-{uuid.uuid4().hex[:12]}",
-                    engagement_id=engagement_id,
-                    name=item["name"],
-                    narrative=item["narrative"],
-                    streams=item["streams"],
-                    function_units=item["functionUnits"],
-                    stream_links=item["streamLinks"],
-                    consolidates=item["consolidates"],
-                    org_impact=item["orgImpact"],
-                    horizon=item["horizon"],
-                    status="draft",
-                    source=row_source,
-                    created_at=now_iso(),
-                    updated_at=now_iso(),
-                )
-                session.add(row)
-                models.append(initiative_to_model(row))
+    def _persist_initiatives() -> None:
+        # PB-132: in a thread, so a slow DB call cannot stop the whole API.
+        replaced = 0
+        with get_session() as session:
+            if staged:
+                stale = session.exec(
+                    select(InitiativeRow).where(
+                        InitiativeRow.engagement_id == engagement_id,
+                        InitiativeRow.status == "draft",
+                    )
+                ).all()
+                replaced = len(stale)
+                for row in stale:
+                    session.delete(row)
 
-        record_audit(
-            session,
-            actor,
-            action="agent.initiatives_drafted",
-            artefact_type="initiative",
-            artefact_id=engagement_id,
-            engagement_id=engagement_id,
-            detail={
-                "source": source,
-                "drafted": len(models),
-                "replacedDrafts": replaced,
-                "heuristic": len(heuristic_items),
-                "llm": len(llm_items),
-            },
-        )
-        session.commit()
+                for item, row_source in staged:
+                    row = InitiativeRow(
+                        id=f"init-{uuid.uuid4().hex[:12]}",
+                        engagement_id=engagement_id,
+                        name=item["name"],
+                        narrative=item["narrative"],
+                        streams=item["streams"],
+                        function_units=item["functionUnits"],
+                        stream_links=item["streamLinks"],
+                        consolidates=item["consolidates"],
+                        org_impact=item["orgImpact"],
+                        horizon=item["horizon"],
+                        status="draft",
+                        source=row_source,
+                        created_at=now_iso(),
+                        updated_at=now_iso(),
+                    )
+                    session.add(row)
+                    models.append(initiative_to_model(row))
+
+            record_audit(
+                session,
+                actor,
+                action="agent.initiatives_drafted",
+                artefact_type="initiative",
+                artefact_id=engagement_id,
+                engagement_id=engagement_id,
+                detail={
+                    "source": source,
+                    "drafted": len(models),
+                    "replacedDrafts": replaced,
+                    "heuristic": len(heuristic_items),
+                    "llm": len(llm_items),
+                },
+            )
+            session.commit()
+
+    await asyncio.to_thread(_persist_initiatives)
 
     return InitiativesResultModel(
         engagement_id=engagement_id, initiatives=models, source=source
@@ -981,19 +1014,24 @@ async def _run_draft_process_tags(
 ) -> TagsResultModel:
     validate_stream_or_custom(stream_type)
 
-    with get_session() as session:
-        engagement = session.get(EngagementRow, engagement_id)
-        if not engagement:
-            raise HTTPException(status_code=404, detail="Engagement not found")
-        industry = engagement.industry
-        state = session.get(ProcessStateRow, (engagement_id, stream_type))
-        if not state:
-            raise HTTPException(
-                status_code=409,
-                detail="Load the stream baseline and open the process map first.",
-            )
-        tasks = extract_tasks(state.bpmn_xml)
-        element_meta = dict(state.element_meta or {})
+    def _load_tags_context():
+        # PB-132: in a thread, so a slow DB call cannot stop the whole API.
+        with get_session() as session:
+            engagement = session.get(EngagementRow, engagement_id)
+            if not engagement:
+                raise HTTPException(status_code=404, detail="Engagement not found")
+            industry = engagement.industry
+            state = session.get(ProcessStateRow, (engagement_id, stream_type))
+            if not state:
+                raise HTTPException(
+                    status_code=409,
+                    detail="Load the stream baseline and open the process map first.",
+                )
+            tasks = extract_tasks(state.bpmn_xml)
+            element_meta = dict(state.element_meta or {})
+            return industry, tasks, element_meta
+
+    industry, tasks, element_meta = await asyncio.to_thread(_load_tags_context)
 
     untagged = [
         t for t in tasks if not element_meta.get(t["id"], {}).get("functionUnit")
@@ -1033,49 +1071,56 @@ async def _run_draft_process_tags(
 
     names_by_id = {t["id"]: t["name"] for t in untagged}
     results: list[TagSuggestionModel] = []
-    with get_session() as session:
-        state = session.get(ProcessStateRow, (engagement_id, stream_type))
-        meta = dict(state.element_meta or {})
-        for item in payload.get("suggestions", []):
-            task_id = item.get("taskId")
-            if task_id not in names_by_id:
-                continue  # hallucinated or already-tagged id — drop
-            suggestion = {
-                "functionUnit": item["functionUnit"],
-                "systems": [s for s in item.get("systems", []) if s in SYSTEM_IDS][:2],
-                "rationale": item.get("rationale", ""),
-                "source": source,
-            }
-            entry = dict(meta.get(task_id, {}))
-            entry["aiSuggestion"] = suggestion
-            meta[task_id] = entry
-            results.append(
-                TagSuggestionModel(
-                    task_id=task_id,
-                    task_name=names_by_id[task_id],
-                    function_unit=suggestion["functionUnit"],
-                    systems=suggestion["systems"],
-                    rationale=suggestion["rationale"],
+
+    def _persist_suggestions():
+        # PB-132: in a thread, so a slow DB call cannot stop the whole API.
+        with get_session() as session:
+            state = session.get(ProcessStateRow, (engagement_id, stream_type))
+            meta = dict(state.element_meta or {})
+            for item in payload.get("suggestions", []):
+                task_id = item.get("taskId")
+                if task_id not in names_by_id:
+                    continue  # hallucinated or already-tagged id — drop
+                suggestion = {
+                    "functionUnit": item["functionUnit"],
+                    "systems": [s for s in item.get("systems", []) if s in SYSTEM_IDS][
+                        :2
+                    ],
+                    "rationale": item.get("rationale", ""),
+                    "source": source,
+                }
+                entry = dict(meta.get(task_id, {}))
+                entry["aiSuggestion"] = suggestion
+                meta[task_id] = entry
+                results.append(
+                    TagSuggestionModel(
+                        task_id=task_id,
+                        task_name=names_by_id[task_id],
+                        function_unit=suggestion["functionUnit"],
+                        systems=suggestion["systems"],
+                        rationale=suggestion["rationale"],
+                    )
                 )
+            state.element_meta = meta
+            state.updated_at = now_iso()
+            session.add(state)
+            record_audit(
+                session,
+                actor,
+                action="agent.process_tags_drafted",
+                artefact_type="process_state",
+                artefact_id=f"{engagement_id}/{stream_type}",
+                engagement_id=engagement_id,
+                detail={
+                    "streamType": stream_type,
+                    "source": source,
+                    "suggested": len(results),
+                    "untagged": len(untagged),
+                },
             )
-        state.element_meta = meta
-        state.updated_at = now_iso()
-        session.add(state)
-        record_audit(
-            session,
-            actor,
-            action="agent.process_tags_drafted",
-            artefact_type="process_state",
-            artefact_id=f"{engagement_id}/{stream_type}",
-            engagement_id=engagement_id,
-            detail={
-                "streamType": stream_type,
-                "source": source,
-                "suggested": len(results),
-                "untagged": len(untagged),
-            },
-        )
-        session.commit()
+            session.commit()
+
+    await asyncio.to_thread(_persist_suggestions)
 
     return TagsResultModel(
         engagement_id=engagement_id,
@@ -1190,13 +1235,18 @@ async def _run_draft_ontology_links(
 ) -> LinksResultModel:
     validate_stream_or_custom(stream_type)
 
-    with get_session() as session:
-        engagement = session.get(EngagementRow, engagement_id)
-        if not engagement:
-            raise HTTPException(status_code=404, detail="Engagement not found")
-        industry = engagement.industry
-        state = session.get(ProcessStateRow, (engagement_id, stream_type))
-        tasks = extract_tasks(state.bpmn_xml) if state else []
+    def _load_links_context():
+        # PB-132: in a thread, so a slow DB call cannot stop the whole API.
+        with get_session() as session:
+            engagement = session.get(EngagementRow, engagement_id)
+            if not engagement:
+                raise HTTPException(status_code=404, detail="Engagement not found")
+            industry = engagement.industry
+            state = session.get(ProcessStateRow, (engagement_id, stream_type))
+            tasks = extract_tasks(state.bpmn_xml) if state else []
+            return industry, tasks
+
+    industry, tasks = await asyncio.to_thread(_load_links_context)
 
     try:
         classes = await fuseki.fetch_graph(fuseki.graph_uri(engagement_id, stream_type))
@@ -1291,22 +1341,26 @@ async def _run_draft_ontology_links(
         if (item.get("classUri"), item.get("conceptUri")) in candidate_labels
     ]
 
-    with get_session() as session:
-        record_audit(
-            session,
-            actor,
-            action="agent.ontology_links_drafted",
-            artefact_type="ontology_graph",
-            artefact_id=f"{engagement_id}/{stream_type}",
-            engagement_id=engagement_id,
-            detail={
-                "streamType": stream_type,
-                "source": source,
-                "bpmnLinks": len(bpmn_links),
-                "conceptMappings": len(concept_mappings),
-            },
-        )
-        session.commit()
+    def _record_drafted():
+        # PB-132: in a thread, so a slow DB call cannot stop the whole API.
+        with get_session() as session:
+            record_audit(
+                session,
+                actor,
+                action="agent.ontology_links_drafted",
+                artefact_type="ontology_graph",
+                artefact_id=f"{engagement_id}/{stream_type}",
+                engagement_id=engagement_id,
+                detail={
+                    "streamType": stream_type,
+                    "source": source,
+                    "bpmnLinks": len(bpmn_links),
+                    "conceptMappings": len(concept_mappings),
+                },
+            )
+            session.commit()
+
+    await asyncio.to_thread(_record_drafted)
 
     return LinksResultModel(
         engagement_id=engagement_id,
@@ -1538,31 +1592,43 @@ async def draft_bpmn_edits(
 ) -> DraftBpmnEditsResultModel:
     validate_stream_or_custom(stream_type)
 
-    with get_session() as session:
-        engagement = session.get(EngagementRow, engagement_id)
-        if not engagement:
-            raise HTTPException(status_code=404, detail="Engagement not found")
-        state = session.get(ProcessStateRow, (engagement_id, stream_type))
-        if not state:
-            raise HTTPException(
-                status_code=409,
-                detail="Load the stream baseline and open the process map first.",
-            )
-        tasks = extract_tasks(state.bpmn_xml)
-        element_meta = dict(state.element_meta or {})
-        comments = session.exec(
-            select(CommentRow).where(
-                CommentRow.engagement_id == engagement_id,
-                CommentRow.stream_type == stream_type,
-                CommentRow.resolved.is_(False),
-            )
-        ).all()
-        teleology_rows = session.exec(
-            select(TeleologyRowDB).where(
-                TeleologyRowDB.engagement_id == engagement_id,
-                TeleologyRowDB.stream_type == stream_type,
-            )
-        ).all()
+    def _load_edit_context():
+        # PB-132: in a thread, so a slow DB call cannot stop the whole API.
+        with get_session() as session:
+            engagement = session.get(EngagementRow, engagement_id)
+            if not engagement:
+                raise HTTPException(status_code=404, detail="Engagement not found")
+            state = session.get(ProcessStateRow, (engagement_id, stream_type))
+            if not state:
+                raise HTTPException(
+                    status_code=409,
+                    detail="Load the stream baseline and open the process map first.",
+                )
+            tasks = extract_tasks(state.bpmn_xml)
+            element_meta = dict(state.element_meta or {})
+            comments = session.exec(
+                select(CommentRow).where(
+                    CommentRow.engagement_id == engagement_id,
+                    CommentRow.stream_type == stream_type,
+                    CommentRow.resolved.is_(False),
+                )
+            ).all()
+            teleology_rows = session.exec(
+                select(TeleologyRowDB).where(
+                    TeleologyRowDB.engagement_id == engagement_id,
+                    TeleologyRowDB.stream_type == stream_type,
+                )
+            ).all()
+            return engagement, state, tasks, element_meta, comments, teleology_rows
+
+    (
+        engagement,
+        state,
+        tasks,
+        element_meta,
+        comments,
+        teleology_rows,
+    ) = await asyncio.to_thread(_load_edit_context)
 
     linear = is_linear_process(state.bpmn_xml)
     user_prompt = _build_bpmn_edits_context(
@@ -1593,22 +1659,26 @@ async def draft_bpmn_edits(
         linear=linear,
     )
 
-    with get_session() as session:
-        record_audit(
-            session,
-            actor,
-            action="agent.bpmn_edits_drafted",
-            artefact_type="process_state",
-            artefact_id=f"{engagement_id}/{stream_type}",
-            engagement_id=engagement_id,
-            detail={
-                "streamType": stream_type,
-                "source": source,
-                "proposed": len(proposals),
-                "linear": linear,
-            },
-        )
-        session.commit()
+    def _record_drafted():
+        # PB-132: in a thread, so a slow DB call cannot stop the whole API.
+        with get_session() as session:
+            record_audit(
+                session,
+                actor,
+                action="agent.bpmn_edits_drafted",
+                artefact_type="process_state",
+                artefact_id=f"{engagement_id}/{stream_type}",
+                engagement_id=engagement_id,
+                detail={
+                    "streamType": stream_type,
+                    "source": source,
+                    "proposed": len(proposals),
+                    "linear": linear,
+                },
+            )
+            session.commit()
+
+    await asyncio.to_thread(_record_drafted)
 
     return DraftBpmnEditsResultModel(
         engagement_id=engagement_id,
@@ -1714,65 +1784,81 @@ async def run_due(
     failed = 0
     skipped = 0
 
-    with get_session() as session:
-        rows = select_due_schedules(session, now=now, limit=20)
-        for row in rows:
-            status: str
-            detail: str | None = None
+    # PB-132: the session used to stay open, on the event loop, across every
+    # scheduled model job. Now: load and detach the due rows in a thread, run
+    # the jobs on the loop, then merge, audit and commit once in a thread.
+    def _load_due() -> list[AgentScheduleRow]:
+        with get_session() as session:
+            due = list(select_due_schedules(session, now=now, limit=20))
+            for row in due:
+                session.expunge(row)
+            return due
 
-            if row.job_type not in JOB_TYPES:
-                status = "failed"
-                detail = f"Unsupported job type: {row.job_type}"
+    rows = await asyncio.to_thread(_load_due)
+    outcomes: list[tuple[AgentScheduleRow, str, str | None]] = []
+    for row in rows:
+        status: str
+        detail: str | None = None
+
+        if row.job_type not in JOB_TYPES:
+            status = "failed"
+            detail = f"Unsupported job type: {row.job_type}"
+            mark_run_failure(row, now)
+            failed += 1
+        elif is_within_floor(row, now):
+            status = "skipped"
+            detail = "Skipped within 5-minute floor"
+            skipped += 1
+        else:
+            try:
+                detail = await _run_scheduled_job(row, actor)
+                mark_run_success(row, now)
+                status = "succeeded"
+                succeeded += 1
+            except HTTPException as exc:
                 mark_run_failure(row, now)
+                status = "failed"
+                detail = str(exc.detail)
                 failed += 1
-            elif is_within_floor(row, now):
-                status = "skipped"
-                detail = "Skipped within 5-minute floor"
-                skipped += 1
-            else:
-                try:
-                    detail = await _run_scheduled_job(row, actor)
-                    mark_run_success(row, now)
-                    status = "succeeded"
-                    succeeded += 1
-                except HTTPException as exc:
-                    mark_run_failure(row, now)
-                    status = "failed"
-                    detail = str(exc.detail)
-                    failed += 1
-                except Exception as exc:
-                    mark_run_failure(row, now)
-                    status = "failed"
-                    detail = str(exc)
-                    failed += 1
+            except Exception as exc:
+                mark_run_failure(row, now)
+                status = "failed"
+                detail = str(exc)
+                failed += 1
 
-            session.add(row)
-            record_audit(
-                session,
-                actor,
-                action="agent.schedule_run",
-                artefact_type="agent_schedule",
-                artefact_id=row.id,
+        outcomes.append((row, status, detail))
+        results.append(
+            RunDueResultModel(
+                id=row.id,
                 engagement_id=row.engagement_id,
-                detail={
-                    "streamType": row.stream_type,
-                    "jobType": row.job_type,
-                    "status": status,
-                    "detail": detail,
-                },
+                stream_type=row.stream_type,
+                job_type=row.job_type,
+                status=status,
+                detail=detail,
             )
-            results.append(
-                RunDueResultModel(
-                    id=row.id,
-                    engagement_id=row.engagement_id,
-                    stream_type=row.stream_type,
-                    job_type=row.job_type,
-                    status=status,
-                    detail=detail,
-                )
-            )
+        )
 
-        session.commit()
+    def _persist_runs() -> None:
+        with get_session() as session:
+            for row, status, detail in outcomes:
+                session.merge(row)
+                record_audit(
+                    session,
+                    actor,
+                    action="agent.schedule_run",
+                    artefact_type="agent_schedule",
+                    artefact_id=row.id,
+                    engagement_id=row.engagement_id,
+                    detail={
+                        "streamType": row.stream_type,
+                        "jobType": row.job_type,
+                        "status": status,
+                        "detail": detail,
+                    },
+                )
+            session.commit()
+
+    await asyncio.to_thread(_persist_runs)
 
     return RunDueResponseModel(
         processed=len(results),

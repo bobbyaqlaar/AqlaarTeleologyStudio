@@ -12,6 +12,7 @@ gap-bridge agent (solution options) and the initiative candidates agent.
 
 from __future__ import annotations
 
+import asyncio
 from datetime import UTC, datetime
 
 from audit import Actor, ActorDep
@@ -281,44 +282,56 @@ async def build_alignment_stream_slice(
 ) -> AlignmentStreamModel | None:
     """Alignment for one stream only (avoids re-fetching every stream)."""
     validate_stream_or_custom(stream_type)
-    with get_session() as session:
-        engagement = session.get(EngagementRow, engagement_id)
-        if not engagement:
-            raise HTTPException(status_code=404, detail="Engagement not found")
 
-        stream = session.exec(
-            select(ValueStreamRow).where(
-                ValueStreamRow.engagement_id == engagement_id,
-                ValueStreamRow.type == stream_type,
-                ValueStreamRow.baseline_loaded.is_(True),
-            )
-        ).first()
-        if not stream:
-            return None
+    def _load_slice():
+        # PB-132: in a thread, so a slow DB call cannot stop the whole API.
+        with get_session() as session:
+            engagement = session.get(EngagementRow, engagement_id)
+            if not engagement:
+                raise HTTPException(status_code=404, detail="Engagement not found")
 
-        teleology_rows = session.exec(
-            select(TeleologyRowDB).where(
-                TeleologyRowDB.engagement_id == engagement_id,
-                TeleologyRowDB.stream_type == stream_type,
-            )
-        ).all()
-        for row in teleology_rows:
-            session.expunge(row)
+            stream = session.exec(
+                select(ValueStreamRow).where(
+                    ValueStreamRow.engagement_id == engagement_id,
+                    ValueStreamRow.type == stream_type,
+                    ValueStreamRow.baseline_loaded.is_(True),
+                )
+            ).first()
+            if not stream:
+                return None
 
-        state = session.get(ProcessStateRow, (engagement_id, stream_type))
-        tasks = extract_tasks(state.bpmn_xml) if state else []
-        element_meta = dict(state.element_meta or {}) if state else {}
+            teleology_rows = session.exec(
+                select(TeleologyRowDB).where(
+                    TeleologyRowDB.engagement_id == engagement_id,
+                    TeleologyRowDB.stream_type == stream_type,
+                )
+            ).all()
+            for row in teleology_rows:
+                session.expunge(row)
 
-        comments = session.exec(
-            select(CommentRow).where(
-                CommentRow.engagement_id == engagement_id,
-                CommentRow.stream_type == stream_type,
-            )
-        ).all()
-        for comment in comments:
-            session.expunge(comment)
-        comments = list(comments)
-        approval_status = stream.approval_status
+            state = session.get(ProcessStateRow, (engagement_id, stream_type))
+            tasks = extract_tasks(state.bpmn_xml) if state else []
+            element_meta = dict(state.element_meta or {}) if state else {}
+
+            comments = session.exec(
+                select(CommentRow).where(
+                    CommentRow.engagement_id == engagement_id,
+                    CommentRow.stream_type == stream_type,
+                )
+            ).all()
+            for comment in comments:
+                session.expunge(comment)
+            comments = list(comments)
+            approval_status = stream.approval_status
+            return approval_status, teleology_rows, tasks, element_meta, comments
+
+    (
+        approval_status,
+        teleology_rows,
+        tasks,
+        element_meta,
+        comments,
+    ) = await asyncio.to_thread(_load_slice)
 
     return await _build_stream_alignment(
         engagement_id,
@@ -333,46 +346,59 @@ async def build_alignment_stream_slice(
 
 async def build_alignment_report(engagement_id: str) -> AlignmentReportModel:
     """Shared with the agent routers, which reuse the same canvas."""
-    with get_session() as session:
-        engagement = session.get(EngagementRow, engagement_id)
-        if not engagement:
-            raise HTTPException(status_code=404, detail="Engagement not found")
 
-        streams = session.exec(
-            select(ValueStreamRow).where(
-                ValueStreamRow.engagement_id == engagement_id,
-                ValueStreamRow.baseline_loaded.is_(True),
-            )
-        ).all()
-        config = engagement.value_streams_config or []
-        streams = [s for s in streams if stream_is_enabled(config, s.type)]
-        stream_status = {s.type: s.approval_status for s in streams}
+    def _load_report():
+        # PB-132: in a thread, so a slow DB call cannot stop the whole API.
+        with get_session() as session:
+            engagement = session.get(EngagementRow, engagement_id)
+            if not engagement:
+                raise HTTPException(status_code=404, detail="Engagement not found")
 
-        teleology_rows = session.exec(
-            select(TeleologyRowDB).where(TeleologyRowDB.engagement_id == engagement_id)
-        ).all()
-
-        process_states: dict[str, tuple[list[dict], dict]] = {}
-        comments_by_stream: dict[str, list[CommentRow]] = {}
-        for stream_type in stream_status:
-            state = session.get(ProcessStateRow, (engagement_id, stream_type))
-            if state:
-                process_states[stream_type] = (
-                    extract_tasks(state.bpmn_xml),
-                    dict(state.element_meta or {}),
-                )
-            stream_comments = session.exec(
-                select(CommentRow).where(
-                    CommentRow.engagement_id == engagement_id,
-                    CommentRow.stream_type == stream_type,
+            streams = session.exec(
+                select(ValueStreamRow).where(
+                    ValueStreamRow.engagement_id == engagement_id,
+                    ValueStreamRow.baseline_loaded.is_(True),
                 )
             ).all()
-            for comment in stream_comments:
-                session.expunge(comment)
-            comments_by_stream[stream_type] = list(stream_comments)
+            config = engagement.value_streams_config or []
+            streams = [s for s in streams if stream_is_enabled(config, s.type)]
+            stream_status = {s.type: s.approval_status for s in streams}
 
-        for row in teleology_rows:
-            session.expunge(row)
+            teleology_rows = session.exec(
+                select(TeleologyRowDB).where(
+                    TeleologyRowDB.engagement_id == engagement_id
+                )
+            ).all()
+
+            process_states: dict[str, tuple[list[dict], dict]] = {}
+            comments_by_stream: dict[str, list[CommentRow]] = {}
+            for stream_type in stream_status:
+                state = session.get(ProcessStateRow, (engagement_id, stream_type))
+                if state:
+                    process_states[stream_type] = (
+                        extract_tasks(state.bpmn_xml),
+                        dict(state.element_meta or {}),
+                    )
+                stream_comments = session.exec(
+                    select(CommentRow).where(
+                        CommentRow.engagement_id == engagement_id,
+                        CommentRow.stream_type == stream_type,
+                    )
+                ).all()
+                for comment in stream_comments:
+                    session.expunge(comment)
+                comments_by_stream[stream_type] = list(stream_comments)
+
+            for row in teleology_rows:
+                session.expunge(row)
+            return stream_status, teleology_rows, process_states, comments_by_stream
+
+    (
+        stream_status,
+        teleology_rows,
+        process_states,
+        comments_by_stream,
+    ) = await asyncio.to_thread(_load_report)
 
     stream_models: list[AlignmentStreamModel] = []
     for stream_type in sorted(stream_status):

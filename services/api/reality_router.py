@@ -6,6 +6,7 @@ Joins disk baseline BPMN, current Postgres process state, Fuseki ontology
 
 from __future__ import annotations
 
+import asyncio
 from alignment_router import build_alignment_stream_slice
 from audit import Actor, ActorDep
 from bpmn_utils import extract_tasks
@@ -231,37 +232,48 @@ async def get_reality_report(
 ) -> RealityReportModel:
     validate_stream_or_custom(stream_type)
 
-    with get_session() as session:
-        engagement = session.get(EngagementRow, engagement_id)
-        if not engagement:
-            raise HTTPException(status_code=404, detail="Engagement not found")
+    def _load():
+        # PB-132: in a thread, so a slow DB call cannot stop the whole API.
+        with get_session() as session:
+            engagement = session.get(EngagementRow, engagement_id)
+            if not engagement:
+                raise HTTPException(status_code=404, detail="Engagement not found")
 
-        stream = session.exec(
-            select(ValueStreamRow).where(
-                ValueStreamRow.engagement_id == engagement_id,
-                ValueStreamRow.type == stream_type,
-            )
-        ).first()
-        if not stream or not stream.baseline_loaded:
-            raise HTTPException(
-                status_code=409,
-                detail="Load the stream baseline before opening Reality",
-            )
+            stream = session.exec(
+                select(ValueStreamRow).where(
+                    ValueStreamRow.engagement_id == engagement_id,
+                    ValueStreamRow.type == stream_type,
+                )
+            ).first()
+            if not stream or not stream.baseline_loaded:
+                raise HTTPException(
+                    status_code=409,
+                    detail="Load the stream baseline before opening Reality",
+                )
 
-        industry = _reality_baseline_industry(engagement, stream_type)
-        state = session.get(ProcessStateRow, (engagement_id, stream_type))
-        teleology_rows = session.exec(
-            select(TeleologyRowDB).where(
-                TeleologyRowDB.engagement_id == engagement_id,
-                TeleologyRowDB.stream_type == stream_type,
-            )
-        ).all()
-        for row in teleology_rows:
-            session.expunge(row)
+            industry = _reality_baseline_industry(engagement, stream_type)
+            state = session.get(ProcessStateRow, (engagement_id, stream_type))
+            teleology_rows = session.exec(
+                select(TeleologyRowDB).where(
+                    TeleologyRowDB.engagement_id == engagement_id,
+                    TeleologyRowDB.stream_type == stream_type,
+                )
+            ).all()
+            for row in teleology_rows:
+                session.expunge(row)
 
-        customised = state is not None
-        bpmn_xml = state.bpmn_xml if state else ""
-        element_meta = dict(state.element_meta or {}) if state else {}
+            customised = state is not None
+            bpmn_xml = state.bpmn_xml if state else ""
+            element_meta = dict(state.element_meta or {}) if state else {}
+            return industry, customised, bpmn_xml, element_meta, teleology_rows
+
+    (
+        industry,
+        customised,
+        bpmn_xml,
+        element_meta,
+        teleology_rows,
+    ) = await asyncio.to_thread(_load)
 
     # Custom processes have no disk baseline template — empty baseline pane.
     baseline = (

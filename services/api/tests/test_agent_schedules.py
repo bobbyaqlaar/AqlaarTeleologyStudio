@@ -212,3 +212,77 @@ def test_upsert_schedule_row_enabling_sets_next_due() -> None:
     assert row.interval_hours == 12
     assert row.next_due_at == now
     assert row.updated_at == now
+
+
+def test_run_due_persists_each_run_and_its_audit(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """PB-132: run_due now detaches its rows while the jobs run and merges them
+    back afterwards, so the write-back is what this checks, not just the 200."""
+    import agents_router
+    from agent_schedule import upsert_schedule_row
+    from db import get_session
+    from db_models import AuditEventRow
+    from main import app
+    from sqlmodel import select
+
+    client = TestClient(app)
+    created = client.post(
+        "/api/v1/engagements",
+        json={"name": "PB-132 cron", "client": "Zeta", "industry": "generic"},
+        headers={"X-OTS-Role": "consultant"},
+    )
+    assert created.status_code == 200, created.text
+    eng_id = created.json()["id"]
+    now = datetime.now(timezone.utc)
+    with get_session() as session:
+        row = upsert_schedule_row(
+            None,
+            engagement_id=eng_id,
+            stream_type="o2c",
+            job_type="process-tags",
+            enabled=True,
+            interval_hours=24,
+            now=now - timedelta(hours=1),
+        )
+        session.add(row)
+        session.commit()
+        schedule_id = row.id
+
+    real_select = agents_router.select_due_schedules
+
+    def _only_this_engagement(session, *, now, limit=20):
+        return [
+            r
+            for r in real_select(session, now=now, limit=1000)
+            if r.engagement_id == eng_id
+        ]
+
+    async def _job(row, actor) -> str:
+        return f"ran {row.job_type}"
+
+    monkeypatch.setattr(agents_router, "select_due_schedules", _only_this_engagement)
+    monkeypatch.setattr(agents_router, "_run_scheduled_job", _job)
+    monkeypatch.setenv("OTS_CRON_SECRET", "good")
+
+    response = client.post(
+        "/api/v1/agents/run-due", headers={"X-OTS-Cron-Secret": "good"}
+    )
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert (body["processed"], body["succeeded"], body["failed"]) == (1, 1, 0)
+    assert body["results"][0]["detail"] == "ran process-tags"
+    with get_session() as session:
+        stored = session.get(AgentScheduleRow, schedule_id)
+        assert stored.last_run_at is not None, "the run was not written back"
+        assert stored.next_due_at - stored.last_run_at == timedelta(hours=24)
+        audits = session.exec(
+            select(AuditEventRow).where(
+                AuditEventRow.action == "agent.schedule_run",
+                AuditEventRow.artefact_id == schedule_id,
+            )
+        ).all()
+    assert [a.detail["status"] for a in audits] == ["succeeded"], (
+        "the run left no audit record"
+    )

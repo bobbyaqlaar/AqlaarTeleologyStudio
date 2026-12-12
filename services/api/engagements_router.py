@@ -1411,109 +1411,128 @@ async def delete_engagement(engagement_id: str, actor: Actor = ConsultantDep) ->
     already gone by then, so this still answers 204, and the leftover is a
     cleanup fact an operator can find rather than a delete that failed.
     """
-    with get_session() as session:
-        row = _get_or_404(session, engagement_id)
-        stream_types = _stream_types_to_clear(session, engagement_id, row)
 
-        record_audit(
-            session,
-            actor,
-            action="engagement.deleted",
-            artefact_type="engagement",
-            artefact_id=engagement_id,
-            engagement_id=engagement_id,
-            detail={"name": row.name, "client": row.client},
-        )
-
-        for comment in session.exec(
-            select(CommentRow).where(CommentRow.engagement_id == engagement_id)
-        ).all():
-            session.delete(comment)
-        for teleology in session.exec(
-            select(TeleologyRowDB).where(TeleologyRowDB.engagement_id == engagement_id)
-        ).all():
-            session.delete(teleology)
-        for process in session.exec(
-            select(ProcessStateRow).where(
-                ProcessStateRow.engagement_id == engagement_id
-            )
-        ).all():
-            session.delete(process)
-        for mapping in session.exec(
-            select(ConnectorMappingRow).where(
-                ConnectorMappingRow.engagement_id == engagement_id
-            )
-        ).all():
-            session.delete(mapping)
-        for connection in session.exec(
-            select(ConnectorConnectionRow).where(
-                ConnectorConnectionRow.engagement_id == engagement_id
-            )
-        ).all():
-            session.delete(connection)
-        for option in session.exec(
-            select(SolutionOptionRow).where(
-                SolutionOptionRow.engagement_id == engagement_id
-            )
-        ).all():
-            session.delete(option)
-        for initiative in session.exec(
-            select(InitiativeRow).where(InitiativeRow.engagement_id == engagement_id)
-        ).all():
-            session.delete(initiative)
-        for stream in session.exec(
-            select(ValueStreamRow).where(ValueStreamRow.engagement_id == engagement_id)
-        ).all():
-            session.delete(stream)
-
-        for step in session.exec(
-            select(ProcessStepRow).where(ProcessStepRow.engagement_id == engagement_id)
-        ).all():
-            session.delete(step)
-        for glob in session.exec(
-            select(ProcessGlobalRow).where(
-                ProcessGlobalRow.engagement_id == engagement_id
-            )
-        ).all():
-            session.delete(glob)
-        eng_methods = session.exec(
-            select(MethodRow).where(MethodRow.engagement_id == engagement_id)
-        ).all()
-        for method in eng_methods:
-            for param in session.exec(
-                select(MethodParamRow).where(MethodParamRow.method_id == method.id)
-            ).all():
-                session.delete(param)
-            session.delete(method)
-        for actor_row in session.exec(
-            select(ActorRow).where(ActorRow.engagement_id == engagement_id)
-        ).all():
-            session.delete(actor_row)
-        for schedule in session.exec(
-            select(AgentScheduleRow).where(
-                AgentScheduleRow.engagement_id == engagement_id
-            )
-        ).all():
-            session.delete(schedule)
-
-        session.flush()
-        session.delete(row)
-        session.commit()
-
-    left_behind, listed = await _clear_engagement_graphs(engagement_id, stream_types)
-    if left_behind or not listed:
+    def _delete_rows() -> list[str]:
+        # PB-132: in a thread, so a slow DB call cannot stop the whole API.
         with get_session() as session:
+            row = _get_or_404(session, engagement_id)
+            stream_types = _stream_types_to_clear(session, engagement_id, row)
+
             record_audit(
                 session,
                 actor,
-                action="engagement.graphs_not_cleared",
+                action="engagement.deleted",
                 artefact_type="engagement",
                 artefact_id=engagement_id,
                 engagement_id=engagement_id,
-                detail={
-                    "graphs": left_behind,
-                    "listed": listed,
-                    "prefix": engagement_graph_prefix(engagement_id),
-                },
+                detail={"name": row.name, "client": row.client},
             )
+
+            for comment in session.exec(
+                select(CommentRow).where(CommentRow.engagement_id == engagement_id)
+            ).all():
+                session.delete(comment)
+            for teleology in session.exec(
+                select(TeleologyRowDB).where(
+                    TeleologyRowDB.engagement_id == engagement_id
+                )
+            ).all():
+                session.delete(teleology)
+            for process in session.exec(
+                select(ProcessStateRow).where(
+                    ProcessStateRow.engagement_id == engagement_id
+                )
+            ).all():
+                session.delete(process)
+            for mapping in session.exec(
+                select(ConnectorMappingRow).where(
+                    ConnectorMappingRow.engagement_id == engagement_id
+                )
+            ).all():
+                session.delete(mapping)
+            for connection in session.exec(
+                select(ConnectorConnectionRow).where(
+                    ConnectorConnectionRow.engagement_id == engagement_id
+                )
+            ).all():
+                session.delete(connection)
+            for option in session.exec(
+                select(SolutionOptionRow).where(
+                    SolutionOptionRow.engagement_id == engagement_id
+                )
+            ).all():
+                session.delete(option)
+            for initiative in session.exec(
+                select(InitiativeRow).where(
+                    InitiativeRow.engagement_id == engagement_id
+                )
+            ).all():
+                session.delete(initiative)
+            for stream in session.exec(
+                select(ValueStreamRow).where(
+                    ValueStreamRow.engagement_id == engagement_id
+                )
+            ).all():
+                session.delete(stream)
+
+            for step in session.exec(
+                select(ProcessStepRow).where(
+                    ProcessStepRow.engagement_id == engagement_id
+                )
+            ).all():
+                session.delete(step)
+            for glob in session.exec(
+                select(ProcessGlobalRow).where(
+                    ProcessGlobalRow.engagement_id == engagement_id
+                )
+            ).all():
+                session.delete(glob)
+            eng_methods = session.exec(
+                select(MethodRow).where(MethodRow.engagement_id == engagement_id)
+            ).all()
+            for method in eng_methods:
+                for param in session.exec(
+                    select(MethodParamRow).where(MethodParamRow.method_id == method.id)
+                ).all():
+                    session.delete(param)
+                session.delete(method)
+            for actor_row in session.exec(
+                select(ActorRow).where(ActorRow.engagement_id == engagement_id)
+            ).all():
+                session.delete(actor_row)
+            for schedule in session.exec(
+                select(AgentScheduleRow).where(
+                    AgentScheduleRow.engagement_id == engagement_id
+                )
+            ).all():
+                session.delete(schedule)
+
+            session.flush()
+            session.delete(row)
             session.commit()
+            return stream_types
+
+    stream_types = await asyncio.to_thread(_delete_rows)
+
+    left_behind, listed = await _clear_engagement_graphs(engagement_id, stream_types)
+    if left_behind or not listed:
+
+        def _record_leftover():
+            # PB-132: in a thread, so a slow DB call cannot stop the whole API.
+            with get_session() as session:
+                record_audit(
+                    session,
+                    actor,
+                    action="engagement.graphs_not_cleared",
+                    artefact_type="engagement",
+                    artefact_id=engagement_id,
+                    engagement_id=engagement_id,
+                    detail={
+                        "graphs": left_behind,
+                        "listed": listed,
+                        "prefix": engagement_graph_prefix(engagement_id),
+                    },
+                )
+                session.commit()
+
+        await asyncio.to_thread(_record_leftover)
