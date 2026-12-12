@@ -18,6 +18,10 @@ PB-120 (the lint ratchet — CI's own step now prints "lower `eslint_errors` to
 is the alternative if you want product surface instead; it is unstarted and
 needs its own design record.
 
+**Progress at a glance: [`docs/BURNDOWN.md`](docs/BURNDOWN.md)**, with charts, the
+current status by band, and a check that prints `burndown: MATCH` or names the
+drift. Plan S1–S15 landed; S16 is the plan's only slice left.
+
 This replaces the 2026-12-10 (`65ef233`) handoff wholesale. The plan's S1–S15
 are landed; everything since has been one backlog row per commit, each with its
 own design and review record.
@@ -280,8 +284,12 @@ rides along.
    commit**, until a pass finds 0, then a complete `## Sign-off`. Name the
    `apps/web/node_modules/next/dist/docs/` guide you read (next@16.2.9), per
    `apps/web/AGENTS.md`.
-5. **Backlog** — check an id exists before citing it. PB-124 through PB-130 are
-   all real.
+5. **Backlog** — check an id exists before citing it. PB-124 through PB-134 are
+   all real. **Then the burndown, in the same commit:** `docs/BURNDOWN.md` —
+   paste the check's table if it moved, update today's History row and both
+   charts' arrays, and re-run its check until it prints `burndown: MATCH`. A
+   plan slice that lands gets ``— ✅ LANDED `sha` (date)`` on its heading in
+   the plan; the check counts it there.
 6. **Knowledge graph** — `agentsmith gate kg build`, then
    `bash .githooks/process-gate kg check`; commit the fixture if it moved.
 7. **One commit**, conventional subject ≤72 characters after the type, with:

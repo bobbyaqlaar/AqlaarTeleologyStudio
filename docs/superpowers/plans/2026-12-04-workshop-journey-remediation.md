@@ -1,5 +1,9 @@
 # Workshop journey remediation — execution plan (2026-12-04)
 
+> **Status lives in [`docs/BURNDOWN.md`](../../BURNDOWN.md).** Each slice heading
+> below carries its landing commit; the burndown counts them and its check fails
+> if the two disagree. As of 2026-12-12: S1–S15 landed, S16 not started.
+
 Source review: [`docs/UI_REVIEW_2026-12-04.md`](../../UI_REVIEW_2026-12-04.md) (18 findings,
 F1–F18). Repo state this plan was written against: **HEAD `99cc2d7`**, branch `main`.
 **`main` is now `f3ea3fa`** — the evidence-store branch landed on 2026-12-05
@@ -506,7 +510,7 @@ in the **same** commit.
 
 ---
 
-### S3 · Tell the levers doc the truth about the gates — ✅ LANDED (2026-12-05)
+### S3 · Tell the levers doc the truth about the gates — ✅ LANDED `dbc7002` (2026-12-05)
 
 `docs/review-levers.md` § Repo gates: the **API** row names
 `docker compose up -d postgres fuseki`, ports 5434/3030 and the 58-blocked cold
@@ -599,7 +603,7 @@ absent; the eight new PB rows exist with no id below PB-108.
 
 ---
 
-### S4 · Make `ci-python-fastapi.yml` loadable again
+### S4 · Make `ci-python-fastapi.yml` loadable again — ✅ LANDED `88868ae` (2026-12-05)
 
 **Fixes:** a verified blocker the review did not report.
 `.github/workflows/ci-python-fastapi.yml` ends with
@@ -679,7 +683,7 @@ reports 1 passed; the commit carries both trailers and the rebuilt KG fixture.
 
 ---
 
-### S5 · A frontend CI job that fails rather than skips
+### S5 · A frontend CI job that fails rather than skips — ✅ LANDED `126db54` (2026-12-05)
 
 **Fixes:** review §5.8 and the `P13 Gate Integrity` gap. `docs/review-levers.md`
 § Repo gates line 121: *"Unit row above has no CI job yet — no Node/npm setup
@@ -792,7 +796,7 @@ to `npm test`, which this job now runs on every push.
 
 ---
 
-### S6 · Make the presenter and the standards comparison reachable
+### S6 · Make the presenter and the standards comparison reachable — ✅ LANDED `e8b7f77` (2026-12-05)
 
 **Fixes:** F1. **Levers:** `intuitive-journey`, `implemented-not-invoked`,
 `no-redundant-artifacts`.
@@ -908,7 +912,7 @@ exist).
 
 ---
 
-### S7 · Pass the engagement's function directory to the review route
+### S7 · Pass the engagement's function directory to the review route — ✅ LANDED `c43b0b3` (2026-12-05)
 
 **Fixes:** F10. **Levers:** `single-source-of-truth`, `ambiguous-signals`,
 `grep-for-siblings`, `aggregates-name-their-scope`.
@@ -979,7 +983,7 @@ Review: .agent-rfc/reviews/workshop-journey-remediation.md
 
 ---
 
-### S8 · Name the headline score what it measures
+### S8 · Name the headline score what it measures — ✅ LANDED `3b962aa` (2026-12-06)
 
 **Fixes:** F7. **Levers:** `one-verdict`, `ambiguous-signals`,
 `aggregates-name-their-scope`, `docs-match-behaviour`.
@@ -1066,7 +1070,7 @@ and `npm test` is green.
 
 ---
 
-### S9 · Confirm and rename the two unguarded destructive controls
+### S9 · Confirm and rename the two unguarded destructive controls — ✅ LANDED `5924dfe` (2026-12-06)
 
 **Fixes:** F8. **Levers:** `irreversible-needs-confirmation`,
 `matches-the-existing-component-language`, `docs-match-behaviour`.
@@ -1152,7 +1156,7 @@ records either the clicked result or the explicit "not clicked".
 
 ---
 
-### S10 · Give a dismissed initiative a way back, and make Dismiss confirm
+### S10 · Give a dismissed initiative a way back, and make Dismiss confirm — ✅ LANDED `cbf8c94` (2026-12-06)
 
 **Fixes:** F6 (the reversible half) and **PB-061** (confirmation on Dismiss).
 **Levers:** `irreversible-needs-confirmation`, `no-double-submit`,
@@ -1247,7 +1251,7 @@ confirmation landed and the mandatory reason did not.
 
 ---
 
-### S11 · Stop the Steps tab from flattening a diagram it cannot represent
+### S11 · Stop the Steps tab from flattening a diagram it cannot represent — ✅ LANDED `1d05bfd` (2026-12-06)
 
 **Fixes:** F2, containment half only. **Levers:** `single-source-of-truth`,
 `one-catalog`, `out-of-order-and-repeated`, `failure-is-not-a-result`,
@@ -1344,7 +1348,7 @@ the backlog with the id-map work named.
 
 ---
 
-### S12 · Step 7: one name, and gated like its neighbours
+### S12 · Step 7: one name, and gated like its neighbours — ✅ LANDED `d8130d6` (2026-12-07)
 
 **Fixes:** F13, F14. **Levers:** `docs-match-behaviour`, `intuitive-journey`.
 **Gated?** **Yes**. Needs S1.
@@ -1413,7 +1417,7 @@ that the label reverts when the route lands.
 
 ---
 
-### S13 · Presenter: give keyboard users their keys back, and the stage its room
+### S13 · Presenter: give keyboard users their keys back, and the stage its room — ✅ LANDED `60daade` (2026-12-07)
 
 **Fixes:** F15 (**PB-063**), F16, F17. **Levers:**
 `keyboard-and-screen-reader-operable`, `works-at-real-viewport-sizes`,
@@ -1514,7 +1518,7 @@ and **PB-093** is still open and says so.
 
 ---
 
-### S14 · Repair the e2e journey, and stop the six wizard reviews over-claiming
+### S14 · Repair the e2e journey, and stop the six wizard reviews over-claiming — ✅ LANDED `1af620a` (2026-12-09)
 
 **Fixes:** F11, F12. **Levers:** `run-the-gates-ci-lists`, `gate-integrity`,
 `docs-match-behaviour`, `fixture-truth`, `ambiguous-signals`.
@@ -1645,7 +1649,7 @@ runs e2e (none).
 
 ---
 
-### S15 · One BPMN command, one save — and a precondition on the write
+### S15 · One BPMN command, one save — and a precondition on the write — ✅ LANDED `63ac173` (2026-12-10)
 
 **Fixes:** F9. **Levers:** `no-double-submit`, `out-of-order-and-repeated`,
 `provenance-and-precedence`, `two-owners-two-cadences`.
@@ -1747,7 +1751,7 @@ window.
 
 ---
 
-### S16 · Let a consultant add a business concept
+### S16 · Let a consultant add a business concept — ⬜ NOT STARTED (needs its own design record)
 
 **Fixes:** F3. **Levers:** `declared-vs-enforced`, `intuitive-journey`,
 `validate-on-the-receiving-side`, `docs-match-behaviour`.

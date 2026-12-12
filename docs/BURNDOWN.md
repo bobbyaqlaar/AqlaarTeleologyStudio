@@ -1,0 +1,219 @@
+# Burndown — work remaining
+
+**What this is.** One page that shows how much work is left and whether it is
+shrinking. It summarises two sources and holds no detail of its own:
+
+- **Requirements:** [`PRODUCT_BACKLOG.md`](./PRODUCT_BACKLOG.md) is open work;
+  [`PRODUCT_ARCHIVE.md`](./PRODUCT_ARCHIVE.md) is done work.
+- **The current plan:**
+  [`superpowers/plans/2026-12-04-workshop-journey-remediation.md`](./superpowers/plans/2026-12-04-workshop-journey-remediation.md),
+  16 slices, each heading marked with its landing commit.
+
+**As of 2026-12-12** (measured on `c3604b5` plus the commit that carries this
+file). The charts are Mermaid `xychart-beta`, which GitHub renders. In a viewer
+that does not, the History table holds the same numbers. Counts are **rows**, not effort: backlog rows carry no estimate, so a
+P3 research row and a one-line fix each count 1.
+
+---
+
+## Chart 1 — backlog rows remaining
+
+```mermaid
+xychart-beta
+    title "Backlog: rows remaining (bars) vs total scope (line)"
+    x-axis ["07-18", "08-16", "08-17", "08-18", "08-19", "08-20", "08-24", "08-25", "11-23", "11-25", "12-05", "12-09", "12-10", "12-12"]
+    y-axis "Rows" 0 --> 120
+    bar [21, 16, 9, 8, 7, 6, 7, 5, 65, 47, 54, 59, 58, 61]
+    line [21, 21, 21, 21, 21, 21, 23, 27, 88, 88, 98, 103, 107, 115]
+```
+
+**Bars** = rows in the backlog (left to do). **Line** = backlog + archive (all
+work ever filed). A bar falling while the line stays flat is burn. A line that
+rises is new scope. The jump on 2026-11-23 is the 2026-09-15 reviews' 60 rows
+(PB-047 to PB-107). They were written in September and first committed that day,
+and this history only sees commits.
+
+## Chart 2 — plan slices remaining
+
+```mermaid
+xychart-beta
+    title "Workshop journey remediation: slices remaining of 16"
+    x-axis ["12-04", "12-05", "12-06", "12-07", "12-09", "12-10"]
+    y-axis "Slices" 0 --> 16
+    line [16, 9, 5, 3, 2, 1]
+```
+
+Written 2026-12-04 with 16 slices. One remains: **S16**, "let a consultant add
+a business concept", not started. It needs its own design record
+(`ontology-add-concept.md`).
+
+---
+
+## Where it stands
+
+The check below generates this table from the sources. Paste its output
+here; never edit it by hand.
+
+<!-- burndown:status:begin -->
+| Band | Status | Rows | IDs |
+|------|--------|-----:|-----|
+| P0 | Fixed on local main | 4 | PB-047, PB-048, PB-049, PB-050 |
+| P0 | In progress | 1 | PB-082 |
+| P0 | Open | 2 | PB-111, PB-001 |
+| P1 | Open | 17 | PB-108, PB-109, PB-110, PB-052, PB-054, PB-056, PB-059, PB-080, PB-081, PB-083, PB-086, PB-087, PB-088, PB-089, PB-090, PB-091, PB-105 |
+| P2 | Decided | 1 | PB-099 |
+| P2 | Fixed on local main | 1 | PB-100 |
+| P2 | In progress | 1 | PB-104 |
+| P2 | Open | 30 | PB-112, PB-113, PB-114, PB-061, PB-065, PB-066, PB-067, PB-068, PB-069, PB-077, PB-078, PB-079, PB-092, PB-093, PB-094, PB-095, PB-096, PB-097, PB-098, PB-102, PB-103, PB-106, PB-107, PB-120, PB-121, PB-123, PB-126, PB-129, PB-130, PB-134 |
+| P3 | Open | 4 | PB-040, PB-041, PB-042, PB-043 |
+| **All** | **in the backlog** | **61** | |
+| | archived | 54 | |
+| | plan slices landed | 15 of 16 | |
+<!-- burndown:status:end -->
+
+- **"Fixed on local main"** rows (5) are built and stay open because GitHub has
+  not run this `main`; it is unpushed. Pushing is the owner's call.
+- **Waiting on an owner decision** (10). The check does not compute this list:
+  it is judged, taken from `handoff.md` § 5 and the plan's
+  [Open questions](./superpowers/plans/2026-12-04-workshop-journey-remediation.md#open-questions).
+  Re-read it at each update.
+  - PB-001: live credentials.
+  - PB-105: Q5, what step 7 hands off.
+  - PB-108 and PB-109: Q4.
+  - PB-110: Q3.
+  - PB-114: AgentSmith-side, plus T-D1's approval.
+  - PB-121: repository secrets.
+  - PB-126: which seed an APQC concept promotes to.
+  - PB-129: the e2e model stub.
+  - PB-130: the host-memory remedy.
+- **Ready without a decision**, per `handoff.md`: PB-134 (small), PB-120
+  (small), and S16.
+
+---
+
+## History
+
+One row per day the counts changed, using the last commit of that day. Rows
+before 2026-12-12 were measured from `git log -- docs/PRODUCT_BACKLOG.md
+docs/PRODUCT_ARCHIVE.md`. Chart 1's arrays are this table's columns, in order.
+
+| Date | Measured on | Open | Archived | Scope | What moved |
+|------|-------------|-----:|---------:|------:|------------|
+| 2026-07-18 | `c2c070f` | 21 | 0 | 21 | Backlog created: 21 rows, PB-001 to PB-043 |
+| 2026-08-16 | `2ed69e1` | 16 | 5 | 21 | Archived PB-011, PB-012, PB-014, PB-031, PB-035 |
+| 2026-08-17 | `c0b46c1` | 9 | 12 | 21 | Archived PB-010, PB-013, PB-020, PB-022, PB-023, PB-030, PB-033 |
+| 2026-08-18 | `ab4e5d5` | 8 | 13 | 21 | Archived PB-021 |
+| 2026-08-19 | `9f9df99` | 7 | 14 | 21 | Archived PB-032 |
+| 2026-08-20 | `0873ee4` | 6 | 15 | 21 | Archived PB-002 |
+| 2026-08-24 | `bd89e62` | 7 | 16 | 23 | Opened PB-036, PB-037; archived PB-034 |
+| 2026-08-25 | `aa4a7b3` | 5 | 22 | 27 | Archived PB-036, PB-037, PB-038, PB-044, PB-045, PB-046 |
+| 2026-11-23 | `18cfd06` | 65 | 23 | 88 | Opened 60 rows, PB-047 to PB-107, from the 2026-09-15 reviews; archived PB-101 |
+| 2026-11-25 | `86cbf7b` | 47 | 41 | 88 | Archived 18 rows, PB-051 to PB-085 |
+| 2026-12-05 | `5f0f8a0` | 54 | 44 | 98 | Opened PB-108 to PB-114 (UI review 2026-12-04); archived PB-115 to PB-117 |
+| 2026-12-09 | `9232d48` | 59 | 44 | 103 | Opened PB-118 to PB-122 |
+| 2026-12-10 | `d4747e0` | 58 | 49 | 107 | Opened PB-123, PB-126; archived PB-118, PB-119, PB-122, PB-125, PB-127 |
+| 2026-12-12 | `c3604b5` + the burndown commit | 61 | 54 | 115 | Opened PB-129, PB-130, PB-134; archived PB-128, PB-131 to PB-133, and PB-124, which landed 2026-12-10 (`917d945`) without a row |
+
+## Plan slices
+
+The plan's slice headings carry the same marks, and the check counts them there.
+
+| Slice | Landed | Commit |
+|-------|--------|--------|
+| S1 · Write the design record | 2026-12-05 | `1ef143d` |
+| S2 · Commit the rebuilt knowledge graph | 2026-12-05 | `e313128` |
+| S3 · Tell the levers doc the truth about the gates | 2026-12-05 | `dbc7002` |
+| S4 · Make `ci-python-fastapi.yml` loadable again | 2026-12-05 | `88868ae` |
+| S5 · A frontend CI job that fails rather than skips | 2026-12-05 | `126db54` |
+| S6 · Make the presenter and the standards comparison reachable | 2026-12-05 | `e8b7f77` |
+| S7 · Pass the engagement's function directory to the review route | 2026-12-05 | `c43b0b3` |
+| S8 · Name the headline score what it measures | 2026-12-06 | `3b962aa` |
+| S9 · Confirm and rename the two unguarded destructive controls | 2026-12-06 | `5924dfe` |
+| S10 · Give a dismissed initiative a way back, and make Dismiss confirm | 2026-12-06 | `cbf8c94` |
+| S11 · Stop the Steps tab from flattening a diagram it cannot represent | 2026-12-06 | `1d05bfd` |
+| S12 · Step 7: one name, and gated like its neighbours | 2026-12-07 | `d8130d6` |
+| S13 · Presenter: keyboard keys back, and the stage its room | 2026-12-07 | `60daade` |
+| S14 · Repair the e2e journey, and stop the wizard reviews over-claiming | 2026-12-09 | `1af620a` |
+| S15 · One BPMN command, one save, and a precondition on the write | 2026-12-10 | `63ac173` |
+| S16 · Let a consultant add a business concept | **not started** | — |
+
+Each commit was matched to its slice by the files its review pass lists in
+`.agent-rfc/reviews/workshop-journey-remediation.md`, not only by the commit
+subject.
+
+---
+
+## Keeping it true
+
+**Rule.** A commit that opens, closes or changes the status of a backlog row,
+or lands a plan slice, updates this file in the same commit:
+
+1. Make the change in the backlog, the archive or the plan heading
+   (``— ✅ LANDED `sha` (date)``).
+2. Run the check. If it reports drift, paste its table between the markers.
+3. Update today's History row, or add one if the date is new. Then add the
+   same values to Chart 1's `x-axis`, `bar` and `line`. Do the same for Chart 2
+   when a slice lands.
+4. Run the check again. It must print `burndown: MATCH`.
+
+**Manual review, about two minutes:**
+
+- run the check;
+- skim the last History row's "What moved" against the commit's diff;
+- confirm the owner-decision list is still true.
+
+When a new plan replaces this one, give it its own Chart 2 and point
+`PLAN` in the check at it.
+
+```bash
+python3 - <<'EOF'
+import collections, re, sys
+PLAN = "docs/superpowers/plans/2026-12-04-workshop-journey-remediation.md"
+STATUSES = ("Open", "In progress", "Fixed on local main", "Decided")
+band, cells = None, collections.defaultdict(list)
+for line in open("docs/PRODUCT_BACKLOG.md"):
+    if line.startswith("## "):
+        m = re.match(r"## (P\d)\b", line)
+        band = m.group(1) if m else line[3:].strip()
+    row = re.match(r"\|\s*(PB-\d+)\s*\|[^|]*\|\s*([^|]*?)\s*\|", line)
+    if row:
+        status = next((s for s in STATUSES if row.group(2).startswith(s)), row.group(2))
+        cells[(band, status)].append(row.group(1))
+archived = len(re.findall(r"^\|\s*PB-\d+\b", open("docs/PRODUCT_ARCHIVE.md").read(), re.M))
+plan = open(PLAN).read()
+slices = re.findall(r"^### S\d+ ·", plan, re.M)
+landed = re.findall(r"^### S\d+ ·.*✅ LANDED `\w+` \((\d{4})-(\d\d-\d\d)\)", plan, re.M)
+table = ["| Band | Status | Rows | IDs |", "|------|--------|-----:|-----|"]
+for key in sorted(cells):
+    table.append(f"| {key[0]} | {key[1]} | {len(cells[key])} | {', '.join(cells[key])} |")
+open_rows = sum(map(len, cells.values()))
+table += [f"| **All** | **in the backlog** | **{open_rows}** | |",
+          f"| | archived | {archived} | |",
+          f"| | plan slices landed | {len(landed)} of {len(slices)} | |"]
+doc = open("docs/BURNDOWN.md").read()
+drift = []
+current = doc.split("<!-- burndown:status:begin -->\n")[1].split("<!-- burndown:status:end -->")[0].strip()
+if current != "\n".join(table):
+    drift.append("status table differs from the sources; paste this:\n" + "\n".join(table))
+hist = re.findall(r"^\| (\d{4})-(\d\d-\d\d) \|[^|]*\| (\d+) \| (\d+) \| (\d+) \|", doc, re.M)
+charts = re.findall(r"x-axis \[(.*?)\]\n.*?\n\s+(?:bar|line) \[(.*?)\](?:\n\s+line \[(.*?)\])?", doc, re.S)
+nums = lambda s: [int(x) for x in s.split(",")]
+x1, bars, line = charts[0]
+if [h[1] for h in hist] != [x.strip(' "') for x in x1.split(",")]:
+    drift.append("Chart 1 x-axis is not the History dates")
+if nums(bars) != [int(h[2]) for h in hist] or nums(line) != [int(h[4]) for h in hist]:
+    drift.append("Chart 1 bars/line are not the History Open/Scope columns")
+for h in hist:
+    if int(h[2]) + int(h[3]) != int(h[4]):
+        drift.append(f"History {h[0]}-{h[1]}: Open + Archived != Scope")
+if hist and (int(hist[-1][2]), int(hist[-1][3])) != (open_rows, archived):
+    drift.append(f"last History row is not today's counts ({open_rows} open, {archived} archived)")
+days = sorted({d for _, d in landed})
+remaining = [len(slices)] + [len(slices) - sum(1 for _, d in landed if d <= day) for day in days]
+x2, series2, _ = charts[1]
+if nums(series2) != remaining or [x.strip(' "') for x in x2.split(",")][1:] != days:
+    drift.append(f"Chart 2 is not the plan headings: expected {remaining} on {days}")
+print("burndown: MATCH" if not drift else "burndown: DRIFT\n- " + "\n- ".join(drift))
+sys.exit(1 if drift else 0)
+EOF
+```
