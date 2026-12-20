@@ -547,15 +547,15 @@
         "ProcessStateModel",
         "SaveXmlRequest",
         "ElementMetaRequest",
-        "_to_model",
         "_ensure_state",
         "_validate",
         "get_state",
         "save_xml",
         "set_element_meta",
+        "from_row",
         "_run"
       ],
-      "last_modified": "2026-12-10T06:10:28Z",
+      "last_modified": "2026-12-20T05:59:04Z",
       "id": "services/api/process_router.py"
     },
     {
@@ -873,7 +873,6 @@
         "_run_draft_ontology_links",
         "BpmnEditProposalModel",
         "DraftBpmnEditsResultModel",
-        "_process_state_model",
         "_trim_agent_text",
         "_build_bpmn_edits_context",
         "_normalize_bpmn_edit_proposals",
@@ -896,7 +895,7 @@
         "_load_due",
         "_persist_runs"
       ],
-      "last_modified": "2026-12-20T03:42:14Z",
+      "last_modified": "2026-12-20T05:59:00Z",
       "id": "services/api/agents_router.py"
     },
     {
@@ -7200,6 +7199,36 @@
       "pillar": null,
       "created_at": "2026-12-20T03:45:12Z",
       "id": "rfc:reviews/pb-134-false-provider-source.md"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "python",
+      "symbols": [
+        "_builds_the_model",
+        "_sweep",
+        "test_the_model_has_one_builder",
+        "test_the_stamp_is_required",
+        "client",
+        "test_an_applied_ai_edit_returns_a_stamp_the_next_save_can_quote"
+      ],
+      "last_modified": "2026-12-20T05:58:48Z",
+      "id": "services/api/tests/test_process_state_stamp.py"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "PB-123 \u2014 `ProcessStateModel` has a second, private construction site that sets no write stamp",
+      "source_file": ".agent-rfc/designs/pb-123-one-process-state-builder.md",
+      "pillar": null,
+      "created_at": "2026-12-20T06:00:56Z",
+      "id": "rfc:designs/pb-123-one-process-state-builder.md"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "Review \u2014 pb-123-one-process-state-builder",
+      "source_file": ".agent-rfc/reviews/pb-123-one-process-state-builder.md",
+      "pillar": null,
+      "created_at": "2026-12-20T06:00:56Z",
+      "id": "rfc:reviews/pb-123-one-process-state-builder.md"
     }
   ],
   "edges": [
@@ -7841,6 +7870,11 @@
     {
       "edge_type": "IMPORTS",
       "source": "services/api/tests/test_event_loop_db.py",
+      "target": "main.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/tests/test_process_state_stamp.py",
       "target": "main.py"
     }
   ]

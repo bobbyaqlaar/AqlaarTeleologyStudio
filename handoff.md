@@ -2,23 +2,23 @@
 
 **Date:** 2026-12-20
 **Branch:** `main`
-**HEAD:** the PB-134 commit, which carries this file. Before it: `7bfc965`
-(PB-120), `52d046d` (the burndown), `c3604b5` (PB-133).
-**Remote:** local `main` is **88 commits ahead** of `origin/main` after PB-134
-(87 measured before it).
+**HEAD:** the PB-123 commit, which carries this file. Before it: `21e4674`
+(PB-134), `7bfc965` (PB-120), `52d046d` (the burndown).
+**Remote:** local `main` is **89 commits ahead** of `origin/main` after PB-123
+(88 measured before it).
 **Do not push unless asked.** Measure it, never copy:
 `git rev-list --count origin/main..HEAD`.
 
 **PB-130 is measured and its code half is landed; the rest is the owner's call**
 (§ 4). The e2e journey still cannot finish on this machine, because the cause
 is the host's memory, not the code. **PB-131, PB-132 and PB-133 are landed**
-(below), and so are **PB-120** and **PB-134** (2026-12-20): the lint ratchet
-is 14, not 543, and every drafting reply's `source` type is what the API sends.
-**Next, unasked:** PB-123 (small: a second, unstamped `ProcessStateModel`
-construction site; § 5). S16 of
-`docs/superpowers/plans/2026-12-04-workshop-journey-remediation.md` is the
-alternative if you want product surface instead; it is unstarted and needs its
-own design record (`ontology-add-concept`).
+(below), and so are **PB-120**, **PB-134** and **PB-123** (2026-12-20): the
+lint ratchet is 14, not 543; every drafting reply's `source` type is what the
+API sends; and every process-state reply carries its write stamp.
+**Next, unasked:** S16 of
+`docs/superpowers/plans/2026-12-04-workshop-journey-remediation.md`, the plan's
+last slice; it is unstarted and needs its own design record
+(`ontology-add-concept`). Every other row named in § 5 waits on the owner.
 
 **Progress at a glance: [`docs/BURNDOWN.md`](docs/BURNDOWN.md)**, with charts, the
 current status by band, and a check that prints `burndown: MATCH` or names the
@@ -45,10 +45,12 @@ own design and review record.
 
 | `7bfc965` | PB-120 | **The lint ratchet counts source only.** `eslint.config.mjs` ignores `.next-sso-required/**`, Playwright's second Next dist dir. With that dir reproduced lint read **691** errors; after, 14 with it present. The 543 baseline was **never** the source's count: `cc6f513`, where it was read, lints at 14 in a clean worktree. `eslint_errors` **543 → 14**; CI's lint step, run by hand, exits 0 at 14 and 1 at 13. `lib/testing/lint-ignores.test.ts` asks ESLint whether every configured dist dir is ignored. Unit 266 → **269**; 7 mutations |
 
-| PB-134 commit | PB-134 | **Three drafting replies typed with what the API sends.** `generate_json` under `ollama` measured returning `source='ollama'`; `draft-teleology`, `bridge-gaps` and `draft-bpmn-edits` pass it through. Their web types said `"claude" \| "openrouter"` (two) or `string` (the sibling); a reader `switch`ing on `"ollama"` was **TS2678**. Now `ModelProvider`, from `MODEL_PROVIDERS` in `lib/ai/model-source.ts`, and `model-source.test.ts` parses `llm.py`'s `generate_json` so the lists cannot drift. `tsc` 37 unchanged; unit 269 → **271**; 9 mutations |
+| `21e4674` | PB-134 | **Three drafting replies typed with what the API sends.** `generate_json` under `ollama` measured returning `source='ollama'`; `draft-teleology`, `bridge-gaps` and `draft-bpmn-edits` pass it through. Their web types said `"claude" \| "openrouter"` (two) or `string` (the sibling); a reader `switch`ing on `"ollama"` was **TS2678**. Now `ModelProvider`, from `MODEL_PROVIDERS` in `lib/ai/model-source.ts`, and `model-source.test.ts` parses `llm.py`'s `generate_json` so the lists cannot drift. `tsc` 37 unchanged; unit 269 → **271**; 9 mutations |
+
+| PB-123 commit | PB-123 | **One `ProcessStateModel` builder, and the stamp is required.** Measured live: `apply-bpmn-edit` answered `updatedAt: None`, and a save quoting it was accepted (last-write-wins). Now `ProcessStateModel.from_row` is the only builder (both private copies deleted) and `updated_at` is required. `test_process_state_stamp.py`: on the live DB the edit's stamp is the row's, a save quoting the pre-edit stamp is 409 and the edit's is 200; an AST sweep finds no other construction. API 489 → **492**; 13 mutations |
 
 Rows opened by that work and still open: **PB-126**, **PB-129**, **PB-130**
-(now owner-only). PB-120, PB-131, PB-132, PB-133 and PB-134 are archived.
+(now owner-only). PB-120, PB-123, PB-131, PB-132, PB-133 and PB-134 are archived.
 Rows archived: PB-118, PB-119, PB-122 (by `5b9be61`), PB-125, PB-127, PB-128.
 
 ---
@@ -103,11 +105,11 @@ figures, re-measured 2026-12-12:
 | Gate | Reading |
 |------|---------|
 | Unit — `cd apps/web && npm test` | **271 passed** (PB-134) |
-| API — `uv run --with-requirements services/api/requirements.txt --with pytest -- python -m pytest services/api/tests` | **489 passed** (measured with PB-132) |
+| API — `uv run --with-requirements services/api/requirements.txt --with pytest -- python -m pytest services/api/tests` | **492 passed** (measured 2026-12-20 with PB-123) |
 | `npx tsc --noEmit` | **37 errors** — the committed `apps/web/ci-baseline.json` ratchet (lowered by PB-133), PB-113 owns it |
 | `npm run lint` | **14 errors, 10 warnings** against a committed baseline of **14** (PB-120); the residue is PB-113's |
-| `bash .githooks/process-gate kg check` | green — 450 files, 199 guardrails, 128 edges (PB-134) |
-| ruff, as CI pins it — `uv run --with "ruff==0.15.20" -- ruff check .` and `ruff format --check .` | clean, 177 files formatted (2026-12-20) |
+| `bash .githooks/process-gate kg check` | green — 451 files, 201 guardrails, 129 edges (PB-123) |
+| ruff, as CI pins it — `uv run --with "ruff==0.15.20" -- ruff check .` and `ruff format --check .` | clean, 178 files formatted (2026-12-20, PB-123) |
 
 **Two things that will give you a wrong reading if you skip them.**
 
@@ -225,32 +227,30 @@ hold a thread of the default executor the DB reads share.
    credentials (need repository secrets the **owner** must create first) and
    `infra/keycloak/ots-realm.json`'s plaintext users. Both pinned by assertions
    that fail if they silently change.
-5. **PB-123** — `ProcessStateModel` has a second, private construction site that
-   sets no write stamp.
-6. **PB-113** — 37 `tsc` errors and 14 lint errors, ratcheted not zeroed; one
+5. **PB-113** — 37 `tsc` errors and 14 lint errors, ratcheted not zeroed; one
    of the `tsc` errors is why `next build` cannot run at all.
-7. **PB-103** — no LLM call emits a span and none routes through a gateway or a
+6. **PB-103** — no LLM call emits a span and none routes through a gateway or a
    tenant `models.yaml`. Every record since S14 carries P3 and P10 as gaps
    against it, and § 4 is what that costs.
-8. **PB-114** needs an owner decision; four of its five invariants are
+7. **PB-114** needs an owner decision; four of its five invariants are
    AgentSmith-side. **T-D1** in `governance-enforcement-tenant.md` has no
    approval id — the owner runs `agentsmith approve` at a terminal.
-9. **`agentsmith-2-0-upgrade.md`** — untracked, `P1` is literal `TODO`. Leave it.
-10. **`e2e/reality-scoped-edit.spec.ts`** fails. PB-127's review measured it
+8. **`agentsmith-2-0-upgrade.md`** — untracked, `P1` is literal `TODO`. Leave it.
+9. **`e2e/reality-scoped-edit.spec.ts`** fails. PB-127's review measured it
     **with and without** that change: it fails both ways, at `:63` clean and
     `:84` with. Both are before the membership gate it was declared against, so
     its failure point has moved since S15. **PB-047 / PB-048** own the gate.
-11. **Two id-for-label nits** (S14 Pass 11): `#function-unit` shows `sales` where
+10. **Two id-for-label nits** (S14 Pass 11): `#function-unit` shows `sales` where
     the option was picked by `Sales`, and the thesaurus trigger shows `apqc` not
     `APQC PCF`. Two e2e assertions match case-insensitively because of it.
-12. **Declared and unowned**, all from earlier passes: the breadcrumb defect, the
+11. **Declared and unowned**, all from earlier passes: the breadcrumb defect, the
     alignment heatmap's unreachable rows, gated stepper chips with no
     `aria-disabled`, the presenter's rail toggles reporting PINNED not ON SCREEN,
     `DraftActionCard`'s over-claim, an F7 residue in `initiative_draft.py:181`,
     and a private-name import of `bpmn_utils._BPMN_NS`.
 
 ---
-13. **Three unresolved MAJOR entries in `.agent-history.log`** (uncommitted,
+12. **Three unresolved MAJOR entries in `.agent-history.log`** (uncommitted,
     gate-written 2026-12-09/10/11, `stop_gate_blocked`): the review records of
     PB-075, PB-118, PB-049 and PB-050 are older than files in their scope. The
     files were last changed by later rows (`d15b743` PB-128, `c3604b5` PB-133,

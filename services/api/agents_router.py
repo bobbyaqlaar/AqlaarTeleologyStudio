@@ -1434,15 +1434,6 @@ class DraftBpmnEditsResultModel(BaseModel):
     source: str
 
 
-def _process_state_model(row: ProcessStateRow) -> ProcessStateModel:
-    return ProcessStateModel(
-        engagement_id=row.engagement_id,
-        stream_type=row.stream_type,
-        bpmn_xml=row.bpmn_xml,
-        element_meta=row.element_meta or {},
-    )
-
-
 def _trim_agent_text(value: str, limit: int = 180) -> str:
     compact = " ".join(value.split())
     if len(compact) <= limit:
@@ -1742,7 +1733,7 @@ def apply_bpmn_edit(
         )
         session.commit()
         session.refresh(state)
-        return _process_state_model(state)
+        return ProcessStateModel.from_row(state)
 
 
 def _cron_actor() -> Actor:

@@ -60,14 +60,20 @@ class ProcessStateModel(BaseModel):
     element_meta: dict = Field(alias="elementMeta")
     # Plan S15 — F9. The row's own write stamp, returned so a client can quote
     # it back as a precondition on its next save (see SaveXmlRequest).
-    #
-    # Optional only because this model has a SECOND construction site outside
-    # this design's globs: agents_router.py:1364's `_process_state_model` is a
-    # private copy of `_to_model` below and sets no stamp. Every response from
-    # THIS router carries one — `_to_model` reads it off the row, which is
-    # NOT NULL (db_models.py:96). Declared as PB-123 rather than fixed by
-    # widening a glob (`single-source-of-truth`).
-    updated_at: str | None = Field(default=None, alias="updatedAt")
+    # Required (PB-123): the column is NOT NULL, and a reply without it would
+    # let the next save skip the precondition.
+    updated_at: str = Field(alias="updatedAt")
+
+    @classmethod
+    def from_row(cls, row: ProcessStateRow) -> ProcessStateModel:
+        """The only way to build one, so no reply can leave the stamp out."""
+        return cls(
+            engagement_id=row.engagement_id,
+            stream_type=row.stream_type,
+            bpmn_xml=row.bpmn_xml,
+            element_meta=row.element_meta or {},
+            updated_at=row.updated_at,
+        )
 
 
 class SaveXmlRequest(BaseModel):
@@ -91,16 +97,6 @@ class ElementMetaRequest(BaseModel):
     label: str | None = None
     # AI tag proposal (draft-then-verify): send null to clear on accept/dismiss
     ai_suggestion: dict | None = Field(default=None, alias="aiSuggestion")
-
-
-def _to_model(row: ProcessStateRow) -> ProcessStateModel:
-    return ProcessStateModel(
-        engagement_id=row.engagement_id,
-        stream_type=row.stream_type,
-        bpmn_xml=row.bpmn_xml,
-        element_meta=row.element_meta or {},
-        updated_at=row.updated_at,
-    )
 
 
 def _ensure_state(session, engagement_id: str, stream_type: str) -> ProcessStateRow:
@@ -165,7 +161,9 @@ async def get_state(
 
     def _run() -> ProcessStateModel:
         with get_session() as session:
-            return _to_model(_ensure_state(session, engagement_id, stream_type))
+            return ProcessStateModel.from_row(
+                _ensure_state(session, engagement_id, stream_type)
+            )
 
     return await asyncio.to_thread(_run)
 
@@ -212,7 +210,7 @@ async def save_xml(
             )
             session.commit()
             session.refresh(row)
-            return _to_model(row)
+            return ProcessStateModel.from_row(row)
 
     return await asyncio.to_thread(_run)
 
@@ -277,6 +275,6 @@ async def set_element_meta(
             )
             session.commit()
             session.refresh(row)
-            return _to_model(row)
+            return ProcessStateModel.from_row(row)
 
     return await asyncio.to_thread(_run)
