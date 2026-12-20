@@ -25,13 +25,36 @@ EXEMPT = {
         "throwaway CI service containers; the fix needs repository secrets the owner "
         "must create first, and an unset secret expands to an empty string — PB-121"
     ),
-    ".claude/launch.json": (
-        "local launcher, not shipped; its working-tree change is held untouched by "
-        "the handoff — PB-121"
-    ),
 }
 # Records are history and prose, not configuration a process reads.
 EXEMPT_TREES = (".agent-rfc/",)
+
+
+def tracked_text(paths: list[str]) -> dict[str, str]:
+    """Each path as git tracks it — the index — not as it sits on this disk.
+
+    PB-138. Read from disk, the sweep judged a developer's uncommitted edit as
+    repository state, and a clean checkout (CI) disagreed. In CI the index is
+    the checked-out commit; locally it is what the next commit will contain.
+    """
+    batch = subprocess.run(
+        ["git", "cat-file", "--batch"],
+        cwd=REPO_ROOT,
+        input="".join(f":{path}\n" for path in paths).encode(),
+        capture_output=True,
+        check=True,
+    ).stdout
+    texts: dict[str, str] = {}
+    offset = 0
+    for path in paths:
+        header_end = batch.index(b"\n", offset)
+        header = batch[offset:header_end].split()
+        assert header[-1] != b"missing", f"{path} is not in the index"
+        size = int(header[2])
+        body = batch[header_end + 1 : header_end + 1 + size]
+        texts[path] = body.decode(errors="ignore")
+        offset = header_end + 1 + size + 1
+    return texts
 
 
 def test_required_raises_on_unset_and_on_blank(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -147,8 +170,8 @@ def test_no_tracked_file_embeds_credentials_in_a_url() -> None:
 
     offenders = sorted(
         path
-        for path in scanned
-        if URL_WITH_CREDENTIALS.search((REPO_ROOT / path).read_text(errors="ignore"))
+        for path, text in tracked_text(scanned).items()
+        if URL_WITH_CREDENTIALS.search(text)
     )
     assert offenders == sorted(EXEMPT), (
         "credentials embedded in a URL — read them from the environment through "
@@ -176,7 +199,7 @@ def test_the_test_database_helper_carries_no_credential() -> None:
 
 @pytest.mark.parametrize("path", sorted(EXEMPT))
 def test_each_exemption_still_has_something_to_exempt(path: str) -> None:
-    assert URL_WITH_CREDENTIALS.search((REPO_ROOT / path).read_text()), (
+    assert URL_WITH_CREDENTIALS.search(tracked_text([path])[path]), (
         f"{path} no longer embeds credentials in a URL — delete its EXEMPT entry "
         f"({EXEMPT[path]})"
     )

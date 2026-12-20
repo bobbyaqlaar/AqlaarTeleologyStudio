@@ -9,7 +9,7 @@ shrinking. It summarises two sources and holds no detail of its own:
   [`superpowers/plans/2026-12-04-workshop-journey-remediation.md`](./superpowers/plans/2026-12-04-workshop-journey-remediation.md),
   16 slices, each heading marked with its landing commit.
 
-**As of 2026-12-20** (measured on `8a9dd89` plus the commit that carries this
+**As of 2026-12-20** (measured on `2f80f98` plus the commit that carries this
 file). The charts are Mermaid `xychart-beta`, which GitHub renders. In a viewer
 that does not, the History table holds the same numbers. Counts are **rows**, not effort: backlog rows carry no estimate, so a
 P3 research row and a one-line fix each count 1.
@@ -24,7 +24,7 @@ xychart-beta
     x-axis ["07-18", "08-16", "08-17", "08-18", "08-19", "08-20", "08-24", "08-25", "11-23", "11-25", "12-05", "12-09", "12-10", "12-12", "12-20"]
     y-axis "Rows" 0 --> 120
     bar [21, 16, 9, 8, 7, 6, 7, 5, 65, 47, 54, 59, 58, 61, 58]
-    line [21, 21, 21, 21, 21, 21, 23, 27, 88, 88, 98, 103, 107, 115, 118]
+    line [21, 21, 21, 21, 21, 21, 23, 27, 88, 88, 98, 103, 107, 115, 119]
 ```
 
 **Bars** = rows in the backlog (left to do). **Line** = backlog + archive (all
@@ -68,7 +68,7 @@ here; never edit it by hand.
 | P2 | Open | 24 | PB-112, PB-113, PB-114, PB-061, PB-065, PB-066, PB-067, PB-068, PB-069, PB-077, PB-078, PB-079, PB-092, PB-093, PB-094, PB-095, PB-096, PB-097, PB-098, PB-102, PB-103, PB-106, PB-107, PB-121 |
 | P3 | Open | 4 | PB-040, PB-041, PB-042, PB-043 |
 | **All** | **in the backlog** | **58** | |
-| | archived | 60 | |
+| | archived | 61 | |
 | | plan slices landed | 15 of 16 | |
 <!-- burndown:status:end -->
 
@@ -77,9 +77,10 @@ here; never edit it by hand.
   CI: Web passed, but the Python and gates workflows could not start (a pin to
   a missing AgentSmith tag). PB-135 (`ed5e1ee`, pushed) got them running on
   4.1.2; their `kg check` and `rules check` then failed on outputs made by
-  4.0.1, so the API tests were skipped. PB-136 regenerates those outputs and is
-  **not yet pushed**. Archive these rows once a run with the API tests green is
-  read, not before.
+  4.0.1. PB-136 (pushed, `8a9dd89`) fixed those, and the API suite then ran on
+  GitHub for the first time: 482 passed, 11 failed. PB-137 and PB-138 fix the
+  eleven and are **not yet pushed**. Archive these rows once a run with the API
+  tests green is read, not before.
 - **Waiting on the owner** (3). The check does not compute this list: it is
   judged, taken from `handoff.md` § 5 and the plan's
   [Open questions](./superpowers/plans/2026-12-04-workshop-journey-remediation.md#open-questions).
@@ -121,7 +122,7 @@ docs/PRODUCT_ARCHIVE.md`. Chart 1's arrays are this table's columns, in order.
 | 2026-12-09 | `9232d48` | 59 | 44 | 103 | Opened PB-118 to PB-122 |
 | 2026-12-10 | `d4747e0` | 58 | 49 | 107 | Opened PB-123, PB-126; archived PB-118, PB-119, PB-122, PB-125, PB-127 |
 | 2026-12-12 | `c3604b5` + the burndown commit | 61 | 54 | 115 | Opened PB-129, PB-130, PB-134; archived PB-128, PB-131 to PB-133, and PB-124, which landed 2026-12-10 (`917d945`) without a row |
-| 2026-12-20 | `8a9dd89` + the PB-137 commit | 58 | 60 | 118 | Archived PB-120 (`7bfc965`), PB-134 (`21e4674`), PB-123 (`35bf1c7`); opened and archived PB-135 (the CI pin, `ed5e1ee`) PB-136 (4.1.2's outputs, `13bbfae`) and PB-137 (the schema on an empty database); the owner decided PB-105, PB-108 to PB-110, PB-126, PB-129 and PB-130 |
+| 2026-12-20 | `2f80f98` + the PB-138 commit | 58 | 61 | 119 | Archived PB-120 (`7bfc965`), PB-134 (`21e4674`), PB-123 (`35bf1c7`); opened and archived PB-135 (the CI pin, `ed5e1ee`) PB-136 (4.1.2's outputs, `13bbfae`) PB-137 (the schema on an empty database, `2e37a12`, `2f80f98`) and PB-138 (the credential sweep reads the index); the owner decided PB-105, PB-108 to PB-110, PB-126, PB-129 and PB-130 |
 
 ## Plan slices
 

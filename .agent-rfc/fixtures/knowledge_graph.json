@@ -7309,6 +7309,14 @@
       "pillar": null,
       "created_at": "2026-12-20T08:43:06Z",
       "id": "rfc:designs/pb-138-credential-sweep-reads-the-index.md"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "Review \u2014 pb-138-credential-sweep-reads-the-index",
+      "source_file": ".agent-rfc/reviews/pb-138-credential-sweep-reads-the-index.md",
+      "pillar": null,
+      "created_at": "2026-12-20T08:44:09Z",
+      "id": "rfc:reviews/pb-138-credential-sweep-reads-the-index.md"
     }
   ],
   "edges": [
