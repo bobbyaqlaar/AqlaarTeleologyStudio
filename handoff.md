@@ -2,23 +2,25 @@
 
 **Date:** 2026-12-20
 **Branch:** `main`
-**HEAD:** the PB-123 commit, which carries this file. Before it: `21e4674`
-(PB-134), `7bfc965` (PB-120), `52d046d` (the burndown).
-**Remote:** local `main` is **89 commits ahead** of `origin/main` after PB-123
-(88 measured before it).
-**Do not push unless asked.** Measure it, never copy:
+**HEAD:** the owner-decisions records commit, which carries this file. Before
+it: `35bf1c7` (PB-123), `21e4674` (PB-134), `7bfc965` (PB-120).
+**Remote:** `main` was **pushed on 2026-12-20** at the owner's word
+(`2a84204..35bf1c7`, 89 commits); this records commit is **1 ahead** and
+unpushed. GitHub queued three workflows on that push (CI: Python/FastAPI, CI:
+Web, AgentSmith gates); **their result had not been read** when this was
+written — read it before archiving the five "Fixed on local main" rows.
+**Do not push again unless asked.** Measure it, never copy:
 `git rev-list --count origin/main..HEAD`.
 
-**PB-130 is measured and its code half is landed; the rest is the owner's call**
-(§ 4). The e2e journey still cannot finish on this machine, because the cause
-is the host's memory, not the code. **PB-131, PB-132 and PB-133 are landed**
-(below), and so are **PB-120**, **PB-134** and **PB-123** (2026-12-20): the
-lint ratchet is 14, not 543; every drafting reply's `source` type is what the
-API sends; and every process-state reply carries its write stamp.
-**Next, unasked:** S16 of
-`docs/superpowers/plans/2026-12-04-workshop-journey-remediation.md`, the plan's
-last slice; it is unstarted and needs its own design record
-(`ontology-add-concept`). Every other row named in § 5 waits on the owner.
+**The owner answered eight open questions on 2026-12-20** (§ 5): seven rows are
+now **Decided** and ready to design, and review passes on four older records
+were asked for. **PB-120, PB-134 and PB-123 landed** the same day: the lint
+ratchet is 14, not 543; every drafting reply's `source` type is what the API
+sends; and every process-state reply carries its write stamp.
+**Next, unasked:** the owner picks among the decided rows, S16 (the plan's last
+slice, needs `ontology-add-concept`), and the four review passes. PB-130's
+remedy (shrink Docker / Fuseki) is the smallest, and unblocks the e2e journey
+on this host.
 
 **Progress at a glance: [`docs/BURNDOWN.md`](docs/BURNDOWN.md)**, with charts, the
 current status by band, and a check that prints `burndown: MATCH` or names the
@@ -47,7 +49,7 @@ own design and review record.
 
 | `21e4674` | PB-134 | **Three drafting replies typed with what the API sends.** `generate_json` under `ollama` measured returning `source='ollama'`; `draft-teleology`, `bridge-gaps` and `draft-bpmn-edits` pass it through. Their web types said `"claude" \| "openrouter"` (two) or `string` (the sibling); a reader `switch`ing on `"ollama"` was **TS2678**. Now `ModelProvider`, from `MODEL_PROVIDERS` in `lib/ai/model-source.ts`, and `model-source.test.ts` parses `llm.py`'s `generate_json` so the lists cannot drift. `tsc` 37 unchanged; unit 269 → **271**; 9 mutations |
 
-| PB-123 commit | PB-123 | **One `ProcessStateModel` builder, and the stamp is required.** Measured live: `apply-bpmn-edit` answered `updatedAt: None`, and a save quoting it was accepted (last-write-wins). Now `ProcessStateModel.from_row` is the only builder (both private copies deleted) and `updated_at` is required. `test_process_state_stamp.py`: on the live DB the edit's stamp is the row's, a save quoting the pre-edit stamp is 409 and the edit's is 200; an AST sweep finds no other construction. API 489 → **492**; 13 mutations |
+| `35bf1c7` | PB-123 | **One `ProcessStateModel` builder, and the stamp is required.** Measured live: `apply-bpmn-edit` answered `updatedAt: None`, and a save quoting it was accepted (last-write-wins). Now `ProcessStateModel.from_row` is the only builder (both private copies deleted) and `updated_at` is required. `test_process_state_stamp.py`: on the live DB the edit's stamp is the row's, a save quoting the pre-edit stamp is 409 and the edit's is 200; an AST sweep finds no other construction. API 489 → **492**; 13 mutations |
 
 Rows opened by that work and still open: **PB-126**, **PB-129**, **PB-130**
 (now owner-only). PB-120, PB-123, PB-131, PB-132, PB-133 and PB-134 are archived.
@@ -195,7 +197,8 @@ call in `async with`. It is deliberately not cached: `refine.py:113` runs
 `asyncio.run` per proposal. It is not `to_thread` either, because that would
 hold a thread of the default executor the DB reads share.
 
-**Owner's call, every option a trade:**
+**Decided by the owner on 2026-12-20: shrink the Docker VM allotment / Fuseki
+heap.** The options it was chosen from, each a trade:
 
 - more host memory;
 - a smaller Docker VM allotment or Fuseki heap;
@@ -212,51 +215,68 @@ hold a thread of the default executor the DB reads share.
   away. `GAP_SCHEMA` had no `maxItems`; it now does.
 - **PB-132.** Sync `get_session()` calls inside `async def` handlers.
 
-## 5. Open, and owner-only
+## 5. Decided, open, and owner-only
 
-1. **PB-130** — § 4. Cause measured (host memory); the remedy is a trade.
-2. **PB-129** — the e2e suite waits on a real model at ~200s a step. A stub is
-   the obvious answer and is **the owner's call**: this suite is currently the
-   only place the real `generate_json` path runs against a live daemon.
-3. **PB-126** — `alignments.ttl` carries 30 curated `skos:exactMatch` triples
-   and declares **zero** `a skos:Concept`, while the resolve query requires one
-   in the same graph. Those 30 alignments are unreachable. Which seed an APQC
-   concept should promote to is **a product decision**, not a code fix. Pinned by
-   `services/api/tests/test_thesaurus_resolve.py::test_alignments_exact_matches_are_unreachable_pb_126`.
-4. **PB-121** — two credential sites PB-119 could not finish honestly: CI service
-   credentials (need repository secrets the **owner** must create first) and
-   `infra/keycloak/ots-realm.json`'s plaintext users. Both pinned by assertions
-   that fail if they silently change.
-5. **PB-113** — 37 `tsc` errors and 14 lint errors, ratcheted not zeroed; one
-   of the `tsc` errors is why `next build` cannot run at all.
-6. **PB-103** — no LLM call emits a span and none routes through a gateway or a
-   tenant `models.yaml`. Every record since S14 carries P3 and P10 as gaps
-   against it, and § 4 is what that costs.
-7. **PB-114** needs an owner decision; four of its five invariants are
-   AgentSmith-side. **T-D1** in `governance-enforcement-tenant.md` has no
-   approval id — the owner runs `agentsmith approve` at a terminal.
-8. **`agentsmith-2-0-upgrade.md`** — untracked, `P1` is literal `TODO`. Leave it.
-9. **`e2e/reality-scoped-edit.spec.ts`** fails. PB-127's review measured it
+**Decided by the owner, 2026-12-20** — each row's status cell carries the
+answer; each needs its own design record:
+
+1. **PB-110** — build manual initiative authoring and editing (plan Q3).
+2. **PB-108, then PB-109** — the application inventory and the asset-level
+   teleology verdict are **in scope** (plan Q4); the README/SPECS claim stands.
+   Both are sized L.
+3. **PB-105** — step 7 hands off **both** a sign-off document pack (approved
+   teleology, gaps, initiative portfolio) **and** a spreadsheet of initiatives
+   (plan Q5).
+4. **PB-126** — **declare the concepts in `alignments.ttl`** so its 30 curated
+   APQC → eTOM alignments become reachable; the resolve query stays strict.
+   `test_thesaurus_resolve.py::test_alignments_exact_matches_are_unreachable_pb_126`
+   pins today's behaviour and must be rewritten by that change.
+5. **PB-129** — a deterministic **stub** model for e2e (`OTS_LLM_PROVIDER=stub`),
+   **plus one narrow live test** of the real ollama path so PB-124's wiring stays
+   covered end to end.
+6. **PB-130** — **shrink the Docker VM allotment / Fuseki heap** (§ 4). Measure
+   swap and the `progress` probe before and after.
+7. **History log** — the three MAJOR `stop_gate_blocked` entries (2026-12-09,
+   -10, -11): the owner asked for **review passes** on the four older records
+   they name — PB-075 and PB-118 (over `e2e/lib/demo-recording-flow.ts`,
+   `e2e/ask-show-and-tell.spec.ts`, last changed by `d15b743` PB-128), PB-049
+   (`lib/types/index.ts`, `c3604b5` PB-133) and PB-050 (`fuseki_client.py`,
+   `models.py`, tests, `d4747e0` PB-127). The log is gate-written; do not
+   rewrite it by hand.
+
+**Still the owner's:**
+
+8. **PB-001** — live Salesforce / Jira credentials in `.env`, an operator action.
+9. **PB-121** — CI service credentials need repository secrets the owner must
+   create first; `infra/keycloak/ots-realm.json`'s plaintext users need a
+   different bootstrap. Both pinned by assertions that fail if they silently
+   change.
+10. **PB-114** — four of its five invariants are AgentSmith-side, paused by the
+    owner on 2026-09-17. **T-D1** in `governance-enforcement-tenant.md` has no
+    approval id — the owner runs `agentsmith approve` at a terminal.
+11. Plan Q8 (adopt a `CHANGELOG.md` and the gate's changelog rule) and Q9
+    (`providers.json` pins `^3`, the CLI is 4.0.1) — not asked on 2026-12-20.
+
+**Open, not blocked:**
+
+12. **PB-113** — 37 `tsc` errors and 14 lint errors, ratcheted not zeroed; one
+    of the `tsc` errors is why `next build` cannot run at all.
+13. **PB-103** — no LLM call emits a span and none routes through a gateway or a
+    tenant `models.yaml`. Every record since S14 carries P3 and P10 as gaps
+    against it.
+14. **`agentsmith-2-0-upgrade.md`** — untracked, `P1` is literal `TODO`. Leave it.
+15. **`e2e/reality-scoped-edit.spec.ts`** fails. PB-127's review measured it
     **with and without** that change: it fails both ways, at `:63` clean and
-    `:84` with. Both are before the membership gate it was declared against, so
-    its failure point has moved since S15. **PB-047 / PB-048** own the gate.
-10. **Two id-for-label nits** (S14 Pass 11): `#function-unit` shows `sales` where
+    `:84` with. Both are before the membership gate it was declared against.
+    **PB-047 / PB-048** own the gate.
+16. **Two id-for-label nits** (S14 Pass 11): `#function-unit` shows `sales` where
     the option was picked by `Sales`, and the thesaurus trigger shows `apqc` not
     `APQC PCF`. Two e2e assertions match case-insensitively because of it.
-11. **Declared and unowned**, all from earlier passes: the breadcrumb defect, the
+17. **Declared and unowned**, all from earlier passes: the breadcrumb defect, the
     alignment heatmap's unreachable rows, gated stepper chips with no
     `aria-disabled`, the presenter's rail toggles reporting PINNED not ON SCREEN,
     `DraftActionCard`'s over-claim, an F7 residue in `initiative_draft.py:181`,
     and a private-name import of `bpmn_utils._BPMN_NS`.
-
----
-12. **Three unresolved MAJOR entries in `.agent-history.log`** (uncommitted,
-    gate-written 2026-12-09/10/11, `stop_gate_blocked`): the review records of
-    PB-075, PB-118, PB-049 and PB-050 are older than files in their scope. The
-    files were last changed by later rows (`d15b743` PB-128, `c3604b5` PB-133,
-    `d4747e0` PB-127), each with its own record. Surfaced to the owner on
-    2026-12-20, not acted on; whether those older records need a pass is the
-    owner's call.
 
 ---
 

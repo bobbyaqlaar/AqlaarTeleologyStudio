@@ -2122,15 +2122,22 @@ Each says which slice it affects, and whether it **blocks**.
    names manual authoring as in scope **or** as deferred. That silence is the
    `backlog-discipline` half of F6. → **Blocks PB-110.** Does **not** block S10.
    If AI-only is deliberate, it must be said in the design **and** on the screen.
+   **Answered 2026-12-20 by the owner: build manual authoring and editing** —
+   PB-110 is Decided and ready to design.
 4. **Does "test every captured app against the teleology" survive without an app
    inventory?** PB-108 and PB-109 are the two L items and they are the journey's
    stated money output. → **Blocks PB-108 and PB-109.** If they are out of scope,
    `README.md` and `docs/SPECS.md` must narrow the claim so the screens stop
    implying a verdict they cannot hold. **No slice here touches those docs** —
    that is an owner call, not an executor's.
+   **Answered 2026-12-20 by the owner: in scope** — build PB-108, then PB-109;
+   the README/SPECS claim stands.
 5. **What does step 7 hand off, and in what format?** PB-105 open, route unbuilt,
    no initiative-portfolio export at all. → **Blocks PB-105.** Does not block S12,
    which only makes the label honest.
+   **Answered 2026-12-20 by the owner: both** — a sign-off document pack
+   (approved teleology, gaps, initiative portfolio) and a spreadsheet of
+   initiatives. PB-105 is Decided and ready to design.
 6. **Multi-consultant live editing: in scope for v1?** PB-047 ships participants
    and `consultant-parallel-discovery.spec.ts` exercises parallel work, but every
    write is last-write-wins. → **Affects S15, does not block it.** S15 adds an

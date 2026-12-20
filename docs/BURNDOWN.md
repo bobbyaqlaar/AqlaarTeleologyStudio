@@ -9,7 +9,7 @@ shrinking. It summarises two sources and holds no detail of its own:
   [`superpowers/plans/2026-12-04-workshop-journey-remediation.md`](./superpowers/plans/2026-12-04-workshop-journey-remediation.md),
   16 slices, each heading marked with its landing commit.
 
-**As of 2026-12-20** (measured on `21e4674` plus the commit that carries this
+**As of 2026-12-20** (measured on `35bf1c7` plus the commit that carries this
 file). The charts are Mermaid `xychart-beta`, which GitHub renders. In a viewer
 that does not, the History table holds the same numbers. Counts are **rows**, not effort: backlog rows carry no estimate, so a
 P3 research row and a one-line fix each count 1.
@@ -60,34 +60,38 @@ here; never edit it by hand.
 | P0 | Fixed on local main | 4 | PB-047, PB-048, PB-049, PB-050 |
 | P0 | In progress | 1 | PB-082 |
 | P0 | Open | 2 | PB-111, PB-001 |
-| P1 | Open | 17 | PB-108, PB-109, PB-110, PB-052, PB-054, PB-056, PB-059, PB-080, PB-081, PB-083, PB-086, PB-087, PB-088, PB-089, PB-090, PB-091, PB-105 |
-| P2 | Decided | 1 | PB-099 |
+| P1 | Decided | 4 | PB-108, PB-109, PB-110, PB-105 |
+| P1 | Open | 13 | PB-052, PB-054, PB-056, PB-059, PB-080, PB-081, PB-083, PB-086, PB-087, PB-088, PB-089, PB-090, PB-091 |
+| P2 | Decided | 4 | PB-099, PB-126, PB-129, PB-130 |
 | P2 | Fixed on local main | 1 | PB-100 |
 | P2 | In progress | 1 | PB-104 |
-| P2 | Open | 27 | PB-112, PB-113, PB-114, PB-061, PB-065, PB-066, PB-067, PB-068, PB-069, PB-077, PB-078, PB-079, PB-092, PB-093, PB-094, PB-095, PB-096, PB-097, PB-098, PB-102, PB-103, PB-106, PB-107, PB-121, PB-126, PB-129, PB-130 |
+| P2 | Open | 24 | PB-112, PB-113, PB-114, PB-061, PB-065, PB-066, PB-067, PB-068, PB-069, PB-077, PB-078, PB-079, PB-092, PB-093, PB-094, PB-095, PB-096, PB-097, PB-098, PB-102, PB-103, PB-106, PB-107, PB-121 |
 | P3 | Open | 4 | PB-040, PB-041, PB-042, PB-043 |
 | **All** | **in the backlog** | **58** | |
 | | archived | 57 | |
 | | plan slices landed | 15 of 16 | |
 <!-- burndown:status:end -->
 
-- **"Fixed on local main"** rows (5) are built and stay open because GitHub has
-  not run this `main`; it is unpushed. Pushing is the owner's call.
-- **Waiting on an owner decision** (10). The check does not compute this list:
-  it is judged, taken from `handoff.md` § 5 and the plan's
+- **"Fixed on local main"** rows (5) are built and stay open until GitHub has
+  run them green. `main` was first pushed on 2026-12-20 (`2a84204..35bf1c7`);
+  archive them once that run's result is read, not before.
+- **Waiting on the owner** (3). The check does not compute this list: it is
+  judged, taken from `handoff.md` § 5 and the plan's
   [Open questions](./superpowers/plans/2026-12-04-workshop-journey-remediation.md#open-questions).
   Re-read it at each update.
-  - PB-001: live credentials.
-  - PB-105: Q5, what step 7 hands off.
-  - PB-108 and PB-109: Q4.
-  - PB-110: Q3.
-  - PB-114: AgentSmith-side, plus T-D1's approval.
-  - PB-121: repository secrets.
-  - PB-126: which seed an APQC concept promotes to.
-  - PB-129: the e2e model stub.
-  - PB-130: the host-memory remedy.
-- **Ready without a decision**, per `handoff.md`: S16.
-
+  - PB-001: live credentials, an operator action.
+  - PB-114: AgentSmith-side and paused since 2026-09-17, plus T-D1's approval
+    (`agentsmith approve`).
+  - PB-121: repository secrets the owner must create.
+- **Decided by the owner on 2026-12-20** (7), each now ready to design:
+  PB-110 (build manual initiative authoring, Q3), PB-108 then PB-109 (the app
+  inventory and its verdict are in scope, Q4), PB-105 (step 7 hands off a
+  document pack and a spreadsheet, Q5), PB-126 (declare the concepts in
+  `alignments.ttl`), PB-129 (an e2e stub model plus one live test), PB-130
+  (shrink the Docker VM / Fuseki heap).
+- **Ready without a decision:** S16, and the review passes the owner asked for
+  on the four older records the history log flags (PB-075, PB-118, PB-049,
+  PB-050).
 ---
 
 ## History
@@ -112,7 +116,7 @@ docs/PRODUCT_ARCHIVE.md`. Chart 1's arrays are this table's columns, in order.
 | 2026-12-09 | `9232d48` | 59 | 44 | 103 | Opened PB-118 to PB-122 |
 | 2026-12-10 | `d4747e0` | 58 | 49 | 107 | Opened PB-123, PB-126; archived PB-118, PB-119, PB-122, PB-125, PB-127 |
 | 2026-12-12 | `c3604b5` + the burndown commit | 61 | 54 | 115 | Opened PB-129, PB-130, PB-134; archived PB-128, PB-131 to PB-133, and PB-124, which landed 2026-12-10 (`917d945`) without a row |
-| 2026-12-20 | `21e4674` + the PB-123 commit | 58 | 57 | 115 | Archived PB-120 (`7bfc965`), PB-134 (`21e4674`) and PB-123 |
+| 2026-12-20 | `35bf1c7` + the decisions commit | 58 | 57 | 115 | Archived PB-120 (`7bfc965`), PB-134 (`21e4674`) and PB-123 (`35bf1c7`); the owner decided PB-105, PB-108 to PB-110, PB-126, PB-129 and PB-130 |
 
 ## Plan slices
 
