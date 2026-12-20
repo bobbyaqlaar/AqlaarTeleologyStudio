@@ -2,18 +2,20 @@
 
 **Date:** 2026-12-20
 **Branch:** `main`
-**HEAD:** the PB-120 commit, which carries this file. Before it: `52d046d`
-(the burndown), `c3604b5` (PB-133), `163e6d8` (PB-132).
-**Remote:** local `main` is **87 commits ahead** of `origin/main` after PB-120
-(86 measured before it).
+**HEAD:** the PB-134 commit, which carries this file. Before it: `7bfc965`
+(PB-120), `52d046d` (the burndown), `c3604b5` (PB-133).
+**Remote:** local `main` is **88 commits ahead** of `origin/main` after PB-134
+(87 measured before it).
 **Do not push unless asked.** Measure it, never copy:
 `git rev-list --count origin/main..HEAD`.
 
 **PB-130 is measured and its code half is landed; the rest is the owner's call**
 (§ 4). The e2e journey still cannot finish on this machine, because the cause
 is the host's memory, not the code. **PB-131, PB-132 and PB-133 are landed**
-(below), and so is **PB-120** (2026-12-20): the lint ratchet is 14, not 543.
-**Next, unasked:** PB-134 (small: two more false `source` types). S16 of
+(below), and so are **PB-120** and **PB-134** (2026-12-20): the lint ratchet
+is 14, not 543, and every drafting reply's `source` type is what the API sends.
+**Next, unasked:** PB-123 (small: a second, unstamped `ProcessStateModel`
+construction site; § 5). S16 of
 `docs/superpowers/plans/2026-12-04-workshop-journey-remediation.md` is the
 alternative if you want product surface instead; it is unstarted and needs its
 own design record (`ontology-add-concept`).
@@ -41,10 +43,12 @@ own design and review record.
 | `163e6d8` | PB-132 | **No `async def` touches the DB on the event loop any more.** Measured with a held table lock: an inline read froze the API's loop for 4.13s; after, 0.03s. 27 functions moved to `asyncio.to_thread` (17 self-contained blocks; the 9 process-model routes through a split `_build_response`; `run_due`). `main.lifespan` is exempt. `test_event_loop_db.py` enforces it statically and behaviourally. API 483 → **489** |
 | PB-133 commit | PB-133 | **The screen says when the model did not answer.** `aiGapService` dropped `source`; the gap drawer now reads it through `lib/ai/model-source.ts::modelWasUnavailable` and renders three states (not analysed / *No gaps found.* / *AI unavailable* in the collapsed header plus a `role="status"` note). Initiative drafting's banner is a **warning** whenever the model did not answer, including the zero-candidate case that used to read like a result. `DraftInitiativesResult.source` lied (`"claude" \| "openrouter"`), which was a `tsc` error: **38 → 37**, ratchet lowered. Unit 254 → **266**; 47 mutations; API unchanged |
 
-| PB-120 commit | PB-120 | **The lint ratchet counts source only.** `eslint.config.mjs` ignores `.next-sso-required/**`, Playwright's second Next dist dir. With that dir reproduced lint read **691** errors; after, 14 with it present. The 543 baseline was **never** the source's count: `cc6f513`, where it was read, lints at 14 in a clean worktree. `eslint_errors` **543 → 14**; CI's lint step, run by hand, exits 0 at 14 and 1 at 13. `lib/testing/lint-ignores.test.ts` asks ESLint whether every configured dist dir is ignored. Unit 266 → **269**; 7 mutations |
+| `7bfc965` | PB-120 | **The lint ratchet counts source only.** `eslint.config.mjs` ignores `.next-sso-required/**`, Playwright's second Next dist dir. With that dir reproduced lint read **691** errors; after, 14 with it present. The 543 baseline was **never** the source's count: `cc6f513`, where it was read, lints at 14 in a clean worktree. `eslint_errors` **543 → 14**; CI's lint step, run by hand, exits 0 at 14 and 1 at 13. `lib/testing/lint-ignores.test.ts` asks ESLint whether every configured dist dir is ignored. Unit 266 → **269**; 7 mutations |
+
+| PB-134 commit | PB-134 | **Three drafting replies typed with what the API sends.** `generate_json` under `ollama` measured returning `source='ollama'`; `draft-teleology`, `bridge-gaps` and `draft-bpmn-edits` pass it through. Their web types said `"claude" \| "openrouter"` (two) or `string` (the sibling); a reader `switch`ing on `"ollama"` was **TS2678**. Now `ModelProvider`, from `MODEL_PROVIDERS` in `lib/ai/model-source.ts`, and `model-source.test.ts` parses `llm.py`'s `generate_json` so the lists cannot drift. `tsc` 37 unchanged; unit 269 → **271**; 9 mutations |
 
 Rows opened by that work and still open: **PB-126**, **PB-129**, **PB-130**
-(now owner-only), **PB-134**. PB-120, PB-131, PB-132 and PB-133 are archived.
+(now owner-only). PB-120, PB-131, PB-132, PB-133 and PB-134 are archived.
 Rows archived: PB-118, PB-119, PB-122 (by `5b9be61`), PB-125, PB-127, PB-128.
 
 ---
@@ -98,11 +102,11 @@ figures, re-measured 2026-12-12:
 
 | Gate | Reading |
 |------|---------|
-| Unit — `cd apps/web && npm test` | **269 passed** (PB-120) |
+| Unit — `cd apps/web && npm test` | **271 passed** (PB-134) |
 | API — `uv run --with-requirements services/api/requirements.txt --with pytest -- python -m pytest services/api/tests` | **489 passed** (measured with PB-132) |
 | `npx tsc --noEmit` | **37 errors** — the committed `apps/web/ci-baseline.json` ratchet (lowered by PB-133), PB-113 owns it |
 | `npm run lint` | **14 errors, 10 warnings** against a committed baseline of **14** (PB-120); the residue is PB-113's |
-| `bash .githooks/process-gate kg check` | green — 450 files, 197 guardrails, 128 edges (PB-120) |
+| `bash .githooks/process-gate kg check` | green — 450 files, 199 guardrails, 128 edges (PB-134) |
 | ruff, as CI pins it — `uv run --with "ruff==0.15.20" -- ruff check .` and `ruff format --check .` | clean, 177 files formatted (2026-12-20) |
 
 **Two things that will give you a wrong reading if you skip them.**
@@ -209,9 +213,6 @@ hold a thread of the default executor the DB reads share.
 ## 5. Open, and owner-only
 
 1. **PB-130** — § 4. Cause measured (host memory); the remedy is a trade.
-   **PB-134** — `DraftTeleologyResult.source` and `BridgeGapsResult.source` are
-   typed `"claude" | "openrouter"`; the API also sends `"ollama"`. Both routes
-   answer 502 on failure, so nothing is hidden on screen; the type lies. Small.
 2. **PB-129** — the e2e suite waits on a real model at ~200s a step. A stub is
    the obvious answer and is **the owner's call**: this suite is currently the
    only place the real `generate_json` path runs against a live daemon.

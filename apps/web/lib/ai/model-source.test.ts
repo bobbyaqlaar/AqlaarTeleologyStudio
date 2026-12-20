@@ -10,6 +10,7 @@ import { GapSuggestionsDrawer } from "@/components/ai/gap-suggestions-drawer";
 import {
   GAP_MODEL_UNAVAILABLE_BADGE,
   GAP_MODEL_UNAVAILABLE_NOTE,
+  MODEL_PROVIDERS,
   describeInitiativeDraft,
   modelWasUnavailable,
 } from "@/lib/ai/model-source";
@@ -215,4 +216,27 @@ test("both screens use the one reading (implemented, and invoked)", () => {
   assert.match(initiatives, /setBanner\(describeInitiativeDraft\(result\)\)/);
   // The response-level comparison lives in model-source.ts only.
   assert.doesNotMatch(initiatives, /result\.source === "heuristic"/);
+});
+
+// PB-134. Three drafting routes return `generate_json`'s provider unchanged
+// (`services/api/llm.py`); their web types said "claude" | "openrouter" while
+// the API sent "ollama" under the test suites' provider.
+
+test("the web's provider names are exactly the ones generate_json returns", () => {
+  // Parsed from the API, so a provider added there fails here until it is added.
+  const llm = readFileSync(join(webRoot, "..", "..", "services", "api", "llm.py"), "utf8");
+  const body = llm.split(/^async def generate_json\(/m)[1]?.split(/^(?:async def|def|class) /m)[0] ?? "";
+  const returned = [...body.matchAll(/return await _\w+_json\([^)]*\),\s*"(\w+)"/g)].map((m) => m[1]);
+  assert.ok(returned.length >= 3, `parsed ${JSON.stringify(returned)} out of generate_json`);
+  assert.deepEqual([...MODEL_PROVIDERS].sort(), [...new Set(returned)].sort());
+});
+
+test("every reply that carries the bare provider is typed with it", () => {
+  const service = src("lib/api/agent-service.ts");
+  for (const name of ["DraftTeleologyResult", "BridgeGapsResult", "DraftBpmnEditsResult"]) {
+    const body = service.match(new RegExp(`export interface ${name} \\{([\\s\\S]*?)\\n\\}`))?.[1];
+    assert.ok(body, `interface ${name} not found`);
+    assert.match(body, /^\s*source: ModelProvider;$/m, `${name}.source is not ModelProvider`);
+  }
+  assert.doesNotMatch(service, /"claude" \| "openrouter"/);
 });

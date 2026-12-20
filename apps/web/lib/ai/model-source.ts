@@ -15,6 +15,14 @@ export function modelWasUnavailable(source: string): boolean {
 }
 
 /**
+ * The providers `generate_json` names (`services/api/llm.py`). Routes that pass
+ * its `source` through unchanged — draft-teleology, bridge-gaps,
+ * draft-bpmn-edits — send one of these, and nothing else (PB-134).
+ */
+export const MODEL_PROVIDERS = ["ollama", "openrouter", "claude"] as const;
+export type ModelProvider = (typeof MODEL_PROVIDERS)[number];
+
+/**
  * A different reading of the same string: an *initiative's* own `source` is
  * `"heuristic"` when it was drafted from alignment scores rather than by a
  * model. Named apart so the two meanings cannot be swapped silently.

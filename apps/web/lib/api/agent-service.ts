@@ -1,3 +1,4 @@
+import type { ModelProvider } from "@/lib/ai/model-source";
 import { apiFetch } from "@/lib/api/backend";
 import type {
   Initiative,
@@ -14,14 +15,14 @@ export interface DraftTeleologyResult {
     functionUnit: string | null;
     action: "created" | "updated" | "skipped_not_draft";
   }>;
-  source: "claude" | "openrouter";
+  source: ModelProvider;
 }
 
 export interface BridgeGapsResult {
   engagementId: string;
   streamType: ValueStreamType;
   options: SolutionOption[];
-  source: "claude" | "openrouter";
+  source: ModelProvider;
 }
 
 export interface DraftInitiativesResult {
@@ -84,7 +85,7 @@ export interface DraftBpmnEditsResult {
   engagementId: string;
   streamType: string;
   proposals: BpmnEditProposal[];
-  source: string;
+  source: ModelProvider;
 }
 
 /** Phase 2 drafting agents. API-only — agents have no mock fallback; the

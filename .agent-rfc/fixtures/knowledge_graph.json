@@ -424,7 +424,7 @@
         "_openrouter_json",
         "generate_json"
       ],
-      "last_modified": "2026-12-11T22:42:40Z",
+      "last_modified": "2026-12-20T03:42:34Z",
       "id": "services/api/llm.py"
     },
     {
@@ -896,7 +896,7 @@
         "_load_due",
         "_persist_runs"
       ],
-      "last_modified": "2026-12-12T01:35:46Z",
+      "last_modified": "2026-12-20T03:42:14Z",
       "id": "services/api/agents_router.py"
     },
     {
@@ -2250,7 +2250,7 @@
         "DraftBpmnEditsResult",
         "agentService"
       ],
-      "last_modified": "2026-12-12T09:48:04Z",
+      "last_modified": "2026-12-20T03:43:47Z",
       "id": "apps/web/lib/api/agent-service.ts"
     },
     {
@@ -7126,6 +7126,8 @@
       "symbols": [
         "MODEL_UNAVAILABLE_SOURCE",
         "modelWasUnavailable",
+        "MODEL_PROVIDERS",
+        "ModelProvider",
         "SCORE_CANDIDATE_SOURCE",
         "GAP_MODEL_UNAVAILABLE_BADGE",
         "GAP_MODEL_UNAVAILABLE_NOTE",
@@ -7134,14 +7136,14 @@
         "DraftOutcome",
         "describeInitiativeDraft"
       ],
-      "last_modified": "2026-12-12T09:53:13Z",
+      "last_modified": "2026-12-20T03:44:02Z",
       "id": "apps/web/lib/ai/model-source.ts"
     },
     {
       "node_type": "CodebaseFile",
       "language": "typescript",
       "symbols": [],
-      "last_modified": "2026-12-12T09:53:04Z",
+      "last_modified": "2026-12-20T03:42:33Z",
       "id": "apps/web/lib/ai/model-source.test.ts"
     },
     {
@@ -7182,6 +7184,22 @@
       "pillar": null,
       "created_at": "2026-12-20T03:36:20Z",
       "id": "rfc:reviews/pb-120-lint-ratchet-generated-code.md"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "PB-134 \u2014 two drafting replies declare a `source` the API does not send",
+      "source_file": ".agent-rfc/designs/pb-134-false-provider-source.md",
+      "pillar": null,
+      "created_at": "2026-12-20T03:45:12Z",
+      "id": "rfc:designs/pb-134-false-provider-source.md"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "Review \u2014 pb-134-false-provider-source",
+      "source_file": ".agent-rfc/reviews/pb-134-false-provider-source.md",
+      "pillar": null,
+      "created_at": "2026-12-20T03:45:12Z",
+      "id": "rfc:reviews/pb-134-false-provider-source.md"
     }
   ],
   "edges": [
