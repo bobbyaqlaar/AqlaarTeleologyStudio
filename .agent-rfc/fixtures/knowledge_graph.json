@@ -5109,8 +5109,11 @@
     {
       "node_type": "CodebaseFile",
       "language": "python",
-      "symbols": [],
-      "last_modified": "2026-12-10T11:53:44Z",
+      "symbols": [
+        "build_schema",
+        "_schema_before_the_suite"
+      ],
+      "last_modified": "2026-12-20T08:32:40Z",
       "id": "services/api/tests/conftest.py"
     },
     {
@@ -7264,6 +7267,34 @@
       "pillar": null,
       "created_at": "2026-12-20T08:10:47Z",
       "id": "rfc:reviews/pb-136-agentsmith-4-1-2-outputs.md"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "python",
+      "symbols": [
+        "test_a_db_module_passes_on_an_empty_database",
+        "test_only_an_unreachable_server_is_tolerated",
+        "_refused",
+        "_broken_migration"
+      ],
+      "last_modified": "2026-12-20T08:32:06Z",
+      "id": "services/api/tests/test_fresh_database.py"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "PB-137 \u2014 on an empty database, nine API tests run before anything creates the schema",
+      "source_file": ".agent-rfc/designs/pb-137-schema-before-the-suite.md",
+      "pillar": null,
+      "created_at": "2026-12-20T08:36:03Z",
+      "id": "rfc:designs/pb-137-schema-before-the-suite.md"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "Review \u2014 pb-137-schema-before-the-suite",
+      "source_file": ".agent-rfc/reviews/pb-137-schema-before-the-suite.md",
+      "pillar": null,
+      "created_at": "2026-12-20T08:36:03Z",
+      "id": "rfc:reviews/pb-137-schema-before-the-suite.md"
     }
   ],
   "edges": [
@@ -13821,6 +13852,11 @@
       "edge_type": "IMPORTS",
       "source": "services/api/tests/test_process_state_stamp.py",
       "target": "main.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/tests/test_fresh_database.py",
+      "target": "services/api/tests/conftest.py"
     }
   ]
 }

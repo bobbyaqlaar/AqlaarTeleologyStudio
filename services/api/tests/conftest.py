@@ -9,8 +9,10 @@ from __future__ import annotations
 
 import os
 import sys
+import warnings
 from pathlib import Path
 
+import pytest
 from dotenv import load_dotenv
 
 _TESTS_DIR = Path(__file__).resolve().parent
@@ -35,3 +37,30 @@ load_dotenv(_API_DIR.parents[1] / ".env")
 # Assigned, not setdefault: a stray OTS_LLM_PROVIDER in that .env must not be
 # able to put the suite back on a hosted model.
 os.environ["OTS_LLM_PROVIDER"] = "ollama"
+
+
+# PB-137. The schema the app builds at startup (`main.lifespan` → `init_db`),
+# built once before the first test, so no DB-backed test depends on an earlier
+# module having called `init_db()`. On CI's empty database nine tests failed
+# with `relation "audit_events" does not exist` for exactly that reason.
+def build_schema(init) -> None:
+    """Run `init`; tolerate only an unreachable Postgres, and say so."""
+    from sqlalchemy.exc import OperationalError
+
+    try:
+        init()
+    except OperationalError as exc:
+        # The unit tests still run, and every DB-backed test still fails on its
+        # own connection error, as on any cold machine. Anything else — a broken
+        # migration — is a defect, and is raised.
+        warnings.warn(
+            f"schema not created: Postgres unreachable ({type(exc.orig).__name__})",
+            stacklevel=1,
+        )
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _schema_before_the_suite() -> None:
+    from db import init_db
+
+    build_schema(init_db)
