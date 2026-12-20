@@ -75,3 +75,38 @@ Gates run:             2026-12-20 on 8a9dd89 + this change.
                          ruff 0.15.20  check and format clean
                          bash .githooks/process-gate kg check: ✅ 452 files, 207 guardrails, 1,312 edges (451 / 205 / 1,311 before)
 ```
+
+## Pass 3 — findings: 1
+
+Scope: the whole change again, found while measuring PB-138 in a clean
+worktree with no `.env`.
+
+1. **`environment-parity` / a regression this row introduced.** With no
+   `.env`, `services/api/tests/test_ci_workflow_refs.py` — five tests that need
+   no database — read **5 errors**: the session fixture imported `db`, whose
+   `database_url()` raises `RuntimeError` when `OTS_DB_USER` is unset, before
+   any test ran. Before PB-137 those five passed. Fixed: `build_schema(resolve_url,
+   init)` resolves the URL first and, on that error, warns with its message (a
+   variable name) and returns; only then is `db` imported. Measured after, in a
+   clean worktree with no `.env`: **5 passed**, warning `schema not created:
+   OTS_DB_USER is not set…`. A broken migration still raises
+   (`RuntimeError` from `init` is not caught: mutation S6).
+
+Mutations, each confirmed by sha256 and restored; all fired:
+
+| Mutation | Fired |
+|----------|-------|
+| M5 demands a different warning for missing credentials | `test_missing_credentials_leave_the_unit_tests_running` |
+| S4 the URL no longer resolved first | same |
+| S5 a missing credential aborts the session | same |
+| S6 `RuntimeError` tolerated around `init` too | `test_only_an_unreachable_server_is_tolerated` |
+
+## Pass 4 — findings: 0
+
+Re-read the fixture, the three tests and the design. The warning carries the
+`credentials.required` message, which names the variable and the template,
+never a value. Nothing found.
+
+Gates for this follow-up, 2026-12-20 on `2e37a12` + it:
+`test_fresh_database.py` 3 passed; full API suite 495 passed in 155.21s (with PB-138's working change in the tree: its test file loses one parametrized case); ruff clean;
+`kg check` ✅ 452 files, 207 guardrails, 1,312 edges.

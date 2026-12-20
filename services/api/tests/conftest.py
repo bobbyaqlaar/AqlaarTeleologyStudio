@@ -43,10 +43,19 @@ os.environ["OTS_LLM_PROVIDER"] = "ollama"
 # built once before the first test, so no DB-backed test depends on an earlier
 # module having called `init_db()`. On CI's empty database nine tests failed
 # with `relation "audit_events" does not exist` for exactly that reason.
-def build_schema(init) -> None:
-    """Run `init`; tolerate only an unreachable Postgres, and say so."""
+def build_schema(resolve_url, init) -> None:
+    """Resolve the database URL, then run `init`; tolerate only a missing
+    credential or an unreachable Postgres, and say which."""
     from sqlalchemy.exc import OperationalError
 
+    try:
+        resolve_url()
+    except RuntimeError as exc:
+        # No .env: the unit tests still run, as they did before this fixture;
+        # every DB-backed test still fails on the same error. The message names
+        # the variable, never a value (credentials.required).
+        warnings.warn(f"schema not created: {exc}", stacklevel=1)
+        return
     try:
         init()
     except OperationalError as exc:
@@ -59,8 +68,14 @@ def build_schema(init) -> None:
         )
 
 
-@pytest.fixture(scope="session", autouse=True)
-def _schema_before_the_suite() -> None:
+def _init_db() -> None:
     from db import init_db
 
-    build_schema(init_db)
+    init_db()
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _schema_before_the_suite() -> None:
+    from credentials import database_url
+
+    build_schema(database_url, _init_db)

@@ -45,6 +45,13 @@ On an empty database, whether a test passes depends on file order.
    as before — the documented cold-machine reading ("service down", not "code
    broken") is unchanged. Any other exception (a broken migration) is raised:
    that is a defect, not a missing service (`when-the-fallback-fails`).
+2a. **When the credentials are missing** (no `.env`; `credentials.required`
+   raises `RuntimeError` naming the variable): the fixture resolves the
+   database URL **before** importing `db`, and on that error warns with the
+   message (a variable name, never a value) and continues — the unit tests ran
+   without a `.env` before this fixture and must still. Added after review
+   (Pass 3): the first version imported `db` unguarded, and five unit tests
+   errored at session start on a machine with no `.env`.
 3. The 12 existing `init_db()` calls stay: idempotent, and each documents what
    its own module needs. Removing them is churn across 7 files for no
    behaviour change.

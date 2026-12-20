@@ -71,14 +71,33 @@ def test_only_an_unreachable_server_is_tolerated() -> None:
 
     from conftest import build_schema
 
+    def _url() -> str:
+        return "postgresql+psycopg://h/db"
+
     def _refused() -> None:
         raise OperationalError("SELECT 1", {}, ConnectionRefusedError("refused"))
 
     with pytest.warns(UserWarning, match="schema not created: Postgres unreachable"):
-        build_schema(_refused)
+        build_schema(_url, _refused)
 
     def _broken_migration() -> None:
         raise RuntimeError("revision abc123 failed")
 
     with pytest.raises(RuntimeError, match="revision abc123"):
-        build_schema(_broken_migration)
+        build_schema(_url, _broken_migration)
+
+
+def test_missing_credentials_leave_the_unit_tests_running() -> None:
+    """With no .env, the fixture names the variable and does not stop the suite."""
+    import pytest
+
+    from conftest import build_schema
+
+    def _unset() -> str:
+        raise RuntimeError("OTS_DB_USER is not set.")
+
+    def _never() -> None:
+        raise AssertionError("init ran without a database URL")
+
+    with pytest.warns(UserWarning, match="schema not created: OTS_DB_USER is not set"):
+        build_schema(_unset, _never)

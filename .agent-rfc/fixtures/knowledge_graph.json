@@ -5111,9 +5111,10 @@
       "language": "python",
       "symbols": [
         "build_schema",
+        "_init_db",
         "_schema_before_the_suite"
       ],
-      "last_modified": "2026-12-20T08:32:40Z",
+      "last_modified": "2026-12-20T08:39:53Z",
       "id": "services/api/tests/conftest.py"
     },
     {
@@ -6690,6 +6691,7 @@
       "node_type": "CodebaseFile",
       "language": "python",
       "symbols": [
+        "tracked_text",
         "test_required_raises_on_unset_and_on_blank",
         "test_required_points_at_the_template_rather_than_a_value",
         "test_database_url_prefers_the_variable_then_composes_it",
@@ -6702,7 +6704,7 @@
         "test_each_exemption_still_has_something_to_exempt",
         "test_the_keycloak_realm_is_a_declared_gap_not_a_silent_one"
       ],
-      "last_modified": "2026-12-09T13:02:24Z",
+      "last_modified": "2026-12-20T08:40:38Z",
       "id": "services/api/tests/test_credentials_from_env.py"
     },
     {
@@ -7274,10 +7276,14 @@
       "symbols": [
         "test_a_db_module_passes_on_an_empty_database",
         "test_only_an_unreachable_server_is_tolerated",
+        "test_missing_credentials_leave_the_unit_tests_running",
+        "_url",
         "_refused",
-        "_broken_migration"
+        "_broken_migration",
+        "_unset",
+        "_never"
       ],
-      "last_modified": "2026-12-20T08:32:06Z",
+      "last_modified": "2026-12-20T08:39:24Z",
       "id": "services/api/tests/test_fresh_database.py"
     },
     {
@@ -7295,6 +7301,14 @@
       "pillar": null,
       "created_at": "2026-12-20T08:36:03Z",
       "id": "rfc:reviews/pb-137-schema-before-the-suite.md"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "PB-138 \u2014 the credential sweep reads the working tree, so a clean checkout disagrees with this machine",
+      "source_file": ".agent-rfc/designs/pb-138-credential-sweep-reads-the-index.md",
+      "pillar": null,
+      "created_at": "2026-12-20T08:43:06Z",
+      "id": "rfc:designs/pb-138-credential-sweep-reads-the-index.md"
     }
   ],
   "edges": [
