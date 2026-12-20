@@ -6447,9 +6447,10 @@
         "step_block",
         "test_web_ci_runs_the_unit_gate",
         "test_web_ci_baseline_is_readable",
-        "test_no_gate_step_is_tagged_on_a_uses_step"
+        "test_no_gate_step_is_tagged_on_a_uses_step",
+        "test_every_agentsmith_pin_is_the_declared_release"
       ],
-      "last_modified": "2026-12-05T16:45:42Z",
+      "last_modified": "2026-12-20T07:42:11Z",
       "id": "services/api/tests/test_ci_workflow_refs.py"
     },
     {
@@ -7229,6 +7230,22 @@
       "pillar": null,
       "created_at": "2026-12-20T06:00:56Z",
       "id": "rfc:reviews/pb-123-one-process-state-builder.md"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "PB-135 \u2014 CI pins an AgentSmith release that does not exist",
+      "source_file": ".agent-rfc/designs/pb-135-agentsmith-pin.md",
+      "pillar": null,
+      "created_at": "2026-12-20T07:51:15Z",
+      "id": "rfc:designs/pb-135-agentsmith-pin.md"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "Review \u2014 pb-135-agentsmith-pin",
+      "source_file": ".agent-rfc/reviews/pb-135-agentsmith-pin.md",
+      "pillar": null,
+      "created_at": "2026-12-20T07:51:16Z",
+      "id": "rfc:reviews/pb-135-agentsmith-pin.md"
     }
   ],
   "edges": [

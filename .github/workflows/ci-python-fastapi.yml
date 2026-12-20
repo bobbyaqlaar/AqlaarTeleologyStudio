@@ -53,7 +53,7 @@ jobs:
       # The provider the graph step below asks. First, before this job's own
       # setup-python: the provider runs on the interpreter the action installs,
       # and the job's later steps keep the 3.11 environment they set up.
-      - uses: "bobbyaqlaar/AgentSmith/.github/actions/setup-agentsmith@v3.0.0"
+      - uses: "bobbyaqlaar/AgentSmith/.github/actions/setup-agentsmith@v4.1.2"
 
       - name: Setup Python
         uses: actions/setup-python@v5

@@ -34,7 +34,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - uses: "bobbyaqlaar/AgentSmith/.github/actions/setup-agentsmith@v3.0.0"
+      - uses: "bobbyaqlaar/AgentSmith/.github/actions/setup-agentsmith@v4.1.2"
 
       - name: "Judge the fairness suite (declared evals provider)"
         env:

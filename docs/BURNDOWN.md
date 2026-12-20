@@ -9,7 +9,7 @@ shrinking. It summarises two sources and holds no detail of its own:
   [`superpowers/plans/2026-12-04-workshop-journey-remediation.md`](./superpowers/plans/2026-12-04-workshop-journey-remediation.md),
   16 slices, each heading marked with its landing commit.
 
-**As of 2026-12-20** (measured on `35bf1c7` plus the commit that carries this
+**As of 2026-12-20** (measured on `6b697f2` plus the commit that carries this
 file). The charts are Mermaid `xychart-beta`, which GitHub renders. In a viewer
 that does not, the History table holds the same numbers. Counts are **rows**, not effort: backlog rows carry no estimate, so a
 P3 research row and a one-line fix each count 1.
@@ -24,7 +24,7 @@ xychart-beta
     x-axis ["07-18", "08-16", "08-17", "08-18", "08-19", "08-20", "08-24", "08-25", "11-23", "11-25", "12-05", "12-09", "12-10", "12-12", "12-20"]
     y-axis "Rows" 0 --> 120
     bar [21, 16, 9, 8, 7, 6, 7, 5, 65, 47, 54, 59, 58, 61, 58]
-    line [21, 21, 21, 21, 21, 21, 23, 27, 88, 88, 98, 103, 107, 115, 115]
+    line [21, 21, 21, 21, 21, 21, 23, 27, 88, 88, 98, 103, 107, 115, 116]
 ```
 
 **Bars** = rows in the backlog (left to do). **Line** = backlog + archive (all
@@ -68,13 +68,15 @@ here; never edit it by hand.
 | P2 | Open | 24 | PB-112, PB-113, PB-114, PB-061, PB-065, PB-066, PB-067, PB-068, PB-069, PB-077, PB-078, PB-079, PB-092, PB-093, PB-094, PB-095, PB-096, PB-097, PB-098, PB-102, PB-103, PB-106, PB-107, PB-121 |
 | P3 | Open | 4 | PB-040, PB-041, PB-042, PB-043 |
 | **All** | **in the backlog** | **58** | |
-| | archived | 57 | |
+| | archived | 58 | |
 | | plan slices landed | 15 of 16 | |
 <!-- burndown:status:end -->
 
 - **"Fixed on local main"** rows (5) are built and stay open until GitHub has
-  run them green. `main` was first pushed on 2026-12-20 (`2a84204..35bf1c7`);
-  archive them once that run's result is read, not before.
+  run them green. `main` was first pushed on 2026-12-20 (`2a84204..35bf1c7`):
+  CI: Web passed, but the Python and gates workflows could not start (a pin to
+  a missing AgentSmith tag, PB-135, fixed locally and **not yet pushed**).
+  Archive them once a run on the new pin is read, not before.
 - **Waiting on the owner** (3). The check does not compute this list: it is
   judged, taken from `handoff.md` § 5 and the plan's
   [Open questions](./superpowers/plans/2026-12-04-workshop-journey-remediation.md#open-questions).
@@ -116,7 +118,7 @@ docs/PRODUCT_ARCHIVE.md`. Chart 1's arrays are this table's columns, in order.
 | 2026-12-09 | `9232d48` | 59 | 44 | 103 | Opened PB-118 to PB-122 |
 | 2026-12-10 | `d4747e0` | 58 | 49 | 107 | Opened PB-123, PB-126; archived PB-118, PB-119, PB-122, PB-125, PB-127 |
 | 2026-12-12 | `c3604b5` + the burndown commit | 61 | 54 | 115 | Opened PB-129, PB-130, PB-134; archived PB-128, PB-131 to PB-133, and PB-124, which landed 2026-12-10 (`917d945`) without a row |
-| 2026-12-20 | `35bf1c7` + the decisions commit | 58 | 57 | 115 | Archived PB-120 (`7bfc965`), PB-134 (`21e4674`) and PB-123 (`35bf1c7`); the owner decided PB-105, PB-108 to PB-110, PB-126, PB-129 and PB-130 |
+| 2026-12-20 | `6b697f2` + the PB-135 commit | 58 | 58 | 116 | Archived PB-120 (`7bfc965`), PB-134 (`21e4674`), PB-123 (`35bf1c7`); opened and archived PB-135 (the CI pin); the owner decided PB-105, PB-108 to PB-110, PB-126, PB-129 and PB-130 |
 
 ## Plan slices
 

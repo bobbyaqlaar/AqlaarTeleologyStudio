@@ -2158,6 +2158,8 @@ Each says which slice it affects, and whether it **blocks**.
    installed CLI is 4.0.1.** Intended, or drift? → **Blocks nothing in this plan**
    (the gate answered every probe), but it is a gated `.agenticframework/**` change
    and an owner call.
+   **Answered 2026-12-20 by the owner: repin to v4.1.2** — drift, made
+   visible when the first push found no `v3.0.0` tag on GitHub. PB-135.
 
 ---
 

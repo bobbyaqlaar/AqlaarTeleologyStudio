@@ -2,15 +2,22 @@
 
 **Date:** 2026-12-20
 **Branch:** `main`
-**HEAD:** the owner-decisions records commit, which carries this file. Before
-it: `35bf1c7` (PB-123), `21e4674` (PB-134), `7bfc965` (PB-120).
-**Remote:** `main` was **pushed on 2026-12-20** at the owner's word
-(`2a84204..35bf1c7`, 89 commits); this records commit is **1 ahead** and
-unpushed. GitHub queued three workflows on that push (CI: Python/FastAPI, CI:
-Web, AgentSmith gates); **their result had not been read** when this was
-written — read it before archiving the five "Fixed on local main" rows.
-**Do not push again unless asked.** Measure it, never copy:
-`git rev-list --count origin/main..HEAD`.
+**HEAD:** the PB-135 commit, which carries this file. Before it: `6b697f2`
+(the owner-decisions records), `35bf1c7` (PB-123), `21e4674` (PB-134).
+**Remote:** `main` was **pushed once, on 2026-12-20**, at the owner's word
+(`2a84204..35bf1c7`). **2 commits are ahead and unpushed** (`6b697f2` and
+PB-135). Measure it, never copy: `git rev-list --count origin/main..HEAD`.
+**Do not push again unless asked.**
+
+**CI on that push, read with `gh run list` / `gh run view`:** CI: Web
+**passed** (unit, `tsc` 37 and lint 14 ratchets). CI: Python/FastAPI and
+AgentSmith gates **failed at "Set up job"**: every workflow pinned
+`bobbyaqlaar/AgentSmith/…@v3.0.0`, and that repository has only `v4.1.2`.
+**PB-135 repins all 16 to `@v4.1.2`** and re-renders 5 drifted rule files —
+locally; the first run on the new pin is **unread** until the next push. This
+machine's hooks run AgentSmith **4.0.1**; CI will run **4.1.2** (its 4.1.1 MCP
+drift check is new to CI). `process-gate ci` over the pushed range passes
+locally on 4.0.1.
 
 **The owner answered eight open questions on 2026-12-20** (§ 5): seven rows are
 now **Decided** and ready to design, and review passes on four older records
@@ -50,6 +57,7 @@ own design and review record.
 | `21e4674` | PB-134 | **Three drafting replies typed with what the API sends.** `generate_json` under `ollama` measured returning `source='ollama'`; `draft-teleology`, `bridge-gaps` and `draft-bpmn-edits` pass it through. Their web types said `"claude" \| "openrouter"` (two) or `string` (the sibling); a reader `switch`ing on `"ollama"` was **TS2678**. Now `ModelProvider`, from `MODEL_PROVIDERS` in `lib/ai/model-source.ts`, and `model-source.test.ts` parses `llm.py`'s `generate_json` so the lists cannot drift. `tsc` 37 unchanged; unit 269 → **271**; 9 mutations |
 
 | `35bf1c7` | PB-123 | **One `ProcessStateModel` builder, and the stamp is required.** Measured live: `apply-bpmn-edit` answered `updatedAt: None`, and a save quoting it was accepted (last-write-wins). Now `ProcessStateModel.from_row` is the only builder (both private copies deleted) and `updated_at` is required. `test_process_state_stamp.py`: on the live DB the edit's stamp is the row's, a save quoting the pre-edit stamp is 409 and the edit's is 200; an AST sweep finds no other construction. API 489 → **492**; 13 mutations |
+| PB-135 commit | PB-135 | **CI could not start.** The first push's Python and gates workflows failed at setup on a missing `@v3.0.0` tag. All 16 AgentSmith pins and `providers.json` move to `v4.1.2` (ranges `^4`), inputs and outputs checked at that release; 5 rule files re-rendered (the 4.0 `runtime/` → `agentsmith/` rename, nothing else). `test_every_agentsmith_pin_is_the_declared_release` holds all 17 to one release. API 492 → **493**. Not pushed |
 
 Rows opened by that work and still open: **PB-126**, **PB-129**, **PB-130**
 (now owner-only). PB-120, PB-123, PB-131, PB-132, PB-133 and PB-134 are archived.
@@ -107,10 +115,10 @@ figures, re-measured 2026-12-12:
 | Gate | Reading |
 |------|---------|
 | Unit — `cd apps/web && npm test` | **271 passed** (PB-134) |
-| API — `uv run --with-requirements services/api/requirements.txt --with pytest -- python -m pytest services/api/tests` | **492 passed** (measured 2026-12-20 with PB-123) |
+| API — `uv run --with-requirements services/api/requirements.txt --with pytest -- python -m pytest services/api/tests` | **493 passed** (measured 2026-12-20 with PB-135) |
 | `npx tsc --noEmit` | **37 errors** — the committed `apps/web/ci-baseline.json` ratchet (lowered by PB-133), PB-113 owns it |
 | `npm run lint` | **14 errors, 10 warnings** against a committed baseline of **14** (PB-120); the residue is PB-113's |
-| `bash .githooks/process-gate kg check` | green — 451 files, 201 guardrails, 129 edges (PB-123) |
+| `bash .githooks/process-gate kg check` | green — 451 files, 203 guardrails, 129 edges (PB-135) |
 | ruff, as CI pins it — `uv run --with "ruff==0.15.20" -- ruff check .` and `ruff format --check .` | clean, 178 files formatted (2026-12-20, PB-123) |
 
 **Two things that will give you a wrong reading if you skip them.**
@@ -254,8 +262,10 @@ answer; each needs its own design record:
 10. **PB-114** — four of its five invariants are AgentSmith-side, paused by the
     owner on 2026-09-17. **T-D1** in `governance-enforcement-tenant.md` has no
     approval id — the owner runs `agentsmith approve` at a terminal.
-11. Plan Q8 (adopt a `CHANGELOG.md` and the gate's changelog rule) and Q9
-    (`providers.json` pins `^3`, the CLI is 4.0.1) — not asked on 2026-12-20.
+11. Plan Q8 (adopt a `CHANGELOG.md` and the gate's changelog rule) — not asked
+    on 2026-12-20. (Q9 was answered: repin to v4.1.2, PB-135.)
+    Upgrading this machine's AgentSmith from 4.0.1 to 4.1.2, so local hooks
+    match CI, is also the owner's: it installs software outside the repo.
 
 **Open, not blocked:**
 

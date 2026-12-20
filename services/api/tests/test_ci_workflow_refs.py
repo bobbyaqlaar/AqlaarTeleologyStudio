@@ -173,3 +173,46 @@ def test_no_gate_step_is_tagged_on_a_uses_step() -> None:
         f"{GATE_TAG!r} is on a `uses:` step, which the lister cannot run: "
         + "; ".join(offenders)
     )
+
+
+# PB-135. `owner/repo@ref` steps naming AgentSmith: one release, named in every
+# workflow and in providers.json. GitHub alone can say whether that release
+# exists (it did not: `@v3.0.0` had no tag, so every Python, gate, eval and
+# security job failed at "Set up job" on the first push); what this test can
+# say is that a repin moved all of them, not some.
+AGENTSMITH_USES = re.compile(
+    r"""^\s*(?:-\s*)?uses:\s*['"]?bobbyaqlaar/AgentSmith/[^@\s'"]+@([^\s'"#]+)"""
+)
+PROVIDERS = REPO_ROOT / ".agenticframework" / "providers.json"
+
+
+def test_every_agentsmith_pin_is_the_declared_release() -> None:
+    declared = json.loads(PROVIDERS.read_text(encoding="utf-8"))["providers"]
+    release = declared["gate"]["setup"].split("@", 1)[1]
+    major = re.match(r"v(\d+)\.", release)
+    assert major, f"providers.json gate.setup names no vX.Y.Z release: {release}"
+
+    pins: list[tuple[str, int, str]] = []
+    for workflow in sorted(
+        set(WORKFLOW_DIR.glob("*.yml")) | set(WORKFLOW_DIR.glob("*.yaml"))
+    ):
+        for lineno, line in enumerate(
+            workflow.read_text(encoding="utf-8").splitlines(), start=1
+        ):
+            match = AGENTSMITH_USES.match(line)
+            if match is not None:
+                pins.append((workflow.name, lineno, match.group(1)))
+    # `check-that-fires-on-everything`: 16 on 2026-12-20 (setup-agentsmith in
+    # eight workflows, four CD actions in two).
+    assert len(pins) >= 16, f"only {len(pins)} AgentSmith pins found: {pins}"
+
+    stray = [f"{name}:{lineno} @{ref}" for name, lineno, ref in pins if ref != release]
+    assert stray == [], f"not the declared release {release}: " + "; ".join(stray)
+
+    ranges = {
+        port: spec.get("version")
+        for port, spec in declared.items()
+        if isinstance(spec, dict)
+    }
+    wrong = {port: rng for port, rng in ranges.items() if rng != f"^{major.group(1)}"}
+    assert wrong == {}, f"version ranges that do not match {release}: {wrong}"
