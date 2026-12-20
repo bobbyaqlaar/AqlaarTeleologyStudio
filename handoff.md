@@ -2,33 +2,35 @@
 
 **Date:** 2026-12-20
 **Branch:** `main`
-**HEAD:** the PB-138 commit, which carries this file. Before it: `2f80f98`
-and `2e37a12` (PB-137), `8a9dd89` and `13bbfae` (PB-136), `ed5e1ee` (PB-135).
-**Remote:** `main` was pushed three times on 2026-12-20, each at the owner's
-word; the last push ended at `8a9dd89`. **3 commits are ahead and unpushed**
-(PB-137 ×2, PB-138). Measure it, never copy:
-`git rev-list --count origin/main..HEAD`. **Do not push again unless asked.**
+**HEAD:** the archive commit, which carries this file. Before it: `791f4ed`
+(PB-138), `2f80f98` and `2e37a12` (PB-137), `8a9dd89` (PB-136).
+**Remote:** `main` was pushed four times on 2026-12-20, each at the owner's
+word; the last push ended at `791f4ed`. **This records commit is 1 ahead and
+unpushed.** Measure it, never copy: `git rev-list --count origin/main..HEAD`.
+**Do not push again unless asked.**
 
-**CI, read with `gh run list` / `gh run view`, on `8a9dd89`:** AgentSmith
-gates ✅, CI: Web ✅, ruff / knowledge graph / RFC gate ✅, evals and security
-✅ (suites not gradable — no datasets), **API tests 482 passed, 11 failed** —
-the first time the API suite ever ran on GitHub. Both causes are fixed
-locally, not pushed:
+**CI is green on GitHub, first time ever (`791f4ed`, read with `gh run
+view`):** AgentSmith gates ✅, CI: Web ✅ (271 unit tests), CI: Python/FastAPI
+✅ — ruff, knowledge graph, RFC gate, **API suite 495 passed**, evals and
+security. It took four pushes: a CI pin to a tag that never existed (PB-135),
+outputs from an older AgentSmith (PB-136; the owner upgraded this machine to
+4.1.2), nine tests that needed tables an empty database lacks (PB-137), and a
+credential sweep that read this machine's working tree (PB-138).
 
-- **PB-137** — nine tests needed tables that only exist once some earlier
-  module had called `init_db()`; CI's database starts empty. `conftest.py` now
-  builds the schema once, as `main.lifespan` does. Full suite on a new empty
-  local database: **495 passed** (9 failed before). A follow-up (`2f80f98`)
-  keeps the unit tests running on a machine with no `.env`.
-- **PB-138** — the credential sweep read files from disk, so the owner's
-  uncommitted `.claude/launch.json` edit made this machine and CI disagree. It
-  now reads the git index; green here and in a clean worktree.
+**Two things that stay red or hollow by design:**
 
-The next push is the first that can show a fully green CI. **Not yet seen.**
+- **CD: Production Deploy** now runs after every green CI and fails at
+  "Refuse an unwired production deploy": `DEPLOY_COMMAND` is unset, so nothing
+  is built or deployed (no GCP credentials, no root `Dockerfile` either). That
+  is PB-070's guard working; setting the secret is the owner's decision, and it
+  is what would make a push deploy.
+- The eval suites pass as **not gradable** — there are no datasets — so they
+  prove nothing yet.
 
-**Earlier on 2026-12-20:** PB-135 repinned CI to AgentSmith `v4.1.2` (the
-`v3.0.0` tag never existed); the owner upgraded this machine to 4.1.2; PB-136
-regenerated the knowledge graph and rule files with it.
+**Archived on that run:** PB-047, PB-048, PB-049, PB-050, PB-100 (built in
+November, open only because GitHub had never run them). What they left unbuilt
+is now **PB-139** (a screen for participants and their function units) and
+**PB-140** (pack clone, spec step S7).
 
 **The owner answered eight open questions on 2026-12-20** (§ 5): seven rows are
 now **Decided** and ready to design, and review passes on four older records
@@ -36,7 +38,7 @@ were asked for. **PB-120, PB-134 and PB-123 landed** the same day: the lint
 ratchet is 14, not 543; every drafting reply's `source` type is what the API
 sends; and every process-state reply carries its write stamp.
 **Next, unasked:** the owner picks among the decided rows, S16 (the plan's last
-slice, needs `ontology-add-concept`), and the four review passes. PB-130's
+slice, needs `ontology-add-concept`), PB-139, PB-140, and the four review passes. PB-130's
 remedy (shrink Docker / Fuseki) is the smallest, and unblocks the e2e journey
 on this host.
 

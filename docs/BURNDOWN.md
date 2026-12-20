@@ -9,7 +9,7 @@ shrinking. It summarises two sources and holds no detail of its own:
   [`superpowers/plans/2026-12-04-workshop-journey-remediation.md`](./superpowers/plans/2026-12-04-workshop-journey-remediation.md),
   16 slices, each heading marked with its landing commit.
 
-**As of 2026-12-20** (measured on `2f80f98` plus the commit that carries this
+**As of 2026-12-20** (measured on `791f4ed` plus the commit that carries this
 file). The charts are Mermaid `xychart-beta`, which GitHub renders. In a viewer
 that does not, the History table holds the same numbers. Counts are **rows**, not effort: backlog rows carry no estimate, so a
 P3 research row and a one-line fix each count 1.
@@ -23,8 +23,8 @@ xychart-beta
     title "Backlog: rows remaining (bars) vs total scope (line)"
     x-axis ["07-18", "08-16", "08-17", "08-18", "08-19", "08-20", "08-24", "08-25", "11-23", "11-25", "12-05", "12-09", "12-10", "12-12", "12-20"]
     y-axis "Rows" 0 --> 120
-    bar [21, 16, 9, 8, 7, 6, 7, 5, 65, 47, 54, 59, 58, 61, 58]
-    line [21, 21, 21, 21, 21, 21, 23, 27, 88, 88, 98, 103, 107, 115, 119]
+    bar [21, 16, 9, 8, 7, 6, 7, 5, 65, 47, 54, 59, 58, 61, 55]
+    line [21, 21, 21, 21, 21, 21, 23, 27, 88, 88, 98, 103, 107, 115, 121]
 ```
 
 **Bars** = rows in the backlog (left to do). **Line** = backlog + archive (all
@@ -57,30 +57,23 @@ here; never edit it by hand.
 <!-- burndown:status:begin -->
 | Band | Status | Rows | IDs |
 |------|--------|-----:|-----|
-| P0 | Fixed on local main | 4 | PB-047, PB-048, PB-049, PB-050 |
 | P0 | In progress | 1 | PB-082 |
 | P0 | Open | 2 | PB-111, PB-001 |
 | P1 | Decided | 4 | PB-108, PB-109, PB-110, PB-105 |
-| P1 | Open | 13 | PB-052, PB-054, PB-056, PB-059, PB-080, PB-081, PB-083, PB-086, PB-087, PB-088, PB-089, PB-090, PB-091 |
+| P1 | Open | 14 | PB-052, PB-054, PB-056, PB-059, PB-080, PB-081, PB-083, PB-086, PB-087, PB-088, PB-089, PB-090, PB-091, PB-139 |
 | P2 | Decided | 4 | PB-099, PB-126, PB-129, PB-130 |
-| P2 | Fixed on local main | 1 | PB-100 |
 | P2 | In progress | 1 | PB-104 |
-| P2 | Open | 24 | PB-112, PB-113, PB-114, PB-061, PB-065, PB-066, PB-067, PB-068, PB-069, PB-077, PB-078, PB-079, PB-092, PB-093, PB-094, PB-095, PB-096, PB-097, PB-098, PB-102, PB-103, PB-106, PB-107, PB-121 |
+| P2 | Open | 25 | PB-112, PB-113, PB-114, PB-061, PB-065, PB-066, PB-067, PB-068, PB-069, PB-077, PB-078, PB-079, PB-092, PB-093, PB-094, PB-095, PB-096, PB-097, PB-098, PB-102, PB-103, PB-106, PB-107, PB-121, PB-140 |
 | P3 | Open | 4 | PB-040, PB-041, PB-042, PB-043 |
-| **All** | **in the backlog** | **58** | |
-| | archived | 61 | |
+| **All** | **in the backlog** | **55** | |
+| | archived | 66 | |
 | | plan slices landed | 15 of 16 | |
 <!-- burndown:status:end -->
 
-- **"Fixed on local main"** rows (5) are built and stay open until GitHub has
-  run them green. `main` was first pushed on 2026-12-20 (`2a84204..35bf1c7`):
-  CI: Web passed, but the Python and gates workflows could not start (a pin to
-  a missing AgentSmith tag). PB-135 (`ed5e1ee`, pushed) got them running on
-  4.1.2; their `kg check` and `rules check` then failed on outputs made by
-  4.0.1. PB-136 (pushed, `8a9dd89`) fixed those, and the API suite then ran on
-  GitHub for the first time: 482 passed, 11 failed. PB-137 and PB-138 fix the
-  eleven and are **not yet pushed**. Archive these rows once a run with the API
-  tests green is read, not before.
+- **"Fixed on local main"** — none left. The five (PB-047, PB-048, PB-049,
+  PB-050, PB-100) were archived on 2026-12-20 when GitHub's first fully green
+  run (`791f4ed`: API suite 495 passed) was read. What they left unbuilt is
+  PB-139 (the participant screen) and PB-140 (pack clone).
 - **Waiting on the owner** (3). The check does not compute this list: it is
   judged, taken from `handoff.md` § 5 and the plan's
   [Open questions](./superpowers/plans/2026-12-04-workshop-journey-remediation.md#open-questions).
@@ -95,7 +88,8 @@ here; never edit it by hand.
   document pack and a spreadsheet, Q5), PB-126 (declare the concepts in
   `alignments.ttl`), PB-129 (an e2e stub model plus one live test), PB-130
   (shrink the Docker VM / Fuseki heap).
-- **Ready without a decision:** S16, and the review passes the owner asked for
+- **Ready without a decision:** S16, PB-139 and PB-140 (both carried out of
+  archived rows on 2026-12-20), and the review passes the owner asked for
   on the four older records the history log flags (PB-075, PB-118, PB-049,
   PB-050).
 ---
@@ -122,7 +116,7 @@ docs/PRODUCT_ARCHIVE.md`. Chart 1's arrays are this table's columns, in order.
 | 2026-12-09 | `9232d48` | 59 | 44 | 103 | Opened PB-118 to PB-122 |
 | 2026-12-10 | `d4747e0` | 58 | 49 | 107 | Opened PB-123, PB-126; archived PB-118, PB-119, PB-122, PB-125, PB-127 |
 | 2026-12-12 | `c3604b5` + the burndown commit | 61 | 54 | 115 | Opened PB-129, PB-130, PB-134; archived PB-128, PB-131 to PB-133, and PB-124, which landed 2026-12-10 (`917d945`) without a row |
-| 2026-12-20 | `2f80f98` + the PB-138 commit | 58 | 61 | 119 | Archived PB-120 (`7bfc965`), PB-134 (`21e4674`), PB-123 (`35bf1c7`); opened and archived PB-135 (the CI pin, `ed5e1ee`) PB-136 (4.1.2's outputs, `13bbfae`) PB-137 (the schema on an empty database, `2e37a12`, `2f80f98`) and PB-138 (the credential sweep reads the index); the owner decided PB-105, PB-108 to PB-110, PB-126, PB-129 and PB-130 |
+| 2026-12-20 | `791f4ed` + the archive commit | 55 | 66 | 121 | Archived PB-120 (`7bfc965`), PB-134 (`21e4674`), PB-123 (`35bf1c7`); opened and archived PB-135 (the CI pin, `ed5e1ee`) PB-136 (4.1.2's outputs, `13bbfae`) PB-137 (the schema on an empty database, `2e37a12`, `2f80f98`) and PB-138 (the credential sweep reads the index, `791f4ed`); CI went fully green on `791f4ed`, so archived PB-047, PB-048, PB-049, PB-050 and PB-100, and opened PB-139 and PB-140 for what they leave unbuilt; the owner decided PB-105, PB-108 to PB-110, PB-126, PB-129 and PB-130 |
 
 ## Plan slices
 
