@@ -77,3 +77,12 @@ Gates run:             2026-12-20 on ed5e1ee + this change, AgentSmith 4.1.2.
                          process-gate kg check ✅ 451 / 203 / 1,311;  rules check: 11 current;  ci (35bf1c7..ed5e1ee) ✅
                          Unit not re-run: no apps/web file changes; CI: Web passed on GitHub on ed5e1ee.
 ```
+
+## Note after commit
+
+The PB-136 commit (`13bbfae`) carried the graph from **before** the last
+`kg build`, which ran after staging and added this record's and its design's
+guardrails (203 → 205). The next commit carries the rebuilt graph; `kg check`
+at that commit: ✅ 451 files, 205 guardrails, 1,311 edges. Same slip as the
+one `handoff.md` § 7 step 6 warns about ("rebuild after staging new files");
+in the earlier rows the rebuild was re-staged, here it was not.

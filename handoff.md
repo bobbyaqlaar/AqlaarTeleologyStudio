@@ -122,7 +122,7 @@ figures, re-measured 2026-12-12:
 | API — `uv run --with-requirements services/api/requirements.txt --with pytest -- python -m pytest services/api/tests` | **493 passed** (measured 2026-12-20 with PB-135) |
 | `npx tsc --noEmit` | **37 errors** — the committed `apps/web/ci-baseline.json` ratchet (lowered by PB-133), PB-113 owns it |
 | `npm run lint` | **14 errors, 10 warnings** against a committed baseline of **14** (PB-120); the residue is PB-113's |
-| `bash .githooks/process-gate kg check` | green — 451 files, 203 guardrails, 1,311 edges (PB-136, parser 2) |
+| `bash .githooks/process-gate kg check` | green — 451 files, 205 guardrails, 1,311 edges (PB-136, parser 2) |
 | ruff, as CI pins it — `uv run --with "ruff==0.15.20" -- ruff check .` and `ruff format --check .` | clean, 178 files formatted (2026-12-20, PB-123) |
 
 **Two things that will give you a wrong reading if you skip them.**

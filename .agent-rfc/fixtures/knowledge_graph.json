@@ -7256,6 +7256,14 @@
       "pillar": null,
       "created_at": "2026-12-20T08:06:52Z",
       "id": "rfc:designs/pb-136-agentsmith-4-1-2-outputs.md"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "Review \u2014 pb-136-agentsmith-4-1-2-outputs",
+      "source_file": ".agent-rfc/reviews/pb-136-agentsmith-4-1-2-outputs.md",
+      "pillar": null,
+      "created_at": "2026-12-20T08:10:47Z",
+      "id": "rfc:reviews/pb-136-agentsmith-4-1-2-outputs.md"
     }
   ],
   "edges": [
