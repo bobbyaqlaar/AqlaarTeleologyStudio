@@ -127,6 +127,23 @@ OTS_DATABASE_URL=postgresql+psycopg://<user>:<password>@localhost:5435/ots
 
 Fuseki (`3030`) / Keycloak (`8081`) use the same diagnose/remap pattern if another stack binds those ports.
 
+### 2.4a Memory on an 8 GB machine (PB-130)
+
+Fuseki's `ots` dataset is **in memory**, so its Java heap holds the data.
+`docker-compose.yml` caps it at `-Xmx1g` (the image's default, `-Xmx4G`, is
+the whole Docker VM). Measured 2026-12-20: all 17 thesauri are 166,357 triples
+and need more than 192m (`OutOfMemoryError` below that); 256m slows searches;
+**512m made a concurrent model call stall Fuseki ~19s** — do not lower it to
+save memory. CI's Fuseki uses the same value. Raw data and the harness:
+`.agent-rfc/measurements/pb-130/`.
+
+With the local model (`qwen3:4b`, 3.2 GB resident) on an 8 GB machine, the
+Docker VM is the other large term. Its size is a Docker Desktop setting
+(**Settings › Resources › Memory**), not something this repository sets, and the
+VM also serves every other project's containers. Measured with Fuseki capped:
+Fuseki ≈ 1.1 GB, Postgres ≈ 0.1 GB, other projects' containers ≈ 0.6 GB.
+Size the VM from `docker stats --no-stream` on your own machine.
+
 ### 2.5 One tenant
 
 This deployment is one tenant. The name is `.agenticframework/tenant.yaml`: `tenant.id`, `tenant.name`, and `tenant.owner`. Engagements are clients inside that tenant. They are not other tenants. Hosting more than one tenant in this deployment is not this runbook.

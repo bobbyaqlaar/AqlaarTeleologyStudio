@@ -44,6 +44,9 @@ jobs:
         image: stain/jena-fuseki:5.1.0
         env:
           ADMIN_PASSWORD: admin
+          # The heap docker-compose.yml gives Fuseki (PB-130), so the suite runs
+          # against what a developer runs. test_ci_workflow_refs.py pins both.
+          JVM_ARGS: "-Xmx1g"
         ports: ["3030:3030"]
 
     steps:

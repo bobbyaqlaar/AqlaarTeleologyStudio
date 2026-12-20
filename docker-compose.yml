@@ -17,6 +17,13 @@ services:
     environment:
       # The same variable the API reads, so the two cannot drift.
       ADMIN_PASSWORD: ${FUSEKI_PASSWORD:?set FUSEKI_PASSWORD in .env — see .env.example}
+      # PB-130. The `ots` dataset is in-memory, so this heap holds the data; the
+      # image's default is -Xmx4G, the whole Docker VM on an 8 GB host. Measured
+      # 2026-12-20 (.agent-rfc/measurements/pb-130/): all 17 thesauri need more
+      # than 192m (OutOfMemoryError), searches slow at 256m, and at 512m a model
+      # call stalled Fuseki ~19s. 1g bounds it at ~1.1 GB with no measured cost.
+      # CI's fuseki service sets the same value (test_ci_workflow_refs.py).
+      JVM_ARGS: "-Xmx1g"
     volumes:
       - fuseki-data:/fuseki
 

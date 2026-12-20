@@ -216,3 +216,51 @@ def test_every_agentsmith_pin_is_the_declared_release() -> None:
     }
     wrong = {port: rng for port, rng in ranges.items() if rng != f"^{major.group(1)}"}
     assert wrong == {}, f"version ranges that do not match {release}: {wrong}"
+
+
+# PB-130. Fuseki's `ots` dataset is in-memory, so its heap holds the data. The
+# image defaults to -Xmx4G — the whole Docker VM on an 8 GB host. Measured
+# 2026-12-20 (.agent-rfc/measurements/pb-130/): all 17 thesauri fail at -Xmx192m
+# (OutOfMemoryError), searches slow at 256m, and at 512m a model call stalled
+# Fuseki ~19s twice in three runs. 1g bounds it with no measured cost.
+COMPOSE = REPO_ROOT / "docker-compose.yml"
+PYTHON_CI = WORKFLOW_DIR / "ci-python-fastapi.yml"
+FUSEKI_HEAP_FLOOR_MIB = 256
+
+
+def fuseki_jvm_args(text: str) -> str | None:
+    """The `JVM_ARGS` value of the `fuseki:` service block, if it sets one."""
+    lines = text.splitlines()
+    for index, line in enumerate(lines):
+        if line.strip() != "fuseki:":
+            continue
+        indent = len(line) - len(line.lstrip())
+        for inner in lines[index + 1 :]:
+            if inner.strip() and len(inner) - len(inner.lstrip()) <= indent:
+                break
+            match = re.match(
+                r"""^\s*JVM_ARGS:\s*['"]?([^'"#]+?)['"]?\s*(?:#.*)?$""", inner
+            )
+            if match:
+                return match.group(1).strip()
+    return None
+
+
+def heap_mib(jvm_args: str) -> int:
+    match = re.search(r"-Xmx(\d+)([gGmM])", jvm_args)
+    assert match, f"no -Xmx in {jvm_args!r}"
+    size, unit = int(match.group(1)), match.group(2).lower()
+    return size * 1024 if unit == "g" else size
+
+
+def test_fuseki_runs_the_same_bounded_heap_locally_and_in_ci() -> None:
+    local = fuseki_jvm_args(COMPOSE.read_text(encoding="utf-8"))
+    ci = fuseki_jvm_args(PYTHON_CI.read_text(encoding="utf-8"))
+    assert local, (
+        "docker-compose.yml sets no JVM_ARGS for fuseki: the image's -Xmx4G applies"
+    )
+    assert ci, "ci-python-fastapi.yml sets no JVM_ARGS for its fuseki service"
+    assert local == ci, f"compose runs {local!r}, CI runs {ci!r}"
+    assert heap_mib(local) >= FUSEKI_HEAP_FLOOR_MIB, (
+        f"{local!r} is below the measured floor of {FUSEKI_HEAP_FLOOR_MIB}m"
+    )
