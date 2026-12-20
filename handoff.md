@@ -1,28 +1,28 @@
 # Handoff — aqlaar-teleology-studio
 
-**Date:** 2026-12-12
+**Date:** 2026-12-20
 **Branch:** `main`
-**HEAD:** the PB-133 commit, which carries this file. Before it: `163e6d8`
-(PB-132), `385856c` (PB-131), `e4b7538` (PB-130).
-**Remote:** local `main` is **85 commits ahead** of `origin/main` after PB-133
-(84 measured before it).
+**HEAD:** the PB-120 commit, which carries this file. Before it: `52d046d`
+(the burndown), `c3604b5` (PB-133), `163e6d8` (PB-132).
+**Remote:** local `main` is **87 commits ahead** of `origin/main` after PB-120
+(86 measured before it).
 **Do not push unless asked.** Measure it, never copy:
 `git rev-list --count origin/main..HEAD`.
 
 **PB-130 is measured and its code half is landed; the rest is the owner's call**
 (§ 4). The e2e journey still cannot finish on this machine, because the cause
 is the host's memory, not the code. **PB-131, PB-132 and PB-133 are landed**
-(below). **Next, unasked:** PB-134 (small: two more false `source` types) or
-PB-120 (the lint ratchet — CI's own step now prints "lower `eslint_errors` to
-14"). S16 of `docs/superpowers/plans/2026-12-04-workshop-journey-remediation.md`
-is the alternative if you want product surface instead; it is unstarted and
-needs its own design record.
+(below), and so is **PB-120** (2026-12-20): the lint ratchet is 14, not 543.
+**Next, unasked:** PB-134 (small: two more false `source` types). S16 of
+`docs/superpowers/plans/2026-12-04-workshop-journey-remediation.md` is the
+alternative if you want product surface instead; it is unstarted and needs its
+own design record (`ontology-add-concept`).
 
 **Progress at a glance: [`docs/BURNDOWN.md`](docs/BURNDOWN.md)**, with charts, the
 current status by band, and a check that prints `burndown: MATCH` or names the
 drift. Plan S1–S15 landed; S16 is the plan's only slice left.
 
-This replaces the 2026-12-10 (`65ef233`) handoff wholesale. The plan's S1–S15
+This revises the 2026-12-12 handoff, which replaced the 2026-12-10 (`65ef233`) one wholesale. The plan's S1–S15
 are landed; everything since has been one backlog row per commit, each with its
 own design and review record.
 
@@ -41,8 +41,10 @@ own design and review record.
 | `163e6d8` | PB-132 | **No `async def` touches the DB on the event loop any more.** Measured with a held table lock: an inline read froze the API's loop for 4.13s; after, 0.03s. 27 functions moved to `asyncio.to_thread` (17 self-contained blocks; the 9 process-model routes through a split `_build_response`; `run_due`). `main.lifespan` is exempt. `test_event_loop_db.py` enforces it statically and behaviourally. API 483 → **489** |
 | PB-133 commit | PB-133 | **The screen says when the model did not answer.** `aiGapService` dropped `source`; the gap drawer now reads it through `lib/ai/model-source.ts::modelWasUnavailable` and renders three states (not analysed / *No gaps found.* / *AI unavailable* in the collapsed header plus a `role="status"` note). Initiative drafting's banner is a **warning** whenever the model did not answer, including the zero-candidate case that used to read like a result. `DraftInitiativesResult.source` lied (`"claude" \| "openrouter"`), which was a `tsc` error: **38 → 37**, ratchet lowered. Unit 254 → **266**; 47 mutations; API unchanged |
 
+| PB-120 commit | PB-120 | **The lint ratchet counts source only.** `eslint.config.mjs` ignores `.next-sso-required/**`, Playwright's second Next dist dir. With that dir reproduced lint read **691** errors; after, 14 with it present. The 543 baseline was **never** the source's count: `cc6f513`, where it was read, lints at 14 in a clean worktree. `eslint_errors` **543 → 14**; CI's lint step, run by hand, exits 0 at 14 and 1 at 13. `lib/testing/lint-ignores.test.ts` asks ESLint whether every configured dist dir is ignored. Unit 266 → **269**; 7 mutations |
+
 Rows opened by that work and still open: **PB-126**, **PB-129**, **PB-130**
-(now owner-only), **PB-134**. PB-131, PB-132 and PB-133 are archived.
+(now owner-only), **PB-134**. PB-120, PB-131, PB-132 and PB-133 are archived.
 Rows archived: PB-118, PB-119, PB-122 (by `5b9be61`), PB-125, PB-127, PB-128.
 
 ---
@@ -96,19 +98,18 @@ figures, re-measured 2026-12-12:
 
 | Gate | Reading |
 |------|---------|
-| Unit — `cd apps/web && npm test` | **266 passed** (PB-133) |
+| Unit — `cd apps/web && npm test` | **269 passed** (PB-120) |
 | API — `uv run --with-requirements services/api/requirements.txt --with pytest -- python -m pytest services/api/tests` | **489 passed** (measured with PB-132) |
 | `npx tsc --noEmit` | **37 errors** — the committed `apps/web/ci-baseline.json` ratchet (lowered by PB-133), PB-113 owns it |
-| `npm run lint` | **14 errors, 10 warnings** against a committed baseline of **543**, which PB-120 owns |
-| `bash .githooks/process-gate kg check` | green — 449 files, 195 guardrails, 128 edges (PB-133) |
-| ruff, as CI pins it — `uv run --with "ruff==0.15.20" -- ruff check .` and `ruff format --check .` | clean, 174 files formatted |
+| `npm run lint` | **14 errors, 10 warnings** against a committed baseline of **14** (PB-120); the residue is PB-113's |
+| `bash .githooks/process-gate kg check` | green — 450 files, 197 guardrails, 128 edges (PB-120) |
+| ruff, as CI pins it — `uv run --with "ruff==0.15.20" -- ruff check .` and `ruff format --check .` | clean, 177 files formatted (2026-12-20) |
 
 **Two things that will give you a wrong reading if you skip them.**
 
 1. `rm -rf apps/web/.next/dev/types apps/web/.next-sso-required` before any
-   `tsc` or `lint` reading. The first leaves a generated `validator.ts` that
-   `tsconfig.json` includes; the second makes lint read **591** instead of 14
-   (PB-120).
+   `tsc` reading: `tsconfig.json` includes both dirs' generated types. Lint no
+   longer needs it — since PB-120 it ignores `.next-sso-required/**`.
 2. A bare `pytest` at the repository root collection-fails (no `psycopg`). Use
    the `uv run` form above, and bring up `docker compose up -d postgres fuseki`
    first — Postgres on **5434**, Fuseki on **3030**. Without them a cold machine
@@ -219,36 +220,42 @@ hold a thread of the default executor the DB reads share.
    in the same graph. Those 30 alignments are unreachable. Which seed an APQC
    concept should promote to is **a product decision**, not a code fix. Pinned by
    `services/api/tests/test_thesaurus_resolve.py::test_alignments_exact_matches_are_unreachable_pb_126`.
-4. **PB-120** — the eslint ratchet counts generated code; the committed 543 was
-   measured on a polluted tree and is ~39x loose. One `globalIgnores` line plus a
-   new baseline. **Small, and ready.**
-5. **PB-121** — two credential sites PB-119 could not finish honestly: CI service
+4. **PB-121** — two credential sites PB-119 could not finish honestly: CI service
    credentials (need repository secrets the **owner** must create first) and
    `infra/keycloak/ots-realm.json`'s plaintext users. Both pinned by assertions
    that fail if they silently change.
-6. **PB-123** — `ProcessStateModel` has a second, private construction site that
+5. **PB-123** — `ProcessStateModel` has a second, private construction site that
    sets no write stamp.
-7. **PB-113** — 37 `tsc` errors, ratcheted not zeroed; one of them is why
-   `next build` cannot run at all.
-8. **PB-103** — no LLM call emits a span and none routes through a gateway or a
+6. **PB-113** — 37 `tsc` errors and 14 lint errors, ratcheted not zeroed; one
+   of the `tsc` errors is why `next build` cannot run at all.
+7. **PB-103** — no LLM call emits a span and none routes through a gateway or a
    tenant `models.yaml`. Every record since S14 carries P3 and P10 as gaps
    against it, and § 4 is what that costs.
-9. **PB-114** needs an owner decision; four of its five invariants are
+8. **PB-114** needs an owner decision; four of its five invariants are
    AgentSmith-side. **T-D1** in `governance-enforcement-tenant.md` has no
    approval id — the owner runs `agentsmith approve` at a terminal.
-10. **`agentsmith-2-0-upgrade.md`** — untracked, `P1` is literal `TODO`. Leave it.
-11. **`e2e/reality-scoped-edit.spec.ts`** fails. PB-127's review measured it
+9. **`agentsmith-2-0-upgrade.md`** — untracked, `P1` is literal `TODO`. Leave it.
+10. **`e2e/reality-scoped-edit.spec.ts`** fails. PB-127's review measured it
     **with and without** that change: it fails both ways, at `:63` clean and
     `:84` with. Both are before the membership gate it was declared against, so
     its failure point has moved since S15. **PB-047 / PB-048** own the gate.
-12. **Two id-for-label nits** (S14 Pass 11): `#function-unit` shows `sales` where
+11. **Two id-for-label nits** (S14 Pass 11): `#function-unit` shows `sales` where
     the option was picked by `Sales`, and the thesaurus trigger shows `apqc` not
     `APQC PCF`. Two e2e assertions match case-insensitively because of it.
-13. **Declared and unowned**, all from earlier passes: the breadcrumb defect, the
+12. **Declared and unowned**, all from earlier passes: the breadcrumb defect, the
     alignment heatmap's unreachable rows, gated stepper chips with no
     `aria-disabled`, the presenter's rail toggles reporting PINNED not ON SCREEN,
     `DraftActionCard`'s over-claim, an F7 residue in `initiative_draft.py:181`,
     and a private-name import of `bpmn_utils._BPMN_NS`.
+
+---
+13. **Three unresolved MAJOR entries in `.agent-history.log`** (uncommitted,
+    gate-written 2026-12-09/10/11, `stop_gate_blocked`): the review records of
+    PB-075, PB-118, PB-049 and PB-050 are older than files in their scope. The
+    files were last changed by later rows (`d15b743` PB-128, `c3604b5` PB-133,
+    `d4747e0` PB-127), each with its own record. Surfaced to the owner on
+    2026-12-20, not acted on; whether those older records need a pass is the
+    owner's call.
 
 ---
 

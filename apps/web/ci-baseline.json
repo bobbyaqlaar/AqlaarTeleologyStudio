@@ -1,5 +1,5 @@
 {
-  "_about": "Ratchet for apps/web. .github/workflows/ci-web.yml fails if a count rises. Lower these when you fix errors; never raise them without an owner-approved deviation. tsc_errors lowered 45 -> 38 on 2026-12-05 by PB-117, which cleared all seven TS7053 'string indexing a closed Record' errors. tsc_errors lowered 38 -> 37 on 2026-12-12 by PB-133, which replaced DraftInitiativesResult's false 'claude' | 'openrouter' source type (TS2367). The rest is PB-113.",
+  "_about": "Ratchet for apps/web. .github/workflows/ci-web.yml fails if a count rises. Lower these when you fix errors; never raise them without an owner-approved deviation. tsc_errors lowered 45 -> 38 on 2026-12-05 by PB-117, which cleared all seven TS7053 'string indexing a closed Record' errors. tsc_errors lowered 38 -> 37 on 2026-12-12 by PB-133, which replaced DraftInitiativesResult's false 'claude' | 'openrouter' source type (TS2367). eslint_errors lowered 543 -> 14 on 2026-12-20 by PB-120. 543 was never the source's count (cc6f513, the commit it was read on, lints at 14 errors on a clean tree); the other 529 came from a generated Next dist dir eslint.config.mjs did not ignore (.next-sso-required, now ignored). The rest is PB-113.",
   "tsc_errors": 37,
-  "eslint_errors": 543
+  "eslint_errors": 14
 }

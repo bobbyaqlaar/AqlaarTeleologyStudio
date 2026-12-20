@@ -1397,7 +1397,7 @@
       "node_type": "CodebaseFile",
       "language": "typescript",
       "symbols": [],
-      "last_modified": "2026-12-11T20:52:39Z",
+      "last_modified": "2026-12-20T03:30:28Z",
       "id": "apps/web/playwright.config.ts"
     },
     {
@@ -1419,7 +1419,7 @@
       "node_type": "CodebaseFile",
       "language": "typescript",
       "symbols": [],
-      "last_modified": "2026-08-24T18:55:42Z",
+      "last_modified": "2026-12-20T03:30:30Z",
       "id": "apps/web/next.config.ts"
     },
     {
@@ -7159,6 +7159,29 @@
       "pillar": null,
       "created_at": "2026-12-12T09:54:28Z",
       "id": "rfc:reviews/pb-133-model-unavailable-on-screen.md"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "typescript",
+      "symbols": [],
+      "last_modified": "2026-12-20T03:30:24Z",
+      "id": "apps/web/lib/testing/lint-ignores.test.ts"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "PB-120 \u2014 the eslint ratchet counts generated code, and its baseline was set on a polluted tree",
+      "source_file": ".agent-rfc/designs/pb-120-lint-ratchet-generated-code.md",
+      "pillar": null,
+      "created_at": "2026-12-20T03:36:19Z",
+      "id": "rfc:designs/pb-120-lint-ratchet-generated-code.md"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "Review \u2014 pb-120-lint-ratchet-generated-code",
+      "source_file": ".agent-rfc/reviews/pb-120-lint-ratchet-generated-code.md",
+      "pillar": null,
+      "created_at": "2026-12-20T03:36:20Z",
+      "id": "rfc:reviews/pb-120-lint-ratchet-generated-code.md"
     }
   ],
   "edges": [

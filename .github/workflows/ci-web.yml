@@ -10,6 +10,9 @@ name: "CI: Web (apps/web)"
 # RATCHET against apps/web/ci-baseline.json rather than a demand for zero: the
 # step fails when a count RISES. It fails, it does not skip, and it cannot be
 # satisfied by not running. The residue is declared as PB-113, not hidden.
+# That 543 was not the source's count: PB-120 re-read cc6f513 on a clean tree at
+# 14 errors (the rest was a generated Next dist dir lint did not ignore) and
+# lowered the baseline to 14.
 
 on: [push, pull_request]
 
