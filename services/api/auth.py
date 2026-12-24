@@ -45,6 +45,22 @@ def current_auth_mode() -> str:
 AUTH_MODE = current_auth_mode()
 
 
+def outside_dev_profile() -> str | None:
+    """None in a named dev profile, else the sentence that says why not.
+
+    The one reading of ENVIRONMENT for "may a dev-only setting run here":
+    OTS_AUTH_MODE=off below, and OTS_LLM_PROVIDER=stub in llm.py (PB-129).
+    """
+    environment = os.getenv("ENVIRONMENT", "").strip().lower()
+    if environment in _DEV_PROFILES:
+        return None
+    allowed = ", ".join(sorted(_DEV_PROFILES))
+    return (
+        f"is refused when ENVIRONMENT is {environment or 'unset'}. "
+        f"Dev profiles: {allowed}."
+    )
+
+
 def refuse_auth_off_outside_dev() -> None:
     """Raise when auth is off and this process is not a named dev profile.
 
@@ -52,15 +68,9 @@ def refuse_auth_off_outside_dev() -> None:
     """
     if current_auth_mode() != "off":
         return
-    environment = os.getenv("ENVIRONMENT", "").strip().lower()
-    if environment in _DEV_PROFILES:
-        return
-    shown = environment or "unset"
-    allowed = ", ".join(sorted(_DEV_PROFILES))
-    raise AuthModeRefused(
-        f"OTS_AUTH_MODE=off is refused when ENVIRONMENT is {shown}. "
-        f"Dev profiles: {allowed}."
-    )
+    refusal = outside_dev_profile()
+    if refusal:
+        raise AuthModeRefused(f"OTS_AUTH_MODE=off {refusal}")
 
 
 @lru_cache(maxsize=1)

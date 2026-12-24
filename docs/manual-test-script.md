@@ -202,8 +202,21 @@ cd apps/web && npm run test:e2e
 ```
 
 - Needs `docker compose up -d postgres fuseki` (+ `keycloak` for SSO tests).
-- **Stop any manually running `npm run dev` first.**
-- [ ] Expected: **5+ passed** — `consultant-flow`, `demo-script`, `reality-scoped-edit`, 2× `sso-login` (longer if LLM drafting runs).
+- **Stop any manually running `npm run dev` first, and any API on port 8000.**
+  Playwright reuses an API that is already listening, with that API's model.
+- The suite's own API answers AI steps from a **stub**, not a model
+  (`OTS_LLM_PROVIDER=stub`, PB-129): banners read `(stub)` and drafts start with
+  `[stub]`. It needs no `ollama` and no API key.
+- [ ] The real ollama path has its own test, from the repo root with
+      `ollama serve` running:
+      `OTS_LIVE_OLLAMA=1 uv run --with-requirements services/api/requirements.txt --with pytest -- python -m pytest services/api/tests/test_llm_live_ollama.py`.
+      Expected last lines: `LIVE OLLAMA TEST: passed against the real daemon`.
+      Without the variable it prints `NOT RUN`, which is not a pass.
+- [ ] Expected today, `--project=chromium --workers=1`: **4 passed, 4 failed** in
+      about 6 minutes (2026-12-25). `consultant-flow`, `demo-script`,
+      `p0-scope-gates` and `reality-scoped-edit` fail on **PB-142**, not on AI
+      drafting. Any failure whose message names `"(stub)"` or a drafting step is
+      new. The 2× `sso-login` need Keycloak and `--project=sso-required`.
 
 Demo script only: `npm run test:e2e -- e2e/demo-script.spec.ts`  
 Reality + scope only: `npm run test:e2e -- e2e/reality-scoped-edit.spec.ts`

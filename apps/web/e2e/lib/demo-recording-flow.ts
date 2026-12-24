@@ -347,9 +347,18 @@ export async function runDemoRecordingFlow(
   // number, so the name is matched as a substring rather than exactly.
   await page.getByRole("link", { name: /Gap Analysis/ }).first().click();
   await expect(page).toHaveURL(/\/alignment$/);
-  await page.getByRole("button", { name: "Bridge gaps with AI" }).click();
+  // Pick the stream, as discoverTeleology does. This page opens on the first
+  // loaded one (C2M), the objective was saved on O2C, and the button is disabled
+  // for a stream with no goal. Playwright then waited out the whole test
+  // timeout on a click that could not land.
+  await page.getByRole("button", { name: "O2C", exact: true }).click();
+  const bridgeGaps = page.getByRole("button", { name: "Bridge gaps with AI" });
+  await expect(bridgeGaps).toBeEnabled({ timeout: UI_SETTLE });
+  await bridgeGaps.click();
+  // PB-129: "(stub)" is part of the assertion. Playwright reuses an API already
+  // listening on this port, and that one may be a dev server on a real model.
   await expect(
-    page.getByText(/AI drafted \d+ solution option\(s\)/),
+    page.getByText(/AI drafted [1-9]\d* solution option\(s\) \(stub\)/),
     describeModelWait("solution options", MODEL_STEP),
   ).toBeVisible({ timeout: MODEL_STEP });
 
@@ -358,7 +367,7 @@ export async function runDemoRecordingFlow(
   await expect(page).toHaveURL(/\/initiatives$/);
   await page.getByRole("button", { name: "Draft initiatives with AI" }).click();
   await expect(
-    page.getByText(/AI drafted \d+ initiative candidate\(s\)/),
+    page.getByText(/AI drafted [1-9]\d* initiative candidate\(s\) \(heuristic\+stub\)/),
     describeModelWait("initiative candidates", MODEL_STEP),
   ).toBeVisible({ timeout: MODEL_STEP });
 

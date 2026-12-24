@@ -13,8 +13,8 @@ test("consultant flow: create → load O2C → tag → thesaurus map → teleolo
   page,
   request,
 }) => {
-  // PB-128: two model steps at MODEL_STEP each, plus the journey. The config's
-  // default is testTimeoutFor(0) so specs with no model step fail fast.
+  // PB-128: two AI steps at MODEL_STEP each, plus the journey. The config's
+  // default is testTimeoutFor(0) so specs with no AI step fail fast.
   test.setTimeout(testTimeoutFor(MODEL_STEPS_IN_DEMO_FLOW));
 
   await runDemoRecordingFlow(page, request, { includeExports: false });

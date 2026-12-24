@@ -62,7 +62,7 @@ Agents need `OPENROUTER_API_KEY` in the repo-root `.env` (loaded by the API). Op
 | `OPENROUTER_API_KEY` | — | **Required** for AI drafting |
 | `OTS_LLM_MODEL` | `openrouter/auto` | OpenRouter model |
 | `OTS_LLM_FALLBACK_MODEL` | `claude-opus-4-8` | Claude if OpenRouter fails |
-| `OTS_LLM_PROVIDER` | unset | `ollama` sends every drafting call to a local model and **disables the fallback**. Tests set it; set it in dev only if you want it (PB-124) |
+| `OTS_LLM_PROVIDER` | unset (`hosted`) | `ollama` sends every drafting call to a local model and **disables the fallback**; the API suite sets it, and you may in dev (PB-124). `stub` uses no model: fixed answers that start with `[stub]` and show `(stub)` as their source, for the e2e suite; the API will not start with it unless `ENVIRONMENT` is a dev profile (PB-129). Any other value stops the API from starting |
 | `OTS_OLLAMA_MODEL` | `qwen3:4b` | Local model, when `OTS_LLM_PROVIDER=ollama` |
 
 Without a key, gap analysis still returns heuristic suggestions, and the **Gap suggestions** drawer says *AI unavailable* so they are not mistaken for the model's; drafting buttons show errors.

@@ -18,8 +18,12 @@ export function modelWasUnavailable(source: string): boolean {
  * The providers `generate_json` names (`services/api/llm.py`). Routes that pass
  * its `source` through unchanged — draft-teleology, bridge-gaps,
  * draft-bpmn-edits — send one of these, and nothing else (PB-134).
+ *
+ * `stub` is not a model: it is the e2e suite's fixed answers (PB-129), and the
+ * API refuses to start with it outside a dev profile. It is shown on screen as
+ * itself, `(stub)`, so nobody reads its text as an AI draft.
  */
-export const MODEL_PROVIDERS = ["ollama", "openrouter", "claude"] as const;
+export const MODEL_PROVIDERS = ["ollama", "stub", "openrouter", "claude"] as const;
 export type ModelProvider = (typeof MODEL_PROVIDERS)[number];
 
 /**

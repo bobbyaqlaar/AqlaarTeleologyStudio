@@ -64,7 +64,7 @@ OTS_OIDC_ISSUER=http://localhost:8081/realms/ots
 # OTS_AUTH_MODE=optional   # or required
 ```
 
-`OTS_AUTH_MODE=off` starts only when `ENVIRONMENT` is `dev`, `development`, `local`, `test`, or `testing`. Unset, `staging`, and `production` refuse to start. Local `.env` keeps `ENVIRONMENT=development`. Production and staging deploys fail the CD job when `DEPLOY_COMMAND` is unset. That job does not call the placeholder action and does not report a deploy.
+`OTS_AUTH_MODE=off` starts only when `ENVIRONMENT` is `dev`, `development`, `local`, `test`, or `testing`. Unset, `staging`, and `production` refuse to start. Local `.env` keeps `ENVIRONMENT=development`. The same list decides whether `OTS_LLM_PROVIDER=stub`, the e2e suite's fixed answers, may run (PB-129). Production and staging deploys fail the CD job when `DEPLOY_COMMAND` is unset. That job does not call the placeholder action and does not report a deploy.
 
 Keycloak realm import (`infra/keycloak/ots-realm.json`) must set `ots-web` attribute `use.refresh.tokens=true` so refresh tokens are issued. Refresh cookies keep SSO past the access-token TTL until the Keycloak session ends.
 
@@ -417,7 +417,10 @@ docker compose down
 | Postgres port bind fails | Another stack published host `5434` | See §2.4 — stop other Postgres or remap OTS port + `OTS_DATABASE_URL` |
 | Changes vanish on reload | API offline → Couldn't load / write error | Start API from repo root |
 | Drafting buttons fail | Missing OpenRouter key | Set `.env`, restart API |
-| Drafting takes minutes, other pages crawl | `OTS_LLM_PROVIDER=ollama` — a local model, measured 206.2s for `draft-initiatives` and 79.0s for `gaps/analyze`, and an unrelated `GET …/progress` took 40.8s while one was in flight | Expected under that provider; it is set for **tests**, not dev. Unset it to use the hosted chain. The concurrency defect is **PB-130** |
+| Drafting takes minutes, other pages crawl | `OTS_LLM_PROVIDER=ollama` — a local model, measured 206.2s for `draft-initiatives` and 79.0s for `gaps/analyze`, and an unrelated `GET …/progress` took 40.8s while one was in flight | Expected under that provider; it is set for the **API suite**, not dev. Unset it to use the hosted chain. The concurrency defect is **PB-130** |
+| API exits at startup: `OTS_LLM_PROVIDER='…' is not one of hosted, ollama, stub` | A misspelled provider. Until PB-129 this silently used the hosted, billed chain | Correct the value, or unset it for the hosted chain |
+| API exits at startup: `OTS_LLM_PROVIDER=stub is refused when ENVIRONMENT is …` | The e2e suite's stub is selected in staging or production, or `ENVIRONMENT` is unset (PB-129) | Unset `OTS_LLM_PROVIDER`. Do not set `ENVIRONMENT` to a dev profile to get past it: that also allows `OTS_AUTH_MODE=off` |
+| Drafts read `[stub] …` or show `(stub)` | This API runs with `OTS_LLM_PROVIDER=stub`: fixed text, no model | Unset it and restart the API. Discard the drafts |
 | Promote / Map looks dead | A slow write; the control shows *Promoting…* / *Mapping…* and a banner appears at 8s | Wait, then reload the graph. The write often lands (PB-125) |
 | Demote offered on a concept nobody promoted | An API older than PB-127, which sends no `promotedConcepts` | Row reads *Seed state unknown*; update the API |
 | Initiatives 409 | &lt;2 streams loaded | Load second baseline |

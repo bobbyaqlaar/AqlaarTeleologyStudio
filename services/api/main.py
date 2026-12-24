@@ -26,6 +26,7 @@ from evidence_router import router as evidence_router
 from export_router import router as export_router
 from fuseki_client import FusekiClient
 from gaps_router import router as gaps_router
+from llm import provider as llm_provider
 from models import HealthResponse
 from ontology_router import router as ontology_router
 from process_model_router import router as process_model_router
@@ -41,6 +42,7 @@ fuseki = FusekiClient()
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     refuse_auth_off_outside_dev()
+    llm_provider()  # Raises on a typo, or on the stub outside a dev profile.
     try:
         if await fuseki.ping():
             await fuseki.ensure_dataset()

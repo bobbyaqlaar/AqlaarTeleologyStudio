@@ -49,8 +49,8 @@ Note: PB-030 implemented ingest SHACL + class-field runtime gate; Fuseki-native 
 │  Postgres     │   │  Apache Fuseki  │   │  LLM providers              │
 │  relational   │   │  OWL/RDF graphs │   │  OpenRouter (primary)       │
 │  state        │   │  + SKOS thesaurus│   │  Anthropic Claude (fallback)│
-└───────────────┘   └─────────────────┘   │  ollama, local — TESTS ONLY, │
-        ▲                     ▲           │  and with NO fallback (PB-124)│
+└───────────────┘   └─────────────────┘   │  ollama, stub: TESTS ONLY,  │
+        ▲                     ▲           │  NO fallback (PB-124, 129)  │
         │                     │           └─────────────────────────────┘
         ▲                     ▲
         │                     │
@@ -87,7 +87,7 @@ Note: PB-030 implemented ingest SHACL + class-field runtime gate; Fuseki-native 
 | **Availability** | Fetch-first web services. Named load **and** leftover writes throw on failed HTTP. The UI shows Sign in / Couldn't load / a write error — never sample records or a fake save. |
 | **Security** | OIDC PKCE (web) + RS256 JWT verification (API); `OTS_AUTH_MODE` off/optional/required |
 | **Observability** | Append-only `audit_events` on every mutation; CSV export |
-| **AI resilience** | `llm.py`: OpenRouter first, Claude fallback; heuristics for gap analysis and initiative draft. Other drafting endpoints return an error when the LLM is down. With `OTS_LLM_PROVIDER=ollama` a local model answers and there is **no fallback** — a test run cannot reach a hosted, closed-weights model (PB-124) |
+| **AI resilience** | `llm.py`: OpenRouter first, Claude fallback; heuristics for gap analysis and initiative draft. Other drafting endpoints return an error when the LLM is down. With `OTS_LLM_PROVIDER=ollama` a local model answers and there is **no fallback** — a test run cannot reach a hosted, closed-weights model (PB-124). `stub` (fixed answers, the e2e suite) has none either and is refused outside a dev profile; any other value stops the API from starting (PB-129) |
 | **Tenant identity** | `.agenticframework/tenant.yaml` only: `tenant.id`, `tenant.name`, `tenant.owner`. A missing name or owner raises. `TENANT_ID` and `AGENT_OWNER_ID` are not read. `ENVIRONMENT` stays in `.env` |
 | **Multi-tenancy** | One GitHub project per tenant. Engagement-scoped rows and Fuseki graph URIs inside that deployment |
 | **UX** | Dark default + light; visual tokens in `apps/web/app/globals.css` `/* === GUI knobs`; named states in `NamedStateFrame` (`data-slot="named-state"`); page title `font-heading` on `AppHeader`; wordmark `data-slot="wordmark"`; dense tables; role-aware edit vs approve; guided stepper; unsigned role radio unlabeled Dev; SSO header name + sign out; Process/Ontology hrefs from first loaded baseline on `get()`; failed list/get/progress/comments and leftover writes throw so Couldn't load or a write banner can fire |
@@ -303,16 +303,25 @@ All drafting agents share `services/api/llm.py`:
 2. **Fallback:** Anthropic Claude (`ANTHROPIC_API_KEY`, `OTS_LLM_FALLBACK_MODEL`)
 3. **Failure:** `LlmUnavailable` — gap analysis and initiative draft degrade to heuristics; other drafting endpoints return an error to the UI
 
-**Tests take a fourth path, and only tests (PB-124).** With
+**Tests take two more paths, and only tests (PB-124, PB-129).** With
 `OTS_LLM_PROVIDER=ollama`, `generate_json` calls a local daemon
 (`services.ollama.url` in `apps/web/config/endpoints.json`, model
 `OTS_OLLAMA_MODEL`, default `qwen3:4b`) and **returns no fallback**: a local
 failure raises `LlmUnavailable`, so a run cannot quietly bill a hosted model.
-It is set in `services/api/tests/conftest.py`, both API `webServer` entries of
-`apps/web/playwright.config.ts`, and the CI pytest step. Unset, the chain above
-is untouched. The local model **succeeds slowly** — `draft-initiatives`
-measured **206.2s** on 2026-12-12 — which is why the e2e budgets are named and
-derived (`apps/web/lib/testing/budgets.ts`, PB-128) and why PB-130 is open.
+It is set in `services/api/tests/conftest.py` and the CI pytest step. With
+`OTS_LLM_PROVIDER=stub`, `services/api/llm_stub.py` answers with no model and no
+fallback: it reads the ids in each agent's own prompt and returns deterministic
+text that starts with `[stub]`. Both API `webServer` entries of
+`apps/web/playwright.config.ts` set it. The API refuses to start with it unless
+`ENVIRONMENT` is a named dev profile, the list that also guards
+`OTS_AUTH_MODE=off`. Unset, the chain above is untouched; any other value is
+refused at startup. The real ollama path is covered by one opt-in test,
+`services/api/tests/test_llm_live_ollama.py` (`OTS_LIVE_OLLAMA=1`), which says
+`NOT RUN` in the summary when it did not run. The local model **succeeds
+slowly** (`draft-initiatives` measured **206.2s** on 2026-12-12), which is why
+the e2e journey no longer waits on it: the slowest AI step on the stub measured
+**2.53s** on 2026-12-25. Every wait is named and derived in
+`apps/web/lib/testing/budgets.ts` (PB-128).
 
 | Agent | Trigger | Endpoint | Output |
 |-------|---------|----------|--------|

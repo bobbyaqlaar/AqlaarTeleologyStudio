@@ -2,12 +2,12 @@
 
 **Date:** 2026-12-25
 **Branch:** `main`
-**HEAD:** the commit that carries this file (records only). Before it:
-`30b7463` (PB-130, Fuseki heap), `8fd1580` (the archive), `791f4ed` (PB-138).
+**HEAD:** the commit that carries this file (PB-129, the e2e stub model).
+Before it: `2cfef9e` (records), `30b7463` (PB-130, Fuseki heap).
 **Remote:** the last push ended at `30b7463`; every CI workflow was green on it
-(API suite **496 passed** with Fuseki at `-Xmx1g`). This records commit is ahead
-and unpushed. Measure it, never copy: `git rev-list --count origin/main..HEAD`.
-**Do not push unless asked.**
+(API suite **496 passed** with Fuseki at `-Xmx1g`). Two commits are ahead and
+unpushed. Measure it, never copy: `git rev-list --count origin/main..HEAD`.
+**Do not push unless asked.** PB-129 has therefore run on this machine only.
 
 **CI is green on GitHub, first time ever (`791f4ed`, read with `gh run
 view`):** AgentSmith gates ✅, CI: Web ✅ (271 unit tests), CI: Python/FastAPI
@@ -37,10 +37,15 @@ now **Decided** and ready to design, and review passes on four older records
 were asked for. **PB-120, PB-134 and PB-123 landed** the same day: the lint
 ratchet is 14, not 543; every drafting reply's `source` type is what the API
 sends; and every process-state reply carries its write stamp.
-**Next: PB-129**, chosen by the owner on 2026-12-25 — a deterministic stub model
-for e2e plus one narrow live ollama test. Then, recommended: PB-126, PB-110,
-S16, PB-139, PB-105, PB-140, PB-108 → PB-109; the four review passes fit
-anywhere. PB-130's remaining half is the owner's (size the Docker VM,
+**PB-129 landed on 2026-12-25**: the e2e suite runs on a deterministic stub, and
+one opt-in test covers the real ollama path. The demo journey now passes every AI
+step (the slowest measured **2.53s**, against 206.2s) and stops at its Review
+step, on test assertions the product has moved past.
+**Next, recommended: PB-141** (P1, small: "Draft with AI" on Target State has
+answered 422 to everyone since 2026-11-23), **then PB-142** (four e2e specs that
+assert what the product no longer does; the suite could be green after it). Then
+PB-126, PB-110, S16, PB-139, PB-105, PB-140, PB-108 → PB-109; the four review
+passes fit anywhere. PB-130's remaining half is the owner's (size the Docker VM,
 OPERATIONS § 2.4a; it is still 4 GB).
 
 **Progress at a glance: [`docs/BURNDOWN.md`](docs/BURNDOWN.md)**, with charts, the
@@ -76,43 +81,45 @@ own design and review record.
 | `2e37a12`, `2f80f98` | PB-137 | **The suite builds its own schema.** CI's first API run: 482 passed, 11 failed; nine because their tables did not exist on an empty database (reproduced locally: 9 failed). `conftest.py` runs `init_db()` once, as `main.lifespan` does; `test_fresh_database.py` runs a DB module against a new empty database. Empty-database suite: **495 passed** |
 | `791f4ed` | PB-138 | **The credential sweep reads what git tracks.** Two CI failures came from the sweep reading this machine's working tree, where the owner's uncommitted `.claude/launch.json` edit holds `ots:ots`; the tracked file holds none. Both tests read the index now; `.claude/launch.json` leaves `EXEMPT`; a staged credential is still caught |
 | `30b7463` | PB-130 | **Fuseki's heap capped at `-Xmx1g`**, compose and CI, the owner's remedy, measured (`.agent-rfc/measurements/pb-130/`). The image default was `-Xmx4G` and the dataset is in-memory. 192m fails (OOM), 256m is slow, **512m stalled Fuseki ~19s under a model call**; 1g bounds it at ≈1.1 GB. Today's runs did not reproduce PB-130's original stall, so it is **not shown fixed**: PB-130 is In progress. The Docker VM size is the owner's (OPERATIONS § 2.4a). API 495 → **496** |
+| PB-129 commit | PB-129 | **The e2e suite runs on a stub model.** `OTS_LLM_PROVIDER=stub` answers from the ids in each agent's own prompt; every sentence starts with `[stub]`. **Before it, `stub` and any typo selected the hosted, billed chain**; now an unknown value, or `stub` outside a dev profile, stops the API from starting. `MODEL_STEP` 300s → 30s against a measured 2.53s. `chromium`, serial: **4 passed, 4 failed in 5.5 min**, none of the four on an AI step (PB-142). One opt-in live ollama test, passed in 58s. API 496 → **541** (+1 skipped), unit 271 → **272** |
 
-Rows opened by that work and still open: **PB-126**, **PB-129**, **PB-130**
-(now owner-only). PB-120, PB-123, PB-131, PB-132, PB-133 and PB-134 are archived.
+Rows opened by that work and still open: **PB-126**, **PB-130** (now
+owner-only), **PB-141**, **PB-142**. PB-120, PB-123, PB-131, PB-132, PB-133 and PB-134 are archived.
 Rows archived: PB-118, PB-119, PB-122 (by `5b9be61`), PB-125, PB-127, PB-128.
 
 ---
 
 ## 1. The environment, and the one thing that will bite first
 
-### 1.1 You need a `.env`, and now you need `ollama` too
+### 1.1 You need a `.env`; `ollama` only for real drafts under test
 
 `.env` at the repo root is gitignored, exists on this machine, and is filled.
 Without it nothing starts: `services/api/fuseki_client.py` raises at import on
 `FUSEKI_USER`. PB-119 moved every credential there and `.env.example`
 documents all of them.
 
-**New since PB-124:** the API and web test suites set
-`OTS_LLM_PROVIDER=ollama`, and under that provider `generate_json` has **no
-fallback**. So:
+`OTS_LLM_PROVIDER` takes `hosted` (or unset), `ollama` or `stub`. Anything else
+stops the API from starting (PB-129).
 
-- `ollama serve` must be running, with the model pulled
-  (`ollama pull qwen3:4b`, or set `OTS_OLLAMA_MODEL`).
-- If it is not, every drafting call raises
-  `LlmUnavailable: qwen3:4b at http://localhost:11434: …`. That is the design
-  working, not a regression.
+- **`ollama`** is what `services/api/tests/conftest.py` (assigned, not
+  `setdefault`) and the pytest step of `ci-python-fastapi.yml` select, with **no
+  fallback**. The suite itself needs no daemon: the one test that calls it,
+  `test_llm_live_ollama.py`, is skipped unless `OTS_LIVE_OLLAMA=1`, and the run
+  then prints `LIVE OLLAMA TEST: NOT RUN`. To run it: `ollama serve` with
+  `qwen3:4b` pulled (or `OTS_OLLAMA_MODEL`).
+- **`stub`** is what both API `webServer` entries of
+  `apps/web/playwright.config.ts` select. No daemon, no key, no fallback. It
+  starts only when `ENVIRONMENT` is a dev profile (`auth._DEV_PROFILES`).
+- **If you reword a drafting prompt, the stub can stop reading it.** It then
+  raises, naming what it could not find, and `test_llm_stub.py` fails. Update
+  `services/api/llm_stub.py`; do not make it return an empty list.
 - The daemon's address lives in `apps/web/config/endpoints.json` under
   `services.ollama.url` (PB-118: env var, then file, then an error). **Never add
-  a literal.**
-- It is set in three places and only three: `services/api/tests/conftest.py`
-  (assigned, not `setdefault`), both API `webServer` entries of
-  `apps/web/playwright.config.ts`, and the pytest step of
-  `.github/workflows/ci-python-fastapi.yml`. **Dev is untouched** and still uses
-  the hosted chain.
+  a literal.** **Dev is untouched** and still uses the hosted chain.
 
-### 1.2 The local model works, and that is the problem
+### 1.2 The local model is slow, which is why e2e no longer uses it
 
-It succeeds **slowly**. Measured on this machine with `qwen3:4b`:
+Measured on this machine with `qwen3:4b`:
 
 | Call | Time |
 |------|------|
@@ -121,23 +128,26 @@ It succeeds **slowly**. Measured on this machine with `qwen3:4b`:
 | `POST /api/v1/gaps/{eng}/{stream}/analyze` | **79.0s** |
 | `GET /api/v1/engagements/{eng}/progress` — **while one of the above runs** | **40.8s** (1.5–1.9s idle) |
 
-That last row is **PB-130** and it is § 4.
+That last row is **PB-130** and it is § 4. On the stub the same calls read
+0.6–2.3s, 3.6–29.0s and 0.1–3.9s. The slow end of `draft-ontology-links` is
+Fuseki's thesaurus searches, not drafting, and the journey does not wait for it
+(`.agent-rfc/measurements/pb-129/`).
 
 ---
 
 ## 2. Tests and the gates
 
 `docs/review-levers.md` § Repo gates is the authoritative, current list. The
-figures, re-measured 2026-12-12:
+figures, re-measured 2026-12-25 with PB-129:
 
 | Gate | Reading |
 |------|---------|
-| Unit — `cd apps/web && npm test` | **271 passed** (PB-134) |
-| API — `uv run --with-requirements services/api/requirements.txt --with pytest -- python -m pytest services/api/tests` | **496 passed** (measured 2026-12-20 with PB-130; Fuseki at `-Xmx1g`) |
+| Unit — `cd apps/web && npm test` | **272 passed** |
+| API — `uv run --with-requirements services/api/requirements.txt --with pytest -- python -m pytest services/api/tests` | **541 passed, 1 skipped** (the opt-in live ollama test) |
 | `npx tsc --noEmit` | **37 errors** — the committed `apps/web/ci-baseline.json` ratchet (lowered by PB-133), PB-113 owns it |
 | `npm run lint` | **14 errors, 10 warnings** against a committed baseline of **14** (PB-120); the residue is PB-113's |
-| `bash .githooks/process-gate kg check` | green — 452 files, 211 guardrails, 1,312 edges (PB-130) |
-| ruff, as CI pins it — `uv run --with "ruff==0.15.20" -- ruff check .` and `ruff format --check .` | clean, 182 files formatted (2026-12-20, PB-130's harness) |
+| `bash .githooks/process-gate kg check` | green — 455 files, 213 guardrails, 1,318 edges |
+| ruff, as CI pins it — `uv run --with "ruff==0.15.20" -- ruff check .` and `ruff format --check .` | clean, 186 files formatted |
 
 **Two things that will give you a wrong reading if you skip them.**
 
@@ -154,21 +164,27 @@ figures, re-measured 2026-12-12:
 `apps/web/lib/testing/budgets.ts`:
 
 - `UI_SETTLE` 30s, `API_WRITE` 30s, `BASELINE_LOAD` 90s, `SSO_CALLBACK` 15s,
-  `MODEL_STEP` 300s, and `testTimeoutFor(modelSteps)` for the per-test timeout.
+  `MODEL_STEP` 30s, and `testTimeoutFor(modelSteps)` for the per-test timeout.
 - `budgets.test.ts` fails if a bare literal returns to any `.ts` under `e2e/`,
-  if `playwright.config.ts` stops deriving its own, or if `MODEL_STEP` drops
-  below the measured 206.2s. **Do not raise a budget without a measurement**;
+  if `playwright.config.ts` stops deriving its own, or if `MODEL_STEP`
+  leaves the range from the stub's 2.53s to a real model's 79.0s. **Do not raise a budget without a measurement**;
   that test exists to stop it.
 - The two specs calling `runDemoRecordingFlow` set
-  `test.setTimeout(testTimeoutFor(MODEL_STEPS_IN_DEMO_FLOW))` = 900s, and the
-  helper refuses to start without it (proved to fire in 767ms).
+  `test.setTimeout(testTimeoutFor(MODEL_STEPS_IN_DEMO_FLOW))` = 360s, and the
+  helper refuses to start without it.
+- **Reading, 2026-12-25, `--project=chromium --workers=1`: 4 passed, 4 failed in
+  5.5 min.** `consultant-flow`, `demo-script`, `p0-scope-gates` and
+  `reality-scoped-edit` fail, all on **PB-142**. `sso-required` was not run.
+- **A green e2e run proves nothing about a real model.** That is
+  `test_llm_live_ollama.py`.
 
 ---
 
 ## 3. Traps, in the order they bite
 
-1. **`ollama` down → every drafting test raises.** § 1.1. Check `ollama ps`
-   before concluding anything about the code.
+1. **A hand-started API makes e2e fail at its first AI step.** Playwright reuses
+   it, with whatever `OTS_LLM_PROVIDER` it has, and the journey demands
+   `(stub)`. The failure message says so. Stop the API on port 8000 first.
 2. **One `next dev` per directory.** A second Next process on the same dist dir
    aborts with "Another next dev". Kill the PID it names.
 3. **Playwright reuses a running API** (`reuseExistingServer: !process.env.CI`).
@@ -231,7 +247,7 @@ heap.** The options it was chosen from, each a trade:
 - a smaller model or context;
 - ollama `keep_alive: 0`;
 - ollama on another host;
-- PB-129's stub.
+- PB-129's stub (since landed, for e2e).
 
 **No budget was raised.**
 
@@ -257,9 +273,7 @@ answer; each needs its own design record:
    APQC → eTOM alignments become reachable; the resolve query stays strict.
    `test_thesaurus_resolve.py::test_alignments_exact_matches_are_unreachable_pb_126`
    pins today's behaviour and must be rewritten by that change.
-5. **PB-129** — a deterministic **stub** model for e2e (`OTS_LLM_PROVIDER=stub`),
-   **plus one narrow live test** of the real ollama path so PB-124's wiring stays
-   covered end to end.
+5. **PB-129** — landed 2026-12-25.
 6. **PB-130** — **shrink the Docker VM allotment / Fuseki heap** (§ 4). Measure
    swap and the `progress` probe before and after.
 7. **History log** — the three MAJOR `stop_gate_blocked` entries (2026-12-09,
@@ -292,10 +306,9 @@ answer; each needs its own design record:
     tenant `models.yaml`. Every record since S14 carries P3 and P10 as gaps
     against it.
 14. **`agentsmith-2-0-upgrade.md`** — untracked, `P1` is literal `TODO`. Leave it.
-15. **`e2e/reality-scoped-edit.spec.ts`** fails. PB-127's review measured it
-    **with and without** that change: it fails both ways, at `:63` clean and
-    `:84` with. Both are before the membership gate it was declared against.
-    **PB-047 / PB-048** own the gate.
+15. **PB-142** owns every known e2e failure, `reality-scoped-edit.spec.ts`
+    included: it now fails at `:122`, a 404 for a stakeholder who was never added
+    to the engagement (PB-047's gate).
 16. **Two id-for-label nits** (S14 Pass 11): `#function-unit` shows `sales` where
     the option was picked by `Sales`, and the thesaurus trigger shows `apqc` not
     `APQC PCF`. Two e2e assertions match case-insensitively because of it.

@@ -75,10 +75,11 @@ export default defineConfig({
         // relative to this runner's cwd, stay.
         OTS_BASELINE_DIR: "data/baselines",
         OTS_THESAURUS_DIR: "data/thesaurus",
-        // PB-124: a local model, or nothing. Under this provider generate_json
-        // has no fallback, so an e2e run cannot bill a hosted, closed-weights
-        // call — which is how "your credit balance is too low" reached a spec.
-        OTS_LLM_PROVIDER: "ollama",
+        // PB-129: no model at all. services/api/llm_stub.py answers from the
+        // prompt it is given, with no fallback, so a run neither waits for
+        // inference nor bills a hosted call (PB-124). The real ollama path is
+        // covered by services/api/tests/test_llm_live_ollama.py instead.
+        OTS_LLM_PROVIDER: "stub",
       },
       url: `${API}/api/v1/engagements`,
       reuseExistingServer: !process.env.CI,
@@ -100,8 +101,8 @@ export default defineConfig({
         OTS_OIDC_ISSUER: KEYCLOAK_ISSUER,
         OTS_BASELINE_DIR: "data/baselines",
         OTS_THESAURUS_DIR: "data/thesaurus",
-        // PB-124, as above: the auth-required server is a test server too.
-        OTS_LLM_PROVIDER: "ollama",
+        // PB-129, as above: the auth-required server is a test server too.
+        OTS_LLM_PROVIDER: "stub",
       },
       url: `${REQUIRED_API}/api/v1/engagements`,
       reuseExistingServer: !process.env.CI,

@@ -34,6 +34,7 @@ test("only plain 'heuristic' reads as the model being unavailable", () => {
     "heuristic+llm",
     "heuristic+llm(claude)",
     "heuristic+ollama",
+    "heuristic+stub",
     "heuristic+openrouter",
     "heuristic+claude",
   ]) {
@@ -227,7 +228,7 @@ test("the web's provider names are exactly the ones generate_json returns", () =
   const llm = readFileSync(join(webRoot, "..", "..", "services", "api", "llm.py"), "utf8");
   const body = llm.split(/^async def generate_json\(/m)[1]?.split(/^(?:async def|def|class) /m)[0] ?? "";
   const returned = [...body.matchAll(/return await _\w+_json\([^)]*\),\s*"(\w+)"/g)].map((m) => m[1]);
-  assert.ok(returned.length >= 3, `parsed ${JSON.stringify(returned)} out of generate_json`);
+  assert.ok(returned.length >= 4, `parsed ${JSON.stringify(returned)} out of generate_json`);
   assert.deepEqual([...MODEL_PROVIDERS].sort(), [...new Set(returned)].sort());
 });
 

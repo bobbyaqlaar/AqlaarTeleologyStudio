@@ -148,7 +148,7 @@ class DraftResultModel(BaseModel):
     engagement_id: str = Field(alias="engagementId")
     stream_type: str = Field(alias="streamType")
     rows: list[DraftedRowModel]
-    source: str  # generate_json's provider: ollama | openrouter | claude
+    source: str  # generate_json's provider: ollama | stub | openrouter | claude
 
 
 def _build_context(

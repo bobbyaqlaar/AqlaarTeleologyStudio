@@ -4,8 +4,8 @@ POST /api/v1/gaps/{engagement}/{stream}/analyze reads the persisted process
 state (BPMN XML + element meta) and the engagement's ontology classes, then:
 
 1. always runs deterministic heuristics (missing function tags / systems), and
-2. asks the shared LLM module (llm.generate_json: ollama under
-   OTS_LLM_PROVIDER=ollama, else OpenRouter then Claude) for at most
+2. asks the shared LLM module (llm.generate_json: whichever provider
+   OTS_LLM_PROVIDER selects, by default OpenRouter then Claude) for at most
    MAX_GAP_SUGGESTIONS gaps, merged after the heuristics. A model failure
    degrades to heuristics-only, logs a warning naming the cause, and leaves
    ``source`` as plain "heuristic" (PB-131).
@@ -183,6 +183,7 @@ def _build_user_prompt(
 
 # The two hosted labels are published in docs/UserManual.md; the ollama one in
 # docs/manual-test-script.md. An ollama answer used to be labelled Claude's.
+# Any other provider is named as it names itself: "heuristic+stub" in e2e.
 _SOURCE_LABEL = {
     "openrouter": "heuristic+llm",
     "claude": "heuristic+llm(claude)",

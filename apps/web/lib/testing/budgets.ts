@@ -6,26 +6,26 @@
  * that succeeds SLOWLY, and nothing was re-derived: `demo-script` waited 120s
  * for a step measured at 206.2s, twice, inside a 300s test timeout.
  *
+ * PB-129 took the model out of the suite (`OTS_LLM_PROVIDER=stub`), so
+ * `MODEL_STEP`, raised to 300s for real inference, came back down to 30s.
+ *
  * Each constant below says what it waits for and what measurement set it.
- * Only `MODEL_STEP` was raised, and only against a recorded reading — raising a
- * budget makes a slower product pass, so the rest stay where the suite already
- * had them. `budgets.test.ts` fails if `MODEL_STEP` is lowered back under the
- * measurement, so a later "just bump it down" is a failing test rather than a
- * suite that breaks twenty minutes in.
+ * Raising a budget makes a slower product pass. `budgets.test.ts` fails if one
+ * moves away from its measurement, in either direction.
  */
 
 /**
- * The slowest model step actually measured, in ms.
+ * The slowest AI step the suite waits on, in ms, measured on the stub.
  *
- * `POST /api/v1/agents/{eng}/draft-initiatives` → `200` in **206.2s**,
- * `source: heuristic+ollama`, measured 2026-12-12 against the running stack
- * with `OTS_LLM_PROVIDER=ollama` and `qwen3:4b` on the owner's machine.
- * `draft-ontology-links` read **195.3s** the same way under PB-124.
+ * Read from the browser's network records of three journeys on 2026-12-25, on
+ * the owner's 8 GB machine with 8 GB of swap in use: `bridge-gaps` **2.53s**,
+ * 2.31s, 0.87s; `draft-initiatives` 2.33s, 0.59s, 0.57s. On `qwen3:4b` the
+ * latter was **206.2s** (PB-128).
  *
- * It is two readings on one machine, not a percentile — see PB-103. Re-measure
- * rather than guess, and move `MODEL_STEP` with it.
+ * It is six readings on one machine, not a percentile. Re-measure rather than
+ * guess, and move `MODEL_STEP` with it.
  */
-export const MEASURED_SLOWEST_MODEL_MS = 206_200;
+export const MEASURED_SLOWEST_MODEL_MS = 2_530;
 
 /** A screen rendering from state that is already loaded. Unchanged. */
 export const UI_SETTLE = 30_000;
@@ -50,10 +50,12 @@ export const BASELINE_LOAD = 90_000;
 export const SSO_CALLBACK = 15_000;
 
 /**
- * Anything whose answer comes from the local model. Raised from 120_000
- * against `MEASURED_SLOWEST_MODEL_MS` — about 1.45x the slowest reading.
+ * A drafting agent's reply. With no inference in it, it is an API write like
+ * any other, so it gets the same budget (PB-129). Twelve times the slowest
+ * reading looks generous, but both steps first compute the alignment report,
+ * and a plain `GET /alignment` took 12.36s in the same runs.
  */
-export const MODEL_STEP = 300_000;
+export const MODEL_STEP = API_WRITE;
 
 /**
  * The non-model part of a full journey. The figure the whole test ran on
@@ -88,7 +90,7 @@ export function testTimeoutFor(modelSteps: number): number {
 const seconds = (ms: number): string => `${Math.round(ms / 1000)}s`;
 
 /**
- * What a model wait says when it expires.
+ * What an AI wait says when it expires.
  *
  * Playwright's own message is "element(s) not found", which reads as a UI
  * defect — a previous session read it that way and went looking for one. This
@@ -96,8 +98,9 @@ const seconds = (ms: number): string => `${Math.round(ms / 1000)}s`;
  */
 export function describeModelWait(step: string, budgetMs: number): string {
   return (
-    `the local model did not produce ${step} within ${seconds(budgetMs)} ` +
-    `(MODEL_STEP). Slowest measured step: ${seconds(MEASURED_SLOWEST_MODEL_MS)}.`
+    `no ${step} from "(stub)" within ${seconds(budgetMs)} (MODEL_STEP); ` +
+    `slowest measured: ${seconds(MEASURED_SLOWEST_MODEL_MS)}. If an API was ` +
+    `already listening on the e2e port, Playwright reused it, model and all.`
   );
 }
 

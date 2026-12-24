@@ -79,3 +79,35 @@ def _schema_before_the_suite() -> None:
     from credentials import database_url
 
     build_schema(database_url, _init_db)
+
+
+# PB-129. The live-model test is opt-in, and "1 skipped" in a green summary is
+# easy to read as nothing to see. So say, by name, which of the three it was.
+_LIVE_MODULE = "test_llm_live_ollama.py"
+
+
+def live_ollama_verdict(outcomes: list[str]) -> str | None:
+    """The summary line, or None when this run did not collect the live test."""
+    if not outcomes:
+        return None
+    if "failed" in outcomes or "error" in outcomes:
+        return "LIVE OLLAMA TEST: FAILED"
+    if "passed" in outcomes:
+        return "LIVE OLLAMA TEST: passed against the real daemon"
+    return (
+        "LIVE OLLAMA TEST: NOT RUN — this result says nothing about the real "
+        "ollama path. Set OTS_LIVE_OLLAMA=1 to run it."
+    )
+
+
+def pytest_terminal_summary(terminalreporter: pytest.TerminalReporter) -> None:
+    verdict = live_ollama_verdict(
+        [
+            outcome
+            for outcome in ("passed", "failed", "error", "skipped")
+            for report in terminalreporter.stats.get(outcome, [])
+            if _LIVE_MODULE in report.nodeid
+        ]
+    )
+    if verdict:
+        terminalreporter.write_line(verdict)
