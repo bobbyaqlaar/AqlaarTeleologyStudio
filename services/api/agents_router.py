@@ -186,10 +186,6 @@ def _build_context(
     return "\n".join(lines)
 
 
-@router.post(
-    "/{engagement_id}/{stream_type}/draft-teleology",
-    response_model=DraftResultModel,
-)
 def _draft_context_industry(engagement: EngagementRow, stream_type: str) -> str:
     """Copied streams use sourceIndustry; else engagement.industry."""
     cfg = next(
@@ -205,6 +201,10 @@ def _draft_context_industry(engagement: EngagementRow, stream_type: str) -> str:
     return engagement.industry
 
 
+@router.post(
+    "/{engagement_id}/{stream_type}/draft-teleology",
+    response_model=DraftResultModel,
+)
 async def draft_teleology(
     engagement_id: str, stream_type: str, actor: Actor = ConsultantDep
 ) -> DraftResultModel:

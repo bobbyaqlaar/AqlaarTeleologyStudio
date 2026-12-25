@@ -7391,6 +7391,7 @@
         "test_solution_options_quote_only_real_steps",
         "test_initiatives_span_the_loaded_streams",
         "test_a_teleology_draft_covers_the_stream_and_each_unit",
+        "test_a_stakeholder_cannot_draft_a_teleology",
         "test_a_prompt_it_cannot_read_is_an_error_not_an_empty_list",
         "test_an_unknown_schema_is_refused",
         "test_links_with_nothing_left_to_link_are_empty_not_an_error",
@@ -7400,7 +7401,7 @@
         "_forbidden",
         "_checked"
       ],
-      "last_modified": "2026-12-24T21:09:47Z",
+      "last_modified": "2026-12-25T05:31:52Z",
       "id": "services/api/tests/test_llm_stub.py"
     },
     {
@@ -7429,6 +7430,43 @@
       "pillar": null,
       "created_at": "2026-12-24T21:19:18Z",
       "id": "rfc:reviews/pb-129-e2e-stub-model.md"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "python",
+      "symbols": [
+        "_wrong_binding",
+        "_is_agent_handler",
+        "_served_routes",
+        "test_the_sweep_reads_every_operation_the_api_serves",
+        "test_no_route_is_bound_to_a_helper",
+        "test_every_agent_route_is_bound_to_its_own_handler",
+        "_Reply",
+        "_private",
+        "helper_without_the_id",
+        "helper_returning_text",
+        "draft_thing",
+        "test_a_planted_helper_is_reported",
+        "test_the_handler_itself_is_not_reported"
+      ],
+      "last_modified": "2026-12-25T05:31:52Z",
+      "id": "services/api/tests/test_route_handlers.py"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "PB-141 \u2014 \"Draft with AI\" on Target State reaches a helper, not its handler",
+      "source_file": ".agent-rfc/designs/pb-141-draft-teleology-route.md",
+      "pillar": null,
+      "created_at": "2026-12-25T05:31:54Z",
+      "id": "rfc:designs/pb-141-draft-teleology-route.md"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "Review \u2014 pb-141-draft-teleology-route",
+      "source_file": ".agent-rfc/reviews/pb-141-draft-teleology-route.md",
+      "pillar": null,
+      "created_at": "2026-12-25T05:31:54Z",
+      "id": "rfc:reviews/pb-141-draft-teleology-route.md"
     }
   ],
   "edges": [
@@ -14020,6 +14058,11 @@
     {
       "edge_type": "IMPORTS",
       "source": "services/api/tests/test_llm_live_ollama.py",
+      "target": "main.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/tests/test_route_handlers.py",
       "target": "main.py"
     }
   ]

@@ -265,9 +265,6 @@ def test_initiatives_span_the_loaded_streams(client, engagement: str) -> None:
 def test_a_teleology_draft_covers_the_stream_and_each_unit(
     client, engagement: str
 ) -> None:
-    """Called as a function: the route is bound to a helper (PB-141)."""
-    from audit import Actor
-
     for task_id, unit in zip(_tasks(engagement, "p2p"), ("sales", "finance")):
         tagged = client.patch(
             f"/api/v1/process/{engagement}/p2p/elements/{task_id}",
@@ -275,10 +272,42 @@ def test_a_teleology_draft_covers_the_stream_and_each_unit(
             headers=HEADERS,
         )
         assert tagged.status_code == 200, tagged.text
-    actor = Actor(id="t", name="T", role="consultant", function_units=[])
-    result = asyncio.run(agents_router.draft_teleology(engagement, "p2p", actor))
-    assert result.source == "stub"
-    assert [row.function_unit for row in result.rows] == [None, "finance", "sales"]
+    body = _post(client, f"/api/v1/agents/{engagement}/p2p/draft-teleology")
+    assert body["source"] == "stub"
+    assert [row["functionUnit"] for row in body["rows"]] == [None, "finance", "sales"]
+
+    # What the screen reloads after the click, not only what the reply claims.
+    matrix = client.get(f"/api/v1/teleology/{engagement}", headers=HEADERS).json()
+    drafted = {r["functionUnit"]: r for r in matrix["rows"] if r["streamType"] == "p2p"}
+    assert set(drafted) == {None, "finance", "sales"}
+    for row in drafted.values():
+        assert row["approvalStatus"] == "draft"
+        for written in ("goals", "gaps", "ambitions"):
+            assert row[written], written
+            assert all(text.startswith(MARK) for text in row[written])
+
+
+def test_a_stakeholder_cannot_draft_a_teleology(
+    client, engagement: str, _stub_provider: list[dict]
+) -> None:
+    """403 for a participant, so the role check answered, not membership."""
+    added = client.post(
+        f"/api/v1/engagements/{engagement}/participants",
+        json={
+            "userId": "user-stakeholder",
+            "displayName": "S",
+            "role": "stakeholder",
+            "functionUnits": ["sales"],
+        },
+        headers=HEADERS,
+    )
+    assert added.status_code == 200, added.text
+    refused = client.post(
+        f"/api/v1/agents/{engagement}/p2p/draft-teleology",
+        headers={"X-OTS-User-Role": "stakeholder"},
+    )
+    assert refused.status_code == 403, refused.text
+    assert _stub_provider == []
 
 
 # --- what it refuses ---------------------------------------------------------
