@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { createEngagement } from "./lib/api";
+import { addParticipant, createEngagement } from "./lib/api";
 import { endpoint } from "../lib/config/endpoints";
 
 /**
@@ -20,7 +20,6 @@ const stakeholderFinance = {
   "X-OTS-User-Id": "user-stakeholder-1",
   "X-OTS-User-Name": "Jordan Lee",
   "X-OTS-User-Role": "stakeholder",
-  "X-OTS-Function-Units": "finance",
 };
 
 test("P0 API scope gates return 403 for stakeholders", async ({ request }) => {
@@ -29,6 +28,19 @@ test("P0 API scope gates return 403 for stakeholders", async ({ request }) => {
     headers: { ...consultant, "Content-Type": "application/json" },
     name: `P0 Gates ${Date.now()}`,
     client: "P0 Client",
+  });
+  // On the engagement, scoped to finance. A stakeholder who is not on it gets
+  // 404 from the membership gate and never reaches the scope checks below.
+  await addParticipant(request, {
+    apiBase: API,
+    headers: consultant,
+    engagementId,
+    participant: {
+      userId: stakeholderFinance["X-OTS-User-Id"],
+      displayName: stakeholderFinance["X-OTS-User-Name"],
+      role: "stakeholder",
+      functionUnits: ["finance"],
+    },
   });
 
   // Teleology: out-of-scope status change

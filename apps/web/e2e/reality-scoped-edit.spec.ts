@@ -5,6 +5,11 @@ import {
   createEngagementViaUi,
   pickOption,
 } from "./lib/demo-recording-flow";
+import {
+  addParticipant,
+  deleteEngagement,
+  demoIdentityHeaders,
+} from "./lib/api";
 import { endpoint } from "../lib/config/endpoints";
 import { API_WRITE, UI_SETTLE } from "../lib/testing/budgets";
 
@@ -106,46 +111,53 @@ test("reality panes load; stakeholder can edit in-scope element meta", async ({
   )?.[0];
   expect(salesElementId).toBeTruthy();
 
-  const okPatch = await request.patch(
-    `${API}/api/v1/process/${engagementId}/o2c/elements/${salesElementId}`,
-    {
-      headers: {
-        "Content-Type": "application/json",
-        "X-OTS-User-Id": "user-stakeholder-1",
-        "X-OTS-User-Name": "Jordan Lee",
-        "X-OTS-User-Role": "stakeholder",
-        "X-OTS-Function-Units": "sales,finance",
+  // The scope is the participant record's, so the spec changes the record.
+  const consultant = demoIdentityHeaders("consultant");
+  const stakeholder = {
+    "X-OTS-User-Id": "user-stakeholder-1",
+    "X-OTS-User-Name": "Jordan Lee",
+    "X-OTS-User-Role": "stakeholder",
+  };
+  const elementUrl = `${API}/api/v1/process/${engagementId}/o2c/elements/${salesElementId}`;
+  const scopeStakeholderTo = (functionUnits: string[]): Promise<void> =>
+    addParticipant(request, {
+      apiBase: API,
+      headers: consultant,
+      engagementId: engagementId!,
+      participant: {
+        userId: stakeholder["X-OTS-User-Id"],
+        displayName: stakeholder["X-OTS-User-Name"],
+        role: "stakeholder",
+        functionUnits,
       },
-      data: { systems: ["salesforce"] },
-    },
-  );
+    });
+
+  await scopeStakeholderTo(["sales", "finance"]);
+  const okPatch = await request.patch(elementUrl, {
+    headers: stakeholder,
+    data: { systems: ["salesforce"] },
+  });
   expect(okPatch.status()).toBe(200);
 
-  // Stakeholder without sales cannot retarget to operations
-  const denyPatch = await request.patch(
-    `${API}/api/v1/process/${engagementId}/o2c/elements/${salesElementId}`,
-    {
-      headers: {
-        "Content-Type": "application/json",
-        "X-OTS-User-Id": "user-stakeholder-1",
-        "X-OTS-User-Name": "Jordan Lee",
-        "X-OTS-User-Role": "stakeholder",
-        "X-OTS-Function-Units": "finance",
-      },
-      data: { functionUnit: "operations" },
-    },
-  );
-  expect(denyPatch.status()).toBe(403);
+  // In scope for the element, but not for the unit it would move to.
+  const retarget = await request.patch(elementUrl, {
+    headers: stakeholder,
+    data: { functionUnit: "operations" },
+  });
+  expect(retarget.status()).toBe(403);
 
-  // Cleanup
-  await request.delete(
-    `${API}/api/v1/engagements/${engagementId}`,
-    {
-      headers: {
-        "X-OTS-User-Id": "user-consultant-1",
-        "X-OTS-User-Name": "Alex Morgan",
-        "X-OTS-User-Role": "consultant",
-      },
-    },
-  );
+  // The edit that just passed, once sales is off the record.
+  await scopeStakeholderTo(["finance"]);
+  const outOfScope = await request.patch(elementUrl, {
+    headers: stakeholder,
+    data: { systems: ["salesforce"] },
+  });
+  expect(outOfScope.status()).toBe(403);
+
+  // As the consultant who created it in the UI.
+  await deleteEngagement(request, {
+    apiBase: API,
+    headers: consultant,
+    engagementId: engagementId!,
+  });
 });

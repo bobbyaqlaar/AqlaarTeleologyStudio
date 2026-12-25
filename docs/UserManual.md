@@ -106,7 +106,7 @@ agent instead — see §12.5. Both paths share the same deterministic, validated
 | **Stakeholder** | Edit in-scope artefacts (function/system tags, labels, ontology classes, teleology rows for assigned function units or stream-level rows); comment; approve/reject in Review | Load baselines; save full BPMN XML; run agents; edit connectors; edit **untagged** steps/classes or out-of-scope units |
 | **Admin** | Operate stack, env, Keycloak, ingest; no separate UI — uses consultant + infrastructure tools | — |
 
-**Scope:** When unsigned, the header **Role** radio sets role + function units (sent as `X-OTS-Function-Units`). After SSO, role comes from the session. The API enforces the same rules server-side. Untagged elements are consultant-only until tagged.
+**Scope:** When unsigned, the header **Role** radio sets the role the app sends; its function units only decide what the screen offers. After SSO, role comes from the session. The API takes function units from the engagement's participant record, and answers *Engagement not found* to anyone not on it. Until PB-139 builds a screen for that record, a consultant adds people through `POST /api/v1/engagements/{id}/participants`. Untagged elements are consultant-only until tagged.
 
 When unsigned, toggle role in the header **before** approving in Review. A full page reload resets to consultant unless an SSO session is active.
 

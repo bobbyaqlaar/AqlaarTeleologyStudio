@@ -125,6 +125,16 @@ then discovers process, ontology, and teleology on that engagement
 - [ ] Workshop mode step slide shows **Differs from baseline** / teleology chips when applicable.
 
 ### 4.7 Review & approve as stakeholder
+- [ ] Add the stakeholder to the engagement. Creating one adds only you, no
+      screen adds anyone else yet (PB-139), and a person who is not on it gets
+      *Engagement not found* when they approve. API with sign-in off:
+
+```bash
+curl -s -X POST http://localhost:8000/api/v1/engagements/<id>/participants \
+  -H "Content-Type: application/json" \
+  -d '{"userId":"user-stakeholder","displayName":"Stakeholder","role":"stakeholder","functionUnits":["sales"]}'
+```
+
 - [ ] Go to `/engagements/<id>/review`; the queue shows **O2C stream teleology**
       as *in_review*.
 - [ ] In the header, open the role switcher (says *consultant*) → pick
@@ -212,11 +222,10 @@ cd apps/web && npm run test:e2e
       `OTS_LIVE_OLLAMA=1 uv run --with-requirements services/api/requirements.txt --with pytest -- python -m pytest services/api/tests/test_llm_live_ollama.py`.
       Expected last lines: `LIVE OLLAMA TEST: passed against the real daemon`.
       Without the variable it prints `NOT RUN`, which is not a pass.
-- [ ] Expected today, `--project=chromium --workers=1`: **4 passed, 4 failed** in
-      about 6 minutes (2026-12-25). `consultant-flow`, `demo-script`,
-      `p0-scope-gates` and `reality-scoped-edit` fail on **PB-142**, not on AI
-      drafting. Any failure whose message names `"(stub)"` or a drafting step is
-      new. The 2× `sso-login` need Keycloak and `--project=sso-required`.
+- [ ] Expected, `--project=chromium --workers=1`: **8 passed, 2 skipped, 0 failed** in about 3.9 min
+      (2026-12-25, PB-142). Any failure is new. If several specs stop on pages
+      that never load, run `docker ps` first: Fuseki may have stopped. The
+      two skipped tests are `sso-login`, which skips itself without Keycloak.
 
 Demo script only: `npm run test:e2e -- e2e/demo-script.spec.ts`  
 Reality + scope only: `npm run test:e2e -- e2e/reality-scoped-edit.spec.ts`

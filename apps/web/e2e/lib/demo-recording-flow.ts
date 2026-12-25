@@ -1,5 +1,8 @@
+import { readFile } from "node:fs/promises";
+
 import { expect, test, type APIRequestContext, type BrowserContext, type Page } from "@playwright/test";
 
+import { defaultIdentityForRole } from "../../lib/auth/session";
 import { endpoint } from "../../lib/config/endpoints";
 import {
   API_WRITE,
@@ -11,6 +14,11 @@ import {
   describeModelWait,
   testTimeoutFor,
 } from "../../lib/testing/budgets";
+import {
+  addParticipant,
+  deleteEngagement,
+  demoIdentityHeaders,
+} from "./api";
 
 const API = endpoint("profiles.e2e.api");
 
@@ -374,14 +382,39 @@ export async function runDemoRecordingFlow(
   // Scene 6 — Stakeholder approval.
   await continueTo(page, "Continue to Review");
   await expect(page).toHaveURL(/\/review$/);
+  // Exactly these two, by name (PB-142). Scope and Initiatives need no
+  // per-stream coverage. Current Flow, Data Model, Target State and Gap
+  // Analysis tick only when EVERY loaded stream is covered: creation loads five
+  // and this journey covers O2C alone, so a tick on one of them would claim
+  // work nobody did. Review ticks when every loaded stream is approved.
   await expect(
-    page.locator('ol[aria-label="Engagement progress"] svg.lucide-check'),
-  ).toHaveCount(4);
+    page
+      .locator('ol[aria-label="Engagement progress"] > li')
+      .filter({ has: page.locator("svg.lucide-check") }),
+  ).toHaveText(["Scope", "Initiatives"]);
 
   const queueItem = page
     .locator("tr")
     .filter({ hasText: "O2C stream teleology" });
   await expect(queueItem).toBeVisible();
+
+  // The client's stakeholder joins the engagement. Without this the approval
+  // answers 404: creation adds only the consultant (PB-047).
+  if (!engagementId) {
+    throw new Error("Expected engagement id after create");
+  }
+  const stakeholder = defaultIdentityForRole("stakeholder");
+  await addParticipant(request, {
+    apiBase: API,
+    headers: demoIdentityHeaders("consultant"),
+    engagementId,
+    participant: {
+      userId: stakeholder.id,
+      displayName: stakeholder.name,
+      role: "stakeholder",
+      functionUnits: ["sales"],
+    },
+  });
 
   await page.getByRole("button", { name: /consultant/i }).click();
   await page.getByRole("menuitemradio", { name: "Stakeholder" }).click();
@@ -402,19 +435,34 @@ export async function runDemoRecordingFlow(
       .getByRole("link", { name: "Engagement settings and governance" })
       .click();
     await expect(page).toHaveURL(/\/settings$/);
-    await page.getByRole("button", { name: "Download PDF" }).click();
+    // The file, not only the banner that reports it.
+    const [download] = await Promise.all([
+      page.waitForEvent("download", { timeout: API_WRITE }),
+      page.getByRole("button", { name: "Download PDF" }).click(),
+    ]);
+    const pdf = await readFile(await download.path());
+    expect(pdf.subarray(0, 5).toString("latin1")).toBe("%PDF-");
     await expect(page.getByText("PDF downloaded.")).toBeVisible({
       timeout: API_WRITE,
     });
     await page.getByRole("link", { name: "View audit trail" }).click();
     await expect(page).toHaveURL(/\/audit$/);
-    await expect(page.locator("table tbody tr").first()).toBeVisible();
+    // The approval itself, by the person who gave it. Any row at all is not
+    // evidence: creating the engagement writes one (PB-142).
+    await expect(
+      page
+        .locator("table tbody tr")
+        .filter({ hasText: "teleology · status changed" })
+        .filter({ hasText: "to: approved" }),
+    ).toContainText(stakeholder.name);
   }
 
-  if (engagementId && options.keepEngagement !== true) {
-    await request.delete(
-      `${API}/api/v1/engagements/${engagementId}`,
-    );
+  if (options.keepEngagement !== true) {
+    await deleteEngagement(request, {
+      apiBase: API,
+      headers: demoIdentityHeaders("consultant"),
+      engagementId,
+    });
   }
 
   return engagementId;
@@ -506,9 +554,11 @@ export async function runParallelConsultantDiscovery(
   await teleologyPage.close();
 
   if (options.keepEngagement !== true) {
-    await request.delete(
-      `${API}/api/v1/engagements/${engagementId}`,
-    );
+    await deleteEngagement(request, {
+      apiBase: API,
+      headers: demoIdentityHeaders("consultant"),
+      engagementId,
+    });
   }
 
   return engagementId;

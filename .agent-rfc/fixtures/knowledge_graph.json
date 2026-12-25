@@ -901,7 +901,7 @@
         "_load_due",
         "_persist_runs"
       ],
-      "last_modified": "2026-12-24T20:34:39Z",
+      "last_modified": "2026-12-25T05:19:16Z",
       "id": "services/api/agents_router.py"
     },
     {
@@ -1582,7 +1582,7 @@
         "runDemoRecordingFlow",
         "runParallelConsultantDiscovery"
       ],
-      "last_modified": "2026-12-24T21:14:25Z",
+      "last_modified": "2026-12-25T05:32:21Z",
       "id": "apps/web/e2e/lib/demo-recording-flow.ts"
     },
     {
@@ -1596,16 +1596,20 @@
       "node_type": "CodebaseFile",
       "language": "typescript",
       "symbols": [
-        "createEngagement"
+        "demoIdentityHeaders",
+        "createEngagement",
+        "ParticipantInput",
+        "addParticipant",
+        "deleteEngagement"
       ],
-      "last_modified": "2026-08-24T18:55:42Z",
+      "last_modified": "2026-12-25T05:18:51Z",
       "id": "apps/web/e2e/lib/api.ts"
     },
     {
       "node_type": "CodebaseFile",
       "language": "typescript",
       "symbols": [],
-      "last_modified": "2026-12-09T12:14:46Z",
+      "last_modified": "2026-12-25T05:27:57Z",
       "id": "apps/web/e2e/p0-scope-gates.spec.ts"
     },
     {
@@ -1640,7 +1644,7 @@
       "node_type": "CodebaseFile",
       "language": "typescript",
       "symbols": [],
-      "last_modified": "2026-12-11T20:46:27Z",
+      "last_modified": "2026-12-25T05:29:52Z",
       "id": "apps/web/e2e/reality-scoped-edit.spec.ts"
     },
     {
@@ -7401,7 +7405,7 @@
         "_forbidden",
         "_checked"
       ],
-      "last_modified": "2026-12-25T05:31:52Z",
+      "last_modified": "2026-12-25T05:18:58Z",
       "id": "services/api/tests/test_llm_stub.py"
     },
     {
@@ -7449,7 +7453,7 @@
         "test_a_planted_helper_is_reported",
         "test_the_handler_itself_is_not_reported"
       ],
-      "last_modified": "2026-12-25T05:31:52Z",
+      "last_modified": "2026-12-25T05:18:59Z",
       "id": "services/api/tests/test_route_handlers.py"
     },
     {
@@ -7467,6 +7471,22 @@
       "pillar": null,
       "created_at": "2026-12-25T05:31:54Z",
       "id": "rfc:reviews/pb-141-draft-teleology-route.md"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "PB-142 \u2014 four e2e specs assert what the product no longer does",
+      "source_file": ".agent-rfc/designs/pb-142-e2e-asserts-old-product.md",
+      "pillar": null,
+      "created_at": "2026-12-25T05:48:50Z",
+      "id": "rfc:designs/pb-142-e2e-asserts-old-product.md"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "Review \u2014 pb-142-e2e-asserts-old-product",
+      "source_file": ".agent-rfc/reviews/pb-142-e2e-asserts-old-product.md",
+      "pillar": null,
+      "created_at": "2026-12-25T05:48:50Z",
+      "id": "rfc:reviews/pb-142-e2e-asserts-old-product.md"
     }
   ],
   "edges": [
@@ -8718,12 +8738,22 @@
     {
       "edge_type": "IMPORTS",
       "source": "apps/web/e2e/lib/demo-recording-flow.ts",
+      "target": "apps/web/lib/auth/session.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/e2e/lib/demo-recording-flow.ts",
       "target": "apps/web/lib/config/endpoints.ts"
     },
     {
       "edge_type": "IMPORTS",
       "source": "apps/web/e2e/lib/demo-recording-flow.ts",
       "target": "apps/web/lib/testing/budgets.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/e2e/lib/demo-recording-flow.ts",
+      "target": "apps/web/e2e/lib/api.ts"
     },
     {
       "edge_type": "IMPORTS",
@@ -8744,6 +8774,16 @@
       "edge_type": "IMPORTS",
       "source": "apps/web/e2e/sso-required.spec.ts",
       "target": "apps/web/e2e/lib/keycloak.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/e2e/lib/api.ts",
+      "target": "apps/web/lib/auth/session.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/e2e/lib/api.ts",
+      "target": "apps/web/lib/types/index.ts"
     },
     {
       "edge_type": "IMPORTS",
@@ -8794,6 +8834,11 @@
       "edge_type": "IMPORTS",
       "source": "apps/web/e2e/reality-scoped-edit.spec.ts",
       "target": "apps/web/e2e/lib/demo-recording-flow.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/e2e/reality-scoped-edit.spec.ts",
+      "target": "apps/web/e2e/lib/api.ts"
     },
     {
       "edge_type": "IMPORTS",
