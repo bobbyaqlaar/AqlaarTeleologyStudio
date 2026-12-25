@@ -6,9 +6,13 @@ import pytest
 from fastapi import HTTPException
 
 from agents_router import _draft_context_industry
-from db_models import EngagementRow
+from db_models import EngagementRow, TeleologyRowDB
 from stream_ids import validate_stream_or_custom
-from teleology_router import _normalize_objectives, _objectives_from_goals
+from teleology_router import (
+    _normalize_objectives,
+    _objectives_from_goals,
+    add_drafted_goals,
+)
 
 
 def test_unit_validate_stream_accepts_custom_for_teleology() -> None:
@@ -43,6 +47,28 @@ def test_unit_draft_context_uses_source_industry_for_copied() -> None:
     )
     assert _draft_context_industry(eng, "o2c") == "telecom"
     assert _draft_context_industry(eng, "p2p") == "generic"
+
+
+def test_unit_drafted_goals_are_added_once_and_only_as_text() -> None:
+    row = TeleologyRowDB(
+        id="tel-1",
+        engagement_id="eng-s4",
+        stream_type="o2c",
+        objectives=[{"id": "obj-1", "statement": "Bill sooner", "kpi": "days"}],
+        # Already out of step, as a draft before PB-143 left it.
+        goals=["Something nobody can see"],
+        updated_at="2026-12-25T00:00:00Z",
+    )
+    add_drafted_goals(
+        row, ["  BILL SOONER ", "", "   ", None, "Cut rework", "cut rework", " Ship "]
+    )
+    assert [o["statement"] for o in row.objectives] == [
+        "Bill sooner",
+        "Cut rework",
+        "Ship",
+    ]
+    assert (row.objectives[0]["id"], row.objectives[0]["kpi"]) == ("obj-1", "days")
+    assert row.goals == ["Bill sooner", "Cut rework", "Ship"]
 
 
 def test_unit_objectives_normalize_and_project_goals() -> None:

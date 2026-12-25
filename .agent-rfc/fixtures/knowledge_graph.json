@@ -456,6 +456,7 @@
         "StatusRequest",
         "_normalize_objectives",
         "_objectives_from_goals",
+        "add_drafted_goals",
         "_to_model",
         "_loaded_stream_types",
         "_allowed_function_units",
@@ -466,7 +467,7 @@
         "add_function_row",
         "set_status"
       ],
-      "last_modified": "2026-11-23T09:35:16Z",
+      "last_modified": "2026-12-25T06:04:04Z",
       "id": "services/api/teleology_router.py"
     },
     {
@@ -901,7 +902,7 @@
         "_load_due",
         "_persist_runs"
       ],
-      "last_modified": "2026-12-25T05:19:16Z",
+      "last_modified": "2026-12-25T06:00:56Z",
       "id": "services/api/agents_router.py"
     },
     {
@@ -5147,11 +5148,12 @@
       "symbols": [
         "test_unit_validate_stream_accepts_custom_for_teleology",
         "test_unit_draft_context_uses_source_industry_for_copied",
+        "test_unit_drafted_goals_are_added_once_and_only_as_text",
         "test_unit_objectives_normalize_and_project_goals",
         "_client",
         "test_step4_objectives_round_trip_and_custom_function_row"
       ],
-      "last_modified": "2026-11-23T06:02:29Z",
+      "last_modified": "2026-12-25T06:00:23Z",
       "id": "services/api/tests/test_step4_target_state.py"
     },
     {
@@ -7395,6 +7397,9 @@
         "test_solution_options_quote_only_real_steps",
         "test_initiatives_span_the_loaded_streams",
         "test_a_teleology_draft_covers_the_stream_and_each_unit",
+        "_stream_row",
+        "test_a_draft_goes_beside_the_objectives_already_measured",
+        "test_a_draft_keeps_goals_that_were_never_measured",
         "test_a_stakeholder_cannot_draft_a_teleology",
         "test_a_prompt_it_cannot_read_is_an_error_not_an_empty_list",
         "test_an_unknown_schema_is_refused",
@@ -7405,7 +7410,7 @@
         "_forbidden",
         "_checked"
       ],
-      "last_modified": "2026-12-25T05:18:58Z",
+      "last_modified": "2026-12-25T06:00:23Z",
       "id": "services/api/tests/test_llm_stub.py"
     },
     {
@@ -7487,6 +7492,22 @@
       "pillar": null,
       "created_at": "2026-12-25T05:48:50Z",
       "id": "rfc:reviews/pb-142-e2e-asserts-old-product.md"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "PB-143 \u2014 a draft goes beside the objectives a consultant measured",
+      "source_file": ".agent-rfc/designs/pb-143-draft-beside-objectives.md",
+      "pillar": null,
+      "created_at": "2026-12-25T06:09:16Z",
+      "id": "rfc:designs/pb-143-draft-beside-objectives.md"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "Review \u2014 pb-143-draft-beside-objectives",
+      "source_file": ".agent-rfc/reviews/pb-143-draft-beside-objectives.md",
+      "pillar": null,
+      "created_at": "2026-12-25T06:09:16Z",
+      "id": "rfc:reviews/pb-143-draft-beside-objectives.md"
     }
   ],
   "edges": [
@@ -8399,6 +8420,11 @@
       "edge_type": "IMPORTS",
       "source": "services/api/agents_router.py",
       "target": "services/api/stream_ids.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/agents_router.py",
+      "target": "services/api/teleology_router.py"
     },
     {
       "edge_type": "IMPORTS",

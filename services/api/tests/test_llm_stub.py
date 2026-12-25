@@ -287,6 +287,67 @@ def test_a_teleology_draft_covers_the_stream_and_each_unit(
             assert all(text.startswith(MARK) for text in row[written])
 
 
+def _stream_row(client, eng_id: str, stream: str) -> dict:
+    matrix = client.get(f"/api/v1/teleology/{eng_id}", headers=HEADERS).json()
+    return next(
+        row
+        for row in matrix["rows"]
+        if row["streamType"] == stream and not row["functionUnit"]
+    )
+
+
+def test_a_draft_goes_beside_the_objectives_already_measured(
+    client, engagement: str
+) -> None:
+    """PB-143, the owner's decision: nothing a consultant measured is touched."""
+    measured = {
+        "id": "obj-cycle",
+        "statement": "Cut invoice cycle time",
+        "kpi": "calendar days",
+        "currentValue": "12",
+        "targetValue": "5",
+        "horizon": "Q2",
+        "ownerFunctionId": "finance",
+    }
+    row = _stream_row(client, engagement, "p2p")
+    saved = client.patch(
+        f"/api/v1/teleology/{engagement}/rows/{row['id']}",
+        json={"objectives": [measured]},
+        headers=HEADERS,
+    )
+    assert saved.status_code == 200, saved.text
+
+    _post(client, f"/api/v1/agents/{engagement}/p2p/draft-teleology")
+    after = _stream_row(client, engagement, "p2p")
+    assert after["objectives"][0] == measured
+    drafted = after["objectives"][1:]
+    assert len(drafted) == 2
+    for objective in drafted:
+        assert objective["statement"].startswith(MARK)
+        # The agent proposes an outcome; it does not make up a measure for it.
+        assert {v for k, v in objective.items() if k not in ("id", "statement")} == {
+            None
+        }
+    assert len({objective["id"] for objective in after["objectives"]}) == 3
+    # The score, the PDF and the other agents read goals; the screen, objectives.
+    assert after["goals"] == [o["statement"] for o in after["objectives"]]
+
+    _post(client, f"/api/v1/agents/{engagement}/p2p/draft-teleology")
+    again = _stream_row(client, engagement, "p2p")
+    assert again["objectives"] == after["objectives"], "the same draft was added twice"
+
+
+def test_a_draft_keeps_goals_that_were_never_measured(client, engagement: str) -> None:
+    """The o2c row holds a goal and no objective, as rows did before PB-090."""
+    before = _stream_row(client, engagement, "o2c")["goals"]
+    assert before == ["Cut order cycle time by 30%"]
+    _post(client, f"/api/v1/agents/{engagement}/o2c/draft-teleology")
+    after = _stream_row(client, engagement, "o2c")
+    assert after["goals"][:1] == before
+    assert len(after["goals"]) == 3
+    assert after["goals"] == [o["statement"] for o in after["objectives"]]
+
+
 def test_a_stakeholder_cannot_draft_a_teleology(
     client, engagement: str, _stub_provider: list[dict]
 ) -> None:

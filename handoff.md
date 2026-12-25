@@ -2,12 +2,12 @@
 
 **Date:** 2026-12-25
 **Branch:** `main`
-**HEAD:** the commit that carries this file (PB-142, the e2e suite's stale assertions).
-Before it: `36dc57e` (PB-141, the draft-teleology route), `146cc00` (PB-129).
+**HEAD:** the commit that carries this file (PB-143, a draft goes beside objectives).
+Before it: `0da9728` (PB-142, e2e), `36dc57e` (PB-141), `146cc00` (PB-129).
 **Remote:** the last push ended at `30b7463`; every CI workflow was green on it
-(API suite **496 passed** with Fuseki at `-Xmx1g`). Four commits are ahead and
+(API suite **496 passed** with Fuseki at `-Xmx1g`). Five commits are ahead and
 unpushed. Measure it, never copy: `git rev-list --count origin/main..HEAD`.
-**Do not push unless asked.** PB-129, PB-141 and PB-142 have
+**Do not push unless asked.** PB-129 and PB-141 to PB-143 have
 therefore run on this machine only.
 
 **CI is green on GitHub, first time ever (`791f4ed`, read with `gh run
@@ -47,9 +47,11 @@ after answering 422 to everyone since 2026-11-23.
 **PB-142 landed on 2026-12-25**: the e2e `chromium` project has no
 failure (8 passed, 2 skipped, 0 failed), and
 the PDF and audit steps were reached for the first time.
-**Next, recommended: PB-143** (P1: a draft over a row that already has objectives changes `goals` but
-not the objectives on screen; PB-141 made it reachable, and it needs the owner's
-answer on what a draft may overwrite) and **PB-144** (P1, small). Then PB-126, PB-110, S16, PB-139, PB-105, PB-140, PB-108 → PB-109; the four review
+**PB-143 landed on 2026-12-25**, on the owner's answer: "Draft with AI" adds its
+objectives beside the ones a consultant measured.
+**Next, recommended: PB-144** (P1, small: Target State's editor opens on another
+stream's row) and **PB-146** (P1: the same draft still replaces typed gaps,
+ambitions and org themes; needs the owner's answer). Then PB-126, PB-110, S16, PB-139, PB-105, PB-140, PB-108 → PB-109; the four review
 passes fit anywhere. PB-130's remaining half is the owner's (size the Docker VM,
 OPERATIONS § 2.4a; it is still 4 GB).
 
@@ -88,10 +90,11 @@ own design and review record.
 | `30b7463` | PB-130 | **Fuseki's heap capped at `-Xmx1g`**, compose and CI, the owner's remedy, measured (`.agent-rfc/measurements/pb-130/`). The image default was `-Xmx4G` and the dataset is in-memory. 192m fails (OOM), 256m is slow, **512m stalled Fuseki ~19s under a model call**; 1g bounds it at ≈1.1 GB. Today's runs did not reproduce PB-130's original stall, so it is **not shown fixed**: PB-130 is In progress. The Docker VM size is the owner's (OPERATIONS § 2.4a). API 495 → **496** |
 | PB-129 commit | PB-129 | **The e2e suite runs on a stub model.** `OTS_LLM_PROVIDER=stub` answers from the ids in each agent's own prompt; every sentence starts with `[stub]`. **Before it, `stub` and any typo selected the hosted, billed chain**; now an unknown value, or `stub` outside a dev profile, stops the API from starting. `MODEL_STEP` 300s → 30s against a measured 2.53s. `chromium`, serial: **4 passed, 4 failed in 5.5 min**, none of the four on an AI step (PB-142). One opt-in live ollama test, passed in 58s. API 496 → **541** (+1 skipped), unit 271 → **272** |
 | `36dc57e` | PB-141 | **A route was bound to a helper.** `_draft_context_industry` sat between the decorator and `draft_teleology`, so the button got `422 Field required`, and the route had no consultant check. Moved; now 200, and 403 for a stakeholder. `test_route_handlers.py` reads all 90 router routes (no other was wrong) and must equal OpenAPI's 91 operations. **If it fails on a new route:** the handler is private, does not declare a path parameter, returns another type than `response_model`, or, for an agent route, is not named after its path. 25 mutations. API 541 → **549** (+1 skipped) |
-| PB-142 commit | PB-142 | **The e2e suite's four red specs were wrong, not the product.** The stepper assertion names the two ticked steps instead of counting four. `addParticipant` (`e2e/lib/api.ts`) puts the stakeholder on the engagement; without it every call is 404. PDF and audit trail measured for the first time: both work, and their assertions now read the file and the approval's own row. `chromium`, serial: **8 passed, 2 skipped, 0 failed** in 3.9 min. 12 mutations. Test files only |
+| `0da9728` | PB-142 | **The e2e suite's four red specs were wrong, not the product.** The stepper assertion names the two ticked steps instead of counting four. `addParticipant` (`e2e/lib/api.ts`) puts the stakeholder on the engagement; without it every call is 404. PDF and audit trail measured for the first time: both work, and their assertions now read the file and the approval's own row. `chromium`, serial: **8 passed, 2 skipped, 0 failed** in 3.9 min. 12 mutations. Test files only |
+| PB-143 commit | PB-143 | **A draft goes beside the objectives already there.** `draft_teleology` wrote `goals` only, so the screen showed none of it and the score read text nobody saw; a row with a goal and no objective lost the goal. `teleology_router.add_drafted_goals` is now the one place a draft touches either field. 17 mutations. API 549 → **552** (+1 skipped) |
 
 Rows opened by that work and still open: **PB-126**, **PB-130** (now
-owner-only), **PB-143**, **PB-144**, **PB-145**. PB-120, PB-123, PB-131, PB-132, PB-133 and PB-134 are archived.
+owner-only), **PB-144**, **PB-145**, **PB-146**. PB-120, PB-123, PB-131, PB-132, PB-133 and PB-134 are archived.
 Rows archived: PB-118, PB-119, PB-122 (by `5b9be61`), PB-125, PB-127, PB-128.
 
 ---
@@ -145,15 +148,15 @@ Fuseki's thesaurus searches, not drafting, and the journey does not wait for it
 ## 2. Tests and the gates
 
 `docs/review-levers.md` § Repo gates is the authoritative, current list. The
-figures, re-measured 2026-12-25 with PB-141:
+figures, re-measured 2026-12-25 with PB-143:
 
 | Gate | Reading |
 |------|---------|
 | Unit — `cd apps/web && npm test` | **272 passed** |
-| API — `uv run --with-requirements services/api/requirements.txt --with pytest -- python -m pytest services/api/tests` | **549 passed, 1 skipped** (the opt-in live ollama test) |
+| API — `uv run --with-requirements services/api/requirements.txt --with pytest -- python -m pytest services/api/tests` | **552 passed, 1 skipped** (the opt-in live ollama test) |
 | `npx tsc --noEmit` | **37 errors** — the committed `apps/web/ci-baseline.json` ratchet (lowered by PB-133), PB-113 owns it |
 | `npm run lint` | **14 errors, 10 warnings** against a committed baseline of **14** (PB-120); the residue is PB-113's |
-| `bash .githooks/process-gate kg check` | green — 456 files, 217 guardrails, 1,324 edges |
+| `bash .githooks/process-gate kg check` | green — 456 files, 219 guardrails, 1,325 edges |
 | ruff, as CI pins it — `uv run --with "ruff==0.15.20" -- ruff check .` and `ruff format --check .` | clean, 187 files formatted |
 
 **Two things that will give you a wrong reading if you skip them.**

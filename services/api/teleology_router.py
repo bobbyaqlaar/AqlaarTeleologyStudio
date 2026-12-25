@@ -159,6 +159,24 @@ def _objectives_from_goals(goals: list[str] | None) -> list[dict]:
     ]
 
 
+def add_drafted_goals(row: TeleologyRowDB, drafted: list[str]) -> None:
+    """Put an agent's goals beside the row's objectives (PB-143).
+
+    Nothing already on the row is changed or removed. A drafted goal becomes an
+    objective with a statement only: the consultant adds the measure. One the
+    row already states is skipped, so the same draft twice adds nothing.
+    """
+    objectives = list(row.objectives or []) or _objectives_from_goals(row.goals)
+    stated = {str(item.get("statement")).strip().casefold() for item in objectives}
+    for goal in drafted:
+        key = goal.strip().casefold() if isinstance(goal, str) else ""
+        if key not in stated:
+            stated.add(key)
+            objectives.append({"statement": goal})
+    row.objectives = _normalize_objectives(objectives)  # Drops blank text.
+    row.goals = [item["statement"] for item in row.objectives]
+
+
 def _to_model(row: TeleologyRowDB) -> TeleologyRowModel:
     stored = list(row.objectives or [])
     objectives = stored if stored else _objectives_from_goals(row.goals)
