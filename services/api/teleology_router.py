@@ -159,22 +159,38 @@ def _objectives_from_goals(goals: list[str] | None) -> list[dict]:
     ]
 
 
-def add_drafted_goals(row: TeleologyRowDB, drafted: list[str]) -> None:
-    """Put an agent's goals beside the row's objectives (PB-143).
+def _beside(stated: list[str] | None, drafted: list[str] | None) -> list[str]:
+    """What is stated, unchanged, then each drafted text it does not hold yet."""
+    items = list(stated or [])
+    held = {"", *(str(text).strip().casefold() for text in items)}
+    for text in drafted or []:
+        key = text.strip().casefold() if isinstance(text, str) else ""
+        if key not in held:
+            held.add(key)
+            items.append(text.strip())
+    return items
 
-    Nothing already on the row is changed or removed. A drafted goal becomes an
-    objective with a statement only: the consultant adds the measure. One the
-    row already states is skipped, so the same draft twice adds nothing.
+
+def add_draft(row: TeleologyRowDB, drafted: dict) -> None:
+    """Put an agent's drafted row beside what the row holds (PB-143, PB-146).
+
+    Nothing already on the row is changed or removed, and the same draft twice
+    adds nothing. A drafted goal becomes an objective with a statement only: the
+    consultant adds the measure.
     """
     objectives = list(row.objectives or []) or _objectives_from_goals(row.goals)
-    stated = {str(item.get("statement")).strip().casefold() for item in objectives}
-    for goal in drafted:
-        key = goal.strip().casefold() if isinstance(goal, str) else ""
-        if key not in stated:
-            stated.add(key)
-            objectives.append({"statement": goal})
-    row.objectives = _normalize_objectives(objectives)  # Drops blank text.
+    stated = [str(item.get("statement")) for item in objectives]
+    added = _beside(stated, drafted.get("goals"))[len(stated) :]
+    row.objectives = _normalize_objectives(
+        objectives + [{"statement": goal} for goal in added]
+    )
     row.goals = [item["statement"] for item in row.objectives]
+    row.gaps = _beside(row.gaps, drafted.get("gaps"))
+    row.ambitions = _beside(row.ambitions, drafted.get("ambitions"))
+    themes = {**EMPTY_ORG, **(row.org_ambitions or {})}
+    for theme, texts in (drafted.get("orgAmbitions") or {}).items():
+        themes[theme] = _beside(themes.get(theme), texts)
+    row.org_ambitions = themes
 
 
 def _to_model(row: TeleologyRowDB) -> TeleologyRowModel:

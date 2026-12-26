@@ -11,7 +11,7 @@ from stream_ids import validate_stream_or_custom
 from teleology_router import (
     _normalize_objectives,
     _objectives_from_goals,
-    add_drafted_goals,
+    add_draft,
 )
 
 
@@ -59,9 +59,8 @@ def test_unit_drafted_goals_are_added_once_and_only_as_text() -> None:
         goals=["Something nobody can see"],
         updated_at="2026-12-25T00:00:00Z",
     )
-    add_drafted_goals(
-        row, ["  BILL SOONER ", "", "   ", None, "Cut rework", "cut rework", " Ship "]
-    )
+    drafted = ["  BILL SOONER ", "", "   ", None, "Cut rework", "cut rework", " Ship "]
+    add_draft(row, {"goals": drafted})
     assert [o["statement"] for o in row.objectives] == [
         "Bill sooner",
         "Cut rework",
@@ -69,6 +68,27 @@ def test_unit_drafted_goals_are_added_once_and_only_as_text() -> None:
     ]
     assert (row.objectives[0]["id"], row.objectives[0]["kpi"]) == ("obj-1", "days")
     assert row.goals == ["Bill sooner", "Cut rework", "Ship"]
+
+
+def test_unit_a_draft_removes_nothing_it_does_not_mention() -> None:
+    row = TeleologyRowDB(
+        id="tel-1",
+        engagement_id="eng-s4",
+        stream_type="o2c",
+        gaps=["No owner"],
+        ambitions=[" As typed "],
+        org_ambitions={"cost": ["Fewer credit notes"], "cx": ["One call"]},
+        updated_at="2026-12-27T00:00:00Z",
+    )
+    add_draft(row, {"gaps": ["no owner ", None, " Late "], "orgAmbitions": {"cx": []}})
+    assert row.gaps == ["No owner", "Late"]
+    assert row.ambitions == [" As typed "]
+    assert row.org_ambitions == {
+        "revenue": [],
+        "cost": ["Fewer credit notes"],
+        "cx": ["One call"],
+        "ttm": [],
+    }
 
 
 def test_unit_objectives_normalize_and_project_goals() -> None:

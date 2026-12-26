@@ -348,6 +348,38 @@ def test_a_draft_keeps_goals_that_were_never_measured(client, engagement: str) -
     assert after["goals"] == [o["statement"] for o in after["objectives"]]
 
 
+def test_a_draft_goes_beside_typed_gaps_ambitions_and_themes(
+    client, engagement: str
+) -> None:
+    """PB-146, the owner's decision: the rest of the row follows PB-143's rule."""
+    typed = {
+        "gaps": ["No owner for returns"],
+        "ambitions": ["Accepted solution title", "Touchless billing"],
+        "orgAmbitions": {"cost": ["Fewer credit notes"]},
+    }
+    row = _stream_row(client, engagement, "p2p")
+    saved = client.patch(
+        f"/api/v1/teleology/{engagement}/rows/{row['id']}", json=typed, headers=HEADERS
+    )
+    assert saved.status_code == 200, saved.text
+
+    _post(client, f"/api/v1/agents/{engagement}/p2p/draft-teleology")
+    after = _stream_row(client, engagement, "p2p")
+    for field in ("gaps", "ambitions"):
+        assert after[field][:-1] == typed[field]
+        assert after[field][-1].startswith(MARK)
+    themes = after["orgAmbitions"]
+    assert themes["cost"][:-1] == typed["orgAmbitions"]["cost"]
+    assert set(themes) == {"revenue", "cost", "cx", "ttm"}
+    for drafted in themes.values():
+        assert drafted[-1].startswith(MARK)
+
+    _post(client, f"/api/v1/agents/{engagement}/p2p/draft-teleology")
+    again = _stream_row(client, engagement, "p2p")
+    for field in typed:
+        assert again[field] == after[field], "the same draft was added twice"
+
+
 def test_a_stakeholder_cannot_draft_a_teleology(
     client, engagement: str, _stub_provider: list[dict]
 ) -> None:

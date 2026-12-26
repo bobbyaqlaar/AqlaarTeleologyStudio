@@ -7,8 +7,8 @@ ontology classes. Drafts land as normal *draft* rows for the consultant to
 verify and edit — workshops shift toward verification, never auto-approval.
 
 Rows that are already in_review/approved are never touched. On a draft row the
-drafted goals are added beside its objectives (PB-143); its gaps, ambitions and
-org themes are replaced. Every run is audit-logged with the LLM source.
+draft is added beside what is there; nothing is removed (PB-143, PB-146). Every
+run is audit-logged with the LLM source.
 """
 
 from __future__ import annotations
@@ -53,7 +53,6 @@ from fuseki_safe import fetch_graph_or_empty
 from initiative_draft import deterministic_initiatives, normalize_initiative_item
 from llm import LlmUnavailable, generate_json
 from models import RunDueResponseModel, RunDueResultModel
-from org_themes import EMPTY_ORG
 from process_router import ProcessStateModel
 from pydantic import BaseModel, ConfigDict, Field
 from scope import ConsultantDep
@@ -65,7 +64,7 @@ from solutions_router import (
 )
 from sqlmodel import select
 from stream_ids import validate_stream_or_custom
-from teleology_router import add_drafted_goals
+from teleology_router import add_draft
 
 router = APIRouter(
     prefix="/api/v1/agents",
@@ -293,12 +292,8 @@ async def draft_teleology(
                     )
                     continue
 
-                org = {**EMPTY_ORG, **(drafted.get("orgAmbitions") or {})}
                 if existing:
-                    add_drafted_goals(existing, drafted.get("goals", []))
-                    existing.gaps = drafted.get("gaps", [])
-                    existing.ambitions = drafted.get("ambitions", [])
-                    existing.org_ambitions = org
+                    add_draft(existing, drafted)
                     existing.updated_at = now_iso()
                     session.add(existing)
                     results.append(
@@ -315,13 +310,10 @@ async def draft_teleology(
                         engagement_id=engagement_id,
                         stream_type=stream_type,
                         function_unit=function_unit,
-                        gaps=drafted.get("gaps", []),
-                        ambitions=drafted.get("ambitions", []),
-                        org_ambitions=org,
                         approval_status="draft",
                         updated_at=now_iso(),
                     )
-                    add_drafted_goals(row, drafted.get("goals", []))
+                    add_draft(row, drafted)
                     session.add(row)
                     results.append(
                         DraftedRowModel(
