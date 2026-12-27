@@ -14,7 +14,7 @@ A consultant creates an engagement, picks an industry profile, and walks a fixed
 
 Shipped and in use:
 
-- **Engagements** in Postgres, seeded from an industry profile (function units and value streams). A fresh database seeds Acme `eng-acme-001` and Globex. An existing database is not rewritten.
+- **Engagements** in Postgres, seeded from an industry profile (function units and value streams). A fresh database seeds Zenith Tech `eng-zenith-001` and Globex. An existing database is not rewritten: one seeded before 2026-12-27 holds the first sample as Acme Corp, `eng-acme-001`.
 - **Membership.** The list and every engagement route allow a participant only. A missing engagement and a non-member both answer 404. The creator is stored as the first participant. A consultant on that engagement can add or replace a consultant or stakeholder, and cannot remove the last person.
 - **Function-unit scope** from that participant record. The browser header `X-OTS-Function-Units` is ignored. There is no screen that edits the units. The participant API is the write. An engagement page loads the matching participant's units after paint, so the first paint is empty.
 - **Industry baselines** under `data/baselines/{industry}/`: generic APQC, telecom, and 11 APQC industry PCFs. The industry-standards agent refreshes them from local reference files. It does not crawl the web.

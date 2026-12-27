@@ -231,7 +231,7 @@
         "_seed_workshop_rows",
         "get_session"
       ],
-      "last_modified": "2026-12-09T12:59:28Z",
+      "last_modified": "2026-12-27T09:03:02Z",
       "id": "services/api/db.py"
     },
     {
@@ -2049,7 +2049,7 @@
         "addFunctionTeleologyRow",
         "setTeleologyRowStatus"
       ],
-      "last_modified": "2026-11-23T04:16:21Z",
+      "last_modified": "2026-12-27T09:03:02Z",
       "id": "apps/web/lib/mock/teleology-store.ts"
     },
     {
@@ -2069,7 +2069,7 @@
         "analyzeProcessGaps",
         "getTaskSummaries"
       ],
-      "last_modified": "2026-12-09T12:08:18Z",
+      "last_modified": "2026-12-27T09:03:02Z",
       "id": "apps/web/lib/mock/process-store.ts"
     },
     {
@@ -2084,7 +2084,7 @@
         "updateEngagementConfig",
         "removeEngagement"
       ],
-      "last_modified": "2026-12-05T19:36:38Z",
+      "last_modified": "2026-12-27T09:03:02Z",
       "id": "apps/web/lib/mock/store.ts"
     },
     {
@@ -2547,7 +2547,7 @@
       "symbols": [
         "CreateEngagementDialog"
       ],
-      "last_modified": "2026-11-23T04:16:21Z",
+      "last_modified": "2026-12-27T09:03:02Z",
       "id": "apps/web/components/engagements/create-engagement-dialog.tsx"
     },
     {
@@ -7586,6 +7586,22 @@
       "pillar": null,
       "created_at": "2026-12-27T08:47:04Z",
       "id": "rfc:reviews/pb-148-every-action-saves-first.md"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "The sample client is Zenith Tech",
+      "source_file": ".agent-rfc/designs/sample-client-zenith-tech.md",
+      "pillar": null,
+      "created_at": "2026-12-27T09:03:05Z",
+      "id": "rfc:designs/sample-client-zenith-tech.md"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "Review \u2014 sample-client-zenith-tech",
+      "source_file": ".agent-rfc/reviews/sample-client-zenith-tech.md",
+      "pillar": null,
+      "created_at": "2026-12-27T09:06:48Z",
+      "id": "rfc:reviews/sample-client-zenith-tech.md"
     }
   ],
   "edges": [

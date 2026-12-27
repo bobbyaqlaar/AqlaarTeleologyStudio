@@ -155,7 +155,7 @@ export function CreateEngagementDialog({
               id="engagement-client"
               value={client}
               onChange={(event) => setClient(event.target.value)}
-              placeholder="Acme Corp"
+              placeholder="Zenith Tech"
             />
           </div>
           <div className="grid gap-2">

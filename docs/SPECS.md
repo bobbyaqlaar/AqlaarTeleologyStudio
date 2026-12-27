@@ -410,7 +410,7 @@ Dev users: `alex/alex` (consultant), `jordan/jordan` (stakeholder).
 | Web | `cd apps/web && npm run dev` | :3001 |
 | E2E | `cd apps/web && npm run test:e2e` | ports from `apps/web/config/endpoints.json` (PB-118): :3100 (auto default), :3101 (auto `sso-required` → API :8002 required) |
 
-**Demo seed:** `eng-acme-001` (Acme Corp, O2C loaded, review items pending).
+**Demo seed:** `eng-zenith-001` (Zenith Tech, O2C loaded, review items pending).
 
 ---
 

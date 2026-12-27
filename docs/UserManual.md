@@ -372,14 +372,14 @@ Every mutation (baseline load, tag, agent run, approval) is logged.
 
 ```bash
 # Gap analysis (heuristics + LLM)
-curl -s -X POST http://localhost:8000/api/v1/gaps/eng-acme-001/o2c/analyze | python3 -m json.tool
+curl -s -X POST http://localhost:8000/api/v1/gaps/eng-zenith-001/o2c/analyze | python3 -m json.tool
 # Expect source: "heuristic+llm" (OpenRouter), "heuristic+llm(claude)" (fallback),
 # or "heuristic+ollama" under OTS_LLM_PROVIDER=ollama; at most 6 model suggestions.
 # Plain "heuristic" means the model produced nothing usable: the API log has a
 # "fell back to heuristics" warning naming the cause.
 
 # Draft process tags
-curl -s -X POST http://localhost:8000/api/v1/agents/eng-acme-001/o2c/draft-process-tags | python3 -m json.tool
+curl -s -X POST http://localhost:8000/api/v1/agents/eng-zenith-001/o2c/draft-process-tags | python3 -m json.tool
 ```
 
 ### Cron-run agent schedules (admin)
@@ -396,7 +396,7 @@ If `OTS_CRON_SECRET` unset → endpoint returns HTTP 503. See OPERATIONS.md and 
 ### 12.2 Audit agent runs
 
 ```bash
-curl -s http://localhost:8000/api/v1/audit/eng-acme-001 | python3 -m json.tool
+curl -s http://localhost:8000/api/v1/audit/eng-zenith-001 | python3 -m json.tool
 ```
 
 Look for `agent.teleology_drafted`, `agent.process_tags_drafted`, `agent.ontology_links_drafted`, `agent.bridge_gaps`, `agent.initiatives_drafted` with `source` in detail.

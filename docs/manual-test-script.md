@@ -148,12 +148,12 @@ curl -s -X POST http://localhost:8000/api/v1/engagements/<id>/participants \
 ## 5. API features (browser or curl)
 
 ### 5.1 Watermarked PDF export
-- [ ] Open `http://localhost:8000/api/v1/engagements/eng-acme-001/export.pdf`.
+- [ ] Open `http://localhost:8000/api/v1/engagements/eng-zenith-001/export.pdf`.
 - [ ] Expect: engagement meta + participants, value-streams/approvals table,
       process snapshot table (for engagements with a loaded stream),
       teleology matrix, **diagonal watermark** on every page, footer with
       timestamp + page number.
-- [ ] Custom watermark: append `?watermark=ACME%20CONFIDENTIAL`.
+- [ ] Custom watermark: append `?watermark=ZENITH%20TECH%20CONFIDENTIAL`.
 - [ ] Try your engagement from §4: `/api/v1/engagements/<id>/export.pdf` —
       the tagged task shows its function unit + system in the snapshot.
 
@@ -196,7 +196,7 @@ TOKEN=$(curl -s -X POST http://localhost:8081/realms/ots/protocol/openid-connect
   -d grant_type=password -d client_id=ots-web -d username=jordan -d password=jordan \
   | python3 -c "import json,sys; print(json.load(sys.stdin)['access_token'])")
 
-curl -s -X PATCH http://localhost:8000/api/v1/engagements/eng-acme-001/streams/p2p/approval \
+curl -s -X PATCH http://localhost:8000/api/v1/engagements/eng-zenith-001/streams/p2p/approval \
   -H "Content-Type: application/json" -H "Authorization: Bearer $TOKEN" \
   -d '{"approvalStatus":"in_review"}'
 ```

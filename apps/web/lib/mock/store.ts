@@ -22,9 +22,9 @@ function defaultValueStreamConfig(
 
 const seedEngagements: Engagement[] = [
   {
-    id: "eng-acme-001",
+    id: "eng-zenith-001",
     name: "Digital transformation — Phase 1",
-    client: "Acme Corp",
+    client: "Zenith Tech",
     status: "active",
     description:
       "Baseline mapping for five value streams with stakeholder workshops.",
@@ -43,7 +43,7 @@ const seedEngagements: Engagement[] = [
       },
     ],
     valueStreams: BASELINE_TEMPLATES.map((baseline) => ({
-      id: `stream-${baseline.streamType}-acme`,
+      id: `stream-${baseline.streamType}-zenith`,
       type: baseline.streamType,
       label: VALUE_STREAM_META[baseline.streamType].label,
       enabled: true,
@@ -54,7 +54,7 @@ const seedEngagements: Engagement[] = [
     functionUnits: ["sales", "finance", "operations"],
     valueStreamConfig: defaultValueStreamConfig(
       BASELINE_TEMPLATES.map((baseline) => ({
-        id: `stream-${baseline.streamType}-acme`,
+        id: `stream-${baseline.streamType}-zenith`,
         type: baseline.streamType,
         label: VALUE_STREAM_META[baseline.streamType].label,
         enabled: true,

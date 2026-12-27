@@ -66,7 +66,7 @@ function createFunctionRow(
 }
 
 const seedRows: TeleologyRow[] = [
-  createStreamRow("eng-acme-001", "o2c", {
+  createStreamRow("eng-zenith-001", "o2c", {
     goals: [
       "Reduce order-to-cash cycle time",
       "Improve collection rate on standard invoices",
@@ -88,7 +88,7 @@ const seedRows: TeleologyRow[] = [
     approvalStatus: "draft",
     updatedAt: "2026-06-09T10:00:00.000Z",
   }),
-  createFunctionRow("eng-acme-001", "o2c", "finance", {
+  createFunctionRow("eng-zenith-001", "o2c", "finance", {
     goals: ["Automate credit decisioning for tier-1 customers"],
     gaps: ["Credit policy rules live in spreadsheets"],
     ambitions: ["Real-time credit exposure dashboard"],
@@ -101,7 +101,7 @@ const seedRows: TeleologyRow[] = [
     approvalStatus: "in_review",
     updatedAt: "2026-06-10T14:20:00.000Z",
   }),
-  createFunctionRow("eng-acme-001", "o2c", "operations", {
+  createFunctionRow("eng-zenith-001", "o2c", "operations", {
     goals: ["Ship within SLA for 95% of standard orders"],
     gaps: ["Inventory allocation conflicts across channels"],
     ambitions: ["Unified allocation engine across DCs"],

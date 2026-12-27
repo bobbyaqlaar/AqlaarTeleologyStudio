@@ -101,10 +101,10 @@ def _seed_engagements() -> None:
             "functionUnits": ["finance", "operations"],
         }
 
-        acme = EngagementRow(
-            id="eng-acme-001",
+        zenith = EngagementRow(
+            id="eng-zenith-001",
             name="Digital transformation — Phase 1",
-            client="Acme Corp",
+            client="Zenith Tech",
             description="Baseline mapping for five value streams with stakeholder workshops.",
             industry="generic",
             status="active",
@@ -123,10 +123,10 @@ def _seed_engagements() -> None:
             created_at="2026-06-05T11:00:00.000Z",
             updated_at="2026-06-05T11:00:00.000Z",
         )
-        session.add(acme)
+        session.add(zenith)
         session.add(globex)
 
-        for engagement, suffix in ((acme, "acme"), (globex, "globex")):
+        for engagement, suffix in ((zenith, "zenith"), (globex, "globex")):
             for stream_type in STREAM_TYPES:
                 session.add(
                     ValueStreamRow(
@@ -134,10 +134,10 @@ def _seed_engagements() -> None:
                         engagement_id=engagement.id,
                         type=stream_type,
                         baseline_id=f"baseline-{stream_type}",
-                        baseline_loaded=suffix == "acme" and stream_type == "o2c",
+                        baseline_loaded=suffix == "zenith" and stream_type == "o2c",
                         approval_status=(
                             "in_review"
-                            if suffix == "acme" and stream_type == "o2c"
+                            if suffix == "zenith" and stream_type == "o2c"
                             else "draft"
                         ),
                     )
@@ -150,7 +150,7 @@ def _seed_workshop_rows() -> None:
     """Comments + teleology demo rows — separate guard so the seeds land on
     databases created before these tables existed."""
     with Session(engine) as session:
-        if not session.get(EngagementRow, "eng-acme-001"):
+        if not session.get(EngagementRow, "eng-zenith-001"):
             return
         if (
             session.exec(select(CommentRow).limit(1)).first()
@@ -161,7 +161,7 @@ def _seed_workshop_rows() -> None:
         session.add(
             CommentRow(
                 id="comment-1",
-                engagement_id="eng-acme-001",
+                engagement_id="eng-zenith-001",
                 stream_type="o2c",
                 author_id="user-stakeholder-1",
                 author_name="Jordan Lee",
@@ -179,8 +179,8 @@ def _seed_workshop_rows() -> None:
         empty_org = dict(EMPTY_ORG)
         session.add(
             TeleologyRowDB(
-                id="tel-o2c-stream-acme-001",
-                engagement_id="eng-acme-001",
+                id="tel-o2c-stream-zenith-001",
+                engagement_id="eng-zenith-001",
                 stream_type="o2c",
                 goals=[
                     "Reduce order-to-cash cycle time",
@@ -206,8 +206,8 @@ def _seed_workshop_rows() -> None:
         )
         session.add(
             TeleologyRowDB(
-                id="tel-o2c-finance-acme-001",
-                engagement_id="eng-acme-001",
+                id="tel-o2c-finance-zenith-001",
+                engagement_id="eng-zenith-001",
                 stream_type="o2c",
                 function_unit="finance",
                 goals=["Automate credit decisioning for tier-1 customers"],
@@ -224,8 +224,8 @@ def _seed_workshop_rows() -> None:
         )
         session.add(
             TeleologyRowDB(
-                id="tel-o2c-operations-acme-001",
-                engagement_id="eng-acme-001",
+                id="tel-o2c-operations-zenith-001",
+                engagement_id="eng-zenith-001",
                 stream_type="o2c",
                 function_unit="operations",
                 goals=["Ship within SLA for 95% of standard orders"],
