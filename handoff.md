@@ -2,12 +2,12 @@
 
 **Date:** 2026-12-25
 **Branch:** `main`
-**HEAD:** the commit that carries this file (PB-149, leaving saves too).
-Before it: `ad3a716` (the sample client is Zenith Tech), `2ec1310` (PB-148, every action saves first), `965a042` (PB-147 and PB-144, the open editor), `b488af9` (PB-146, the rest of the row), `1052ebd` (PB-143, objectives), `0da9728` (PB-142, e2e), `36dc57e` (PB-141), `146cc00` (PB-129).
-**Remote:** the last push ended at `ad3a716` (2026-12-27); every CI workflow was
-green on it (API suite **554 passed**, 276 unit tests). Only the PB-149 commit is
-ahead and unpushed. Measure it, never copy: `git rev-list --count origin/main..HEAD`.
-**Do not push unless asked.** PB-149 has therefore run on this machine only,
+**HEAD:** the commit that carries this file (PB-150, the message beside the buttons).
+Before it: `a8d17e4` (PB-149, leaving saves too), `ad3a716` (the sample client is Zenith Tech), `2ec1310` (PB-148, every action saves first), `965a042` (PB-147 and PB-144, the open editor), `b488af9` (PB-146, the rest of the row), `1052ebd` (PB-143, objectives), `0da9728` (PB-142, e2e), `36dc57e` (PB-141), `146cc00` (PB-129).
+**Remote:** the last push ended at `a8d17e4` (2026-12-27); every CI workflow was
+green on it (API suite **554 passed**, 276 unit tests). Only the PB-150
+commit is ahead and unpushed. Measure it, never copy: `git rev-list --count origin/main..HEAD`.
+**Do not push unless asked.** It has therefore run on this machine only,
 and the e2e suite always has: CI does not run it.
 
 **CI is green on GitHub, first time ever (`791f4ed`, read with `gh run
@@ -50,10 +50,10 @@ the PDF and audit steps were reached for the first time.
 **PB-143 and PB-146 landed on 2026-12-25 and 2026-12-27**, on the owner's answers:
 "Draft with AI" adds to a row and removes nothing from it.
 **PB-147, PB-144, PB-148 and PB-149 landed on 2026-12-27**: every action on Target
-State, and leaving it, saves the editor's unsaved changes first, and the editor is always on the stream
-the page shows.
-**Next, recommended: PB-150** (P2, small: Target State's success banner is out of
-view). Then PB-126, PB-110,
+State, and leaving it, saves the editor's unsaved changes first, and the editor is
+always on the stream the page shows. **PB-150** the same day: Save, Submit, Approve,
+Reject and Reset answer directly under their buttons.
+**Next, recommended:** PB-126, then PB-110,
 S16, PB-139, PB-105, PB-140, PB-108 → PB-109; the four review passes fit anywhere. PB-130's remaining half is the owner's (size the Docker VM,
 OPERATIONS § 2.4a; it is still 4 GB).
 
@@ -97,10 +97,11 @@ own design and review record.
 | `b488af9` | PB-146 | **A draft goes beside everything on the row.** Gaps, ambitions (also those added by an accepted solution) and org themes were replaced. `teleology_router.add_draft` is the one place a draft touches a row. 24 mutations. API 552 → **554** (+1 skipped) |
 | `965a042` | PB-147, PB-144 | **A draft saves the open editor first, and the editor is on the right row.** The page holds the edits with their row; `lib/teleology/open-row.ts` computes the open row from the active stream. New e2e spec, 4 tests. 21 mutations. Unit 272 → **276** |
 | `2ec1310` | PB-148 | **Every action on Target State saves unsaved edits first.** One `saveEdits` in `teleology-workspace.tsx`, used by submit, approve, reject, reset, add row, moving and drafting; if it fails the action does not run. 5 new e2e tests, 15 mutations |
-| PB-149 commit | PB-149 | **Leaving Target State saves unsaved edits.** `lib/navigation/use-save-on-leave.ts`: links are held until the save is in, Back saves on the way out, reload and close ask. 4 new e2e tests, 12 mutations |
+| `a8d17e4` | PB-149 | **Leaving Target State saves unsaved edits.** `lib/navigation/use-save-on-leave.ts`: links are held until the save is in, Back saves on the way out, reload and close ask. 4 new e2e tests, 12 mutations |
+| PB-150 commit | PB-150 | **Target State answers beside the button that was clicked.** The banner state has a `place`: under the editor's buttons for save and status changes, the top for the rest. 1 new e2e test, 8 mutations |
 
 Rows opened by that work and still open: **PB-126**, **PB-130** (now
-owner-only), **PB-145**, **PB-150**. PB-120, PB-123, PB-131, PB-132, PB-133 and PB-134 are archived.
+owner-only), **PB-145**. PB-120, PB-123, PB-131, PB-132, PB-133 and PB-134 are archived.
 Rows archived: PB-118, PB-119, PB-122 (by `5b9be61`), PB-125, PB-127, PB-128.
 
 ---
@@ -154,7 +155,7 @@ Fuseki's thesaurus searches, not drafting, and the journey does not wait for it
 ## 2. Tests and the gates
 
 `docs/review-levers.md` § Repo gates is the authoritative, current list. The
-figures, re-measured 2026-12-27 with PB-149:
+figures, re-measured 2026-12-27 with PB-150:
 
 | Gate | Reading |
 |------|---------|
@@ -162,7 +163,7 @@ figures, re-measured 2026-12-27 with PB-149:
 | API — `uv run --with-requirements services/api/requirements.txt --with pytest -- python -m pytest services/api/tests` | **554 passed, 1 skipped** (the opt-in live ollama test) |
 | `npx tsc --noEmit` | **37 errors** — the committed `apps/web/ci-baseline.json` ratchet (lowered by PB-133), PB-113 owns it |
 | `npm run lint` | **14 errors, 10 warnings** against a committed baseline of **14** (PB-120); the residue is PB-113's |
-| `bash .githooks/process-gate kg check` | green — 460 files, 229 guardrails, 1,335 edges |
+| `bash .githooks/process-gate kg check` | green — 460 files, 231 guardrails, 1,335 edges |
 | ruff, as CI pins it — `uv run --with "ruff==0.15.20" -- ruff check .` and `ruff format --check .` | clean, 187 files formatted |
 
 **Two things that will give you a wrong reading if you skip them.**
@@ -188,10 +189,12 @@ figures, re-measured 2026-12-27 with PB-149:
 - The two specs calling `runDemoRecordingFlow` set
   `test.setTimeout(testTimeoutFor(MODEL_STEPS_IN_DEMO_FLOW))` = 360s, and the
   helper refuses to start without it.
-- **Reading, 2026-12-27, `--project=chromium --workers=1`: 21 passed, 2 skipped, 0 failed in 7.5 min**
-  (PB-149; 17 passed with PB-148). An earlier run the same day lost
+- **Reading, 2026-12-27, `--project=chromium --workers=1`: 22 passed in 4.1 min, and the 2 `sso-login` tests passed on their own**
+  (PB-150; 21 passed, 2 skipped with PB-149). An earlier run the same day lost
   `seed-promote` to Fuseki being OOM-killed (PB-130), so restart that container
-  before a full run. The skips are `sso-login`, which needs Keycloak. `sso-required` was
+  before a full run. `sso-login` skips
+  when Keycloak is down; when it is up it needs `OTS_E2E_SSO_PASSWORD_ALEX` and
+  `_JORDAN` in the shell (they are in `.env`), or it fails. `sso-required` was
   not run.
 - **`tsc` far below 37 is a broken file, not a fix.** Playwright's `sso-required`
   server, stopped mid-write, can leave `.next-sso-required/dev/types/routes.d.ts`

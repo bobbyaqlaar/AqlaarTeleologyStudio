@@ -18,7 +18,8 @@ import type { TeleologyMatrix, TeleologyRow } from "../lib/types";
  * Target State: the editor is on the stream the page shows (PB-144), and no
  * action on the page loses what is typed in it: drafting (PB-147), and
  * submitting, resetting, adding or picking a row (PB-148). Nor does leaving
- * the page (PB-149). On the stub model.
+ * the page (PB-149). The page answers where it was clicked (PB-150). On the
+ * stub model.
  */
 
 const API = endpoint("profiles.e2e.api");
@@ -492,4 +493,37 @@ test("closing the tab asks, only while something is not saved", async ({
   await page.close({ runBeforeUnload: true });
   await closed;
   expect(askedAgain).toBe(false);
+});
+
+test("the page answers where it was clicked", async ({ page }) => {
+  const save = page.getByRole("button", { name: "Save outcomes" });
+  const atTheButtons = async (message: string): Promise<void> => {
+    await expect(page.getByText(message)).toBeInViewport({ ratio: 1 });
+    await expect(save).toBeInViewport();
+    await expect(draftButton(page)).not.toBeInViewport();
+  };
+  await openO2c(page);
+  await addGap(page, "First");
+  await save.click();
+  await atTheButtons("Target outcomes saved.");
+
+  await addGap(page, "Second");
+  await failSaves(page);
+  await save.click();
+  await atTheButtons("disk full");
+  await page.getByRole("button", { name: "Submit for review" }).click();
+  await atTheButtons(
+    "Your changes could not be saved, so nothing was submitted: disk full",
+  );
+  await page.unroute(ROW_URL);
+  await page.getByRole("button", { name: "Submit for review" }).click();
+  await atTheButtons(
+    "Your changes were saved. Submitted for stakeholder review.",
+  );
+
+  // Clicked at the top, answered at the top.
+  await addGap(page, "Third");
+  await page.getByRole("button", { name: "P2P", exact: true }).click();
+  await expect(page.getByText("Your changes were saved.")).toBeInViewport();
+  await expect(draftButton(page)).toBeInViewport();
 });

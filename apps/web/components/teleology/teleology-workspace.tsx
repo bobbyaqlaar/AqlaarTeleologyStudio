@@ -43,9 +43,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+/** Where the page answers: at its top, or under the editor's buttons. */
+type BannerPlace = "top" | "buttons";
+
 type BannerState = {
   variant: "info" | "success" | "warning" | "error";
   message: string;
+  place: BannerPlace;
 } | null;
 
 interface TeleologyWorkspaceProps {
@@ -105,8 +109,9 @@ export function TeleologyWorkspace({
   const showBanner = (
     variant: BannerState extends null ? never : NonNullable<BannerState>["variant"],
     message: string,
+    place: BannerPlace = "top",
   ): void => {
-    setBanner({ variant, message });
+    setBanner({ variant, message, place });
   };
 
   /** Replaces the rows without unmounting the page. */
@@ -207,6 +212,7 @@ export function TeleologyWorkspace({
   const saveThen = async (
     undone: string,
     action: (saved: string) => Promise<void>,
+    place: BannerPlace = "top",
   ): Promise<void> => {
     setSaving(true);
     setBanner(null);
@@ -218,6 +224,7 @@ export function TeleologyWorkspace({
       showBanner(
         "error",
         saved + (error instanceof Error ? error.message : "Could not save."),
+        place,
       );
     }
     setSaving(false);
@@ -230,11 +237,11 @@ export function TeleologyWorkspace({
     save: () => saveEdits("the page was left"),
   });
 
-  // The page's links and buttons are in reach where its banner is not.
+  // Under the buttons it can be just off the screen; at the top, far off it.
   const bannerRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (banner?.variant === "error") {
-      bannerRef.current?.scrollIntoView({ block: "center" });
+    if (banner?.place === "buttons" || banner?.variant === "error") {
+      bannerRef.current?.scrollIntoView({ block: "nearest" });
     }
   }, [banner]);
 
@@ -255,11 +262,12 @@ export function TeleologyWorkspace({
       );
       refreshRow(updated);
       notifyWizardProgressChanged();
-      showBanner("success", "Target outcomes saved.");
+      showBanner("success", "Target outcomes saved.", "buttons");
     } catch (error: unknown) {
       showBanner(
         "error",
         error instanceof Error ? error.message : "Could not save.",
+        "buttons",
       );
     }
     setSaving(false);
@@ -268,16 +276,20 @@ export function TeleologyWorkspace({
   const changeStatus = async (
     undone: string,
     change: (engagementId: string, rowId: string) => Promise<TeleologyRow | null>,
-    done: NonNullable<BannerState>,
+    done: Omit<NonNullable<BannerState>, "place">,
   ): Promise<void> => {
     if (!selectedRow) {
       return;
     }
-    await saveThen(undone, async (saved) => {
-      refreshRow(await change(engagementId, selectedRow.id));
-      notifyWizardProgressChanged();
-      showBanner(done.variant, saved + done.message);
-    });
+    await saveThen(
+      undone,
+      async (saved) => {
+        refreshRow(await change(engagementId, selectedRow.id));
+        notifyWizardProgressChanged();
+        showBanner(done.variant, saved + done.message, "buttons");
+      },
+      "buttons",
+    );
   };
 
   const handleSubmit = async (): Promise<void> => {
@@ -420,6 +432,16 @@ export function TeleologyWorkspace({
     );
   }
 
+  const message = banner ? (
+    <div ref={bannerRef}>
+      <StatusBanner
+        variant={banner.variant}
+        message={banner.message}
+        onDismiss={() => setBanner(null)}
+      />
+    </div>
+  ) : null;
+
   return (
     <div className="mx-auto flex max-w-[1600px] flex-col gap-4">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -435,15 +457,7 @@ export function TeleologyWorkspace({
         </p>
       </div>
 
-      {banner ? (
-        <div ref={bannerRef}>
-          <StatusBanner
-            variant={banner.variant}
-            message={banner.message}
-            onDismiss={() => setBanner(null)}
-          />
-        </div>
-      ) : null}
+      {banner?.place === "top" ? message : null}
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_420px]">
         <DenseSurfaceChrome
@@ -540,6 +554,7 @@ export function TeleologyWorkspace({
               : false
           }
           saving={saving || drafting}
+          message={banner?.place === "buttons" ? message : null}
           streamDisplay={
             selectedRow
               ? (displayById.get(selectedRow.streamType) ?? activeDisplay)

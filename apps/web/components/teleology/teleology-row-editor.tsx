@@ -28,6 +28,8 @@ interface TeleologyRowEditorProps {
   streamDisplay?: StreamDisplayInfo | null;
   enterpriseFunctions?: EnterpriseFunction[];
   functionUnits?: FunctionalUnit[];
+  /** The answer to the last button clicked here. */
+  message: React.ReactNode;
   onSave: () => void;
   onSubmit: () => void;
   onApprove: () => void;
@@ -46,6 +48,7 @@ export function TeleologyRowEditor({
   streamDisplay,
   enterpriseFunctions,
   functionUnits,
+  message,
   onSave,
   onSubmit,
   onApprove,
@@ -198,6 +201,7 @@ export function TeleologyRowEditor({
           </p>
         ) : null}
       </div>
+      {message}
     </div>
   );
 }
