@@ -1419,7 +1419,7 @@
         "getPasswordToken",
         "loginViaKeycloak"
       ],
-      "last_modified": "2026-12-11T20:50:27Z",
+      "last_modified": "2026-12-27T11:17:30Z",
       "id": "apps/web/e2e/lib/keycloak.ts"
     },
     {
@@ -1591,7 +1591,7 @@
       "node_type": "CodebaseFile",
       "language": "typescript",
       "symbols": [],
-      "last_modified": "2026-12-09T17:07:54Z",
+      "last_modified": "2026-12-27T11:17:30Z",
       "id": "apps/web/e2e/sso-required.spec.ts"
     },
     {
@@ -7643,6 +7643,22 @@
       "pillar": null,
       "created_at": "2026-12-27T10:39:28Z",
       "id": "rfc:reviews/pb-150-message-beside-buttons.md"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "PB-151 \u2014 the sign-in tests fail on their own mistakes",
+      "source_file": ".agent-rfc/designs/pb-151-sign-in-tests.md",
+      "pillar": null,
+      "created_at": "2026-12-27T11:21:34Z",
+      "id": "rfc:designs/pb-151-sign-in-tests.md"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "Review \u2014 pb-151-sign-in-tests",
+      "source_file": ".agent-rfc/reviews/pb-151-sign-in-tests.md",
+      "pillar": null,
+      "created_at": "2026-12-27T11:21:34Z",
+      "id": "rfc:reviews/pb-151-sign-in-tests.md"
     }
   ],
   "edges": [

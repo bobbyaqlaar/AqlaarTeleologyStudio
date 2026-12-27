@@ -187,7 +187,7 @@ Automated: `npm run test:e2e -- e2e/sso-login.spec.ts`
 
 ### 6.2 API bearer token (optional manual)
 
-Automated coverage: `npx playwright test --project=sso-required` proves strict-mode unauth `/engagements` shows the SSO prompt with no mock cards, then authenticated reads/mutations succeed against the required-mode stack. The project **fails closed** if Keycloak is down. Keep the curl flow below as an optional manual spot check.
+Automated coverage: `npx playwright test --project=sso-required` proves strict-mode unauth `/engagements` shows the SSO prompt with no mock cards, then authenticated reads/mutations succeed against the required-mode stack. The project **fails closed** if Keycloak is down. Expected with `sso-login`: **9 passed** (2026-12-27, PB-151). It needs `OTS_E2E_SSO_PASSWORD_ALEX` and `OTS_E2E_SSO_PASSWORD_JORDAN` in the shell; both are in `.env`. If the API answers 401 *Token is missing the "aud" claim*, the Keycloak container is older than `infra/keycloak/ots-realm.json`, which it reads only once: `docker compose up -d --force-recreate keycloak` (this drops anything added to that container by hand). Keep the curl flow below as an optional manual spot check.
 
 - [ ] Strict mode: restart API with `OTS_OIDC_ISSUER=http://localhost:8081/realms/ots OTS_AUTH_MODE=required` → tokenless mutations return **401**.
 

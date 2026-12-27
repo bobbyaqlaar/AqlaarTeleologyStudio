@@ -59,10 +59,15 @@ export async function loginViaKeycloak(
 ): Promise<void> {
   await page.goto("/engagements");
   const promptHeading = page.getByText("Sign in to see engagements");
-  if (await promptHeading.isVisible().catch(() => false)) {
+  const roleButton = page.getByRole("button", { name: /consultant/i });
+  // `isVisible()` does not wait. Asked straight after `goto`, it read "not drawn
+  // yet" as "not there" and sent required mode after a role button it never
+  // shows (PB-151). So wait until the page offers one way in, then choose.
+  await expect(promptHeading.or(roleButton)).toBeVisible();
+  if (await promptHeading.isVisible()) {
     await page.getByRole("button", { name: "Sign in with SSO" }).click();
   } else {
-    await page.getByRole("button", { name: /consultant/i }).click();
+    await roleButton.click();
     await page.getByRole("menuitem", { name: "Sign in with SSO" }).click();
   }
   await expect(page).toHaveURL(ISSUER_PATTERN);

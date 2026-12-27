@@ -2,10 +2,10 @@
 
 **Date:** 2026-12-25
 **Branch:** `main`
-**HEAD:** the commit that carries this file (PB-150, the message beside the buttons).
-Before it: `a8d17e4` (PB-149, leaving saves too), `ad3a716` (the sample client is Zenith Tech), `2ec1310` (PB-148, every action saves first), `965a042` (PB-147 and PB-144, the open editor), `b488af9` (PB-146, the rest of the row), `1052ebd` (PB-143, objectives), `0da9728` (PB-142, e2e), `36dc57e` (PB-141), `146cc00` (PB-129).
-**Remote:** the last push ended at `a8d17e4` (2026-12-27); every CI workflow was
-green on it (API suite **554 passed**, 276 unit tests). Only the PB-150
+**HEAD:** the commit that carries this file (PB-151, the sign-in tests).
+Before it: `158a329` (PB-150, the message beside the buttons), `a8d17e4` (PB-149, leaving saves too), `ad3a716` (the sample client is Zenith Tech), `2ec1310` (PB-148, every action saves first), `965a042` (PB-147 and PB-144, the open editor), `b488af9` (PB-146, the rest of the row), `1052ebd` (PB-143, objectives), `0da9728` (PB-142, e2e), `36dc57e` (PB-141), `146cc00` (PB-129).
+**Remote:** the last push ended at `158a329` (2026-12-27); every CI workflow was
+green on it (API suite **554 passed**, 276 unit tests). Only the PB-151
 commit is ahead and unpushed. Measure it, never copy: `git rev-list --count origin/main..HEAD`.
 **Do not push unless asked.** It has therefore run on this machine only,
 and the e2e suite always has: CI does not run it.
@@ -52,7 +52,8 @@ the PDF and audit steps were reached for the first time.
 **PB-147, PB-144, PB-148 and PB-149 landed on 2026-12-27**: every action on Target
 State, and leaving it, saves the editor's unsaved changes first, and the editor is
 always on the stream the page shows. **PB-150** the same day: Save, Submit, Approve,
-Reject and Reset answer directly under their buttons.
+Reject and Reset answer directly under their buttons. **PB-151** the same day: the
+nine sign-in tests pass (they fail with 401 on a Keycloak container older than the realm file).
 **Next, recommended:** PB-126, then PB-110,
 S16, PB-139, PB-105, PB-140, PB-108 → PB-109; the four review passes fit anywhere. PB-130's remaining half is the owner's (size the Docker VM,
 OPERATIONS § 2.4a; it is still 4 GB).
@@ -98,10 +99,11 @@ own design and review record.
 | `965a042` | PB-147, PB-144 | **A draft saves the open editor first, and the editor is on the right row.** The page holds the edits with their row; `lib/teleology/open-row.ts` computes the open row from the active stream. New e2e spec, 4 tests. 21 mutations. Unit 272 → **276** |
 | `2ec1310` | PB-148 | **Every action on Target State saves unsaved edits first.** One `saveEdits` in `teleology-workspace.tsx`, used by submit, approve, reject, reset, add row, moving and drafting; if it fails the action does not run. 5 new e2e tests, 15 mutations |
 | `a8d17e4` | PB-149 | **Leaving Target State saves unsaved edits.** `lib/navigation/use-save-on-leave.ts`: links are held until the save is in, Back saves on the way out, reload and close ask. 4 new e2e tests, 12 mutations |
-| PB-150 commit | PB-150 | **Target State answers beside the button that was clicked.** The banner state has a `place`: under the editor's buttons for save and status changes, the top for the rest. 1 new e2e test, 8 mutations |
+| `158a329` | PB-150 | **Target State answers beside the button that was clicked.** The banner state has a `place`: under the editor's buttons for save and status changes, the top for the rest. 1 new e2e test, 8 mutations |
+| PB-151 commit | PB-151 | **The sign-in tests wait for a way in before choosing one**, use two distinct names, and expect the deep link's own wording. Test files only; 9 passed, 3 mutations |
 
 Rows opened by that work and still open: **PB-126**, **PB-130** (now
-owner-only), **PB-145**. PB-120, PB-123, PB-131, PB-132, PB-133 and PB-134 are archived.
+owner-only), **PB-145**, **PB-152** (a signed-out deep link). PB-120, PB-123, PB-131, PB-132, PB-133 and PB-134 are archived.
 Rows archived: PB-118, PB-119, PB-122 (by `5b9be61`), PB-125, PB-127, PB-128.
 
 ---
@@ -194,8 +196,8 @@ figures, re-measured 2026-12-27 with PB-150:
   `seed-promote` to Fuseki being OOM-killed (PB-130), so restart that container
   before a full run. `sso-login` skips
   when Keycloak is down; when it is up it needs `OTS_E2E_SSO_PASSWORD_ALEX` and
-  `_JORDAN` in the shell (they are in `.env`), or it fails. `sso-required` was
-  not run.
+  `_JORDAN` in the shell (they are in `.env`), or it fails. **The sign-in
+  tests, `sso-login` and `sso-required` together: 9 passed** in 33.7s (PB-151).
 - **`tsc` far below 37 is a broken file, not a fix.** Playwright's `sso-required`
   server, stopped mid-write, can leave `.next-sso-required/dev/types/routes.d.ts`
   cut short; `tsc` then stops at its syntax errors (it said 19). The next e2e run

@@ -134,10 +134,12 @@ test.describe("SSO required API", () => {
     await expect(page.getByText("Sign in to see engagements")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "New engagement" })).toBeVisible();
 
-    const uniqueClient = `Signal ${Date.now()}`;
+    // The card shows both, so neither may contain the other.
+    const stamp = Date.now();
+    const uniqueClient = `Signal client ${stamp}`;
     await createEngagementViaUi(page, {
       skipGoto: true,
-      name: `Signal ${Date.now()}`,
+      name: `Signal engagement ${stamp}`,
       client: uniqueClient,
       industry: "Telecom (TM Forum eTOM)",
     });
@@ -174,13 +176,11 @@ test.describe("SSO required API", () => {
       },
     });
 
-    // Direct URL on purpose, and left exactly as it was by S14: this spec runs
-    // only in the `sso-required` project, which needs Keycloak on :8081 — held
-    // here by an unrelated process (PB-121) — so it could not be run. Changing
-    // an unrunnable spec's navigation is what S14 step 1 exists to prevent.
+    // Direct URL on purpose: the deep link is what is under test. It is answered
+    // by app/engagements/[id]/error.tsx, whose title is not the list's.
     await page.goto(`${REQUIRED_WEB}/engagements/${engagementId}/streams`);
 
-    await expect(page.getByText("Sign in to see engagements")).toBeVisible();
+    await expect(page.getByText("Sign in required")).toBeVisible();
     await expect(page.getByText("This workspace requires SSO.")).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Sign in with SSO" }),
