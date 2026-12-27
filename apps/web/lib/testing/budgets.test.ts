@@ -113,6 +113,9 @@ test("the Playwright config derives its budgets instead of repeating them", () =
   assert.match(config, /expect: \{ timeout: UI_SETTLE \}/);
   assert.doesNotMatch(config, /timeout: 300_000/);
   assert.doesNotMatch(config, /timeout: 15_000/);
+  const production = readFileSync(join(WEB, "playwright.production.config.ts"), "utf8");
+  assert.match(production, /timeout: testTimeoutFor\(0\)/);
+  assert.match(production, /expect: \{ timeout: UI_SETTLE \}/);
 });
 
 test("no e2e file carries a bare timeout number any more", () => {

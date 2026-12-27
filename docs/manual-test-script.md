@@ -185,6 +185,11 @@ Keycloak must be running (`docker compose up -d keycloak`). Demo users: `alex/al
 
 Automated: `npm run test:e2e -- e2e/sso-login.spec.ts`
 
+- [ ] In strict mode (§ 6.2), signed out, open a direct link such as `/engagements/<id>/workshop` → **Sign in required** with **Sign in with SSO**, and after login you are back on that page.
+- [ ] Stop the API and reload it → **Could not load engagement**. Start the API and click **Try again** → the page loads.
+
+Automated, on a production build: `npm run test:e2e:production`. It builds the app and needs no Docker service. Expected: **10 passed** (2026-12-27, PB-152).
+
 ### 6.2 API bearer token (optional manual)
 
 Automated coverage: `npx playwright test --project=sso-required` proves strict-mode unauth `/engagements` shows the SSO prompt with no mock cards, then authenticated reads/mutations succeed against the required-mode stack. The project **fails closed** if Keycloak is down. Expected with `sso-login`: **9 passed** (2026-12-27, PB-151). It needs `OTS_E2E_SSO_PASSWORD_ALEX` and `OTS_E2E_SSO_PASSWORD_JORDAN` in the shell; both are in `.env`. If the API answers 401 *Token is missing the "aud" claim*, the Keycloak container is older than `infra/keycloak/ots-realm.json`, which it reads only once: `docker compose up -d --force-recreate keycloak` (this drops anything added to that container by hand). Keep the curl flow below as an optional manual spot check.
@@ -237,6 +242,7 @@ Reality + scope only: `npm run test:e2e -- e2e/reality-scoped-edit.spec.ts`
 | Symptom | Cause / fix |
 |---|---|
 | Ontology page: "Ontology service unavailable" | Fuseki or API down — `docker compose up -d fuseki` and restart step 2 |
+| An engagement page says **This screen failed to render** | A fault in the app, not the API: read the web server's log. Signed out, no access and API down each have their own screen (PB-152) |
 | Engagements page shows Sign in / Couldn't load / empty, not cards | API down, 401, or 5xx — check step 2; failed HTTP is not sample data |
 | Gap drawer shows only "missing function tag" lines | Both LLM paths failed — check `OPENROUTER_API_KEY` in root `.env` |
 | `npm run test:e2e` fails at startup: "Another next dev server is already running" | Kill the manual dev server (PID printed in the error) |

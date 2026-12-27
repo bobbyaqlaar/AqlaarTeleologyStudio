@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import { BackendApiError } from "@/lib/api/backend";
 import {
+  asServiceFailure,
   engagementErrorKind,
   streamDetailAvailability,
 } from "./engagement-error-kind";
@@ -56,4 +57,23 @@ test("a backend failure is still a backend failure", () => {
   assert.equal(engagementErrorKind(new BackendApiError("teapot", 418)), "failed");
   assert.equal(engagementErrorKind(new BackendApiError("not found", 404)), "missing");
   assert.equal(engagementErrorKind(new BackendApiError("denied", 403)), "denied");
+});
+
+// PB-152: what production leaves of a server error is a plain Error with a
+// digest. The mark has to survive that, and nothing else may read as an outage.
+
+test("an outage marked on the server is still an outage once redacted", () => {
+  const marked = asServiceFailure(new BackendApiError("fetch failed", 0));
+  assert.ok(marked instanceof BackendApiError, "the server log lost the original");
+  const redacted = Object.assign(new Error("An error occurred"), {
+    digest: (marked as Error & { digest?: string }).digest,
+  });
+  assert.equal(engagementErrorKind(redacted), "failed");
+});
+
+test("a redacted error with any other digest is our own crash", () => {
+  const redacted = Object.assign(new Error("An error occurred"), {
+    digest: "2162145305",
+  });
+  assert.equal(engagementErrorKind(redacted), "unexpected");
 });

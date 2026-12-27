@@ -29,6 +29,10 @@
     "e2eAuthRequired": {
       "web": "http://localhost:3101",
       "api": "http://localhost:8002"
+    },
+    "e2eProduction": {
+      "web": "http://localhost:3102",
+      "api": "http://localhost:8003"
     }
   }
 }

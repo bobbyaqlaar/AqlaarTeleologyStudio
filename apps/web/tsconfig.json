@@ -30,6 +30,8 @@
     ".next/dev/types/**/*.ts",
     ".next-sso-required/types/**/*.ts",
     ".next-sso-required/dev/types/**/*.ts",
+    ".next-production/types/**/*.ts",
+    ".next-production/dev/types/**/*.ts",
     "**/*.mts"
   ],
   "exclude": ["node_modules"]

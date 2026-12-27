@@ -1,7 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { startTransition } from "react";
 import { AuthRequiredState } from "@/components/engagements/auth-required-state";
+import { EngagementDeniedState } from "@/components/engagements/engagement-denied-state";
 import { LoadFailedState } from "@/components/engagements/load-failed-state";
 import { NamedStateFrame } from "@/components/engagements/named-state-frame";
 import { buttonVariants } from "@/components/ui/button";
@@ -17,6 +20,7 @@ export default function EngagementErrorPage({
   error,
   reset,
 }: EngagementErrorPageProps): React.ReactNode {
+  const router = useRouter();
   const kind = engagementErrorKind(error);
 
   if (kind === "missing") {
@@ -34,17 +38,7 @@ export default function EngagementErrorPage({
   }
 
   if (kind === "denied") {
-    return (
-      <NamedStateFrame
-        tone="auth"
-        title="You cannot see this"
-        description="Your access does not include it. This is not a missing engagement and not a service outage."
-      >
-        <Link href="/engagements" className={cn(buttonVariants())}>
-          Back to engagements
-        </Link>
-      </NamedStateFrame>
-    );
+    return <EngagementDeniedState />;
   }
 
   if (kind === "auth") {
@@ -71,10 +65,16 @@ export default function EngagementErrorPage({
     );
   }
 
+  // `reset` alone re-renders without fetching, so after a failed server load it
+  // could only show this again (PB-152).
+  const loadAgain = (): void => {
+    startTransition(() => {
+      router.refresh();
+      reset();
+    });
+  };
+
   return (
-    <LoadFailedState
-      title="Could not load engagement"
-      onRetry={() => reset()}
-    />
+    <LoadFailedState title="Could not load engagement" onRetry={loadAgain} />
   );
 }

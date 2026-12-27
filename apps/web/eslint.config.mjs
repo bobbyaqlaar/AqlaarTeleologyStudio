@@ -15,6 +15,8 @@ const eslintConfig = defineConfig([
     // The dist dir Playwright's sso-required webServer builds into
     // (OTS_NEXT_DIST_DIR in playwright.config.ts). PB-120.
     ".next-sso-required/**",
+    // The production build playwright.production.config.ts makes. PB-152.
+    ".next-production/**",
   ]),
 ]);
 

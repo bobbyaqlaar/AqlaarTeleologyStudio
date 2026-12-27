@@ -1404,7 +1404,7 @@
       "node_type": "CodebaseFile",
       "language": "typescript",
       "symbols": [],
-      "last_modified": "2026-12-24T20:34:39Z",
+      "last_modified": "2026-12-27T18:09:32Z",
       "id": "apps/web/playwright.config.ts"
     },
     {
@@ -1426,7 +1426,7 @@
       "node_type": "CodebaseFile",
       "language": "typescript",
       "symbols": [],
-      "last_modified": "2026-12-20T03:30:30Z",
+      "last_modified": "2026-12-27T18:11:42Z",
       "id": "apps/web/next.config.ts"
     },
     {
@@ -1591,7 +1591,7 @@
       "node_type": "CodebaseFile",
       "language": "typescript",
       "symbols": [],
-      "last_modified": "2026-12-27T11:17:30Z",
+      "last_modified": "2026-12-27T18:15:09Z",
       "id": "apps/web/e2e/sso-required.spec.ts"
     },
     {
@@ -3170,7 +3170,7 @@
       "symbols": [
         "EngagementErrorPage"
       ],
-      "last_modified": "2026-12-05T19:36:56Z",
+      "last_modified": "2026-12-27T18:11:42Z",
       "id": "apps/web/app/engagements/[id]/error.tsx"
     },
     {
@@ -4675,7 +4675,7 @@
       "symbols": [
         "requireEngagement"
       ],
-      "last_modified": "2026-11-25T12:44:53Z",
+      "last_modified": "2026-12-27T18:11:42Z",
       "id": "apps/web/lib/engagement/require-engagement.ts"
     },
     {
@@ -4683,17 +4683,19 @@
       "language": "typescript",
       "symbols": [
         "EngagementErrorKind",
+        "SERVICE_FAILURE_DIGEST",
+        "asServiceFailure",
         "engagementErrorKind",
         "streamDetailAvailability"
       ],
-      "last_modified": "2026-12-05T19:37:24Z",
+      "last_modified": "2026-12-27T18:11:42Z",
       "id": "apps/web/lib/engagement/engagement-error-kind.ts"
     },
     {
       "node_type": "CodebaseFile",
       "language": "typescript",
       "symbols": [],
-      "last_modified": "2026-12-05T19:35:20Z",
+      "last_modified": "2026-12-27T18:12:01Z",
       "id": "apps/web/lib/engagement/engagement-error-kind.test.ts"
     },
     {
@@ -6624,7 +6626,7 @@
         "portOf",
         "portFromUrl"
       ],
-      "last_modified": "2026-12-09T12:24:45Z",
+      "last_modified": "2026-12-27T18:09:32Z",
       "id": "apps/web/lib/config/endpoints.ts"
     },
     {
@@ -7002,7 +7004,7 @@
       "node_type": "CodebaseFile",
       "language": "typescript",
       "symbols": [],
-      "last_modified": "2026-12-24T20:53:19Z",
+      "last_modified": "2026-12-27T18:09:32Z",
       "id": "apps/web/lib/testing/budgets.test.ts"
     },
     {
@@ -7199,7 +7201,7 @@
       "node_type": "CodebaseFile",
       "language": "typescript",
       "symbols": [],
-      "last_modified": "2026-12-20T03:30:24Z",
+      "last_modified": "2026-12-27T18:09:32Z",
       "id": "apps/web/lib/testing/lint-ignores.test.ts"
     },
     {
@@ -7682,6 +7684,63 @@
       "pillar": null,
       "created_at": "2026-12-27T18:03:19Z",
       "id": "rfc:reviews/pb-113-type-errors.md"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "typescript",
+      "symbols": [],
+      "last_modified": "2026-12-27T18:09:32Z",
+      "id": "apps/web/playwright.production.config.ts"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "typescript",
+      "symbols": [
+        "EngagementUnauthorizedPage"
+      ],
+      "last_modified": "2026-12-27T18:11:42Z",
+      "id": "apps/web/app/engagements/[id]/unauthorized.tsx"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "typescript",
+      "symbols": [
+        "EngagementForbiddenPage"
+      ],
+      "last_modified": "2026-12-27T18:11:42Z",
+      "id": "apps/web/app/engagements/[id]/forbidden.tsx"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "typescript",
+      "symbols": [
+        "EngagementDeniedState"
+      ],
+      "last_modified": "2026-12-27T18:11:42Z",
+      "id": "apps/web/components/engagements/engagement-denied-state.tsx"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "typescript",
+      "symbols": [],
+      "last_modified": "2026-12-27T18:14:46Z",
+      "id": "apps/web/e2e/production-errors.spec.ts"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "PB-152 \u2014 a signed-out deep link says the app is broken",
+      "source_file": ".agent-rfc/designs/pb-152-deep-link-errors.md",
+      "pillar": null,
+      "created_at": "2026-12-27T18:26:55Z",
+      "id": "rfc:designs/pb-152-deep-link-errors.md"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "Review \u2014 pb-152-deep-link-errors",
+      "source_file": ".agent-rfc/reviews/pb-152-deep-link-errors.md",
+      "pillar": null,
+      "created_at": "2026-12-27T18:26:55Z",
+      "id": "rfc:reviews/pb-152-deep-link-errors.md"
     }
   ],
   "edges": [
@@ -12378,6 +12437,11 @@
     {
       "edge_type": "IMPORTS",
       "source": "apps/web/app/engagements/[id]/error.tsx",
+      "target": "apps/web/components/engagements/engagement-denied-state.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/app/engagements/[id]/error.tsx",
       "target": "apps/web/components/engagements/load-failed-state.tsx"
     },
     {
@@ -14369,6 +14433,46 @@
       "edge_type": "IMPORTS",
       "source": "apps/web/lib/closed-lists.test.ts",
       "target": "apps/web/lib/ask/types.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/playwright.production.config.ts",
+      "target": "apps/web/lib/config/endpoints.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/playwright.production.config.ts",
+      "target": "apps/web/lib/testing/budgets.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/app/engagements/[id]/unauthorized.tsx",
+      "target": "apps/web/components/engagements/auth-required-state.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/app/engagements/[id]/forbidden.tsx",
+      "target": "apps/web/components/engagements/engagement-denied-state.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/engagements/engagement-denied-state.tsx",
+      "target": "apps/web/components/engagements/named-state-frame.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/engagements/engagement-denied-state.tsx",
+      "target": "apps/web/components/ui/button.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/engagements/engagement-denied-state.tsx",
+      "target": "apps/web/lib/utils.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/e2e/production-errors.spec.ts",
+      "target": "apps/web/lib/config/endpoints.ts"
     }
   ]
 }

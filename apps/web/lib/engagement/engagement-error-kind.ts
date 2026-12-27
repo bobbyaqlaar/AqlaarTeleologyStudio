@@ -8,6 +8,23 @@ export type EngagementErrorKind =
   | "failed"
   | "unexpected";
 
+/** The one thing about a server error that production lets the browser see. */
+export const SERVICE_FAILURE_DIGEST = "OTS_SERVICE_FAILURE";
+
+/** Marks the error itself, so the server log keeps its status and stack. */
+export function asServiceFailure(error: unknown): Error {
+  const failure = error instanceof Error ? error : new Error(String(error));
+  return Object.assign(failure, { digest: SERVICE_FAILURE_DIGEST });
+}
+
+function isMarkedServiceFailure(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    "digest" in error &&
+    error.digest === SERVICE_FAILURE_DIGEST
+  );
+}
+
 /**
  * 404, 403, 401, a failed call, and a crash in our own render are different
  * facts.
@@ -18,12 +35,10 @@ export type EngagementErrorKind =
  * the service. `"unexpected"` is reserved for an error that carries no
  * evidence the backend was involved at all (`ambiguous-signals`).
  *
- * KNOWN LIMIT: Next.js redacts a SERVER component's error before it reaches a
- * client error boundary, so a server-side API failure arrives as a plain Error
- * and reads "unexpected" here. That is not worse than before — it previously
- * read "failed" and asserted an outage on the same absent evidence — but it is
- * not a full answer either. A client component's error, which is what PB-117
- * was, is not redacted.
+ * In production Next.js redacts a SERVER component's error before a client
+ * error boundary gets it: a plain Error, with only its `digest` kept. So
+ * `requireEngagement` sorts the failure on the server and marks an outage with
+ * SERVICE_FAILURE_DIGEST (PB-152). An unmarked plain Error is our own crash.
  */
 export function engagementErrorKind(error: unknown): EngagementErrorKind {
   if (error instanceof BackendApiError) {
@@ -41,7 +56,7 @@ export function engagementErrorKind(error: unknown): EngagementErrorKind {
   }
   // A call that reached the backend and came back wrong. "The API did not
   // return this view" is TRUE here, and only here.
-  if (error instanceof BackendApiError) {
+  if (error instanceof BackendApiError || isMarkedServiceFailure(error)) {
     return "failed";
   }
   return "unexpected";

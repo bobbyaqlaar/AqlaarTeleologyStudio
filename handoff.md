@@ -2,10 +2,10 @@
 
 **Date:** 2026-12-27
 **Branch:** `main`
-**HEAD:** the commit that carries this file (PB-113, the type errors and the production build).
-Before it: `2c17ef7` (PB-151, the sign-in tests), `158a329` (PB-150, the message beside the buttons), `a8d17e4` (PB-149, leaving saves too), `ad3a716` (the sample client is Zenith Tech), `2ec1310` (PB-148, every action saves first), `965a042` (PB-147 and PB-144, the open editor), `b488af9` (PB-146, the rest of the row), `1052ebd` (PB-143, objectives), `0da9728` (PB-142, e2e), `36dc57e` (PB-141), `146cc00` (PB-129).
+**HEAD:** the commit that carries this file (PB-152, the signed-out deep link).
+Before it: `a3804e2` (PB-113, the type errors and the production build), `2c17ef7` (PB-151, the sign-in tests), `158a329` (PB-150, the message beside the buttons), `a8d17e4` (PB-149, leaving saves too), `ad3a716` (the sample client is Zenith Tech), `2ec1310` (PB-148, every action saves first), `965a042` (PB-147 and PB-144, the open editor), `b488af9` (PB-146, the rest of the row), `1052ebd` (PB-143, objectives), `0da9728` (PB-142, e2e), `36dc57e` (PB-141), `146cc00` (PB-129).
 **Remote:** `origin/main` is at `2c17ef7` (read with `git ls-remote`, 2026-12-27);
-the PB-113 commit is ahead and unpushed. Measure it, never copy: `git rev-list --count origin/main..HEAD`.
+the PB-113 and PB-152 commits are ahead and unpushed. Measure it, never copy: `git rev-list --count origin/main..HEAD`.
 **Do not push unless asked.** It has therefore run on this machine only,
 and the e2e suite always has: CI does not run it.
 
@@ -54,7 +54,8 @@ always on the stream the page shows. **PB-150** the same day: Save, Submit, Appr
 Reject and Reset answer directly under their buttons. **PB-151** the same day: the
 nine sign-in tests pass (they fail with 401 on a Keycloak container older than the realm file).
 **PB-113's type errors** the same day: 37 → 0, the web app builds for production, and CI builds it.
-**Next, recommended:** PB-152 (needed that build), then PB-126, then PB-110,
+**PB-152** the same day: on a production build, a direct link says *Sign in required* (HTTP 401), *You cannot see this* (403) or *Could not load engagement* (500) instead of blaming the app.
+**Next, recommended:** PB-126, then PB-110,
 S16, PB-139, PB-105, PB-140, PB-108 → PB-109; the four review passes fit anywhere. PB-130's remaining half is the owner's (size the Docker VM,
 OPERATIONS § 2.4a; it is still 4 GB).
 
@@ -101,10 +102,11 @@ own design and review record.
 | `a8d17e4` | PB-149 | **Leaving Target State saves unsaved edits.** `lib/navigation/use-save-on-leave.ts`: links are held until the save is in, Back saves on the way out, reload and close ask. 4 new e2e tests, 12 mutations |
 | `158a329` | PB-150 | **Target State answers beside the button that was clicked.** The banner state has a `place`: under the editor's buttons for save and status changes, the top for the rest. 1 new e2e test, 8 mutations |
 | PB-151 commit | PB-151 | **The sign-in tests wait for a way in before choosing one**, use two distinct names, and expect the deep link's own wording. Test files only; 9 passed, 3 mutations |
-| PB-113 commit | PB-113 | **The web app builds for production.** `next build` exited 1 on 37 type errors and no CI job ran one. Now 0 errors, ratchet 0, a blocking `npm run build` step. The errors hid crashes on `custom-*` processes in the presenter, the agent schedule and the field map, and Ask buttons with no text. 4 new tests, 8 mutations. 14 lint errors stay open |
+| `a3804e2` | PB-113 | **The web app builds for production.** `next build` exited 1 on 37 type errors and no CI job ran one. Now 0 errors, ratchet 0, a blocking `npm run build` step. The errors hid crashes on `custom-*` processes in the presenter, the agent schedule and the field map, and Ask buttons with no text. 4 new tests, 8 mutations. 14 lint errors stay open |
+| PB-152 commit | PB-152 | **A direct link says what is wrong.** `requireEngagement` sorts the failure on the server, because production redacts it before `error.tsx`. 401 and 403 through Next's experimental `authInterrupts` (owner's decision), an outage by a fixed `digest`. New `npm run test:e2e:production`: 7 failed, 2 passed before; 10 passed after |
 
 Rows opened by that work and still open: **PB-126**, **PB-130** (now
-owner-only), **PB-145**, **PB-152** (a signed-out deep link). PB-120, PB-123, PB-131, PB-132, PB-133 and PB-134 are archived.
+owner-only), **PB-145**. PB-120, PB-123, PB-131, PB-132, PB-133 and PB-134 are archived.
 Rows archived: PB-118, PB-119, PB-122 (by `5b9be61`), PB-125, PB-127, PB-128.
 
 ---
@@ -158,11 +160,11 @@ Fuseki's thesaurus searches, not drafting, and the journey does not wait for it
 ## 2. Tests and the gates
 
 `docs/review-levers.md` § Repo gates is the authoritative, current list. The
-figures, re-measured 2026-12-27 with PB-113:
+figures, re-measured 2026-12-27 with PB-152:
 
 | Gate | Reading |
 |------|---------|
-| Unit — `cd apps/web && npm test` | **279 passed** |
+| Unit — `cd apps/web && npm test` | **281 passed** |
 | API — `uv run --with-requirements services/api/requirements.txt --with pytest -- python -m pytest services/api/tests` | **555 passed, 1 skipped** (the opt-in live ollama test) |
 | `npx tsc --noEmit` | **0 errors**, and the ratchet is 0 (PB-113) |
 | `npm run build` in `apps/web` | exit 0; a blocking CI step since PB-113 |
@@ -200,6 +202,9 @@ figures, re-measured 2026-12-27 with PB-113:
   when Keycloak is down; when it is up it needs `OTS_E2E_SSO_PASSWORD_ALEX` and
   `_JORDAN` in the shell (they are in `.env`), or it fails. **The sign-in
   tests, `sso-login` and `sso-required` together: 9 passed** in 33.7s (PB-151).
+- **`npm run test:e2e:production`** (`playwright.production.config.ts`, PB-152) is
+  its own suite on a production build: 10 passed, no Docker service needed. The
+  dev server cannot show what it checks. No CI job runs it yet.
 - **`tsc` errors only under a generated dist dir are a broken file, not yours.** Playwright's `sso-required`
   server, stopped mid-write, can leave `.next-sso-required/dev/types/routes.d.ts`
   cut short; `tsc` then stops at its syntax errors (it said 19). The next e2e run

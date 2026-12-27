@@ -177,8 +177,11 @@ test.describe("SSO required API", () => {
     });
 
     // Direct URL on purpose: the deep link is what is under test. It is answered
-    // by app/engagements/[id]/error.tsx, whose title is not the list's.
-    await page.goto(`${REQUIRED_WEB}/engagements/${engagementId}/streams`);
+    // by app/engagements/[id]/unauthorized.tsx, whose title is not the list's.
+    const response = await page.goto(
+      `${REQUIRED_WEB}/engagements/${engagementId}/streams`,
+    );
+    expect(response?.status()).toBe(401);
 
     await expect(page.getByText("Sign in required")).toBeVisible();
     await expect(page.getByText("This workspace requires SSO.")).toBeVisible();

@@ -78,6 +78,8 @@ Without a key, gap analysis still returns heuristic suggestions, and the **Gap s
 
 In the web header, use **Sign in with SSO**. When you are not signed in (optional or off auth), the **Role** radio sets consultant vs stakeholder and sends demo identity headers. After SSO, the header shows your name and **Sign out**. The engagement list and workspace pages show **sign-in**, **couldn't load**, or **empty** as separate states — a 401 is not “no engagements yet”, and a failed request (5xx or unreachable) is not sample records.
 
+A direct link to an engagement works the same way. If you are signed out it says **Sign in required**, and signing in brings you back to that page. If your access does not include it, it says **You cannot see this**. If the service is down it says **Could not load engagement**, and **Try again** loads it once the service is back. **This screen failed to render** means a fault in the app itself.
+
 ### 1.6 Ingestion pipeline (admin)
 
 Regenerate the generic (APQC) and telecom (eTOM) baselines after updating `ReferenceDocs/`:

@@ -16,6 +16,7 @@
 # next.js
 /.next/
 /.next-sso-required/
+/.next-production/
 /out/
 
 # production

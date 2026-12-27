@@ -42,7 +42,7 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
-      testIgnore: /sso-required\.spec\.ts/,
+      testIgnore: /(sso-required|production-errors)\.spec\.ts/,
       use: { ...devices["Desktop Chrome"] },
     },
     {

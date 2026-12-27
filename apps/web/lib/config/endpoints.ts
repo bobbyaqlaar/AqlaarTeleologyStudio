@@ -18,7 +18,9 @@ export type EndpointKey =
   | "profiles.e2e.web"
   | "profiles.e2e.api"
   | "profiles.e2eAuthRequired.web"
-  | "profiles.e2eAuthRequired.api";
+  | "profiles.e2eAuthRequired.api"
+  | "profiles.e2eProduction.web"
+  | "profiles.e2eProduction.api";
 
 function lookup(key: EndpointKey): string {
   let node: unknown = endpointsConfig;

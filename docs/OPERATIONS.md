@@ -368,6 +368,8 @@ cd apps/web && npm run test:e2e
 
 Playwright starts all four webServer entries whichever project you select — default web and API, and the required-mode web and API for project `sso-required`. **Every one of those ports comes from `apps/web/config/endpoints.json`** (PB-118), not from `playwright.config.ts`: today **:3100** / **:8000** and **:3101** / **:8002**. The auth-required API moved off :8001 on 2026-12-09 because another project's container holds it and answers 404, which Playwright's readiness rule (`statusCode >= 200 && statusCode < 404`) reads as *absent*, aborting the whole run. If a port is taken, change the file, not the code. Specs: `consultant-flow`, `demo-script`, `sso-login`, `sso-required`, `reality-scoped-edit` (Reality panes + scoped PATCH 200/403); `sso-required` covers unauth required-mode UI reads before post-SSO success and **fails closed** if Keycloak is down. Keycloak remains required for SSO specs.
 
+`npm run test:e2e:production` is separate (`playwright.production.config.ts`, PB-152): it makes a production build in `.next-production`, starts it on `profiles.e2eProduction.web` (**:3102**) and answers it from the spec's own API on **:8003**. It needs no Docker service. It is the only test of what a visitor sees when the API answers 401, 403, 404 or 5xx, or is down, because Next.js hides server errors from the browser only in production.
+
 ### 6.2 Manual QA
 
 See [manual-test-script.md](./manual-test-script.md).

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -11,12 +11,15 @@ const WEB = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 /**
  * Every Next dist dir the app is configured to build into: the `distDir`
- * default in next.config.ts, and every OTS_NEXT_DIST_DIR a Playwright
- * webServer sets. Parsed from those files, so a new one cannot be missed.
+ * default in next.config.ts, and every OTS_NEXT_DIST_DIR a webServer sets in
+ * any Playwright config. Parsed from those files, so a new one cannot be missed.
  */
 function configuredDistDirs(): string[] {
   const next = readFileSync(join(WEB, "next.config.ts"), "utf8");
-  const playwright = readFileSync(join(WEB, "playwright.config.ts"), "utf8");
+  const playwright = readdirSync(WEB)
+    .filter((name) => /^playwright.*\.config\.ts$/.test(name))
+    .map((name) => readFileSync(join(WEB, name), "utf8"))
+    .join("\n");
   const dirs = [
     ...next.matchAll(/OTS_NEXT_DIST_DIR\s*\?\?\s*"([^"]+)"/g),
     ...playwright.matchAll(/OTS_NEXT_DIST_DIR:\s*"([^"]+)"/g),
@@ -33,6 +36,10 @@ test("the dist-dir parse finds the directories it exists to check", () => {
   assert.ok(
     dirs.includes(".next-sso-required"),
     `playwright.config.ts's sso-required dist dir not found in ${JSON.stringify(dirs)}`,
+  );
+  assert.ok(
+    dirs.includes(".next-production"),
+    `playwright.production.config.ts's dist dir not found in ${JSON.stringify(dirs)}`,
   );
 });
 

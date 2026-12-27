@@ -1,18 +1,33 @@
-import { notFound } from "next/navigation";
+import { forbidden, notFound, unauthorized } from "next/navigation";
 import { engagementService } from "@/lib/services/engagement-service";
 import type { Engagement } from "@/lib/types";
-import { engagementErrorKind } from "./engagement-error-kind";
+import { asServiceFailure, engagementErrorKind } from "./engagement-error-kind";
 
-/** Loads the engagement. A 404 is not found. Other failures still throw. */
+/**
+ * Loads the engagement for a page, on the server.
+ *
+ * The failure is sorted HERE because this is the last place that has it: in
+ * production Next.js hands the error boundary a redacted copy (PB-152). 401,
+ * 403 and 404 go to their own files with their own HTTP status. An outage
+ * reaches `error.tsx`, marked, with HTTP 500: a page cannot send 503.
+ */
 export async function requireEngagement(id: string): Promise<Engagement> {
   let engagement: Engagement | null;
   try {
     engagement = await engagementService.get(id);
   } catch (error: unknown) {
-    if (engagementErrorKind(error) === "missing") {
-      notFound();
+    switch (engagementErrorKind(error)) {
+      case "auth":
+        unauthorized();
+      case "denied":
+        forbidden();
+      case "missing":
+        notFound();
+      case "failed":
+        throw asServiceFailure(error);
+      default:
+        throw error;
     }
-    throw error;
   }
   if (!engagement) {
     notFound();
