@@ -6474,9 +6474,11 @@
         "fuseki_jvm_args",
         "heap_mib",
         "test_fuseki_runs_the_same_bounded_heap_locally_and_in_ci",
-        "test_a_deploy_runs_only_when_switched_on_and_never_without_a_command"
+        "test_a_deploy_runs_only_when_switched_on_and_never_without_a_command",
+        "test_a_deploy_asks_for_the_web_ci_of_the_commit_it_deploys",
+        "test_only_a_successful_ci_run_lets_the_deploy_go_on"
       ],
-      "last_modified": "2026-12-27T19:23:29Z",
+      "last_modified": "2026-12-27T19:52:57Z",
       "id": "services/api/tests/test_ci_workflow_refs.py"
     },
     {
@@ -7758,6 +7760,22 @@
       "pillar": null,
       "created_at": "2026-12-27T19:26:58Z",
       "id": "rfc:reviews/pb-153-deploy-switch.md"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "PB-154 \u2014 a deploy could go out while the web CI is red",
+      "source_file": ".agent-rfc/designs/pb-154-deploy-needs-web-ci.md",
+      "pillar": null,
+      "created_at": "2026-12-27T19:57:22Z",
+      "id": "rfc:designs/pb-154-deploy-needs-web-ci.md"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "Review \u2014 pb-154-deploy-needs-web-ci",
+      "source_file": ".agent-rfc/reviews/pb-154-deploy-needs-web-ci.md",
+      "pillar": null,
+      "created_at": "2026-12-27T19:57:22Z",
+      "id": "rfc:reviews/pb-154-deploy-needs-web-ci.md"
     }
   ],
   "edges": [

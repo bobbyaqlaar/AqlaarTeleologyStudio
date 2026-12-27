@@ -15,8 +15,12 @@ not depend on a package the gate's own environment does not declare.
 from __future__ import annotations
 
 import json
+import os
 import re
+import subprocess
 from pathlib import Path
+
+import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 WORKFLOW_DIR = REPO_ROOT / ".github" / "workflows"
@@ -317,3 +321,80 @@ def test_a_deploy_runs_only_when_switched_on_and_never_without_a_command() -> No
         block = steps[guard : steps.index("      - name:", guard + 10)]
         assert 'if [ -z "${DEPLOY_COMMAND' in block and "exit 1" in block, name
         assert "continue-on-error" not in block, name
+
+
+REQUIRE_CI = REPO_ROOT / ".github" / "scripts" / "require-ci-success.sh"
+
+
+def test_a_deploy_asks_for_the_web_ci_of_the_commit_it_deploys() -> None:
+    """PB-154. The deploys start on the Python CI alone, so they have to ask
+    about the web CI, before anything is built or deployed."""
+    for name in DEPLOYS:
+        text = (WORKFLOW_DIR / name).read_text(encoding="utf-8")
+        steps = text.partition("    steps:\n")[2]
+        start = steps.find('- name: "Require the web CI')
+        assert start >= 0, f"{name}: does not ask for the web CI"
+        block = steps[start : steps.index("\n      - ", start)]
+        assert "run: bash .github/scripts/require-ci-success.sh ci-web.yml" in block
+        assert "SHA: ${{ github.event.workflow_run.head_sha }}" in block, name
+        assert "BRANCH: ${{ github.event.workflow_run.head_branch }}" in block, name
+        assert "continue-on-error" not in block and "if:" not in block, name
+        assert start < steps.index("gcp-auth@"), f"{name}: asks after logging in"
+        assert re.search(r"^      actions: read\b", text, re.MULTILINE), name
+    # A filtered web CI would leave some commits with no run to ask about.
+    web = WEB_CI.read_text(encoding="utf-8")
+    assert re.search(r"^on: \[push, pull_request\]$", web, re.MULTILINE)
+
+
+@pytest.mark.parametrize(
+    ("answers", "code", "asked"),
+    [
+        (["completed success"], 0, 1),
+        (["completed failure", "completed success"], 1, 1),
+        (["completed cancelled", "completed success"], 1, 1),
+        (["in_progress ", "completed success"], 0, 2),
+        (["none", "completed success"], 0, 2),
+        (["ERROR", "completed success"], 0, 2),
+        (["ERROR", "completed failure"], 1, 2),
+        (["in_progress "], 1, 3),
+    ],
+)
+def test_only_a_successful_ci_run_lets_the_deploy_go_on(
+    tmp_path: Path, answers: list[str], code: int, asked: int
+) -> None:
+    """Runs the real script against a `gh` that gives these answers in turn, and
+    then the last one again. Three questions is all the time it is given."""
+    (tmp_path / "answers").write_text("\n".join(answers) + "\n", encoding="utf-8")
+    fake = tmp_path / "gh"
+    fake.write_text(
+        "#!/usr/bin/env bash\n"
+        f'cd "{tmp_path}"\n'
+        'echo "$*" >> calls\n'
+        "n=$(wc -l < calls); total=$(wc -l < answers)\n"
+        'line=$(sed -n "$((n < total ? n : total))p" answers)\n'
+        '[ "$line" = ERROR ] && { echo "HTTP 502" >&2; exit 1; }\n'
+        'echo "$line"\n',
+        encoding="utf-8",
+    )
+    fake.chmod(0o755)
+    result = subprocess.run(
+        ["bash", str(REQUIRE_CI), "ci-web.yml"],
+        env={
+            "PATH": f"{tmp_path}{os.pathsep}{os.environ['PATH']}",
+            "SHA": "abc123",
+            "BRANCH": "main",
+            "ATTEMPTS": "3",
+            "PAUSE_SECONDS": "0",
+        },
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    assert result.returncode == code, result.stdout + result.stderr
+    calls = (tmp_path / "calls").read_text(encoding="utf-8").splitlines()
+    assert len(calls) == asked, calls
+    for wanted in ("--workflow ci-web.yml", "--commit abc123", "--branch main"):
+        assert wanted in calls[0]
+    assert "--event push" in calls[0]
+    assert "ci-web.yml" in result.stdout and "abc123" in result.stdout

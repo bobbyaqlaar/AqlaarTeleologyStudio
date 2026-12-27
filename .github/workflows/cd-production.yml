@@ -48,6 +48,7 @@ jobs:
       # HITL feedback went with the Phoenix sync (contract/ops/v1) — promoting
       # feedback into a dataset is an evals-data feature, not a deploy.
       contents: read
+      actions: read     # the web CI's result, for the first check below
       packages: write   # only used if a Dockerfile is present — see build-push-ghcr
 
     env:
@@ -60,6 +61,16 @@ jobs:
           ref: ${{ github.event.workflow_run.head_sha }}
           token: ${{ secrets.GITHUB_TOKEN }}
           fetch-depth: 0
+      # The Python CI started this run. The web CI is a workflow of its own, and
+      # a commit it rejects must not ship either (PB-154). It fails rather than
+      # skips: a green run here has to mean a deploy.
+      - name: "Require the web CI to have passed"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: bash .github/scripts/require-ci-success.sh ci-web.yml
       # The provider for the redaction, smoke and Ops settings steps below, and
       # the release the composite actions are taken from (AgentSmith 3.0.0: no
       # copy of AgentSmith is kept here).
