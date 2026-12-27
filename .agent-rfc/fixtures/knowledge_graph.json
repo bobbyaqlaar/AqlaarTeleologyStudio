@@ -2722,7 +2722,7 @@
       "symbols": [
         "TeleologyWorkspace"
       ],
-      "last_modified": "2026-11-23T09:45:05Z",
+      "last_modified": "2026-12-27T00:22:28Z",
       "id": "apps/web/components/teleology/teleology-workspace.tsx"
     },
     {
@@ -2740,7 +2740,7 @@
       "symbols": [
         "TeleologyRowEditor"
       ],
-      "last_modified": "2026-11-23T04:16:21Z",
+      "last_modified": "2026-12-27T00:03:25Z",
       "id": "apps/web/components/teleology/teleology-row-editor.tsx"
     },
     {
@@ -7527,6 +7527,49 @@
       "pillar": null,
       "created_at": "2026-12-26T23:40:10Z",
       "id": "rfc:reviews/pb-146-draft-beside-everything.md"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "typescript",
+      "symbols": [
+        "OutcomeFields",
+        "openRow",
+        "fieldsFromRow",
+        "fieldsToSave",
+        "unsavedFields"
+      ],
+      "last_modified": "2026-12-27T00:03:25Z",
+      "id": "apps/web/lib/teleology/open-row.ts"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "typescript",
+      "symbols": [],
+      "last_modified": "2026-12-27T00:01:11Z",
+      "id": "apps/web/lib/teleology/open-row.test.ts"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "typescript",
+      "symbols": [],
+      "last_modified": "2026-12-27T00:24:29Z",
+      "id": "apps/web/e2e/target-state-draft.spec.ts"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "PB-147 and PB-144 \u2014 a draft saves the open editor first, and the editor is on the right row",
+      "source_file": ".agent-rfc/designs/pb-147-draft-saves-open-edits.md",
+      "pillar": null,
+      "created_at": "2026-12-27T00:28:21Z",
+      "id": "rfc:designs/pb-147-draft-saves-open-edits.md"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "Review \u2014 pb-147-draft-saves-open-edits",
+      "source_file": ".agent-rfc/reviews/pb-147-draft-saves-open-edits.md",
+      "pillar": null,
+      "created_at": "2026-12-27T00:28:21Z",
+      "id": "rfc:reviews/pb-147-draft-saves-open-edits.md"
     }
   ],
   "edges": [
@@ -10633,6 +10676,11 @@
     {
       "edge_type": "IMPORTS",
       "source": "apps/web/components/teleology/teleology-workspace.tsx",
+      "target": "apps/web/lib/teleology/open-row.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/teleology/teleology-workspace.tsx",
       "target": "apps/web/lib/api/workspace-load.ts"
     },
     {
@@ -10704,6 +10752,11 @@
       "edge_type": "IMPORTS",
       "source": "apps/web/components/teleology/teleology-row-editor.tsx",
       "target": "apps/web/lib/constants/function-units.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/teleology/teleology-row-editor.tsx",
+      "target": "apps/web/lib/teleology/open-row.ts"
     },
     {
       "edge_type": "IMPORTS",
@@ -14149,6 +14202,41 @@
       "edge_type": "IMPORTS",
       "source": "services/api/tests/test_route_handlers.py",
       "target": "main.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/lib/teleology/open-row.ts",
+      "target": "apps/web/lib/types/index.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/lib/teleology/open-row.test.ts",
+      "target": "apps/web/lib/teleology/open-row.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/lib/teleology/open-row.test.ts",
+      "target": "apps/web/lib/types/index.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/e2e/target-state-draft.spec.ts",
+      "target": "apps/web/e2e/lib/api.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/e2e/target-state-draft.spec.ts",
+      "target": "apps/web/lib/config/endpoints.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/e2e/target-state-draft.spec.ts",
+      "target": "apps/web/lib/testing/budgets.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/e2e/target-state-draft.spec.ts",
+      "target": "apps/web/lib/types/index.ts"
     }
   ]
 }

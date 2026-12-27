@@ -12,6 +12,13 @@ import { WorkspaceLoadSwitch } from "@/components/engagements/workspace-load-swi
 import { StatusBanner } from "@/components/shared/status-banner";
 import { teleologyService } from "@/lib/services/teleology-service";
 import {
+  fieldsFromRow,
+  fieldsToSave,
+  openRow,
+  unsavedFields,
+  type OutcomeFields,
+} from "@/lib/teleology/open-row";
+import {
   runWorkspaceLoad,
   workspaceKindForPayload,
   type WorkspaceLoadKind,
@@ -74,7 +81,13 @@ export function TeleologyWorkspace({
   const [activeStream, setActiveStream] = useState<string>(
     loadedStreams[0] ?? "",
   );
-  const [selectedRow, setSelectedRow] = useState<TeleologyRow | null>(null);
+  const [pickedRowId, setPickedRowId] = useState<string | null>(null);
+  // Unsaved edits, with the row they were made on: once that row is replaced
+  // or another is open, they no longer apply.
+  const [edits, setEdits] = useState<{
+    row: TeleologyRow;
+    fields: OutcomeFields;
+  } | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadKind, setLoadKind] = useState<WorkspaceLoadKind>("ok");
   const [saving, setSaving] = useState(false);
@@ -95,22 +108,18 @@ export function TeleologyWorkspace({
     setBanner({ variant, message });
   };
 
+  /** Replaces the rows without unmounting the page. */
+  const reloadMatrix = useCallback(async (): Promise<void> => {
+    await runWorkspaceLoad(async () => {
+      setMatrix(await teleologyService.getMatrix(engagementId));
+    }, setLoadKind);
+  }, [engagementId]);
+
   const loadMatrix = useCallback(async (): Promise<void> => {
     setLoading(true);
-    await runWorkspaceLoad(async () => {
-      const data = await teleologyService.getMatrix(engagementId);
-      setMatrix(data);
-      setSelectedRow((current) => {
-        if (!current) {
-          return data.rows[0] ?? null;
-        }
-        return (
-          data.rows.find((row) => row.id === current.id) ?? data.rows[0] ?? null
-        );
-      });
-    }, setLoadKind);
+    await reloadMatrix();
     setLoading(false);
-  }, [engagementId, setSelectedRow]);
+  }, [reloadMatrix]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -137,6 +146,12 @@ export function TeleologyWorkspace({
     return matrix.rows.filter((row) => row.streamType === activeStream);
   }, [matrix, activeStream]);
 
+  const selectedRow = openRow(streamRows, pickedRowId);
+  const fields =
+    selectedRow && edits?.row === selectedRow
+      ? edits.fields
+      : selectedRow && fieldsFromRow(selectedRow);
+
   const existingFunctionUnits = useMemo(
     () =>
       new Set(
@@ -159,19 +174,13 @@ export function TeleologyWorkspace({
       ...matrix,
       rows: matrix.rows.map((row) => (row.id === updated.id ? updated : row)),
     });
-    setSelectedRow(updated);
   };
 
   const selectedRowEditable =
     selectedRow != null && canEditUnit(selectedRow.functionUnit);
 
-  const handleSave = async (
-    draft: Pick<
-      TeleologyRow,
-      "objectives" | "gaps" | "ambitions" | "orgAmbitions"
-    >,
-  ): Promise<void> => {
-    if (!selectedRow || !selectedRowEditable) {
+  const handleSave = async (): Promise<void> => {
+    if (!selectedRow || !fields || !selectedRowEditable) {
       return;
     }
     setSaving(true);
@@ -180,7 +189,7 @@ export function TeleologyWorkspace({
       const updated = await teleologyService.updateRow(
         engagementId,
         selectedRow.id,
-        draft,
+        fieldsToSave(fields),
       );
       refreshRow(updated);
       notifyWizardProgressChanged();
@@ -289,14 +298,39 @@ export function TeleologyWorkspace({
     if (!canEditAll || !activeStream) {
       return;
     }
+    // The row that was edited, which need not be the one open now: the reload
+    // below replaces them all.
+    const edited = edits && matrix?.rows.includes(edits.row) ? edits : null;
+    const unsaved = edited && unsavedFields(edited.row, edited.fields);
     setDrafting(true);
     setBanner(null);
+    if (edited && unsaved) {
+      try {
+        refreshRow(
+          await teleologyService.updateRow(
+            engagementId,
+            edited.row.id,
+            unsaved,
+          ),
+        );
+        notifyWizardProgressChanged();
+      } catch (error: unknown) {
+        showBanner(
+          "error",
+          "Your changes could not be saved, so nothing was drafted" +
+            (error instanceof Error ? `: ${error.message}` : "."),
+        );
+        setDrafting(false);
+        return;
+      }
+    }
+    const saved = unsaved ? "Your changes were saved. " : "";
     try {
       const result = await agentService.draftTeleology(
         engagementId,
         activeStream,
       );
-      await loadMatrix();
+      await reloadMatrix();
       notifyWizardProgressChanged();
       const touched = result.rows.filter(
         (row) => row.action !== "skipped_not_draft",
@@ -304,7 +338,7 @@ export function TeleologyWorkspace({
       const skipped = result.rows.length - touched;
       showBanner(
         "success",
-        `AI drafted ${touched} row(s)` +
+        `${saved}AI drafted ${touched} row(s)` +
           (skipped > 0
             ? ` (${skipped} kept — already in review/approved)`
             : "") +
@@ -314,8 +348,8 @@ export function TeleologyWorkspace({
       showBanner(
         "error",
         error instanceof Error
-          ? `Drafting failed: ${error.message}`
-          : "Drafting failed.",
+          ? `${saved}Drafting failed: ${error.message}`
+          : `${saved}Drafting failed.`,
       );
     }
     setDrafting(false);
@@ -338,7 +372,7 @@ export function TeleologyWorkspace({
         return;
       }
       await loadMatrix();
-      setSelectedRow(created);
+      setPickedRowId(created.id);
       notifyWizardProgressChanged();
       const label =
         directory.find((unit) => unit.id === addFunctionUnit)?.label ??
@@ -383,10 +417,7 @@ export function TeleologyWorkspace({
           streamDisplays={streamDisplays}
           onSelect={(streamType) => {
             setActiveStream(streamType);
-            const nextRow = matrix.rows.find(
-              (row) => row.streamType === streamType && !row.functionUnit,
-            );
-            setSelectedRow(nextRow ?? null);
+            setPickedRowId(null);
           }}
         />
         <p className="text-xs text-muted-foreground">
@@ -461,7 +492,7 @@ export function TeleologyWorkspace({
                         size="sm"
                         variant="outline"
                         className="gap-1.5"
-                        disabled={!addFunctionUnit || saving}
+                        disabled={!addFunctionUnit || saving || drafting}
                         onClick={() => void handleAddFunctionRow()}
                       >
                         <Plus className="size-4" />
@@ -477,7 +508,7 @@ export function TeleologyWorkspace({
           <TeleologyMatrixTable
             rows={streamRows}
             selectedRowId={selectedRow?.id ?? null}
-            onSelect={setSelectedRow}
+            onSelect={(row) => setPickedRowId(row.id)}
             streamDisplay={activeDisplay}
             enterpriseFunctions={enterpriseFunctions}
             functionUnits={engagementFunctionUnits}
@@ -486,6 +517,11 @@ export function TeleologyWorkspace({
 
         <TeleologyRowEditor
           row={selectedRow}
+          fields={fields}
+          onFieldsChange={(next) =>
+            selectedRow && setEdits({ row: selectedRow, fields: next })
+          }
+          locked={drafting}
           canEdit={selectedRowEditable}
           canApprove={canApprove}
           canApproveRow={
@@ -493,7 +529,7 @@ export function TeleologyWorkspace({
               ? canStakeholderApproveRow(selectedRow, functionUnits)
               : false
           }
-          saving={saving}
+          saving={saving || drafting}
           streamDisplay={
             selectedRow
               ? (displayById.get(selectedRow.streamType) ?? activeDisplay)
@@ -501,7 +537,7 @@ export function TeleologyWorkspace({
           }
           enterpriseFunctions={enterpriseFunctions}
           functionUnits={engagementFunctionUnits}
-          onSave={(draft) => void handleSave(draft)}
+          onSave={() => void handleSave()}
           onSubmit={() => void handleSubmit()}
           onApprove={() => void handleApprove()}
           onReject={() => void handleReject()}

@@ -1,14 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { Check, RotateCcw, Send, X } from "lucide-react";
 import { resolveEnterpriseFunctions } from "@/lib/constants/function-units";
+import type { OutcomeFields } from "@/lib/teleology/open-row";
 import type { StreamDisplayInfo } from "@/lib/process/current-flow-model";
 import type {
   EnterpriseFunction,
   FunctionalUnit,
-  OrgAmbitions,
-  TeleologyObjective,
   TeleologyRow,
 } from "@/lib/types";
 import { ObjectivesEditor } from "@/components/teleology/objectives-editor";
@@ -20,6 +18,10 @@ import { cn } from "@/lib/utils";
 
 interface TeleologyRowEditorProps {
   row: TeleologyRow | null;
+  fields: OutcomeFields | null;
+  onFieldsChange: (fields: OutcomeFields) => void;
+  /** Read-only for now: a draft is about to replace the row. */
+  locked: boolean;
   canEdit: boolean;
   canApprove: boolean;
   canApproveRow: boolean;
@@ -27,35 +29,18 @@ interface TeleologyRowEditorProps {
   streamDisplay?: StreamDisplayInfo | null;
   enterpriseFunctions?: EnterpriseFunction[];
   functionUnits?: FunctionalUnit[];
-  onSave: (
-    draft: Pick<
-      TeleologyRow,
-      "objectives" | "gaps" | "ambitions" | "orgAmbitions"
-    >,
-  ) => void;
+  onSave: () => void;
   onSubmit: () => void;
   onApprove: () => void;
   onReject: () => void;
   onResetToDraft: () => void;
 }
 
-function objectivesFromRow(row: TeleologyRow): TeleologyObjective[] {
-  if (row.objectives && row.objectives.length > 0) {
-    return row.objectives;
-  }
-  return (row.goals ?? []).map((statement, index) => ({
-    id: `syn-${index}`,
-    statement,
-    kpi: "",
-    currentValue: "",
-    targetValue: "",
-    horizon: "",
-    ownerFunctionId: null,
-  }));
-}
-
 export function TeleologyRowEditor({
   row,
+  fields,
+  onFieldsChange,
+  locked,
   canEdit,
   canApprove,
   canApproveRow,
@@ -73,30 +58,8 @@ export function TeleologyRowEditor({
     enterpriseFunctions,
     functionUnits,
   );
-  const [objectives, setObjectives] = useState<TeleologyObjective[]>([]);
-  const [gaps, setGaps] = useState<string[]>([]);
-  const [ambitions, setAmbitions] = useState<string[]>([]);
-  const [orgAmbitions, setOrgAmbitions] = useState<OrgAmbitions>({
-    revenue: [],
-    cost: [],
-    cx: [],
-    ttm: [],
-  });
 
-  useEffect(() => {
-    if (!row) {
-      return;
-    }
-    const timer = window.setTimeout(() => {
-      setObjectives(objectivesFromRow(row));
-      setGaps(row.gaps);
-      setAmbitions(row.ambitions);
-      setOrgAmbitions(row.orgAmbitions);
-    }, 0);
-    return () => window.clearTimeout(timer);
-  }, [row]);
-
-  if (!row) {
+  if (!row || !fields) {
     return (
       <div className="rounded-lg border border-dashed border-border p-6 text-sm text-muted-foreground">
         Select a matrix row to edit target outcomes.
@@ -111,7 +74,7 @@ export function TeleologyRowEditor({
     streamDisplay?.label ?? streamDisplay?.shortLabel ?? row.streamType;
   const streamShort =
     streamDisplay?.shortLabel ?? streamDisplay?.label ?? row.streamType;
-  const readOnly = !canEdit || row.approvalStatus === "approved";
+  const readOnly = locked || !canEdit || row.approvalStatus === "approved";
 
   return (
     <div className="space-y-5 rounded-lg border border-border bg-card p-4">
@@ -135,36 +98,38 @@ export function TeleologyRowEditor({
       </div>
 
       <ObjectivesEditor
-        objectives={objectives}
+        objectives={fields.objectives}
         enterpriseFunctions={directory}
         disabled={readOnly}
-        onChange={setObjectives}
+        onChange={(objectives) => onFieldsChange({ ...fields, objectives })}
       />
 
       <StringListField
         id="gaps"
         label="Gaps"
         description="Current blockers preventing the target."
-        items={gaps}
+        items={fields.gaps}
         disabled={readOnly}
         placeholder="Add gap…"
-        onChange={setGaps}
+        onChange={(gaps) => onFieldsChange({ ...fields, gaps })}
       />
 
       <StringListField
         id="ambitions"
         label="Ambitions"
         description="Aspirational improvements beyond the committed targets."
-        items={ambitions}
+        items={fields.ambitions}
         disabled={readOnly}
         placeholder="Add ambition…"
-        onChange={setAmbitions}
+        onChange={(ambitions) => onFieldsChange({ ...fields, ambitions })}
       />
 
       <OrgThemeSection
-        orgAmbitions={orgAmbitions}
+        orgAmbitions={fields.orgAmbitions}
         disabled={readOnly}
-        onChange={setOrgAmbitions}
+        onChange={(orgAmbitions) =>
+          onFieldsChange({ ...fields, orgAmbitions })
+        }
       />
 
       <div className="flex flex-wrap gap-2 border-t border-border pt-4">
@@ -173,16 +138,7 @@ export function TeleologyRowEditor({
             <Button
               size="sm"
               disabled={saving}
-              onClick={() =>
-                onSave({
-                  objectives: objectives.filter((item) =>
-                    item.statement.trim(),
-                  ),
-                  gaps,
-                  ambitions,
-                  orgAmbitions,
-                })
-              }
+              onClick={onSave}
             >
               Save outcomes
             </Button>
