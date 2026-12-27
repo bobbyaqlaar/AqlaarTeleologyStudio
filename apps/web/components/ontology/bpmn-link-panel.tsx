@@ -1,14 +1,14 @@
 "use client";
 
 import { Link2, Unlink } from "lucide-react";
-import { FUNCTION_UNIT_MAP } from "@/lib/constants/function-units";
-import type { FunctionalUnit, OwlClass } from "@/lib/types";
+import { functionUnitMeta } from "@/lib/constants/function-units";
+import type { OwlClass } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
 interface BpmnLinkPanelProps {
-  tasks: Array<{ id: string; name: string; functionUnit?: FunctionalUnit }>;
+  tasks: Array<{ id: string; name: string; functionUnit?: string }>;
   classes: OwlClass[];
   selectedClassUri: string | null;
   selectedTaskId: string | null;
@@ -64,9 +64,7 @@ export function BpmnLinkPanel({
         ) : null}
         {tasks.map((task) => {
           const linkedClass = findLinkedClass(classes, task.id);
-          const unit = task.functionUnit
-            ? FUNCTION_UNIT_MAP[task.functionUnit]
-            : undefined;
+          const unit = functionUnitMeta(task.functionUnit);
           const isSelected = selectedTaskId === task.id;
           const classSelected = selectedClassUri !== null;
 

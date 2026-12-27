@@ -133,6 +133,26 @@ def test_web_ci_runs_the_unit_gate() -> None:
     assert swallowed == [], "ci-web.yml swallows a failure: " + "; ".join(swallowed)
 
 
+def test_web_ci_builds_for_production() -> None:
+    """PB-113: the app could not be built, and no job ran a build to say so."""
+    lines = WEB_CI.read_text(encoding="utf-8").splitlines()
+    build_steps = [
+        step_block(lines, index)
+        for index, line in enumerate(lines)
+        if re.match(r"^\s*run:\s*npm run build\s*$", line)
+    ]
+    assert build_steps, "no step in ci-web.yml runs `npm run build`"
+    assert any(any(GATE_TAG in line for line in block) for block in build_steps), (
+        f"the `npm run build` step carries no {GATE_TAG!r} tag"
+    )
+
+    package = json.loads((WEB_BASELINE.parent / "package.json").read_text("utf-8"))
+    assert package["scripts"]["build"] == "next build"
+    # A build that skips the type check passes on the errors it exists to find.
+    config = (WEB_BASELINE.parent / "next.config.ts").read_text(encoding="utf-8")
+    assert "ignoreBuildErrors" not in config
+
+
 def test_web_ci_baseline_is_readable() -> None:
     assert WEB_BASELINE.is_file(), f"the ratchet file is missing: {WEB_BASELINE}"
     baseline = json.loads(WEB_BASELINE.read_text(encoding="utf-8"))

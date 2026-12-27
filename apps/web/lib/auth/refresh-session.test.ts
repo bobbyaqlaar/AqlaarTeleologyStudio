@@ -102,7 +102,7 @@ test("refreshSession shares in-flight request and preserves prior id token", asy
   Date.now = () => 1_000;
   setAuthSession(buildSession());
 
-  let releaseFetch: (() => void) | null = null;
+  let releaseFetch = (): void => assert.fail("the fetch gate was not armed");
   const fetchGate = new Promise<void>((resolve) => {
     releaseFetch = resolve;
   });
@@ -136,7 +136,6 @@ test("refreshSession shares in-flight request and preserves prior id token", asy
     const second = refreshSession();
 
     assert.equal(fetchCalls, 1);
-    assert.ok(releaseFetch);
     releaseFetch();
 
     const [firstResult, secondResult] = await Promise.all([first, second]);
@@ -163,7 +162,7 @@ test("refreshSession does not restore session after overlapping setAuthSession(n
   Date.now = () => 1_000;
   setAuthSession(buildSession());
 
-  let releaseFetch: (() => void) | null = null;
+  let releaseFetch = (): void => assert.fail("the fetch gate was not armed");
   const fetchGate = new Promise<void>((resolve) => {
     releaseFetch = resolve;
   });
@@ -190,7 +189,6 @@ test("refreshSession does not restore session after overlapping setAuthSession(n
     const pending = refreshSession();
     setAuthSession(null);
     assert.equal(getAuthSession(), null);
-    assert.ok(releaseFetch);
     releaseFetch();
 
     const result = await pending;

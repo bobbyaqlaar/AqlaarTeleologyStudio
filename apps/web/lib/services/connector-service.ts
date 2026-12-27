@@ -7,7 +7,6 @@ import type {
   FieldMapping,
   ImportPreviewResult,
   UpdateFieldMappingInput,
-  ValueStreamType,
 } from "@/lib/types";
 
 /** Live Salesforce/Jira via FastAPI (Postgres-backed state, real HTTP
@@ -22,7 +21,7 @@ export const connectorService = {
   async listMappings(
     engagementId: string,
     connectorType?: ConnectorType,
-    streamType?: ValueStreamType,
+    streamType?: string,
   ): Promise<FieldMapping[]> {
     const params = new URLSearchParams();
     if (connectorType) params.set("connectorType", connectorType);
@@ -71,7 +70,7 @@ export const connectorService = {
   async preview(
     engagementId: string,
     connectorType: ConnectorType,
-    streamType: ValueStreamType,
+    streamType: string,
   ): Promise<ImportPreviewResult> {
     try {
       return await apiFetch<ImportPreviewResult>(
@@ -104,7 +103,7 @@ export const connectorService = {
   async applyPreview(
     engagementId: string,
     connectorType: ConnectorType,
-    streamType: ValueStreamType,
+    streamType: string,
     preview: ImportPreviewResult,
   ): Promise<ApplyImportResult> {
     try {

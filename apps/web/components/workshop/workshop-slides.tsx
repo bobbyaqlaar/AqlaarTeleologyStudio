@@ -4,18 +4,13 @@ import { useState } from "react";
 import { MessageSquarePlus, Target, Workflow } from "lucide-react";
 import {
   FUNCTION_UNITS,
-  FUNCTION_UNIT_MAP,
   functionUnitMeta,
 } from "@/lib/constants/function-units";
 import { SYSTEM_CATALOG, SYSTEM_MAP } from "@/lib/constants/systems";
-import {
-  streamMetaFor,
-  VALUE_STREAM_META,
-} from "@/lib/constants/value-streams";
+import { streamMetaFor, titleFromCustomSlug } from "@/lib/constants/value-streams";
 import type {
   AlignmentReport,
   Engagement,
-  FunctionalUnit,
   TeleologyRow,
 } from "@/lib/types";
 import type { WorkshopStreamData, WorkshopTask } from "@/lib/workshop/types";
@@ -58,7 +53,7 @@ export function IntroSlide({
             key={stream.streamType}
             className="rounded-full border border-border px-3 py-1 text-sm"
           >
-            {VALUE_STREAM_META[stream.streamType].label}
+            {streamMetaFor(stream.streamType).label}
           </span>
         ))}
       </div>
@@ -71,11 +66,11 @@ export function StreamIntroSlide({
 }: {
   stream: WorkshopStreamData;
 }): React.ReactNode {
-  const meta = VALUE_STREAM_META[stream.streamType];
+  const meta = streamMetaFor(stream.streamType);
   const units = new Set(
     stream.tasks
       .map((task) => task.functionUnit)
-      .filter((unit): unit is FunctionalUnit => Boolean(unit)),
+      .filter((unit): unit is string => Boolean(unit)),
   );
   return (
     <div className="mx-auto flex max-w-3xl flex-col items-center gap-6 text-center">
@@ -92,14 +87,14 @@ export function StreamIntroSlide({
       </div>
       <div className="flex flex-wrap justify-center gap-1.5">
         {[...units].map((unit) => {
-          const unitMeta = FUNCTION_UNIT_MAP[unit];
+          const unitMeta = functionUnitMeta(unit);
           return (
             <span
               key={unit}
               className="flex items-center gap-1.5 rounded-full bg-muted/40 px-2.5 py-1 text-xs"
             >
-              <span className={cn("size-2 rounded-full", unitMeta.dotClass)} />
-              {unitMeta.label}
+              <span className={cn("size-2 rounded-full", unitMeta?.dotClass)} />
+              {unitMeta?.label ?? titleFromCustomSlug(unit)}
             </span>
           );
         })}
@@ -121,7 +116,7 @@ interface StepSlideProps {
   canEditAll: boolean;
   busy: boolean;
   objectiveChips: ObjectiveChip[];
-  onRetag: (taskId: string, unit: FunctionalUnit | undefined) => void;
+  onRetag: (taskId: string, unit: string | undefined) => void;
   onSetSystems: (taskId: string, systems: string[]) => void;
   onSetLabel: (taskId: string, label: string) => void;
   onComment: (taskId: string, taskName: string, body: string) => void;
@@ -144,9 +139,7 @@ export function StepSlide({
   const [labelDraft, setLabelDraft] = useState(
     task.labelOverride ?? task.name,
   );
-  const unitMeta = task.functionUnit
-    ? FUNCTION_UNIT_MAP[task.functionUnit]
-    : null;
+  const unitMeta = functionUnitMeta(task.functionUnit);
   const linkedClasses = stream.classes.filter((cls) =>
     cls.linkedBpmnElements.includes(task.id),
   );
@@ -160,9 +153,7 @@ export function StepSlide({
       {/* Step strip: where we are in the journey */}
       <div className="flex items-center gap-1 overflow-x-auto pb-1">
         {stream.tasks.map((item, index) => {
-          const itemUnit = item.functionUnit
-            ? FUNCTION_UNIT_MAP[item.functionUnit]
-            : null;
+          const itemUnit = functionUnitMeta(item.functionUnit);
           const active = index === stepIndex;
           return (
             <div
@@ -182,7 +173,7 @@ export function StepSlide({
 
       <div className="space-y-3 text-center">
         <p className="text-sm uppercase tracking-widest text-muted-foreground">
-          {VALUE_STREAM_META[stream.streamType].shortLabel} · step{" "}
+          {streamMetaFor(stream.streamType).shortLabel} · step{" "}
           {stepIndex + 1} of {stream.tasks.length}
         </p>
         <div className="flex flex-wrap items-center justify-center gap-2">
@@ -244,7 +235,7 @@ export function StepSlide({
               onValueChange={(value) =>
                 onRetag(
                   task.id,
-                  value === "unset" ? undefined : (value as FunctionalUnit),
+                  !value || value === "unset" ? undefined : value,
                 )
               }
               disabled={busy || !canEdit}
@@ -388,7 +379,7 @@ export function OntologySlide({
 }: {
   stream: WorkshopStreamData;
 }): React.ReactNode {
-  const meta = VALUE_STREAM_META[stream.streamType];
+  const meta = streamMetaFor(stream.streamType);
   const grouped = new Map<string, typeof stream.classes>();
   for (const cls of stream.classes) {
     const key = cls.functionUnit ?? "__none__";
@@ -410,10 +401,7 @@ export function OntologySlide({
       </div>
       <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
         {[...grouped.entries()].map(([unitKey, classes]) => {
-          const unitMeta =
-            unitKey !== "__none__"
-              ? FUNCTION_UNIT_MAP[unitKey as FunctionalUnit]
-              : null;
+          const unitMeta = functionUnitMeta(unitKey);
           return (
             <div
               key={unitKey}
@@ -514,7 +502,7 @@ export function TeleologySlide({
 }: {
   stream: WorkshopStreamData;
 }): React.ReactNode {
-  const meta = VALUE_STREAM_META[stream.streamType];
+  const meta = streamMetaFor(stream.streamType);
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6">
       <div className="text-center">

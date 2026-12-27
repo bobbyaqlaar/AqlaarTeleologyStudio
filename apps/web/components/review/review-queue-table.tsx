@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Check, ExternalLink, RotateCcw, X } from "lucide-react";
-import { FUNCTION_UNIT_MAP } from "@/lib/constants/function-units";
+import { functionUnitMeta } from "@/lib/constants/function-units";
 import { streamShortLabel } from "@/lib/constants/value-streams";
 import { reviewStatusLabel } from "@/lib/review/queue-status";
 import type { ReviewQueueItem } from "@/lib/types";
@@ -92,9 +92,7 @@ export function ReviewQueueTable({
           <tbody>
             {items.map((item) => {
               const selected = item.id === selectedId;
-              const functionMeta = item.functionUnit
-                ? FUNCTION_UNIT_MAP[item.functionUnit]
-                : null;
+              const functionMeta = functionUnitMeta(item.functionUnit);
               const canAct = canStakeholderActOnItem(item, functionUnits);
 
               return (

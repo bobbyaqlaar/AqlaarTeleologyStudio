@@ -4,12 +4,11 @@ import type {
   Initiative,
   ProcessState,
   SolutionOption,
-  ValueStreamType,
 } from "@/lib/types";
 
 export interface DraftTeleologyResult {
   engagementId: string;
-  streamType: ValueStreamType;
+  streamType: string;
   rows: Array<{
     id: string;
     functionUnit: string | null;
@@ -20,7 +19,7 @@ export interface DraftTeleologyResult {
 
 export interface BridgeGapsResult {
   engagementId: string;
-  streamType: ValueStreamType;
+  streamType: string;
   options: SolutionOption[];
   source: ModelProvider;
 }
@@ -65,7 +64,7 @@ export interface ConceptProposal {
 
 export interface DraftOntologyLinksResult {
   engagementId: string;
-  streamType: ValueStreamType;
+  streamType: string;
   bpmnLinks: LinkProposal[];
   conceptMappings: ConceptProposal[];
   source: string;
@@ -93,7 +92,7 @@ export interface DraftBpmnEditsResult {
 export const agentService = {
   draftTeleology(
     engagementId: string,
-    streamType: ValueStreamType,
+    streamType: string,
   ): Promise<DraftTeleologyResult> {
     return apiFetch<DraftTeleologyResult>(
       `/api/v1/agents/${engagementId}/${streamType}/draft-teleology`,
@@ -103,7 +102,7 @@ export const agentService = {
 
   bridgeGaps(
     engagementId: string,
-    streamType: ValueStreamType,
+    streamType: string,
   ): Promise<BridgeGapsResult> {
     return apiFetch<BridgeGapsResult>(
       `/api/v1/agents/${engagementId}/${streamType}/bridge-gaps`,
@@ -130,7 +129,7 @@ export const agentService = {
 
   draftOntologyLinks(
     engagementId: string,
-    streamType: ValueStreamType,
+    streamType: string,
   ): Promise<DraftOntologyLinksResult> {
     return apiFetch<DraftOntologyLinksResult>(
       `/api/v1/agents/${engagementId}/${streamType}/draft-ontology-links`,

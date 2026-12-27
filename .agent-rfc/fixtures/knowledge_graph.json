@@ -1530,7 +1530,7 @@
       "node_type": "CodebaseFile",
       "language": "typescript",
       "symbols": [],
-      "last_modified": "2026-11-25T09:04:55Z",
+      "last_modified": "2026-12-27T17:26:44Z",
       "id": "apps/web/lib/honest-load.test.ts"
     },
     {
@@ -1674,7 +1674,7 @@
         "buildSlides",
         "slideLabel"
       ],
-      "last_modified": "2026-08-14T10:39:02Z",
+      "last_modified": "2026-12-27T17:26:44Z",
       "id": "apps/web/lib/workshop/types.ts"
     },
     {
@@ -1764,7 +1764,7 @@
         "ReviewQueue",
         "AuditEvent"
       ],
-      "last_modified": "2026-12-12T09:48:04Z",
+      "last_modified": "2026-12-27T17:26:44Z",
       "id": "apps/web/lib/types/index.ts"
     },
     {
@@ -1797,7 +1797,7 @@
         "AskStepInput",
         "AskObjectiveInput"
       ],
-      "last_modified": "2026-08-14T13:50:38Z",
+      "last_modified": "2026-12-27T17:26:08Z",
       "id": "apps/web/lib/ask/types.ts"
     },
     {
@@ -1806,7 +1806,7 @@
       "symbols": [
         "useAskSession"
       ],
-      "last_modified": "2026-08-14T13:51:01Z",
+      "last_modified": "2026-12-27T17:26:08Z",
       "id": "apps/web/lib/ask/use-ask-session.ts"
     },
     {
@@ -1816,7 +1816,7 @@
         "AskProcessMutationAuthor",
         "useAskProcessMutations"
       ],
-      "last_modified": "2026-08-16T16:54:38Z",
+      "last_modified": "2026-12-27T17:26:44Z",
       "id": "apps/web/lib/ask/use-ask-process-mutations.ts"
     },
     {
@@ -1825,7 +1825,7 @@
       "symbols": [
         "buildAskPrompts"
       ],
-      "last_modified": "2026-08-14T13:51:00Z",
+      "last_modified": "2026-12-27T17:26:08Z",
       "id": "apps/web/lib/ask/build-prompts.ts"
     },
     {
@@ -1903,7 +1903,7 @@
         "cookies",
         "headers"
       ],
-      "last_modified": "2026-08-25T09:24:04Z",
+      "last_modified": "2026-12-27T17:27:46Z",
       "id": "apps/web/lib/auth/server-auth-headers.test.ts"
     },
     {
@@ -1952,7 +1952,7 @@
       "node_type": "CodebaseFile",
       "language": "typescript",
       "symbols": [],
-      "last_modified": "2026-08-25T09:24:04Z",
+      "last_modified": "2026-12-27T17:26:44Z",
       "id": "apps/web/lib/auth/refresh-session.test.ts"
     },
     {
@@ -2049,7 +2049,7 @@
         "addFunctionTeleologyRow",
         "setTeleologyRowStatus"
       ],
-      "last_modified": "2026-12-27T09:03:02Z",
+      "last_modified": "2026-12-27T17:27:14Z",
       "id": "apps/web/lib/mock/teleology-store.ts"
     },
     {
@@ -2081,10 +2081,9 @@
         "addEngagement",
         "loadBaselineForStream",
         "updateStreamApprovalStatus",
-        "updateEngagementConfig",
         "removeEngagement"
       ],
-      "last_modified": "2026-12-27T09:03:02Z",
+      "last_modified": "2026-12-27T17:27:14Z",
       "id": "apps/web/lib/mock/store.ts"
     },
     {
@@ -2118,7 +2117,7 @@
       "symbols": [
         "solutionsService"
       ],
-      "last_modified": "2026-08-14T10:39:02Z",
+      "last_modified": "2026-12-27T17:26:08Z",
       "id": "apps/web/lib/api/solutions-service.ts"
     },
     {
@@ -2210,7 +2209,7 @@
       "symbols": [
         "realityService"
       ],
-      "last_modified": "2026-08-14T10:39:02Z",
+      "last_modified": "2026-12-27T17:26:08Z",
       "id": "apps/web/lib/api/reality-service.ts"
     },
     {
@@ -2222,7 +2221,7 @@
         "AgentTriggerResult",
         "agentTriggerService"
       ],
-      "last_modified": "2026-11-25T05:04:18Z",
+      "last_modified": "2026-12-27T17:26:08Z",
       "id": "apps/web/lib/api/agent-trigger-service.ts"
     },
     {
@@ -2261,7 +2260,7 @@
         "DraftBpmnEditsResult",
         "agentService"
       ],
-      "last_modified": "2026-12-20T03:43:47Z",
+      "last_modified": "2026-12-27T17:26:08Z",
       "id": "apps/web/lib/api/agent-service.ts"
     },
     {
@@ -2298,7 +2297,7 @@
       "symbols": [
         "connectorService"
       ],
-      "last_modified": "2026-12-04T13:42:43Z",
+      "last_modified": "2026-12-27T17:26:08Z",
       "id": "apps/web/lib/services/connector-service.ts"
     },
     {
@@ -2307,7 +2306,7 @@
       "symbols": [
         "streamService"
       ],
-      "last_modified": "2026-08-31T19:49:08Z",
+      "last_modified": "2026-12-27T17:26:08Z",
       "id": "apps/web/lib/services/stream-service.ts"
     },
     {
@@ -2352,7 +2351,7 @@
       "symbols": [
         "reviewService"
       ],
-      "last_modified": "2026-12-05T19:36:38Z",
+      "last_modified": "2026-12-27T17:27:14Z",
       "id": "apps/web/lib/services/review-service.ts"
     },
     {
@@ -2363,7 +2362,7 @@
         "CONNECTOR_FIXTURES",
         "CONNECTOR_FIXTURE_MAP"
       ],
-      "last_modified": "2026-11-25T12:13:46Z",
+      "last_modified": "2026-12-27T17:27:14Z",
       "id": "apps/web/lib/mock/fixtures/connector-fixtures.ts"
     },
     {
@@ -2384,7 +2383,7 @@
       "symbols": [
         "ConnectorsWorkspace"
       ],
-      "last_modified": "2026-12-04T13:42:43Z",
+      "last_modified": "2026-12-27T17:27:14Z",
       "id": "apps/web/components/connectors/connectors-workspace.tsx"
     },
     {
@@ -2402,7 +2401,7 @@
       "symbols": [
         "FieldMapTable"
       ],
-      "last_modified": "2026-11-25T12:13:54Z",
+      "last_modified": "2026-12-27T17:26:44Z",
       "id": "apps/web/components/connectors/field-map-table.tsx"
     },
     {
@@ -2502,7 +2501,7 @@
         "TeleologySlide",
         "WrapupSlide"
       ],
-      "last_modified": "2026-12-05T19:36:38Z",
+      "last_modified": "2026-12-27T17:27:46Z",
       "id": "apps/web/components/workshop/workshop-slides.tsx"
     },
     {
@@ -2520,7 +2519,7 @@
       "symbols": [
         "WorkshopWorkspace"
       ],
-      "last_modified": "2026-12-06T20:29:22Z",
+      "last_modified": "2026-12-27T17:27:14Z",
       "id": "apps/web/components/workshop/workshop-workspace.tsx"
     },
     {
@@ -2593,7 +2592,7 @@
       "symbols": [
         "AgentSchedulePanel"
       ],
-      "last_modified": "2026-08-25T14:25:32Z",
+      "last_modified": "2026-12-27T17:26:44Z",
       "id": "apps/web/components/engagements/agent-schedule-panel.tsx"
     },
     {
@@ -2639,7 +2638,7 @@
       "symbols": [
         "AskAnswerControls"
       ],
-      "last_modified": "2026-08-14T13:51:19Z",
+      "last_modified": "2026-12-27T17:26:44Z",
       "id": "apps/web/components/ask/ask-answer-controls.tsx"
     },
     {
@@ -2897,7 +2896,7 @@
       "symbols": [
         "BpmnLinkPanel"
       ],
-      "last_modified": "2026-11-25T12:13:52Z",
+      "last_modified": "2026-12-27T17:26:44Z",
       "id": "apps/web/components/ontology/bpmn-link-panel.tsx"
     },
     {
@@ -2951,7 +2950,7 @@
       "symbols": [
         "ReviewQueueTable"
       ],
-      "last_modified": "2026-11-25T06:21:49Z",
+      "last_modified": "2026-12-27T17:27:14Z",
       "id": "apps/web/components/review/review-queue-table.tsx"
     },
     {
@@ -4588,7 +4587,7 @@
       "node_type": "CodebaseFile",
       "language": "typescript",
       "symbols": [],
-      "last_modified": "2026-11-25T09:24:35Z",
+      "last_modified": "2026-12-27T17:26:44Z",
       "id": "apps/web/lib/workshop/session-plan.test.ts"
     },
     {
@@ -6466,6 +6465,7 @@
         "test_every_called_workflow_exists",
         "step_block",
         "test_web_ci_runs_the_unit_gate",
+        "test_web_ci_builds_for_production",
         "test_web_ci_baseline_is_readable",
         "test_no_gate_step_is_tagged_on_a_uses_step",
         "test_every_agentsmith_pin_is_the_declared_release",
@@ -6473,7 +6473,7 @@
         "heap_mib",
         "test_fuseki_runs_the_same_bounded_heap_locally_and_in_ci"
       ],
-      "last_modified": "2026-12-20T10:23:38Z",
+      "last_modified": "2026-12-27T18:00:23Z",
       "id": "services/api/tests/test_ci_workflow_refs.py"
     },
     {
@@ -7659,6 +7659,29 @@
       "pillar": null,
       "created_at": "2026-12-27T11:21:34Z",
       "id": "rfc:reviews/pb-151-sign-in-tests.md"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "typescript",
+      "symbols": [],
+      "last_modified": "2026-12-27T18:00:23Z",
+      "id": "apps/web/lib/closed-lists.test.ts"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "PB-113 \u2014 the type errors stop the production build",
+      "source_file": ".agent-rfc/designs/pb-113-type-errors.md",
+      "pillar": null,
+      "created_at": "2026-12-27T18:03:19Z",
+      "id": "rfc:designs/pb-113-type-errors.md"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "Review \u2014 pb-113-type-errors",
+      "source_file": ".agent-rfc/reviews/pb-113-type-errors.md",
+      "pillar": null,
+      "created_at": "2026-12-27T18:03:19Z",
+      "id": "rfc:reviews/pb-113-type-errors.md"
     }
   ],
   "edges": [
@@ -9099,11 +9122,6 @@
     },
     {
       "edge_type": "IMPORTS",
-      "source": "apps/web/lib/ask/use-ask-session.ts",
-      "target": "apps/web/lib/types/index.ts"
-    },
-    {
-      "edge_type": "IMPORTS",
       "source": "apps/web/lib/ask/use-ask-process-mutations.ts",
       "target": "apps/web/lib/ask/types.ts"
     },
@@ -9121,11 +9139,6 @@
       "edge_type": "IMPORTS",
       "source": "apps/web/lib/ask/build-prompts.ts",
       "target": "apps/web/lib/ask/types.ts"
-    },
-    {
-      "edge_type": "IMPORTS",
-      "source": "apps/web/lib/ask/build-prompts.ts",
-      "target": "apps/web/lib/types/index.ts"
     },
     {
       "edge_type": "IMPORTS",
@@ -9441,11 +9454,6 @@
       "edge_type": "IMPORTS",
       "source": "apps/web/lib/api/agent-trigger-service.ts",
       "target": "apps/web/lib/draft-stamp.ts"
-    },
-    {
-      "edge_type": "IMPORTS",
-      "source": "apps/web/lib/api/agent-trigger-service.ts",
-      "target": "apps/web/lib/types/index.ts"
     },
     {
       "edge_type": "IMPORTS",
@@ -14336,6 +14344,31 @@
       "edge_type": "IMPORTS",
       "source": "apps/web/e2e/target-state-draft.spec.ts",
       "target": "apps/web/lib/types/index.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/lib/closed-lists.test.ts",
+      "target": "apps/web/components/ask/ask-answer-controls.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/lib/closed-lists.test.ts",
+      "target": "apps/web/components/connectors/field-map-table.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/lib/closed-lists.test.ts",
+      "target": "apps/web/components/workshop/workshop-slides.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/lib/closed-lists.test.ts",
+      "target": "apps/web/lib/constants/systems.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/lib/closed-lists.test.ts",
+      "target": "apps/web/lib/ask/types.ts"
     }
   ]
 }

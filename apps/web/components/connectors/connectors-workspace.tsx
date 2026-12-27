@@ -8,14 +8,13 @@ import { WorkspaceLoadSwitch } from "@/components/engagements/workspace-load-swi
 import { isAuthRequiredError } from "@/lib/api/auth-required-error";
 import { runWorkspaceLoad, type WorkspaceLoadKind } from "@/lib/api/workspace-load";
 import { connectorService } from "@/lib/services/connector-service";
-import { VALUE_STREAM_META } from "@/lib/constants/value-streams";
+import { streamMetaFor } from "@/lib/constants/value-streams";
 import { useRole } from "@/lib/context/role-context";
 import type {
   ConnectorConnection,
   ConnectorType,
   FieldMapping,
   ImportPreviewResult,
-  ValueStreamType,
 } from "@/lib/types";
 import { ConnectorCard } from "@/components/connectors/connector-card";
 import { FieldMapTable } from "@/components/connectors/field-map-table";
@@ -33,7 +32,7 @@ import {
 
 interface ConnectorsWorkspaceProps {
   engagementId: string;
-  loadedStreams: ValueStreamType[];
+  loadedStreams: string[];
 }
 
 export function ConnectorsWorkspace({
@@ -44,7 +43,7 @@ export function ConnectorsWorkspace({
   const [connections, setConnections] = useState<ConnectorConnection[]>([]);
   const [mappings, setMappings] = useState<FieldMapping[]>([]);
   const [activeConnector, setActiveConnector] = useState<ConnectorType>("salesforce");
-  const [activeStream, setActiveStream] = useState<ValueStreamType>("o2c");
+  const [activeStream, setActiveStream] = useState<string>("o2c");
   const [instanceUrls, setInstanceUrls] = useState<Record<ConnectorType, string>>({
     salesforce: "",
     jira: "",
@@ -214,7 +213,6 @@ export function ConnectorsWorkspace({
         engagementId,
         activeConnector,
         activeStream,
-        false,
       );
       setPreview(result);
       if (!result.error) {
@@ -313,9 +311,11 @@ export function ConnectorsWorkspace({
               <Label htmlFor="connector-stream">Value stream</Label>
               <Select
                 value={activeStream}
-                onValueChange={(value) =>
-                  setActiveStream(value as ValueStreamType)
-                }
+                onValueChange={(value) => {
+                  if (value) {
+                    setActiveStream(value);
+                  }
+                }}
               >
                 <SelectTrigger id="connector-stream">
                   <SelectValue placeholder="Select stream" />
@@ -323,7 +323,7 @@ export function ConnectorsWorkspace({
                 <SelectContent>
                   {supportedStreams.map((streamType) => (
                     <SelectItem key={streamType} value={streamType}>
-                      {VALUE_STREAM_META[streamType].label}
+                      {streamMetaFor(streamType).label}
                     </SelectItem>
                   ))}
                 </SelectContent>

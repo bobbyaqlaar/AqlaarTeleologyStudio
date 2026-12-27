@@ -58,7 +58,7 @@ export function AskAnswerControls({
             disabled={busy}
             onClick={() => onAnswer({ systems: [system.id] })}
           >
-            {system.label}
+            {system.name}
           </Button>
         ))}
       </div>

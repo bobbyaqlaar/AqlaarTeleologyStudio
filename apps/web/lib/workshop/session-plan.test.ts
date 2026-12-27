@@ -49,6 +49,7 @@ function stream(
     approvalStatus: "draft",
     tasks: tasks.map((task) => ({
       ...task,
+      functionUnit: task.functionUnit ?? undefined,
       name: task.id,
       systems: [],
     })),

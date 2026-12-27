@@ -1,12 +1,11 @@
 # Handoff — aqlaar-teleology-studio
 
-**Date:** 2026-12-25
+**Date:** 2026-12-27
 **Branch:** `main`
-**HEAD:** the commit that carries this file (PB-151, the sign-in tests).
-Before it: `158a329` (PB-150, the message beside the buttons), `a8d17e4` (PB-149, leaving saves too), `ad3a716` (the sample client is Zenith Tech), `2ec1310` (PB-148, every action saves first), `965a042` (PB-147 and PB-144, the open editor), `b488af9` (PB-146, the rest of the row), `1052ebd` (PB-143, objectives), `0da9728` (PB-142, e2e), `36dc57e` (PB-141), `146cc00` (PB-129).
-**Remote:** the last push ended at `158a329` (2026-12-27); every CI workflow was
-green on it (API suite **554 passed**, 276 unit tests). Only the PB-151
-commit is ahead and unpushed. Measure it, never copy: `git rev-list --count origin/main..HEAD`.
+**HEAD:** the commit that carries this file (PB-113, the type errors and the production build).
+Before it: `2c17ef7` (PB-151, the sign-in tests), `158a329` (PB-150, the message beside the buttons), `a8d17e4` (PB-149, leaving saves too), `ad3a716` (the sample client is Zenith Tech), `2ec1310` (PB-148, every action saves first), `965a042` (PB-147 and PB-144, the open editor), `b488af9` (PB-146, the rest of the row), `1052ebd` (PB-143, objectives), `0da9728` (PB-142, e2e), `36dc57e` (PB-141), `146cc00` (PB-129).
+**Remote:** `origin/main` is at `2c17ef7` (read with `git ls-remote`, 2026-12-27);
+the PB-113 commit is ahead and unpushed. Measure it, never copy: `git rev-list --count origin/main..HEAD`.
 **Do not push unless asked.** It has therefore run on this machine only,
 and the e2e suite always has: CI does not run it.
 
@@ -54,7 +53,8 @@ State, and leaving it, saves the editor's unsaved changes first, and the editor 
 always on the stream the page shows. **PB-150** the same day: Save, Submit, Approve,
 Reject and Reset answer directly under their buttons. **PB-151** the same day: the
 nine sign-in tests pass (they fail with 401 on a Keycloak container older than the realm file).
-**Next, recommended:** PB-126, then PB-110,
+**PB-113's type errors** the same day: 37 → 0, the web app builds for production, and CI builds it.
+**Next, recommended:** PB-152 (needed that build), then PB-126, then PB-110,
 S16, PB-139, PB-105, PB-140, PB-108 → PB-109; the four review passes fit anywhere. PB-130's remaining half is the owner's (size the Docker VM,
 OPERATIONS § 2.4a; it is still 4 GB).
 
@@ -101,6 +101,7 @@ own design and review record.
 | `a8d17e4` | PB-149 | **Leaving Target State saves unsaved edits.** `lib/navigation/use-save-on-leave.ts`: links are held until the save is in, Back saves on the way out, reload and close ask. 4 new e2e tests, 12 mutations |
 | `158a329` | PB-150 | **Target State answers beside the button that was clicked.** The banner state has a `place`: under the editor's buttons for save and status changes, the top for the rest. 1 new e2e test, 8 mutations |
 | PB-151 commit | PB-151 | **The sign-in tests wait for a way in before choosing one**, use two distinct names, and expect the deep link's own wording. Test files only; 9 passed, 3 mutations |
+| PB-113 commit | PB-113 | **The web app builds for production.** `next build` exited 1 on 37 type errors and no CI job ran one. Now 0 errors, ratchet 0, a blocking `npm run build` step. The errors hid crashes on `custom-*` processes in the presenter, the agent schedule and the field map, and Ask buttons with no text. 4 new tests, 8 mutations. 14 lint errors stay open |
 
 Rows opened by that work and still open: **PB-126**, **PB-130** (now
 owner-only), **PB-145**, **PB-152** (a signed-out deep link). PB-120, PB-123, PB-131, PB-132, PB-133 and PB-134 are archived.
@@ -157,13 +158,14 @@ Fuseki's thesaurus searches, not drafting, and the journey does not wait for it
 ## 2. Tests and the gates
 
 `docs/review-levers.md` § Repo gates is the authoritative, current list. The
-figures, re-measured 2026-12-27 with PB-150:
+figures, re-measured 2026-12-27 with PB-113:
 
 | Gate | Reading |
 |------|---------|
-| Unit — `cd apps/web && npm test` | **276 passed** |
-| API — `uv run --with-requirements services/api/requirements.txt --with pytest -- python -m pytest services/api/tests` | **554 passed, 1 skipped** (the opt-in live ollama test) |
-| `npx tsc --noEmit` | **37 errors** — the committed `apps/web/ci-baseline.json` ratchet (lowered by PB-133), PB-113 owns it |
+| Unit — `cd apps/web && npm test` | **279 passed** |
+| API — `uv run --with-requirements services/api/requirements.txt --with pytest -- python -m pytest services/api/tests` | **555 passed, 1 skipped** (the opt-in live ollama test) |
+| `npx tsc --noEmit` | **0 errors**, and the ratchet is 0 (PB-113) |
+| `npm run build` in `apps/web` | exit 0; a blocking CI step since PB-113 |
 | `npm run lint` | **14 errors, 10 warnings** against a committed baseline of **14** (PB-120); the residue is PB-113's |
 | `bash .githooks/process-gate kg check` | green — 460 files, 231 guardrails, 1,335 edges |
 | ruff, as CI pins it — `uv run --with "ruff==0.15.20" -- ruff check .` and `ruff format --check .` | clean, 187 files formatted |
@@ -198,7 +200,7 @@ figures, re-measured 2026-12-27 with PB-150:
   when Keycloak is down; when it is up it needs `OTS_E2E_SSO_PASSWORD_ALEX` and
   `_JORDAN` in the shell (they are in `.env`), or it fails. **The sign-in
   tests, `sso-login` and `sso-required` together: 9 passed** in 33.7s (PB-151).
-- **`tsc` far below 37 is a broken file, not a fix.** Playwright's `sso-required`
+- **`tsc` errors only under a generated dist dir are a broken file, not yours.** Playwright's `sso-required`
   server, stopped mid-write, can leave `.next-sso-required/dev/types/routes.d.ts`
   cut short; `tsc` then stops at its syntax errors (it said 19). The next e2e run
   rewrites it.
@@ -332,8 +334,7 @@ answer; each needs its own design record:
 
 **Open, not blocked:**
 
-12. **PB-113** — 37 `tsc` errors and 14 lint errors, ratcheted not zeroed; one
-    of the `tsc` errors is why `next build` cannot run at all.
+12. **PB-113** — 14 lint errors, ratcheted not zeroed. Its type errors are 0.
 13. **PB-103** — no LLM call emits a span and none routes through a gateway or a
     tenant `models.yaml`. Every record since S14 carries P3 and P10 as gaps
     against it.

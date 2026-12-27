@@ -1,4 +1,4 @@
-import { registerHooks } from "node:module";
+import * as nodeModule from "node:module";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
@@ -20,7 +20,20 @@ type HeaderMocks = {
   __otsAuthHeaders: HeaderStore;
 };
 
-registerHooks({
+type ResolveResult = { url: string; shortCircuit?: boolean };
+
+/** Node has this since 22.15; the installed `@types/node` 20 does not say so. */
+type SyncHooks = {
+  registerHooks: (hooks: {
+    resolve: (
+      specifier: string,
+      context: object,
+      nextResolve: (specifier: string, context: object) => ResolveResult,
+    ) => ResolveResult;
+  }) => void;
+};
+
+(nodeModule as unknown as SyncHooks).registerHooks({
   resolve(specifier, context, nextResolve) {
     if (specifier === "next/headers") {
       return {

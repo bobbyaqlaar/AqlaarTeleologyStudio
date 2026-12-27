@@ -1,14 +1,9 @@
 import {
   BASELINE_TEMPLATES,
   streamMetaFor,
-  VALUE_STREAM_META,
 } from "@/lib/constants/value-streams";
 import { ensureProcessState } from "@/lib/mock/process-store";
-import type {
-  Engagement,
-  UpdateEngagementConfigInput,
-  ValueStreamType,
-} from "@/lib/types";
+import type { Engagement } from "@/lib/types";
 
 function defaultValueStreamConfig(
   streams: Engagement["valueStreams"],
@@ -45,7 +40,7 @@ const seedEngagements: Engagement[] = [
     valueStreams: BASELINE_TEMPLATES.map((baseline) => ({
       id: `stream-${baseline.streamType}-zenith`,
       type: baseline.streamType,
-      label: VALUE_STREAM_META[baseline.streamType].label,
+      label: streamMetaFor(baseline.streamType).label,
       enabled: true,
       baselineId: baseline.id,
       baselineLoaded: baseline.streamType === "o2c",
@@ -56,7 +51,7 @@ const seedEngagements: Engagement[] = [
       BASELINE_TEMPLATES.map((baseline) => ({
         id: `stream-${baseline.streamType}-zenith`,
         type: baseline.streamType,
-        label: VALUE_STREAM_META[baseline.streamType].label,
+        label: streamMetaFor(baseline.streamType).label,
         enabled: true,
         baselineId: baseline.id,
         baselineLoaded: baseline.streamType === "o2c",
@@ -83,7 +78,7 @@ const seedEngagements: Engagement[] = [
     valueStreams: BASELINE_TEMPLATES.map((baseline) => ({
       id: `stream-${baseline.streamType}-globex`,
       type: baseline.streamType,
-      label: VALUE_STREAM_META[baseline.streamType].label,
+      label: streamMetaFor(baseline.streamType).label,
       enabled: true,
       baselineId: baseline.id,
       baselineLoaded: false,
@@ -94,7 +89,7 @@ const seedEngagements: Engagement[] = [
       BASELINE_TEMPLATES.map((baseline) => ({
         id: `stream-${baseline.streamType}-globex`,
         type: baseline.streamType,
-        label: VALUE_STREAM_META[baseline.streamType].label,
+        label: streamMetaFor(baseline.streamType).label,
         enabled: true,
         baselineId: baseline.id,
         baselineLoaded: false,
@@ -112,7 +107,7 @@ function createValueStreams(): Engagement["valueStreams"] {
   return BASELINE_TEMPLATES.map((baseline) => ({
     id: `stream-${baseline.streamType}-${crypto.randomUUID().slice(0, 8)}`,
     type: baseline.streamType,
-    label: VALUE_STREAM_META[baseline.streamType].label,
+    label: streamMetaFor(baseline.streamType).label,
     enabled: true,
     baselineId: baseline.id,
     baselineLoaded: false,
@@ -162,7 +157,7 @@ export function addEngagement(
 
 export function loadBaselineForStream(
   engagementId: string,
-  streamType: ValueStreamType,
+  streamType: string,
 ): Engagement | undefined {
   const index = engagements.findIndex((item) => item.id === engagementId);
   if (index === -1) {
@@ -189,7 +184,7 @@ export function loadBaselineForStream(
 
 export function updateStreamApprovalStatus(
   engagementId: string,
-  streamType: ValueStreamType,
+  streamType: string,
   approvalStatus: Engagement["valueStreams"][number]["approvalStatus"],
 ): Engagement | undefined {
   const index = engagements.findIndex((item) => item.id === engagementId);
@@ -206,47 +201,6 @@ export function updateStreamApprovalStatus(
   }
 
   engagement.valueStreams[streamIndex].approvalStatus = approvalStatus;
-  engagement.updatedAt = new Date().toISOString();
-  engagements[index] = engagement;
-
-  return structuredClone(engagement);
-}
-
-export function updateEngagementConfig(
-  engagementId: string,
-  input: UpdateEngagementConfigInput,
-): Engagement | undefined {
-  const index = engagements.findIndex((item) => item.id === engagementId);
-  if (index === -1) {
-    return undefined;
-  }
-
-  const engagement = engagements[index];
-  const streamByType = new Map(
-    engagement.valueStreams.map((stream) => [stream.type, stream]),
-  );
-  const nextValueStreams = input.valueStreams.map((streamConfig) => {
-    const existing = streamByType.get(streamConfig.type as ValueStreamType);
-    return {
-      id:
-        existing?.id ??
-        `stream-${streamConfig.type}-${crypto.randomUUID().slice(0, 8)}`,
-      type: streamConfig.type as ValueStreamType,
-      label: streamConfig.label,
-      enabled: streamConfig.enabled,
-      baselineId: existing?.baselineId ?? `baseline-${streamConfig.type}`,
-      baselineLoaded: existing?.baselineLoaded ?? false,
-      approvalStatus: existing?.approvalStatus ?? "draft",
-    };
-  });
-
-  engagement.functionUnits = [...input.functionUnits];
-  engagement.valueStreamConfig = input.valueStreams.map((stream) => ({
-    type: stream.type,
-    label: stream.label,
-    enabled: stream.enabled,
-  }));
-  engagement.valueStreams = nextValueStreams;
   engagement.updatedAt = new Date().toISOString();
   engagements[index] = engagement;
 

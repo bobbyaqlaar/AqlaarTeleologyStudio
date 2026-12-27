@@ -18,7 +18,7 @@ import {
   type WorkspaceLoadKind,
 } from "@/lib/api/workspace-load";
 import { WorkspaceLoadSwitch } from "@/components/engagements/workspace-load-switch";
-import { VALUE_STREAM_META } from "@/lib/constants/value-streams";
+import { streamMetaFor } from "@/lib/constants/value-streams";
 import { streamIsEnabled } from "@/lib/scope/stream-scope";
 import { actorIdentityFromSession } from "@/lib/auth/session";
 import { useRole } from "@/lib/context/role-context";
@@ -31,10 +31,8 @@ import { extractTasksFromXml } from "@/lib/mock/process-store";
 import type {
   AlignmentReport,
   Engagement,
-  FunctionalUnit,
   ProcessComment,
   RealityReport,
-  ValueStreamType,
 } from "@/lib/types";
 import {
   slideLabel,
@@ -85,7 +83,7 @@ export function WorkshopWorkspace({
   const [streams, setStreams] = useState<WorkshopStreamData[]>([]);
   const [alignment, setAlignment] = useState<AlignmentReport | null>(null);
   const [realityByStream, setRealityByStream] = useState<
-    Partial<Record<ValueStreamType, RealityReport>>
+    Partial<Record<string, RealityReport>>
   >({});
   const [loading, setLoading] = useState(true);
   const [loadKind, setLoadKind] = useState<WorkspaceLoadKind>("ok");
@@ -159,7 +157,7 @@ export function WorkshopWorkspace({
           streamBundles
             .filter((bundle) => bundle.reality)
             .map((bundle) => [bundle.stream.streamType, bundle.reality]),
-        ) as Partial<Record<ValueStreamType, RealityReport>>,
+        ) as Partial<Record<string, RealityReport>>,
       );
       setAlignment(await alignmentService.getReport(engagement.id));
     }, setLoadKind);
@@ -218,7 +216,7 @@ export function WorkshopWorkspace({
     return () => window.removeEventListener("keydown", handler);
   }, [slides.length, started]);
 
-  const activeStreamType: ValueStreamType | null =
+  const activeStreamType: string | null =
     slide && "streamType" in slide ? slide.streamType : null;
 
   const parkingLotNotes: ProcessComment[] = useMemo(
@@ -308,7 +306,7 @@ export function WorkshopWorkspace({
 
   const handleRetag = async (
     taskId: string,
-    unit: FunctionalUnit | undefined,
+    unit: string | undefined,
   ): Promise<void> => {
     if (!activeStreamType) {
       return;
@@ -635,7 +633,7 @@ export function WorkshopWorkspace({
         <span className="text-xs text-muted-foreground">
           Workshop · {slideLabel(slide)}
           {activeStreamType
-            ? ` · ${VALUE_STREAM_META[activeStreamType].shortLabel}`
+            ? ` · ${streamMetaFor(activeStreamType).shortLabel}`
             : ""}
         </span>
         <div className="ml-auto flex items-center gap-2">
@@ -729,9 +727,7 @@ export function WorkshopWorkspace({
           <p className="px-1 pb-2 text-xs text-muted-foreground">{planLabel}</p>
           {decision.omitted.map((type) => (
             <p key={type} className="px-1 pb-2 text-xs text-muted-foreground">
-              {type in VALUE_STREAM_META
-                ? VALUE_STREAM_META[type as ValueStreamType].label
-                : type}{" "}
+              {streamMetaFor(type).label}{" "}
               has no step in this plan.
             </p>
           ))}
@@ -749,7 +745,7 @@ export function WorkshopWorkspace({
                       ?.tasks.find((t) => t.id === item.taskId)?.name ??
                     slideLabel(item))
                   : item.kind === "stream-intro"
-                    ? VALUE_STREAM_META[item.streamType].label
+                    ? streamMetaFor(item.streamType).label
                     : slideLabel(item);
               return (
                 <li key={`agenda-${index}`}>

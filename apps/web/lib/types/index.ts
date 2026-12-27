@@ -242,7 +242,7 @@ export type AgentScheduleJobType = "process-tags" | "ontology-links";
 export interface AgentSchedule {
   id: string;
   engagementId: string;
-  streamType: ValueStreamType;
+  streamType: string;
   jobType: AgentScheduleJobType;
   enabled: boolean;
   intervalHours: number;
@@ -252,7 +252,7 @@ export interface AgentSchedule {
 }
 
 export interface UpdateAgentScheduleInput {
-  streamType: ValueStreamType;
+  streamType: string;
   jobType: AgentScheduleJobType;
   enabled: boolean;
   intervalHours: number;
@@ -260,7 +260,7 @@ export interface UpdateAgentScheduleInput {
 
 export interface BaselineTemplate {
   id: string;
-  streamType: ValueStreamType;
+  streamType: string;
   name: string;
   description: string;
 }
@@ -464,7 +464,7 @@ export interface FieldMapping {
   targetField: string;
   targetType: ConnectorTargetType;
   targetLabel: string;
-  streamType: ValueStreamType;
+  streamType: string;
 }
 
 export interface ImportPreviewItem {
@@ -474,14 +474,14 @@ export interface ImportPreviewItem {
   targetField: string;
   targetLabel: string;
   targetType: ConnectorTargetType;
-  streamType: ValueStreamType;
+  streamType: string;
   status: ImportPreviewStatus;
   note?: string;
 }
 
 export interface ImportPreviewResult {
   connectorType: ConnectorType;
-  streamType: ValueStreamType;
+  streamType: string;
   /**
    * The stored extract this preview was matched against. Apply sends it back
    * so the import writes the evidence shown here. Null when the extract
@@ -607,7 +607,7 @@ export interface RealityAlignmentSlice {
 
 export interface RealityReport {
   engagementId: string;
-  streamType: ValueStreamType;
+  streamType: string;
   industry: string;
   baseline: RealityStep[];
   reality: RealityStep[];
@@ -699,8 +699,8 @@ export interface ReviewQueueItem {
   id: string;
   engagementId: string;
   artefactType: ReviewArtefactType;
-  streamType: ValueStreamType;
-  functionUnit?: FunctionalUnit;
+  streamType: string;
+  functionUnit?: string;
   title: string;
   subtitle: string;
   approvalStatus: ApprovalStatus | "open" | "accepted";

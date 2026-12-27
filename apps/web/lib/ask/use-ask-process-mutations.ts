@@ -2,13 +2,13 @@
 
 import { useCallback } from "react";
 import type { AskAnswer, AskPrompt } from "@/lib/ask/types";
-import type { FunctionalUnit, ValueStreamType } from "@/lib/types";
+import type { FunctionalUnit, UserRole } from "@/lib/types";
 import { commentService, processService } from "@/lib/services/process-service";
 
 export interface AskProcessMutationAuthor {
   authorId: string;
   authorName: string;
-  role: "consultant" | "stakeholder" | "admin";
+  role: UserRole;
 }
 
 /**
@@ -17,7 +17,7 @@ export interface AskProcessMutationAuthor {
  */
 export function useAskProcessMutations(input: {
   engagementId: string;
-  streamType: ValueStreamType;
+  streamType: string;
   author: AskProcessMutationAuthor;
   onFreeText?: (prompt: AskPrompt, answer: AskAnswer) => Promise<void>;
   onAfterMutation?: () => void | Promise<void>;

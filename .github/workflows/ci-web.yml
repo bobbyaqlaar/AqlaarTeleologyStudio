@@ -13,6 +13,8 @@ name: "CI: Web (apps/web)"
 # That 543 was not the source's count: PB-120 re-read cc6f513 on a clean tree at
 # 14 errors (the rest was a generated Next dist dir lint did not ignore) and
 # lowered the baseline to 14.
+# PB-113 took the type errors to 0 on 2026-12-27, so that ratchet now demands
+# zero, and added the production build. The 14 lint errors are what is left.
 
 on: [push, pull_request]
 
@@ -147,6 +149,13 @@ jobs:
           if [ "$count" -lt "$baseline" ]; then
             echo "✅ $((baseline - count)) fewer than the baseline. Lower eslint_errors in apps/web/ci-baseline.json to $count in this commit (PB-113)."
           fi
+
+      - name: "Production build (npm run build)"
+        # agentsmith:gate
+        # Blocking (PB-113). Until 2026-12-27 the app could not be built at all
+        # and nothing said so: no job ran a build. Judged by exit code only -
+        # next prints "Compiled successfully" BEFORE it type-checks.
+        run: npm run build
 
       # NOTE: Playwright (`npm run test:e2e`) is NOT in this job. Its
       # `sso-required` project fails closed without Keycloak on 8081

@@ -1,11 +1,9 @@
 import { getEngagementById } from "@/lib/mock/store";
 import type {
-  FunctionalUnit,
   OrgAmbitions,
   TeleologyMatrix,
   TeleologyRow,
   UpdateTeleologyRowInput,
-  ValueStreamType,
 } from "@/lib/types";
 
 const emptyOrgAmbitions = (): OrgAmbitions => ({
@@ -17,8 +15,8 @@ const emptyOrgAmbitions = (): OrgAmbitions => ({
 
 function rowKey(
   engagementId: string,
-  streamType: ValueStreamType,
-  functionUnit?: FunctionalUnit,
+  streamType: string,
+  functionUnit?: string,
 ): string {
   return functionUnit
     ? `${engagementId}:${streamType}:${functionUnit}`
@@ -27,7 +25,7 @@ function rowKey(
 
 function createStreamRow(
   engagementId: string,
-  streamType: ValueStreamType,
+  streamType: string,
   seed?: Partial<Omit<TeleologyRow, "id" | "engagementId" | "streamType">>,
 ): TeleologyRow {
   const now = new Date().toISOString();
@@ -46,8 +44,8 @@ function createStreamRow(
 
 function createFunctionRow(
   engagementId: string,
-  streamType: ValueStreamType,
-  functionUnit: FunctionalUnit,
+  streamType: string,
+  functionUnit: string,
   seed?: Partial<Omit<TeleologyRow, "id" | "engagementId" | "streamType" | "functionUnit">>,
 ): TeleologyRow {
   const now = new Date().toISOString();
@@ -217,8 +215,8 @@ export function updateTeleologyRow(
 
 export function addFunctionTeleologyRow(
   engagementId: string,
-  streamType: ValueStreamType,
-  functionUnit: FunctionalUnit,
+  streamType: string,
+  functionUnit: string,
 ): TeleologyRow | undefined {
   ensureRowsForLoadedStreams(engagementId);
 

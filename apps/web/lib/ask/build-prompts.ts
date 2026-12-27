@@ -3,11 +3,10 @@ import type {
   AskPrompt,
   AskStepInput,
 } from "@/lib/ask/types";
-import type { ValueStreamType } from "@/lib/types";
 
 /** Build fixed + gap Ask prompts for a stream. Priority: selection → gaps → fixed. */
 export function buildAskPrompts(input: {
-  streamType: ValueStreamType;
+  streamType: string;
   steps: AskStepInput[];
   objectives?: AskObjectiveInput[];
   selectedStepId?: string | null;

@@ -16,7 +16,6 @@ import type {
   Engagement,
   ReviewQueue,
   ReviewQueueItem,
-  ValueStreamType,
 } from "@/lib/types";
 
 function buildSummary(items: ReviewQueueItem[]): ReviewQueue["summary"] {
@@ -25,7 +24,7 @@ function buildSummary(items: ReviewQueueItem[]): ReviewQueue["summary"] {
 
 async function setStreamApproval(
   engagementId: string,
-  streamType: ValueStreamType,
+  streamType: string,
   approvalStatus: ApprovalStatus,
 ): Promise<Engagement | null> {
   return apiFetch<Engagement>(
@@ -180,7 +179,7 @@ async function buildQueue(engagementId: string): Promise<ReviewQueue> {
       id: `initiative:${initiative.id}`,
       engagementId,
       artefactType: "initiative",
-      streamType: firstStream as ValueStreamType,
+      streamType: firstStream,
       title: initiative.name,
       subtitle: `Accepted initiative spanning ${spanLabel}`,
       approvalStatus: consultantAcceptedStatus(),
@@ -202,7 +201,7 @@ async function setItemStatus(
   approvalStatus: ApprovalStatus,
 ): Promise<ReviewQueue | null> {
   if (itemId.startsWith("stream:")) {
-    const streamType = itemId.replace("stream:", "") as ValueStreamType;
+    const streamType = itemId.replace("stream:", "");
     await setStreamApproval(engagementId, streamType, approvalStatus);
     return buildQueue(engagementId);
   }
@@ -231,7 +230,7 @@ export const reviewService = {
 
   async submitStream(
     engagementId: string,
-    streamType: ValueStreamType,
+    streamType: string,
   ): Promise<ReviewQueue | null> {
     await setStreamApproval(engagementId, streamType, "in_review");
     return buildQueue(engagementId);
@@ -239,7 +238,7 @@ export const reviewService = {
 
   async resetStream(
     engagementId: string,
-    streamType: ValueStreamType,
+    streamType: string,
   ): Promise<ReviewQueue | null> {
     await setStreamApproval(engagementId, streamType, "draft");
     return buildQueue(engagementId);

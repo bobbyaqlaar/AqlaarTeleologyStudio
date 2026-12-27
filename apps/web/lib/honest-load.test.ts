@@ -13,8 +13,8 @@ function src(rel: string): string {
   return readFileSync(join(root, rel), "utf8");
 }
 
-function engagementWith(loaded: Array<"o2c" | "p2p">): Engagement {
-  const all = ["o2c", "p2p", "c2m"] as const;
+function engagementWith(loaded: string[]): Engagement {
+  const all = ["o2c", "p2p", "c2m"];
   return {
     id: "eng-1",
     name: "Test",

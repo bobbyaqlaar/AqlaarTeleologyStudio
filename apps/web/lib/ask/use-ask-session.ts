@@ -9,15 +9,14 @@ import type {
   AskPrompt,
   AskStepInput,
 } from "@/lib/ask/types";
-import type { ValueStreamType } from "@/lib/types";
 
-function storageKey(engagementId: string, streamType: ValueStreamType): string {
+function storageKey(engagementId: string, streamType: string): string {
   return `ots-ask-skip:${engagementId}:${streamType}`;
 }
 
 export function useAskSession(input: {
   engagementId: string;
-  streamType: ValueStreamType;
+  streamType: string;
   steps: AskStepInput[];
   objectives?: AskObjectiveInput[];
   selectedStepId?: string | null;

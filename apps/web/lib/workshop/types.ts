@@ -3,14 +3,12 @@ import type {
   OwlClass,
   ProcessComment,
   TeleologyRow,
-  ValueStreamType,
 } from "@/lib/types";
-import type { FunctionalUnit } from "@/lib/types";
 
 export interface WorkshopTask {
   id: string;
   name: string;
-  functionUnit?: FunctionalUnit;
+  functionUnit?: string;
   systems: string[];
   /** Display override from element meta. */
   labelOverride?: string;
@@ -19,7 +17,7 @@ export interface WorkshopTask {
 }
 
 export interface WorkshopStreamData {
-  streamType: ValueStreamType;
+  streamType: string;
   approvalStatus: string;
   tasks: WorkshopTask[];
   classes: OwlClass[];
@@ -29,16 +27,16 @@ export interface WorkshopStreamData {
 
 export type WorkshopSlide =
   | { kind: "intro" }
-  | { kind: "stream-intro"; streamType: ValueStreamType }
+  | { kind: "stream-intro"; streamType: string }
   | {
       kind: "step";
-      streamType: ValueStreamType;
+      streamType: string;
       taskId: string;
       stepIndex: number;
       stepTotal: number;
     }
-  | { kind: "ontology"; streamType: ValueStreamType }
-  | { kind: "teleology"; streamType: ValueStreamType }
+  | { kind: "ontology"; streamType: string }
+  | { kind: "teleology"; streamType: string }
   | { kind: "wrapup" };
 
 export interface WorkshopData {

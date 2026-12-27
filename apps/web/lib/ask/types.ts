@@ -1,4 +1,4 @@
-import type { FunctionalUnit, ValueStreamType } from "@/lib/types";
+import type { FunctionalUnit } from "@/lib/types";
 
 export type AskMode = "rail" | "focus" | "discuss";
 
@@ -21,7 +21,7 @@ export type AskPrompt = {
   artefactType: AskArtefactType;
   artefactId: string;
   artefactLabel: string;
-  streamType: ValueStreamType;
+  streamType: string;
   question: string;
   answerKind: AskAnswerKind;
   suggested?: {

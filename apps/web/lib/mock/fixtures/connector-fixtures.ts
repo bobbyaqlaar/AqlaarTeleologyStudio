@@ -1,10 +1,10 @@
-import type { ConnectorType, FieldMapping, ValueStreamType } from "@/lib/types";
+import type { ConnectorType, FieldMapping } from "@/lib/types";
 
 export interface ConnectorFixture {
   connectorType: ConnectorType;
   label: string;
   description: string;
-  supportedStreams: ValueStreamType[];
+  supportedStreams: string[];
   defaultMappings: Omit<FieldMapping, "id" | "engagementId">[];
 }
 

@@ -4,18 +4,17 @@ import type {
   LinkProposal,
 } from "@/lib/api/agent-service";
 import { claimDraftRun, createDraftStampStore } from "@/lib/draft-stamp";
-import type { ValueStreamType } from "@/lib/types";
 
 export interface ProcessTagsTriggerResult {
   trigger: "process-tags";
-  streamType: ValueStreamType;
+  streamType: string;
   message: string;
   source: string;
 }
 
 export interface OntologyLinksTriggerResult {
   trigger: "ontology-links";
-  streamType: ValueStreamType;
+  streamType: string;
   message: string;
   source: string;
   bpmnLinks: LinkProposal[];
@@ -39,7 +38,7 @@ function shouldRun(key: string): boolean {
 export const agentTriggerService = {
   async onBaselineLoaded(
     engagementId: string,
-    streamType: ValueStreamType,
+    streamType: string,
   ): Promise<ProcessTagsTriggerResult | null> {
     const key = `process-tags:${engagementId}:${streamType}`;
     if (!shouldRun(key)) {
@@ -59,7 +58,7 @@ export const agentTriggerService = {
 
   async onOntologyGraphReady(
     engagementId: string,
-    streamType: ValueStreamType,
+    streamType: string,
     classCount: number,
   ): Promise<OntologyLinksTriggerResult | null> {
     if (classCount === 0) {

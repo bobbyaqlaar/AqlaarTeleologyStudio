@@ -3,7 +3,6 @@ import type {
   Initiative,
   SolutionOption,
   SolutionStatus,
-  ValueStreamType,
 } from "@/lib/types";
 
 /** Solution options + initiative candidates drafted by the gap-bridge
@@ -11,7 +10,7 @@ import type {
 export const solutionsService = {
   listOptions(
     engagementId: string,
-    streamType?: ValueStreamType,
+    streamType?: string,
   ): Promise<SolutionOption[]> {
     const query = streamType ? `?stream_type=${streamType}` : "";
     return apiFetch<SolutionOption[]>(

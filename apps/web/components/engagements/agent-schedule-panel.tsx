@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Bot, Loader2, Save } from "lucide-react";
-import { VALUE_STREAM_META } from "@/lib/constants/value-streams";
+import { streamMetaFor } from "@/lib/constants/value-streams";
 import { formatDateTime } from "@/lib/format/datetime";
 import { useRole } from "@/lib/context/role-context";
 import { agentScheduleService } from "@/lib/api/agent-schedule-service";
@@ -13,7 +13,6 @@ import type {
   AgentScheduleJobType,
   UpdateAgentScheduleInput,
   ValueStream,
-  ValueStreamType,
 } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -33,7 +32,7 @@ interface AgentSchedulePanelProps {
 }
 
 interface ScheduleDraft {
-  streamType: ValueStreamType;
+  streamType: string;
   jobType: AgentScheduleJobType;
   enabled: boolean;
   intervalHoursInput: string;
@@ -43,7 +42,7 @@ interface ScheduleDraft {
 
 interface ScheduleStreamRow {
   id: string;
-  streamType: ValueStreamType;
+  streamType: string;
   baselineLoaded: boolean;
   jobs: ScheduleDraft[];
 }
@@ -65,14 +64,14 @@ const JOB_META: Record<
 const JOB_ORDER: AgentScheduleJobType[] = ["process-tags", "ontology-links"];
 
 function scheduleKey(
-  streamType: ValueStreamType,
+  streamType: string,
   jobType: AgentScheduleJobType,
 ): string {
   return `${streamType}:${jobType}`;
 }
 
 function toDraft(
-  streamType: ValueStreamType,
+  streamType: string,
   jobType: AgentScheduleJobType,
   schedule?: AgentSchedule,
 ): ScheduleDraft {
@@ -176,7 +175,7 @@ export function AgentSchedulePanel({
 
   const updateJob = useCallback(
     (
-      streamType: ValueStreamType,
+      streamType: string,
       jobType: AgentScheduleJobType,
       updater: (job: ScheduleDraft) => ScheduleDraft,
     ): void => {
@@ -256,7 +255,7 @@ export function AgentSchedulePanel({
         >
           <div className="space-y-3">
             {rows.map((row) => {
-              const streamMeta = VALUE_STREAM_META[row.streamType];
+              const streamMeta = streamMetaFor(row.streamType);
               return (
                 <section
                   key={row.id}

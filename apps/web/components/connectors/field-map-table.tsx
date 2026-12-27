@@ -1,7 +1,7 @@
 "use client";
 
 import type { FieldMapping } from "@/lib/types";
-import { VALUE_STREAM_META } from "@/lib/constants/value-streams";
+import { streamMetaFor } from "@/lib/constants/value-streams";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -144,7 +144,7 @@ export function FieldMapTable({
                   )}
                 </td>
                 <td className="px-3 py-2 text-xs text-muted-foreground">
-                  {VALUE_STREAM_META[mapping.streamType].shortLabel}
+                  {streamMetaFor(mapping.streamType).shortLabel}
                 </td>
               </tr>
             ))}
