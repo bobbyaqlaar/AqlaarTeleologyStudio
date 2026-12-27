@@ -17,7 +17,8 @@ import type { TeleologyMatrix, TeleologyRow } from "../lib/types";
 /**
  * Target State: the editor is on the stream the page shows (PB-144), and no
  * action on the page loses what is typed in it: drafting (PB-147), and
- * submitting, resetting, adding or picking a row (PB-148). On the stub model.
+ * submitting, resetting, adding or picking a row (PB-148). Nor does leaving
+ * the page (PB-149). On the stub model.
  */
 
 const API = endpoint("profiles.e2e.api");
@@ -82,6 +83,27 @@ async function failSaves(page: Page): Promise<void> {
       ? route.fulfill({ status: 500, json: { detail: "disk full" } })
       : route.continue(),
   );
+}
+
+const continueLink = (page: Page) =>
+  page.getByRole("link", { name: "Continue to Gap Analysis" });
+const NEXT_PAGE = /\/alignment$/;
+
+/** Holds every row save until `release`, and counts them. */
+async function holdSaves(
+  page: Page,
+): Promise<{ count: () => number; release: () => void }> {
+  let sent = 0;
+  let release = (): void => undefined;
+  const released = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(ROW_URL, async (route) => {
+    sent += 1;
+    await released;
+    await route.continue();
+  });
+  return { count: () => sent, release };
 }
 
 /** O2C by its chip, so these tests do not rest on which row opens first. */
@@ -347,4 +369,127 @@ test("the editor is locked while it is being saved", async ({ page }) => {
   await expect(page.getByText("Target outcomes saved.")).toBeVisible();
   await expect(page.getByPlaceholder("Add gap…")).toBeVisible();
   await expect(gap(page, "Typed and not saved")).toBeVisible();
+});
+
+test("a link out of the page saves what is typed first, or stays", async ({
+  page,
+  request,
+}) => {
+  await openO2c(page);
+  await addGap(page, "Typed and not saved");
+  // The address changes only once the next page is here; asking for it is
+  // the first sign of leaving.
+  let askedForNext = 0;
+  page.on("request", (sent) => {
+    if (
+      NEXT_PAGE.test(new URL(sent.url()).pathname) &&
+      !sent.headers()["next-router-prefetch"]
+    ) {
+      askedForNext += 1;
+    }
+  });
+
+  await failSaves(page);
+  // The end of the editor, where the top of the page is out of view.
+  await page
+    .getByRole("button", { name: "Submit for review" })
+    .scrollIntoViewIfNeeded();
+  await expect(draftButton(page)).not.toBeInViewport();
+  await continueLink(page).click();
+  await expect(
+    page.getByText(
+      "Your changes could not be saved, so this page stays open: disk full",
+    ),
+  ).toBeInViewport();
+  await expect(gap(page, "Typed and not saved")).toBeVisible();
+  expect(askedForNext).toBe(0);
+  await page.unroute(ROW_URL);
+
+  // The second click finds the save still running, and must not send another.
+  const saves = await holdSaves(page);
+  await continueLink(page).click();
+  await expect(page.getByPlaceholder("Add gap…")).toBeHidden();
+  await continueLink(page).click();
+  expect(askedForNext).toBe(0);
+  saves.release();
+  await expect(page).toHaveURL(NEXT_PAGE);
+  expect(askedForNext).toBeGreaterThan(0);
+  expect(saves.count()).toBe(1);
+  expect(await storedGaps(request)).toEqual([
+    ["o2c", null, ["Typed and not saved"]],
+  ]);
+});
+
+test("a link that does not leave the page saves nothing", async ({
+  page,
+  context,
+  request,
+}) => {
+  await openO2c(page);
+  await addGap(page, "Typed and not saved");
+  const opened = context.waitForEvent("page");
+  await continueLink(page).click({ modifiers: ["ControlOrMeta"] });
+  await (await opened).close();
+  await page.getByRole("link", { name: /^4\b.*Target State/ }).click();
+  await expect(gap(page, "Typed and not saved")).toBeVisible();
+  await expect(page.getByPlaceholder("Add gap…")).toBeVisible();
+  expect(await storedGaps(request)).toEqual([]);
+});
+
+test("the browser's Back saves what is typed, once", async ({
+  page,
+  request,
+}) => {
+  const returnHere = async (): Promise<void> => {
+    await page.getByRole("link", { name: "Back to Target State" }).click();
+    await openO2c(page);
+  };
+  await continueLink(page).click();
+  await expect(page).toHaveURL(NEXT_PAGE);
+  await returnHere();
+  await addGap(page, "Typed before Back");
+  await page.goBack();
+  await expect(page).toHaveURL(NEXT_PAGE);
+  await expect
+    .poll(() => storedGaps(request))
+    .toEqual([["o2c", null, ["Typed before Back"]]]);
+
+  // A save already running is not sent again.
+  await returnHere();
+  await addGap(page, "Typed later");
+  const saves = await holdSaves(page);
+  await page.getByRole("button", { name: "Save outcomes" }).click();
+  await expect(page.getByPlaceholder("Add gap…")).toBeHidden();
+  await page.goBack();
+  await expect(page).toHaveURL(NEXT_PAGE);
+  saves.release();
+  await expect
+    .poll(() => storedGaps(request))
+    .toEqual([["o2c", null, ["Typed before Back", "Typed later"]]]);
+  expect(saves.count()).toBe(1);
+});
+
+test("closing the tab asks, only while something is not saved", async ({
+  page,
+}) => {
+  await openO2c(page);
+  await addGap(page, "Typed and not saved");
+  const asked = page.waitForEvent("dialog");
+  await page.close({ runBeforeUnload: true });
+  const dialog = await asked;
+  expect(dialog.type()).toBe("beforeunload");
+  await dialog.dismiss();
+  await expect(gap(page, "Typed and not saved")).toBeVisible();
+
+  await page.getByRole("button", { name: "Save outcomes" }).click();
+  await expect(page.getByText("Target outcomes saved.")).toBeVisible();
+  let askedAgain = false;
+  page.on("dialog", (again) => {
+    askedAgain = true;
+    void again.accept();
+  });
+  const closed = page.waitForEvent("close");
+  await page.close({ runBeforeUnload: true });
+  await closed;
+  expect(askedAgain).toBe(false);
 });

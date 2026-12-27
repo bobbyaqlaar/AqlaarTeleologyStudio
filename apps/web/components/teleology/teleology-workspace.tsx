@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Loader2, Plus, Sparkles } from "lucide-react";
 import { agentService } from "@/lib/api/agent-service";
 import { resolveEnterpriseFunctions } from "@/lib/constants/function-units";
@@ -10,6 +10,7 @@ import { StreamChipBar } from "@/components/streams/stream-chip-bar";
 import { DenseSurfaceChrome } from "@/components/engagements/dense-surface";
 import { WorkspaceLoadSwitch } from "@/components/engagements/workspace-load-switch";
 import { StatusBanner } from "@/components/shared/status-banner";
+import { useSaveOnLeave } from "@/lib/navigation/use-save-on-leave";
 import { teleologyService } from "@/lib/services/teleology-service";
 import {
   fieldsFromRow,
@@ -176,14 +177,15 @@ export function TeleologyWorkspace({
     });
   };
 
+  const edited = edits && matrix?.rows.includes(edits.row) ? edits : null;
+  const unsaved = edited && unsavedFields(edited.row, edited.fields);
+
   /**
    * Saves what is typed and not saved, on the row it was typed on, before an
    * action replaces that row. Returns the banner's opening words. Throws if
    * the save fails; the caller must then not act, and says what is `undone`.
    */
   const saveEdits = async (undone: string): Promise<string> => {
-    const edited = edits && matrix?.rows.includes(edits.row) ? edits : null;
-    const unsaved = edited && unsavedFields(edited.row, edited.fields);
     if (!edited || !unsaved) {
       return "";
     }
@@ -220,6 +222,21 @@ export function TeleologyWorkspace({
     }
     setSaving(false);
   };
+
+  useSaveOnLeave({
+    unsaved: unsaved != null,
+    busy: saving || drafting,
+    saveThen: (open) => saveThen("this page stays open", async () => open()),
+    save: () => saveEdits("the page was left"),
+  });
+
+  // The page's links and buttons are in reach where its banner is not.
+  const bannerRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (banner?.variant === "error") {
+      bannerRef.current?.scrollIntoView({ block: "center" });
+    }
+  }, [banner]);
 
   const selectedRowEditable =
     selectedRow != null && canEditUnit(selectedRow.functionUnit);
@@ -419,11 +436,13 @@ export function TeleologyWorkspace({
       </div>
 
       {banner ? (
-        <StatusBanner
-          variant={banner.variant}
-          message={banner.message}
-          onDismiss={() => setBanner(null)}
-        />
+        <div ref={bannerRef}>
+          <StatusBanner
+            variant={banner.variant}
+            message={banner.message}
+            onDismiss={() => setBanner(null)}
+          />
+        </div>
       ) : null}
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_420px]">

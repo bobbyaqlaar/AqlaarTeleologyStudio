@@ -2722,7 +2722,7 @@
       "symbols": [
         "TeleologyWorkspace"
       ],
-      "last_modified": "2026-12-27T08:46:44Z",
+      "last_modified": "2026-12-27T09:38:02Z",
       "id": "apps/web/components/teleology/teleology-workspace.tsx"
     },
     {
@@ -7552,7 +7552,7 @@
       "node_type": "CodebaseFile",
       "language": "typescript",
       "symbols": [],
-      "last_modified": "2026-12-27T08:37:29Z",
+      "last_modified": "2026-12-27T09:45:15Z",
       "id": "apps/web/e2e/target-state-draft.spec.ts"
     },
     {
@@ -7602,6 +7602,31 @@
       "pillar": null,
       "created_at": "2026-12-27T09:06:48Z",
       "id": "rfc:reviews/sample-client-zenith-tech.md"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "typescript",
+      "symbols": [
+        "useSaveOnLeave"
+      ],
+      "last_modified": "2026-12-27T09:38:02Z",
+      "id": "apps/web/lib/navigation/use-save-on-leave.ts"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "PB-149 \u2014 leaving Target State saves unsaved edits",
+      "source_file": ".agent-rfc/designs/pb-149-save-on-leaving.md",
+      "pillar": null,
+      "created_at": "2026-12-27T09:58:13Z",
+      "id": "rfc:designs/pb-149-save-on-leaving.md"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "Review \u2014 pb-149-save-on-leaving",
+      "source_file": ".agent-rfc/reviews/pb-149-save-on-leaving.md",
+      "pillar": null,
+      "created_at": "2026-12-27T09:58:13Z",
+      "id": "rfc:reviews/pb-149-save-on-leaving.md"
     }
   ],
   "edges": [
@@ -10699,6 +10724,11 @@
       "edge_type": "IMPORTS",
       "source": "apps/web/components/teleology/teleology-workspace.tsx",
       "target": "apps/web/components/shared/status-banner.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/teleology/teleology-workspace.tsx",
+      "target": "apps/web/lib/navigation/use-save-on-leave.ts"
     },
     {
       "edge_type": "IMPORTS",
