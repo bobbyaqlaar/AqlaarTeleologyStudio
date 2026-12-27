@@ -9,19 +9,23 @@ import {
   deleteEngagement,
   demoIdentityHeaders,
 } from "./lib/api";
+import { pickOption } from "./lib/demo-recording-flow";
 import { endpoint } from "../lib/config/endpoints";
 import { MODEL_STEP } from "../lib/testing/budgets";
 import type { TeleologyMatrix, TeleologyRow } from "../lib/types";
 
 /**
- * Target State: the editor is on the stream the page shows (PB-144), and
- * "Draft with AI" loses nothing typed in it (PB-147). On the stub model.
+ * Target State: the editor is on the stream the page shows (PB-144), and no
+ * action on the page loses what is typed in it: drafting (PB-147), and
+ * submitting, resetting, adding or picking a row (PB-148). On the stub model.
  */
 
 const API = endpoint("profiles.e2e.api");
 const headers = demoIdentityHeaders("consultant");
 const DRAFT_URL = "**/draft-teleology";
 const ROW_URL = "**/api/v1/teleology/*/rows/*";
+const STATUS_URL = "**/api/v1/teleology/*/rows/*/status";
+const ROWS_URL = "**/api/v1/teleology/*/rows";
 
 let engagementId: string;
 
@@ -64,6 +68,20 @@ async function storedRows(request: APIRequestContext): Promise<TeleologyRow[]> {
   });
   expect(reply.status()).toBe(200);
   return ((await reply.json()) as TeleologyMatrix).rows;
+}
+
+async function storedGaps(request: APIRequestContext): Promise<unknown[]> {
+  return (await storedRows(request))
+    .filter((row) => row.gaps.length > 0)
+    .map((row) => [row.streamType, row.functionUnit ?? null, row.gaps]);
+}
+
+async function failSaves(page: Page): Promise<void> {
+  await page.route(ROW_URL, (route) =>
+    route.request().method() === "PATCH"
+      ? route.fulfill({ status: 500, json: { detail: "disk full" } })
+      : route.continue(),
+  );
 }
 
 /** O2C by its chip, so these tests do not rest on which row opens first. */
@@ -120,11 +138,7 @@ test("nothing is drafted when the typed text cannot be saved", async ({
     drafts += 1;
     return route.continue();
   });
-  await page.route(ROW_URL, (route) =>
-    route.request().method() === "PATCH"
-      ? route.fulfill({ status: 500, json: { detail: "disk full" } })
-      : route.continue(),
-  );
+  await failSaves(page);
   await draftButton(page).click();
 
   await expect(
@@ -141,9 +155,6 @@ test("the editor is locked while a draft runs, and a failed draft loses nothing"
 }) => {
   await openO2c(page);
   await addGap(page, "Typed and not saved");
-  // Drafting another stream reloads this row too, so its edits are saved first.
-  await page.getByRole("button", { name: "P2P", exact: true }).click();
-  await expect(editorTitle(page, "Procure to Pay")).toBeVisible();
   let answer = (): void => undefined;
   const asked = new Promise<void>((resolve) => {
     answer = resolve;
@@ -165,13 +176,175 @@ test("the editor is locked while a draft runs, and a failed draft loses nothing"
     page.getByText(/^Your changes were saved\. Drafting failed/),
   ).toBeVisible();
   await expect(page.getByPlaceholder("Add gap…")).toBeVisible();
-  await openO2c(page);
   await expect(gap(page, "Typed and not saved")).toBeVisible();
-  // On the row it was typed on, not on the one that was open.
-  const withGaps = (await storedRows(request)).filter(
-    (item) => item.gaps.length > 0,
-  );
-  expect(withGaps.map((item) => [item.streamType, item.gaps])).toEqual([
-    ["o2c", ["Typed and not saved"]],
+  expect(await storedGaps(request)).toEqual([
+    ["o2c", null, ["Typed and not saved"]],
   ]);
+});
+
+test("submitting saves what is typed first, or does not submit", async ({
+  page,
+  request,
+}) => {
+  await openO2c(page);
+  await addGap(page, "Typed and not saved");
+  const submit = page.getByRole("button", { name: "Submit for review" });
+  const status = async () =>
+    (await storedRows(request)).find((row) => row.streamType === "o2c")
+      ?.approvalStatus;
+
+  await failSaves(page);
+  await submit.click();
+  await expect(
+    page.getByText(/^Your changes could not be saved, so nothing was submitted/),
+  ).toBeVisible();
+  await expect(gap(page, "Typed and not saved")).toBeVisible();
+  expect(await status()).toBe("draft");
+  await page.unroute(ROW_URL);
+
+  // Saved, but not submitted: the banner says both.
+  await page.route(STATUS_URL, (route) =>
+    route.fulfill({ status: 500, json: { detail: "status down" } }),
+  );
+  await submit.click();
+  await expect(
+    page.getByText(/^Your changes were saved\. .*status down/),
+  ).toBeVisible();
+  expect(await storedGaps(request)).toEqual([
+    ["o2c", null, ["Typed and not saved"]],
+  ]);
+  await page.unroute(STATUS_URL);
+
+  await addGap(page, "Typed later");
+  await submit.click();
+  await expect(
+    page.getByText(
+      "Your changes were saved. Submitted for stakeholder review.",
+    ),
+  ).toBeVisible();
+  await expect(gap(page, "Typed later")).toBeVisible();
+  expect(await status()).toBe("in_review");
+  expect(await storedGaps(request)).toEqual([
+    ["o2c", null, ["Typed and not saved", "Typed later"]],
+  ]);
+});
+
+test("resetting a rejected row saves what is typed first", async ({
+  page,
+  request,
+}) => {
+  const row = (await storedRows(request)).find(
+    (item) => item.streamType === "o2c",
+  );
+  for (const approvalStatus of ["in_review", "rejected"]) {
+    const set = await request.post(
+      `${API}/api/v1/teleology/${engagementId}/rows/${row?.id}/status`,
+      { headers, data: { approvalStatus } },
+    );
+    expect(set.status()).toBe(200);
+  }
+  await page.reload();
+  await openO2c(page);
+  await addGap(page, "Typed and not saved");
+  await page.getByRole("button", { name: "Reset to draft" }).click();
+  await expect(
+    page.getByText("Your changes were saved. Row reset to draft."),
+  ).toBeVisible();
+  expect(await storedGaps(request)).toEqual([
+    ["o2c", null, ["Typed and not saved"]],
+  ]);
+});
+
+test("picking another stream saves what is typed first, or stays", async ({
+  page,
+  request,
+}) => {
+  const p2p = page.getByRole("button", { name: "P2P", exact: true });
+  await openO2c(page);
+  await addGap(page, "Typed on O2C");
+
+  await failSaves(page);
+  await p2p.click();
+  await expect(
+    page.getByText(/^Your changes could not be saved, so this row stays open/),
+  ).toBeVisible();
+  await expect(editorTitle(page, "Order to Cash")).toBeVisible();
+  await expect(gap(page, "Typed on O2C")).toBeVisible();
+  await page.unroute(ROW_URL);
+
+  await p2p.click();
+  await expect(editorTitle(page, "Procure to Pay")).toBeVisible();
+  await expect(page.getByText("Your changes were saved.")).toBeVisible();
+  await addGap(page, "Typed on P2P");
+  await openO2c(page);
+  await expect(gap(page, "Typed on O2C")).toBeVisible();
+  const stored = await storedGaps(request);
+  expect(stored).toHaveLength(2);
+  expect(stored).toContainEqual(["o2c", null, ["Typed on O2C"]]);
+  expect(stored).toContainEqual(["p2p", null, ["Typed on P2P"]]);
+
+  // Nothing typed since, so moving on claims nothing.
+  await p2p.click();
+  await expect(editorTitle(page, "Procure to Pay")).toBeVisible();
+  await expect(page.getByText("Your changes were saved.")).toBeHidden();
+});
+
+test("adding a row, then picking one, saves what is typed first", async ({
+  page,
+  request,
+}) => {
+  await openO2c(page);
+  await addGap(page, "Typed on O2C");
+  await page.getByRole("combobox").filter({ hasText: "Function" }).click();
+  await pickOption(page, "Sales");
+  const add = page.getByRole("button", { name: "Add row" });
+
+  // An API that answers with no row must not leave the page disabled.
+  await page.route(ROWS_URL, (route) =>
+    route.fulfill({ status: 200, json: null }),
+  );
+  await add.click();
+  await expect(
+    page.getByText("Your changes were saved. Could not save."),
+  ).toBeVisible();
+  await expect(add).toBeEnabled();
+  await page.unroute(ROWS_URL);
+
+  await addGap(page, "Typed again");
+  await add.click();
+  await expect(
+    page.getByText("Your changes were saved. Added Sales drill-down."),
+  ).toBeVisible();
+  await expect(editorTitle(page, "Sales")).toBeVisible();
+
+  await addGap(page, "Typed on Sales");
+  await page.getByRole("cell", { name: "O2C Order to Cash" }).click();
+  await expect(editorTitle(page, "Order to Cash")).toBeVisible();
+  const stored = await storedGaps(request);
+  expect(stored).toHaveLength(2);
+  expect(stored).toContainEqual([
+    "o2c",
+    null,
+    ["Typed on O2C", "Typed again"],
+  ]);
+  expect(stored).toContainEqual(["o2c", "sales", ["Typed on Sales"]]);
+});
+
+test("the editor is locked while it is being saved", async ({ page }) => {
+  await openO2c(page);
+  await addGap(page, "Typed and not saved");
+  let answer = (): void => undefined;
+  const asked = new Promise<void>((resolve) => {
+    answer = resolve;
+  });
+  await page.route(ROW_URL, async (route) => {
+    await asked;
+    await route.continue();
+  });
+  await page.getByRole("button", { name: "Save outcomes" }).click();
+  await expect(page.getByPlaceholder("Add gap…")).toBeHidden();
+  answer();
+  await expect(page.getByText("Target outcomes saved.")).toBeVisible();
+  await expect(page.getByPlaceholder("Add gap…")).toBeVisible();
+  await expect(gap(page, "Typed and not saved")).toBeVisible();
 });

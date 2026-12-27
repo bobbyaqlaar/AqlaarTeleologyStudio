@@ -235,7 +235,7 @@ Sidebar **Ontology (OWL)** for the active stream.
 2. Select stream row or function drill-down.
 3. Add **goals**, **gaps**, **ambitions**; map to org themes (revenue, cost, CX, TTM).
 4. **Save row** after edits.
-5. Optional: **Draft with AI** — agent drafts from tagged process + ontology + comments. Drafted objectives, gaps, ambitions and org themes are added below the ones already there; objectives come without a measure. Remove the ones you do not want. Unsaved changes in the editor are saved before the draft runs, and the editor is read-only until it arrives. **Click Save outcomes before Submit for review: submitting does not save for you.**
+5. Optional: **Draft with AI** — agent drafts from tagged process + ontology + comments. Drafted objectives, gaps, ambitions and org themes are added below the ones already there; objectives come without a measure. Remove the ones you do not want. Unsaved changes in the editor are saved before a draft, a submit, an added row or a move to another row or stream; if they cannot be saved, nothing else happens. **Click Save outcomes before you leave the page: leaving does not save for you.**
 6. **Submit for review** when ready — status becomes *in review*.
 
 **View alignment** CTA jumps to the alignment heatmap.

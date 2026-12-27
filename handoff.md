@@ -2,12 +2,12 @@
 
 **Date:** 2026-12-25
 **Branch:** `main`
-**HEAD:** the commit that carries this file (PB-147 and PB-144, the open editor).
-Before it: `b488af9` (PB-146, the rest of the row), `1052ebd` (PB-143, objectives), `0da9728` (PB-142, e2e), `36dc57e` (PB-141), `146cc00` (PB-129).
+**HEAD:** the commit that carries this file (PB-148, every action saves first).
+Before it: `965a042` (PB-147 and PB-144, the open editor), `b488af9` (PB-146, the rest of the row), `1052ebd` (PB-143, objectives), `0da9728` (PB-142, e2e), `36dc57e` (PB-141), `146cc00` (PB-129).
 **Remote:** the last push ended at `30b7463`; every CI workflow was green on it
-(API suite **496 passed** with Fuseki at `-Xmx1g`). Seven commits are ahead and
+(API suite **496 passed** with Fuseki at `-Xmx1g`). Eight commits are ahead and
 unpushed. Measure it, never copy: `git rev-list --count origin/main..HEAD`.
-**Do not push unless asked.** PB-129, PB-141 to PB-144, PB-146 and PB-147 have
+**Do not push unless asked.** PB-129, PB-141 to PB-144 and PB-146 to PB-148 have
 therefore run on this machine only.
 
 **CI is green on GitHub, first time ever (`791f4ed`, read with `gh run
@@ -49,10 +49,11 @@ failure (8 passed, 2 skipped, 0 failed), and
 the PDF and audit steps were reached for the first time.
 **PB-143 and PB-146 landed on 2026-12-25 and 2026-12-27**, on the owner's answers:
 "Draft with AI" adds to a row and removes nothing from it.
-**PB-147 and PB-144 landed on 2026-12-27**: a draft saves the editor's unsaved
-changes first, and the editor is always on the stream the page shows.
-**Next, recommended: PB-148** (P1, small: submitting for review, adding a row and
-editing another row still drop unsaved edits; needs the owner's answer). Then PB-126, PB-110,
+**PB-147, PB-144 and PB-148 landed on 2026-12-27**: every action on Target State
+saves the editor's unsaved changes first, and the editor is always on the stream
+the page shows.
+**Next, recommended: PB-149** (P1: leaving Target State still drops unsaved edits;
+needs the owner's answer) and **PB-150** (P2, small: its banner is out of view). Then PB-126, PB-110,
 S16, PB-139, PB-105, PB-140, PB-108 → PB-109; the four review passes fit anywhere. PB-130's remaining half is the owner's (size the Docker VM,
 OPERATIONS § 2.4a; it is still 4 GB).
 
@@ -94,10 +95,11 @@ own design and review record.
 | `0da9728` | PB-142 | **The e2e suite's four red specs were wrong, not the product.** The stepper assertion names the two ticked steps instead of counting four. `addParticipant` (`e2e/lib/api.ts`) puts the stakeholder on the engagement; without it every call is 404. PDF and audit trail measured for the first time: both work, and their assertions now read the file and the approval's own row. `chromium`, serial: **8 passed, 2 skipped, 0 failed** in 3.9 min. 12 mutations. Test files only |
 | `1052ebd` | PB-143 | **A draft goes beside the objectives already there.** `draft_teleology` wrote `goals` only, so the screen showed none of it and the score read text nobody saw; a row with a goal and no objective lost the goal. One function now owns both fields. 17 mutations. API 549 → **552** (+1 skipped) |
 | `b488af9` | PB-146 | **A draft goes beside everything on the row.** Gaps, ambitions (also those added by an accepted solution) and org themes were replaced. `teleology_router.add_draft` is the one place a draft touches a row. 24 mutations. API 552 → **554** (+1 skipped) |
-| PB-147 commit | PB-147, PB-144 | **A draft saves the open editor first, and the editor is on the right row.** The page holds the edits with their row; `lib/teleology/open-row.ts` computes the open row from the active stream. New e2e spec, 4 tests. 21 mutations. Unit 272 → **276** |
+| `965a042` | PB-147, PB-144 | **A draft saves the open editor first, and the editor is on the right row.** The page holds the edits with their row; `lib/teleology/open-row.ts` computes the open row from the active stream. New e2e spec, 4 tests. 21 mutations. Unit 272 → **276** |
+| PB-148 commit | PB-148 | **Every action on Target State saves unsaved edits first.** One `saveEdits` in `teleology-workspace.tsx`, used by submit, approve, reject, reset, add row, moving and drafting; if it fails the action does not run. 5 new e2e tests, 15 mutations |
 
 Rows opened by that work and still open: **PB-126**, **PB-130** (now
-owner-only), **PB-145**, **PB-148**. PB-120, PB-123, PB-131, PB-132, PB-133 and PB-134 are archived.
+owner-only), **PB-145**, **PB-149**, **PB-150**. PB-120, PB-123, PB-131, PB-132, PB-133 and PB-134 are archived.
 Rows archived: PB-118, PB-119, PB-122 (by `5b9be61`), PB-125, PB-127, PB-128.
 
 ---
@@ -151,7 +153,7 @@ Fuseki's thesaurus searches, not drafting, and the journey does not wait for it
 ## 2. Tests and the gates
 
 `docs/review-levers.md` § Repo gates is the authoritative, current list. The
-figures, re-measured 2026-12-27 with PB-147:
+figures, re-measured 2026-12-27 with PB-148:
 
 | Gate | Reading |
 |------|---------|
@@ -159,7 +161,7 @@ figures, re-measured 2026-12-27 with PB-147:
 | API — `uv run --with-requirements services/api/requirements.txt --with pytest -- python -m pytest services/api/tests` | **554 passed, 1 skipped** (the opt-in live ollama test) |
 | `npx tsc --noEmit` | **37 errors** — the committed `apps/web/ci-baseline.json` ratchet (lowered by PB-133), PB-113 owns it |
 | `npm run lint` | **14 errors, 10 warnings** against a committed baseline of **14** (PB-120); the residue is PB-113's |
-| `bash .githooks/process-gate kg check` | green — 459 files, 223 guardrails, 1,333 edges |
+| `bash .githooks/process-gate kg check` | green — 459 files, 225 guardrails, 1,334 edges |
 | ruff, as CI pins it — `uv run --with "ruff==0.15.20" -- ruff check .` and `ruff format --check .` | clean, 187 files formatted |
 
 **Two things that will give you a wrong reading if you skip them.**
@@ -185,8 +187,10 @@ figures, re-measured 2026-12-27 with PB-147:
 - The two specs calling `runDemoRecordingFlow` set
   `test.setTimeout(testTimeoutFor(MODEL_STEPS_IN_DEMO_FLOW))` = 360s, and the
   helper refuses to start without it.
-- **Reading, 2026-12-27, `--project=chromium --workers=1`: 12 passed, 2 skipped, 0 failed in 5.5 min**
-  (PB-147; 8 passed with PB-142); the skips are `sso-login`, which needs Keycloak. `sso-required` was
+- **Reading, 2026-12-27, `--project=chromium --workers=1`: 17 passed, 2 skipped, 0 failed in 6.8 min**
+  (PB-148; 12 passed with PB-147). The run before it lost
+  `seed-promote` to Fuseki being OOM-killed (PB-130), so restart that container
+  before a full run. The skips are `sso-login`, which needs Keycloak. `sso-required` was
   not run.
 - **Only the creator is on a new engagement.** A spec with a second person adds
   them with `addParticipant` (`e2e/lib/api.ts`), or every call is a 404.
@@ -222,7 +226,7 @@ figures, re-measured 2026-12-27 with PB-147:
 9. **Fuseki's container can stop under you.** `docker ps`; one test read
    `httpx.ConnectError` for that reason alone. On 2026-12-25 it was OOM-killed
    during e2e runs (PB-130) and pages simply never loaded; again on 2026-12-27,
-   after 43 hours up, minutes after a full API run. `docker start
+   twice, the second time during the third e2e session since its restart. `docker start
    ots-fuseki-1`; its data is in memory, so graphs edited before that are gone.
 
 ---

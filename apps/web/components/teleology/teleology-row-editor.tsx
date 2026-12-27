@@ -20,11 +20,10 @@ interface TeleologyRowEditorProps {
   row: TeleologyRow | null;
   fields: OutcomeFields | null;
   onFieldsChange: (fields: OutcomeFields) => void;
-  /** Read-only for now: a draft is about to replace the row. */
-  locked: boolean;
   canEdit: boolean;
   canApprove: boolean;
   canApproveRow: boolean;
+  /** Read-only for now: the answer to a save or a draft replaces the row. */
   saving: boolean;
   streamDisplay?: StreamDisplayInfo | null;
   enterpriseFunctions?: EnterpriseFunction[];
@@ -40,7 +39,6 @@ export function TeleologyRowEditor({
   row,
   fields,
   onFieldsChange,
-  locked,
   canEdit,
   canApprove,
   canApproveRow,
@@ -74,7 +72,7 @@ export function TeleologyRowEditor({
     streamDisplay?.label ?? streamDisplay?.shortLabel ?? row.streamType;
   const streamShort =
     streamDisplay?.shortLabel ?? streamDisplay?.label ?? row.streamType;
-  const readOnly = locked || !canEdit || row.approvalStatus === "approved";
+  const readOnly = saving || !canEdit || row.approvalStatus === "approved";
 
   return (
     <div className="space-y-5 rounded-lg border border-border bg-card p-4">

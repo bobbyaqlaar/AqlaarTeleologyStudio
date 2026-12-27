@@ -176,6 +176,51 @@ export function TeleologyWorkspace({
     });
   };
 
+  /**
+   * Saves what is typed and not saved, on the row it was typed on, before an
+   * action replaces that row. Returns the banner's opening words. Throws if
+   * the save fails; the caller must then not act, and says what is `undone`.
+   */
+  const saveEdits = async (undone: string): Promise<string> => {
+    const edited = edits && matrix?.rows.includes(edits.row) ? edits : null;
+    const unsaved = edited && unsavedFields(edited.row, edited.fields);
+    if (!edited || !unsaved) {
+      return "";
+    }
+    try {
+      refreshRow(
+        await teleologyService.updateRow(engagementId, edited.row.id, unsaved),
+      );
+    } catch (error: unknown) {
+      throw new Error(
+        `Your changes could not be saved, so ${undone}` +
+          (error instanceof Error ? `: ${error.message}` : "."),
+      );
+    }
+    notifyWizardProgressChanged();
+    return "Your changes were saved. ";
+  };
+
+  /** Runs `action` with the edits saved first and the page locked. */
+  const saveThen = async (
+    undone: string,
+    action: (saved: string) => Promise<void>,
+  ): Promise<void> => {
+    setSaving(true);
+    setBanner(null);
+    let saved = "";
+    try {
+      saved = await saveEdits(undone);
+      await action(saved);
+    } catch (error: unknown) {
+      showBanner(
+        "error",
+        saved + (error instanceof Error ? error.message : "Could not save."),
+      );
+    }
+    setSaving(false);
+  };
+
   const selectedRowEditable =
     selectedRow != null && canEditUnit(selectedRow.functionUnit);
 
@@ -203,128 +248,87 @@ export function TeleologyWorkspace({
     setSaving(false);
   };
 
-  const handleSubmit = async (): Promise<void> => {
-    if (!selectedRow || !selectedRowEditable) {
+  const changeStatus = async (
+    undone: string,
+    change: (engagementId: string, rowId: string) => Promise<TeleologyRow | null>,
+    done: NonNullable<BannerState>,
+  ): Promise<void> => {
+    if (!selectedRow) {
       return;
     }
-    setSaving(true);
-    setBanner(null);
-    try {
-      const updated = await teleologyService.submitForReview(
-        engagementId,
-        selectedRow.id,
-      );
-      refreshRow(updated);
+    await saveThen(undone, async (saved) => {
+      refreshRow(await change(engagementId, selectedRow.id));
       notifyWizardProgressChanged();
-      showBanner("success", "Submitted for stakeholder review.");
-    } catch (error: unknown) {
-      showBanner(
-        "error",
-        error instanceof Error ? error.message : "Could not save.",
+      showBanner(done.variant, saved + done.message);
+    });
+  };
+
+  const handleSubmit = async (): Promise<void> => {
+    if (selectedRowEditable) {
+      await changeStatus(
+        "nothing was submitted",
+        teleologyService.submitForReview,
+        { variant: "success", message: "Submitted for stakeholder review." },
       );
     }
-    setSaving(false);
   };
 
   const handleApprove = async (): Promise<void> => {
-    if (!selectedRow || !canApprove) {
-      return;
+    if (canApprove) {
+      await changeStatus("nothing was approved", teleologyService.approveRow, {
+        variant: "success",
+        message: "Row approved.",
+      });
     }
-    setSaving(true);
-    setBanner(null);
-    try {
-      const updated = await teleologyService.approveRow(
-        engagementId,
-        selectedRow.id,
-      );
-      refreshRow(updated);
-      notifyWizardProgressChanged();
-      showBanner("success", "Row approved.");
-    } catch (error: unknown) {
-      showBanner(
-        "error",
-        error instanceof Error ? error.message : "Could not save.",
-      );
-    }
-    setSaving(false);
   };
 
   const handleReject = async (): Promise<void> => {
-    if (!selectedRow || !canApprove) {
-      return;
+    if (canApprove) {
+      await changeStatus("nothing was rejected", teleologyService.rejectRow, {
+        variant: "warning",
+        message: "Row rejected — consultant can revise.",
+      });
     }
-    setSaving(true);
-    setBanner(null);
-    try {
-      const updated = await teleologyService.rejectRow(
-        engagementId,
-        selectedRow.id,
-      );
-      refreshRow(updated);
-      showBanner("warning", "Row rejected — consultant can revise.");
-    } catch (error: unknown) {
-      showBanner(
-        "error",
-        error instanceof Error ? error.message : "Could not save.",
-      );
-    }
-    setSaving(false);
   };
 
   const handleResetToDraft = async (): Promise<void> => {
-    if (!selectedRow || !selectedRowEditable) {
+    if (selectedRowEditable) {
+      await changeStatus(
+        "nothing was reset",
+        (id, rowId) => teleologyService.setStatus(id, rowId, "draft"),
+        { variant: "info", message: "Row reset to draft." },
+      );
+    }
+  };
+
+  /** Opens another row or stream, once what is typed on this one is saved. */
+  const moveTo = async (stream: string, rowId: string | null): Promise<void> => {
+    if (saving) {
       return;
     }
-    setSaving(true);
-    setBanner(null);
-    try {
-      const updated = await teleologyService.setStatus(
-        engagementId,
-        selectedRow.id,
-        "draft",
-      );
-      refreshRow(updated);
-      showBanner("info", "Row reset to draft.");
-    } catch (error: unknown) {
-      showBanner(
-        "error",
-        error instanceof Error ? error.message : "Could not save.",
-      );
-    }
-    setSaving(false);
+    await saveThen("this row stays open", async (saved) => {
+      setActiveStream(stream);
+      setPickedRowId(rowId);
+      if (saved) {
+        showBanner("success", saved.trim());
+      }
+    });
   };
 
   const handleDraftWithAi = async (): Promise<void> => {
     if (!canEditAll || !activeStream) {
       return;
     }
-    // The row that was edited, which need not be the one open now: the reload
-    // below replaces them all.
-    const edited = edits && matrix?.rows.includes(edits.row) ? edits : null;
-    const unsaved = edited && unsavedFields(edited.row, edited.fields);
     setDrafting(true);
     setBanner(null);
-    if (edited && unsaved) {
-      try {
-        refreshRow(
-          await teleologyService.updateRow(
-            engagementId,
-            edited.row.id,
-            unsaved,
-          ),
-        );
-        notifyWizardProgressChanged();
-      } catch (error: unknown) {
-        showBanner(
-          "error",
-          "Your changes could not be saved, so nothing was drafted" +
-            (error instanceof Error ? `: ${error.message}` : "."),
-        );
-        setDrafting(false);
-        return;
-      }
+    let saved = "";
+    try {
+      saved = await saveEdits("nothing was drafted");
+    } catch (error: unknown) {
+      showBanner("error", error instanceof Error ? error.message : "");
+      setDrafting(false);
+      return;
     }
-    const saved = unsaved ? "Your changes were saved. " : "";
     try {
       const result = await agentService.draftTeleology(
         engagementId,
@@ -359,33 +363,24 @@ export function TeleologyWorkspace({
     if (!addFunctionUnit || !canEditUnit(addFunctionUnit) || !activeStream) {
       return;
     }
-    setSaving(true);
-    setBanner(null);
-    try {
+    await saveThen("no row was added", async (saved) => {
       const created = await teleologyService.addFunctionRow(
         engagementId,
         activeStream,
         addFunctionUnit,
       );
       if (!created) {
-        showBanner("error", "Could not save.");
-        return;
+        throw new Error("Could not save.");
       }
-      await loadMatrix();
+      await reloadMatrix();
       setPickedRowId(created.id);
       notifyWizardProgressChanged();
       const label =
         directory.find((unit) => unit.id === addFunctionUnit)?.label ??
         addFunctionUnit;
-      showBanner("success", `Added ${label} drill-down.`);
+      showBanner("success", `${saved}Added ${label} drill-down.`);
       setAddFunctionUnit("");
-    } catch (error: unknown) {
-      showBanner(
-        "error",
-        error instanceof Error ? error.message : "Could not save.",
-      );
-    }
-    setSaving(false);
+    });
   };
 
   if (loading || loadKind !== "ok" || !matrix) {
@@ -415,10 +410,7 @@ export function TeleologyWorkspace({
           streams={loadedStreams}
           active={activeStream}
           streamDisplays={streamDisplays}
-          onSelect={(streamType) => {
-            setActiveStream(streamType);
-            setPickedRowId(null);
-          }}
+          onSelect={(streamType) => void moveTo(streamType, null)}
         />
         <p className="text-xs text-muted-foreground">
           {streamRows.length} row{streamRows.length === 1 ? "" : "s"}
@@ -508,7 +500,7 @@ export function TeleologyWorkspace({
           <TeleologyMatrixTable
             rows={streamRows}
             selectedRowId={selectedRow?.id ?? null}
-            onSelect={(row) => setPickedRowId(row.id)}
+            onSelect={(row) => void moveTo(row.streamType, row.id)}
             streamDisplay={activeDisplay}
             enterpriseFunctions={enterpriseFunctions}
             functionUnits={engagementFunctionUnits}
@@ -521,7 +513,6 @@ export function TeleologyWorkspace({
           onFieldsChange={(next) =>
             selectedRow && setEdits({ row: selectedRow, fields: next })
           }
-          locked={drafting}
           canEdit={selectedRowEditable}
           canApprove={canApprove}
           canApproveRow={

@@ -2722,7 +2722,7 @@
       "symbols": [
         "TeleologyWorkspace"
       ],
-      "last_modified": "2026-12-27T00:22:28Z",
+      "last_modified": "2026-12-27T08:46:44Z",
       "id": "apps/web/components/teleology/teleology-workspace.tsx"
     },
     {
@@ -2740,7 +2740,7 @@
       "symbols": [
         "TeleologyRowEditor"
       ],
-      "last_modified": "2026-12-27T00:03:25Z",
+      "last_modified": "2026-12-27T08:40:30Z",
       "id": "apps/web/components/teleology/teleology-row-editor.tsx"
     },
     {
@@ -7552,7 +7552,7 @@
       "node_type": "CodebaseFile",
       "language": "typescript",
       "symbols": [],
-      "last_modified": "2026-12-27T00:24:29Z",
+      "last_modified": "2026-12-27T08:37:29Z",
       "id": "apps/web/e2e/target-state-draft.spec.ts"
     },
     {
@@ -7570,6 +7570,22 @@
       "pillar": null,
       "created_at": "2026-12-27T00:28:21Z",
       "id": "rfc:reviews/pb-147-draft-saves-open-edits.md"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "PB-148 \u2014 every action on Target State saves unsaved edits first",
+      "source_file": ".agent-rfc/designs/pb-148-every-action-saves-first.md",
+      "pillar": null,
+      "created_at": "2026-12-27T08:47:04Z",
+      "id": "rfc:designs/pb-148-every-action-saves-first.md"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "Review \u2014 pb-148-every-action-saves-first",
+      "source_file": ".agent-rfc/reviews/pb-148-every-action-saves-first.md",
+      "pillar": null,
+      "created_at": "2026-12-27T08:47:04Z",
+      "id": "rfc:reviews/pb-148-every-action-saves-first.md"
     }
   ],
   "edges": [
@@ -14222,6 +14238,11 @@
       "edge_type": "IMPORTS",
       "source": "apps/web/e2e/target-state-draft.spec.ts",
       "target": "apps/web/e2e/lib/api.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/e2e/target-state-draft.spec.ts",
+      "target": "apps/web/e2e/lib/demo-recording-flow.ts"
     },
     {
       "edge_type": "IMPORTS",
