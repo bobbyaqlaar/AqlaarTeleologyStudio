@@ -25,7 +25,7 @@ Shipped and in use:
 - **Unsigned demo.** With auth optional or off, the header switches consultant and stakeholder only. It does not offer administrator. A missing role on that path is consultant.
 - **Auth off** starts only when `ENVIRONMENT` is `dev`, `development`, `local`, `test`, or `testing`.
 - **Template packs** can be imported and stored. They stay `draft`. Telecom's stream mapping is still marked agent-generated draft. Copying a pack into an engagement is refused until the pack is published, the licence check is recorded, and the mapping is not a draft. A pack that passes those three checks is still not copied. Engagements read `data/baselines`, not packs.
-- **Deploy workflows** fail when `DEPLOY_COMMAND` is empty. They do not pretend to deploy.
+- **Deploy workflows** are skipped until `DEPLOY_PRODUCTION_ENABLED` or `DEPLOY_STAGING_ENABLED` is `true`. Switched on, they fail when `DEPLOY_COMMAND` is empty. They do not pretend to deploy.
 
 `/health` is HTTP 200 and `status` `ok` only when Postgres and Fuseki both answered. Postgres down or not measured is HTTP 503. Fuseki down with Postgres up is `degraded`, not `ok`. The process can still start after a logged database failure. That log is not healthy. The meaning of each result is [OPERATIONS §2.5](docs/OPERATIONS.md). Startup still continues, which remains [PB-065](docs/PRODUCT_BACKLOG.md).
 

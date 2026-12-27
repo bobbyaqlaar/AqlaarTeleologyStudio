@@ -32,8 +32,13 @@ concurrency:
 jobs:
   deploy:
     name: "Deploy to Production"
+    # The switch (PB-153): repository variable DEPLOY_PRODUCTION_ENABLED. Until it
+    # is `true` this job is skipped, not failed: there is nowhere to deploy to.
+    # It cannot be DEPLOY_COMMAND itself (an `if` here cannot read a secret) or
+    # an environment variable (not loaded yet when this is read).
     if: >-
-      github.event.workflow_run.conclusion == 'success'
+      vars.DEPLOY_PRODUCTION_ENABLED == 'true'
+      && github.event.workflow_run.conclusion == 'success'
       && github.event.workflow_run.event == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -82,14 +87,14 @@ jobs:
         uses: "bobbyaqlaar/AgentSmith/.github/actions/build-push-ghcr@v4.1.2"
 
       # ── Deploy to production. DEPLOY_COMMAND on this tenant's GitHub
-      # Environment is the platform command. Unset fails the job. The
-      # placeholder action is not a successful deploy.
+      # Environment is the platform command. Switched on but unset fails the
+      # job (PB-070). The placeholder action is not a successful deploy.
       - name: "Refuse an unwired production deploy"
         env:
           DEPLOY_COMMAND: ${{ secrets.DEPLOY_COMMAND }}
         run: |
           if [ -z "${DEPLOY_COMMAND//[[:space:]]/}" ]; then
-            echo "DEPLOY_COMMAND is unset. Production is not deployed. deploy-placeholder is not called."
+            echo "DEPLOY_PRODUCTION_ENABLED is true but DEPLOY_COMMAND is unset. Production is not deployed. deploy-placeholder is not called."
             exit 1
           fi
       - name: "Deploy to production"

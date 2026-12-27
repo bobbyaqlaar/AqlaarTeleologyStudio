@@ -284,3 +284,36 @@ def test_fuseki_runs_the_same_bounded_heap_locally_and_in_ci() -> None:
     assert heap_mib(local) >= FUSEKI_HEAP_FLOOR_MIB, (
         f"{local!r} is below the measured floor of {FUSEKI_HEAP_FLOOR_MIB}m"
     )
+
+
+DEPLOYS = {
+    "cd-production.yml": "DEPLOY_PRODUCTION_ENABLED",
+    "cd-staging.yml": "DEPLOY_STAGING_ENABLED",
+}
+
+
+def test_a_deploy_runs_only_when_switched_on_and_never_without_a_command() -> None:
+    """PB-153. Switched off, the job is skipped: every good push used to end in
+    a red deploy that could not have worked. Switched on without a command, it
+    still fails before the deploy step (PB-070): a run that deployed nothing
+    must not be green."""
+    for name, switch in DEPLOYS.items():
+        text = (WORKFLOW_DIR / name).read_text(encoding="utf-8")
+        head, _, steps = text.partition("    steps:\n")
+        condition = re.search(r"^    if: >-\n((?:      .*\n)+)", head, re.MULTILINE)
+        assert condition, f"{name}: the deploy job has no condition"
+        terms = [term.strip() for term in condition.group(1).split("&&")]
+        assert f"vars.{switch} == 'true'" in terms, (
+            f"{name}: not behind {switch}: {terms}"
+        )
+        assert "github.event.workflow_run.conclusion == 'success'" in terms, name
+        assert "||" not in condition.group(1), f"{name}: a second way in"
+
+        guard = steps.find('- name: "Refuse an unwired')
+        deploy = steps.find("id: deploy\n")
+        assert 0 <= guard < deploy, (
+            f"{name}: the refusal does not come before the deploy"
+        )
+        block = steps[guard : steps.index("      - name:", guard + 10)]
+        assert 'if [ -z "${DEPLOY_COMMAND' in block and "exit 1" in block, name
+        assert "continue-on-error" not in block, name

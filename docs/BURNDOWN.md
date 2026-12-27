@@ -9,7 +9,7 @@ shrinking. It summarises two sources and holds no detail of its own:
   [`superpowers/plans/2026-12-04-workshop-journey-remediation.md`](./superpowers/plans/2026-12-04-workshop-journey-remediation.md),
   16 slices, each heading marked with its landing commit.
 
-**As of 2026-12-27** (measured on `a3804e2` plus the commit that carries this
+**As of 2026-12-27** (measured on `bfad28b` plus the commit that carries this
 file). The charts are Mermaid `xychart-beta`, which GitHub renders. In a viewer
 that does not, the History table holds the same numbers. Counts are **rows**, not effort: backlog rows carry no estimate, so a
 P3 research row and a one-line fix each count 1.
@@ -24,7 +24,7 @@ xychart-beta
     x-axis ["07-18", "08-16", "08-17", "08-18", "08-19", "08-20", "08-24", "08-25", "11-23", "11-25", "12-05", "12-09", "12-10", "12-12", "12-20", "12-25", "12-27"]
     y-axis "Rows" 0 --> 140
     bar [21, 16, 9, 8, 7, 6, 7, 5, 65, 47, 54, 59, 58, 61, 55, 57, 55]
-    line [21, 21, 21, 21, 21, 21, 23, 27, 88, 88, 98, 103, 107, 115, 121, 127, 133]
+    line [21, 21, 21, 21, 21, 21, 23, 27, 88, 88, 98, 103, 107, 115, 121, 127, 134]
 ```
 
 **Bars** = rows in the backlog (left to do). **Line** = backlog + archive (all
@@ -66,7 +66,7 @@ here; never edit it by hand.
 | P2 | Open | 26 | PB-112, PB-113, PB-114, PB-061, PB-065, PB-066, PB-067, PB-068, PB-069, PB-077, PB-078, PB-079, PB-092, PB-093, PB-094, PB-095, PB-096, PB-097, PB-098, PB-102, PB-103, PB-106, PB-107, PB-121, PB-140, PB-145 |
 | P3 | Open | 4 | PB-040, PB-041, PB-042, PB-043 |
 | **All** | **in the backlog** | **55** | |
-| | archived | 78 | |
+| | archived | 79 | |
 | | plan slices landed | 15 of 16 | |
 <!-- burndown:status:end -->
 
@@ -121,7 +121,7 @@ docs/PRODUCT_ARCHIVE.md`. Chart 1's arrays are this table's columns, in order.
 | 2026-12-12 | `c3604b5` + the burndown commit | 61 | 54 | 115 | Opened PB-129, PB-130, PB-134; archived PB-128, PB-131 to PB-133, and PB-124, which landed 2026-12-10 (`917d945`) without a row |
 | 2026-12-20 | `8fd1580` + the PB-130 commit | 55 | 66 | 121 | Archived PB-120 (`7bfc965`), PB-134 (`21e4674`), PB-123 (`35bf1c7`); opened and archived PB-135 (the CI pin, `ed5e1ee`) PB-136 (4.1.2's outputs, `13bbfae`) PB-137 (the schema on an empty database, `2e37a12`, `2f80f98`) and PB-138 (the credential sweep reads the index, `791f4ed`); CI went fully green on `791f4ed`, so archived PB-047, PB-048, PB-049, PB-050 and PB-100, and opened PB-139 and PB-140 for what they leave unbuilt; PB-130 moved to In progress (Fuseki heap capped at 1g, measured); the owner decided PB-105, PB-108 to PB-110, PB-126, PB-129 and PB-130 |
 | 2026-12-25 | `0da9728` + the PB-143 commit | 57 | 70 | 127 | Archived PB-129 (the e2e stub model and one live ollama test); opened PB-141 (the draft-teleology route is bound to a helper) and PB-142 (four e2e specs that assert what the product no longer does), both found by it; archived PB-141 the same day; opened PB-143 (a draft over existing objectives) and PB-144 (the editor opens on another stream's row), both found by it; archived PB-142 (e2e `chromium` has no failure) and opened PB-145 (the manual script's § 4 names screens that are gone); the owner decided PB-143 (a draft goes beside existing objectives) and it was archived, opening PB-146 (gaps, ambitions and themes are still replaced) |
-| 2026-12-27 | `a3804e2` + the PB-152 commit | 55 | 78 | 133 | The owner decided PB-146 (gaps, ambitions and themes go beside too) and PB-147 (save the open edits first); both archived, with PB-144 (the editor on another stream's row). PB-148 (every other action saves first too) was opened, decided and archived; it opened PB-149 (leaving the page), and PB-150 (the banner is out of view), both decided and archived the same day. PB-151 (the sign-in tests) opened and archived; it opened PB-152 (a signed-out deep link), archived the same day. PB-113 stays open with its type errors at 0 and the app building for production; 14 lint errors are left |
+| 2026-12-27 | `bfad28b` + the PB-153 commit | 55 | 79 | 134 | The owner decided PB-146 (gaps, ambitions and themes go beside too) and PB-147 (save the open edits first); both archived, with PB-144 (the editor on another stream's row). PB-148 (every other action saves first too) was opened, decided and archived; it opened PB-149 (leaving the page), and PB-150 (the banner is out of view), both decided and archived the same day. PB-151 (the sign-in tests) opened and archived; it opened PB-152 (a signed-out deep link), archived the same day. PB-153 (deploys attempted with nothing set up) was opened and archived. PB-113 stays open with its type errors at 0 and the app building for production; 14 lint errors are left |
 
 ## Plan slices
 

@@ -64,7 +64,7 @@ OTS_OIDC_ISSUER=http://localhost:8081/realms/ots
 # OTS_AUTH_MODE=optional   # or required
 ```
 
-`OTS_AUTH_MODE=off` starts only when `ENVIRONMENT` is `dev`, `development`, `local`, `test`, or `testing`. Unset, `staging`, and `production` refuse to start. Local `.env` keeps `ENVIRONMENT=development`. The same list decides whether `OTS_LLM_PROVIDER=stub`, the e2e suite's fixed answers, may run (PB-129). Production and staging deploys fail the CD job when `DEPLOY_COMMAND` is unset. That job does not call the placeholder action and does not report a deploy.
+`OTS_AUTH_MODE=off` starts only when `ENVIRONMENT` is `dev`, `development`, `local`, `test`, or `testing`. Unset, `staging`, and `production` refuse to start. Local `.env` keeps `ENVIRONMENT=development`. The same list decides whether `OTS_LLM_PROVIDER=stub`, the e2e suite's fixed answers, may run (PB-129). The deploy jobs are **off** until you switch them on (PB-153): set the repository variable `DEPLOY_PRODUCTION_ENABLED` or `DEPLOY_STAGING_ENABLED` to `true` (GitHub › Settings › Secrets and variables › Actions › Variables; not on the environment, where the job cannot see it in time). Off, the run shows as *skipped*. On, every push to `main` (or `develop`) whose Python CI passes is deployed with the `DEPLOY_COMMAND` secret, and the job fails if that secret is unset. No run reports a deploy that did not happen.
 
 Keycloak realm import (`infra/keycloak/ots-realm.json`) must set `ots-web` attribute `use.refresh.tokens=true` so refresh tokens are issued. Refresh cookies keep SSO past the access-token TTL until the Keycloak session ends.
 

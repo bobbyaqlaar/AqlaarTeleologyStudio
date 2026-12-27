@@ -2,10 +2,10 @@
 
 **Date:** 2026-12-27
 **Branch:** `main`
-**HEAD:** the commit that carries this file (PB-152, the signed-out deep link).
-Before it: `a3804e2` (PB-113, the type errors and the production build), `2c17ef7` (PB-151, the sign-in tests), `158a329` (PB-150, the message beside the buttons), `a8d17e4` (PB-149, leaving saves too), `ad3a716` (the sample client is Zenith Tech), `2ec1310` (PB-148, every action saves first), `965a042` (PB-147 and PB-144, the open editor), `b488af9` (PB-146, the rest of the row), `1052ebd` (PB-143, objectives), `0da9728` (PB-142, e2e), `36dc57e` (PB-141), `146cc00` (PB-129).
+**HEAD:** the commit that carries this file (PB-153, the deploy switch).
+Before it: `bfad28b` (PB-152, the signed-out deep link), `a3804e2` (PB-113, the type errors and the production build), `2c17ef7` (PB-151, the sign-in tests), `158a329` (PB-150, the message beside the buttons), `a8d17e4` (PB-149, leaving saves too), `ad3a716` (the sample client is Zenith Tech), `2ec1310` (PB-148, every action saves first), `965a042` (PB-147 and PB-144, the open editor), `b488af9` (PB-146, the rest of the row), `1052ebd` (PB-143, objectives), `0da9728` (PB-142, e2e), `36dc57e` (PB-141), `146cc00` (PB-129).
 **Remote:** `origin/main` is at `2c17ef7` (read with `git ls-remote`, 2026-12-27);
-the PB-113 and PB-152 commits are ahead and unpushed. Measure it, never copy: `git rev-list --count origin/main..HEAD`.
+PB-113 and PB-152 were pushed on 2026-12-27; the PB-153 commit is ahead. Measure it, never copy: `git rev-list --count origin/main..HEAD`.
 **Do not push unless asked.** It has therefore run on this machine only,
 and the e2e suite always has: CI does not run it.
 
@@ -17,13 +17,13 @@ outputs from an older AgentSmith (PB-136; the owner upgraded this machine to
 4.1.2), nine tests that needed tables an empty database lacks (PB-137), and a
 credential sweep that read this machine's working tree (PB-138).
 
-**Two things that stay red or hollow by design:**
+**Two things that stay off or hollow by design:**
 
-- **CD: Production Deploy** now runs after every green CI and fails at
-  "Refuse an unwired production deploy": `DEPLOY_COMMAND` is unset, so nothing
-  is built or deployed (no GCP credentials, no root `Dockerfile` either). That
-  is PB-070's guard working; setting the secret is the owner's decision, and it
-  is what would make a push deploy.
+- **CD: Production Deploy** is skipped until the owner sets the repository
+  variable `DEPLOY_PRODUCTION_ENABLED` to `true` (PB-153); staging has its own.
+  It used to fail after every green CI, because nothing is set up to deploy: no
+  `DEPLOY_COMMAND`, no GCP credentials, no root `Dockerfile`. Switched on
+  without `DEPLOY_COMMAND` it still fails (PB-070).
 - The eval suites pass as **not gradable** — there are no datasets — so they
   prove nothing yet.
 
@@ -103,7 +103,8 @@ own design and review record.
 | `158a329` | PB-150 | **Target State answers beside the button that was clicked.** The banner state has a `place`: under the editor's buttons for save and status changes, the top for the rest. 1 new e2e test, 8 mutations |
 | PB-151 commit | PB-151 | **The sign-in tests wait for a way in before choosing one**, use two distinct names, and expect the deep link's own wording. Test files only; 9 passed, 3 mutations |
 | `a3804e2` | PB-113 | **The web app builds for production.** `next build` exited 1 on 37 type errors and no CI job ran one. Now 0 errors, ratchet 0, a blocking `npm run build` step. The errors hid crashes on `custom-*` processes in the presenter, the agent schedule and the field map, and Ask buttons with no text. 4 new tests, 8 mutations. 14 lint errors stay open |
-| PB-152 commit | PB-152 | **A direct link says what is wrong.** `requireEngagement` sorts the failure on the server, because production redacts it before `error.tsx`. 401 and 403 through Next's experimental `authInterrupts` (owner's decision), an outage by a fixed `digest`. New `npm run test:e2e:production`: 7 failed, 2 passed before; 10 passed after |
+| `bfad28b` | PB-152 | **A direct link says what is wrong.** `requireEngagement` sorts the failure on the server, because production redacts it before `error.tsx`. 401 and 403 through Next's experimental `authInterrupts` (owner's decision), an outage by a fixed `digest`. New `npm run test:e2e:production`: 7 failed, 2 passed before; 10 passed after |
+| PB-153 commit | PB-153 | **A deploy that is not set up is skipped, not failed.** One repository variable per environment switches it on; the PB-070 refusal stays behind it and now has a test |
 
 Rows opened by that work and still open: **PB-126**, **PB-130** (now
 owner-only), **PB-145**. PB-120, PB-123, PB-131, PB-132, PB-133 and PB-134 are archived.
@@ -165,7 +166,7 @@ figures, re-measured 2026-12-27 with PB-152:
 | Gate | Reading |
 |------|---------|
 | Unit — `cd apps/web && npm test` | **281 passed** |
-| API — `uv run --with-requirements services/api/requirements.txt --with pytest -- python -m pytest services/api/tests` | **555 passed, 1 skipped** (the opt-in live ollama test) |
+| API — `uv run --with-requirements services/api/requirements.txt --with pytest -- python -m pytest services/api/tests` | **556 passed, 1 skipped** (the opt-in live ollama test) |
 | `npx tsc --noEmit` | **0 errors**, and the ratchet is 0 (PB-113) |
 | `npm run build` in `apps/web` | exit 0; a blocking CI step since PB-113 |
 | `npm run lint` | **14 errors, 10 warnings** against a committed baseline of **14** (PB-120); the residue is PB-113's |
