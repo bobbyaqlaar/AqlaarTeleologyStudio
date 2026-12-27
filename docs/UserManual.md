@@ -210,7 +210,7 @@ Sidebar **Ontology (OWL)** for the active stream.
 1. In **Thesaurus**, choose framework (APQC / eTOM / SID / **Schema.org** / **Dublin Core**).
 2. Search concepts (e.g. `order`).
 3. Click **Map** on a result — creates `ots:mapsToConcept` in Fuseki.
-4. For Schema.org / Dublin Core maps (consultant): click **Promote to engagement seeds** to copy the canonical type into the engagement seeds graph and link with `owl:equivalentClass`. Use **Demote** to remove the stub when unused.
+4. For Schema.org / Dublin Core maps, and APQC PCF concepts with a reviewed eTOM equivalent (consultant): click **Promote to engagement seeds** to copy the canonical type into the engagement seeds graph and link with `owl:equivalentClass`. An APQC concept is promoted to its eTOM equivalent and keeps its APQC name; 30 have one (for example 10.3 *Maintain assets*), and the others show no Promote button (PB-126). Use **Demote** to remove the stub when unused.
    - **Promote** and **Demote** are shown **per mapped concept**: the API returns `promotedConcepts` on the class, so a concept that was never promoted no longer offers Demote (PB-127). If the server does not send that field, the row reads *Seed state unknown* and offers neither control rather than guessing.
    - While a map, promote, demote or unmap is in flight the control says so (*Promoting…*, *Mapping…*). If the server has not answered in 8 seconds a banner says so and does **not** claim failure — the write often still lands (PB-125).
    - Results of your own actions and news from background jobs now use **two separate banners**, so an automatic link draft failing can no longer overwrite *Promoted seed for …* (PB-127).

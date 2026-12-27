@@ -40,6 +40,29 @@ export function conceptSeedState(
   return (owlClass.equivalentSeeds ?? []).length > 0 ? "unknown" : "not-promoted";
 }
 
+/**
+ * PB-126 — does this concept have a curated seed to promote to?
+ *
+ * The server's list decides. Without one (it could not be read, or the API is
+ * older) only Schema.org and Dublin Core qualify: every concept in those two
+ * has a seed, while most APQC concepts have none. A concept that is already
+ * promoted counts too, so its Demote does not disappear with the list.
+ */
+export function isPromotableConcept(
+  owlClass: {
+    promotableConcepts?: string[] | null;
+    promotedConcepts?: string[];
+  } | null,
+  conceptUri: string,
+): boolean {
+  return (
+    owlClass?.promotableConcepts?.includes(conceptUri) ??
+    (conceptUri.includes("/thesaurus/schema/") ||
+      conceptUri.includes("/thesaurus/dc/") ||
+      (owlClass?.promotedConcepts ?? []).includes(conceptUri))
+  );
+}
+
 /** The per-row label. Short, because it sits on one row of several. */
 export function describeUnknownSeedBadge(): string {
   return "Seed state unknown";

@@ -12,7 +12,7 @@
   apqc_name: Manage enterprise risk
   etom_id: etom:EARoot_EA5_EA1_EA8_EA10080
   etom_name: Enterprise Risk Management
-  status: approved
+  status: rejected
 - apqc_id: 11.1.3.1
   apqc_name: Identify risks
   etom_id: etom:EARoot_EA5_EA1_EA8_EA10588
@@ -37,7 +37,7 @@
   apqc_name: Report financial results
   etom_id: etom:EARoot_EA5_EA1_EA8_EA10156
   etom_name: Report Financial Results
-  status: approved
+  status: rejected
 - apqc_id: 12.5.1
   apqc_name: Manage community relations
   etom_id: etom:EARoot_EA5_EA1_EA8_EA10572
@@ -47,7 +47,7 @@
   apqc_name: Manage community relations
   etom_id: etom:EARoot_EA5_EA1_EA8_EA10044
   etom_name: Community Relations Management
-  status: approved
+  status: rejected
 - apqc_id: '13.4'
   apqc_name: Manage change
   etom_id: etom:EARoot_EA5_EA1_EA8_EA10521
@@ -97,7 +97,7 @@
   apqc_name: Manage Financial Resources
   etom_id: etom:EARoot_EA5_EA1_EA8_EA10122
   etom_name: Manage Financial Resources
-  status: approved
+  status: rejected
 - apqc_id: 9.7.4.3
   apqc_name: Manage liquidity
   etom_id: etom:EARoot_EA5_EA1_EA8_EA10505

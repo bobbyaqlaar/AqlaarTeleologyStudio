@@ -31,6 +31,11 @@ class OwlClassModel(BaseModel):
     # concept wrong but one. Always present, never null: a missing field means
     # "this server does not say", which the web side renders as its own state.
     promoted_concepts: list[str] = Field(default_factory=list, alias="promotedConcepts")
+    # PB-126: which of `mapped_concepts` have a curated seed to promote to.
+    # None means it could not be read; an empty list means none of them has one.
+    promotable_concepts: list[str] | None = Field(
+        default=None, alias="promotableConcepts"
+    )
 
 
 class OntologyEdgeModel(BaseModel):

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import os
 import re
 from pathlib import Path
@@ -23,7 +24,16 @@ THESAURUS_DIR = Path(
 ).resolve()
 
 
+logger = logging.getLogger(__name__)
+
 _CONCEPT_FRAMEWORK = re.compile(r"/thesaurus/([^/]+)/")
+_THESAURUS_CONCEPT = re.compile(r"http://ots\.local/thesaurus/[\w.-]+/[\w.-]+")
+
+# Curated links from another thesaurus's concepts, kept apart from it (PB-126).
+ALIGNMENTS = "alignments"
+# Every thesaurus file that holds a skos:exactMatch, about 6 KB together.
+# test_alignment_seeds.py compares this with the files.
+EXACT_MATCH_GRAPHS = (ALIGNMENTS, "dc", "schema")
 
 
 class FusekiError(Exception):
@@ -641,8 +651,12 @@ class FusekiClient:
 
     async def _concept_exact_match_in(
         self, framework: str, concept_uri: str
-    ) -> tuple[str, str] | None:
-        """(seed_iri, label) from one thesaurus graph, or None if it is silent."""
+    ) -> tuple[str | None, str] | None:
+        """(match, label) from one thesaurus graph, or None if it is silent.
+
+        `match` is None when the graph declares the concept and links it to
+        nothing, which is not the same as not knowing the concept.
+        """
         await self.ensure_thesaurus_loaded(framework)
         concept_iri = self._iri(concept_uri)
         graph_uri = self.thesaurus_graph_uri(framework)
@@ -666,8 +680,7 @@ class FusekiClient:
         label = binding.get("label", {}).get(
             "value", concept_uri.rstrip("/").split("/")[-1]
         )
-        match = binding.get("match", {}).get("value")
-        return (match if match else concept_uri), label
+        return binding.get("match", {}).get("value"), label
 
     async def resolve_concept_exact_match(self, concept_uri: str) -> tuple[str, str]:
         """Return (seed_iri, label) for a thesaurus concept URI.
@@ -676,19 +689,81 @@ class FusekiClient:
         and is only paid for when that graph does not answer, because loading
         the other sixteen costs 12.9 MB of TTL at up to 60s an upload to answer
         a lookup in one of them (PB-125).
+
+        When the named graph knows the concept but links it to nothing, the
+        curated alignments are asked for the seed; the name stays the concept's
+        own (PB-126). If they cannot be read this raises: answering with the
+        concept itself would promote the wrong seed.
         """
         named = self.framework_from_concept_uri(concept_uri)
         if named is not None:
             found = await self._concept_exact_match_in(named, concept_uri)
             if found is not None:
-                return found
+                match, label = found
+                if match is None and named != ALIGNMENTS:
+                    aligned = await self._concept_exact_match_in(
+                        ALIGNMENTS, concept_uri
+                    )
+                    match = aligned[0] if aligned else None
+                return match or concept_uri, label
         for framework in self.list_thesauri():
             if framework == named:
                 continue
             found = await self._concept_exact_match_in(framework, concept_uri)
             if found is not None:
-                return found
+                return found[0] or concept_uri, found[1]
         raise FusekiError(f"Thesaurus concept not found: {concept_uri}", 404)
+
+    async def concepts_with_exact_match(self, concept_uris: list[str]) -> set[str]:
+        """Which of these concepts have a curated link to a seed (PB-126).
+
+        Reads only the graphs that hold links, so asking never loads the large
+        thesauri.
+        """
+        uris = [
+            uri
+            for uri in dict.fromkeys(concept_uris)
+            if _THESAURUS_CONCEPT.fullmatch(uri)
+        ]
+        if not uris:
+            return set()
+        for framework in EXACT_MATCH_GRAPHS:
+            await self.ensure_thesaurus_loaded(framework)
+        values = " ".join(f"<{uri}>" for uri in uris)
+        graphs = " ".join(
+            f"<{self.thesaurus_graph_uri(framework)}>"
+            for framework in EXACT_MATCH_GRAPHS
+        )
+        result = await self.query(
+            f"""
+            PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+            SELECT DISTINCT ?concept WHERE {{
+              VALUES ?concept {{ {values} }}
+              VALUES ?g {{ {graphs} }}
+              GRAPH ?g {{ ?concept a skos:Concept ; skos:exactMatch ?match }}
+            }}
+            """
+        )
+        return {
+            binding["concept"]["value"]
+            for binding in result.get("results", {}).get("bindings", [])
+        }
+
+    async def _set_promotable_concepts(self, classes: list[dict[str, Any]]) -> None:
+        """Set `promotableConcepts` on every class; None when it cannot be read."""
+        mapped = [uri for item in classes for uri in item.get("mappedConcepts") or []]
+        matched: set[str] | None
+        try:
+            matched = await self.concepts_with_exact_match(mapped)
+        except FusekiError as error:
+            logger.warning("promotable concepts not read: %s", error)
+            matched = None
+        for item in classes:
+            item["promotableConcepts"] = (
+                None
+                if matched is None
+                else [uri for uri in item.get("mappedConcepts") or [] if uri in matched]
+            )
 
     async def _class_has_concept_mapping(
         self, graph_uri: str, class_uri: str, concept_uri: str
@@ -808,9 +883,12 @@ class FusekiClient:
         every class on every path out of this method, the two early returns
         included — a field that is sometimes absent is a third state, and the
         web side reads absence as "this server does not say".
+
+        And which concepts CAN be promoted, as `promotableConcepts` (PB-126).
         """
         if not classes:
             return classes
+        await self._set_promotable_concepts(classes)
         for item in classes:
             # Assigned, not setdefault: the field is DERIVED here on every
             # path, so a value that arrived with the dict must not survive.

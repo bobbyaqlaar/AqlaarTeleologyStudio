@@ -13,7 +13,7 @@ import re
 from pathlib import Path
 
 import yaml
-from rdflib import Graph, Namespace, SKOS, URIRef
+from rdflib import RDF, SKOS, Graph, Namespace, URIRef
 
 from services.ingest.models import ProcessElement
 
@@ -80,7 +80,12 @@ def build_alignments(
 
 
 def emit_alignment_ttl(alignment_yaml: Path, out_path: Path) -> int:
-    """Write skos:exactMatch triples for exact/approved pairs; returns count."""
+    """Write skos:exactMatch triples for exact/approved pairs; returns count.
+
+    Each aligned APQC concept is declared a skos:Concept here too: the API's
+    resolve query asks for that in the same graph (PB-126). Approve one pair per
+    APQC concept; with two, the store would choose the seed.
+    """
     pairs = yaml.safe_load(alignment_yaml.read_text()) or []
     graph = Graph()
     graph.bind("skos", SKOS)
@@ -90,6 +95,7 @@ def emit_alignment_ttl(alignment_yaml: Path, out_path: Path) -> int:
             continue
         apqc_uri = URIRef(_concept_uri("apqc", pair["apqc_id"]))
         etom_uri = URIRef(_concept_uri("etom", pair["etom_id"]))
+        graph.add((apqc_uri, RDF.type, SKOS.Concept))
         graph.add((apqc_uri, SKOS.exactMatch, etom_uri))
         count += 1
     out_path.parent.mkdir(parents=True, exist_ok=True)

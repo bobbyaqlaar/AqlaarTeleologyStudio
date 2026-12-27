@@ -29,14 +29,16 @@ ORGANIZATION_SEED = "https://schema.org/Organization"
 
 
 class StubClient(fc.FusekiClient):
-    """Answers the two calls `enrich_equivalent_seeds` makes, and nothing else."""
+    """Answers the calls `enrich_equivalent_seeds` makes, and nothing else."""
 
     def __init__(
         self,
         seeds: list[str] | None,
         resolve: dict[str, str],
+        matched: frozenset[str] | None = frozenset(),
     ) -> None:
         super().__init__()
+        self._matched = matched
         self._seeds = seeds
         self._resolve = resolve
         self.resolved: list[str] = []
@@ -46,6 +48,11 @@ class StubClient(fc.FusekiClient):
         if self._seeds is None:
             raise fc.FusekiError("no such graph", 404)
         return [{"uri": uri, "label": uri.split("/")[-1]} for uri in self._seeds]
+
+    async def concepts_with_exact_match(self, concept_uris: list[str]) -> set[str]:
+        if self._matched is None:
+            raise fc.FusekiError("alignments cannot be read")
+        return set(self._matched) & set(concept_uris)
 
     async def resolve_concept_exact_match(self, concept_uri: str) -> tuple[str, str]:
         self.resolved.append(concept_uri)
@@ -178,3 +185,32 @@ def test_the_field_is_derived_and_never_passed_through() -> None:
     item["promotedConcepts"] = ["http://ots.local/thesaurus/schema/Stale"]
     client = StubClient(seeds=[], resolve={ORDER: ORDER_SEED})
     assert enrich(client, item)["promotedConcepts"] == []
+
+
+def test_promotable_concepts_are_named_with_or_without_seeds() -> None:
+    """PB-126: the panel offers Promote for these, before any seed exists."""
+    for seeds in (None, [], [ORGANIZATION_SEED]):
+        client = StubClient(seeds=seeds, resolve={}, matched=frozenset({APQC}))
+        result = enrich(client, one_class([ORDER, APQC]))
+        assert result["promotableConcepts"] == [APQC], seeds
+
+
+def test_promotable_is_null_when_it_could_not_be_asked(caplog) -> None:
+    """`null` is "could not ask"; `[]` is "none". The page still loads."""
+    client = StubClient(seeds=[ORDER_SEED], resolve={ORDER: ORDER_SEED}, matched=None)
+    result = enrich(client, one_class([ORDER]))
+    assert result["promotableConcepts"] is None
+    assert result["promotedConcepts"] == [ORDER]
+    assert "alignments cannot be read" in caplog.text
+
+
+def test_the_model_carries_promotable_under_its_wire_name() -> None:
+    from models import OwlClassModel
+
+    def wire(**fields: object) -> object:
+        model = OwlClassModel(uri=CLASS, label="x", **fields)
+        return model.model_dump(by_alias=True)["promotableConcepts"]
+
+    assert wire(promotableConcepts=[APQC]) == [APQC]
+    assert wire(promotableConcepts=[]) == []
+    assert wire() is None

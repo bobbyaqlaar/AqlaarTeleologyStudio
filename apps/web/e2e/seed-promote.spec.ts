@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import {
   confirmO2cAndP2pScope,
   continueTo,
@@ -7,11 +7,8 @@ import {
 } from "./lib/demo-recording-flow";
 import { API_WRITE, BASELINE_LOAD, UI_SETTLE } from "../lib/testing/budgets";
 
-/**
- * Schema.org map → Promote to engagement seeds.
- * Requires API + Fuseki + web (same stack as other e2e).
- */
-test("schema map then promote shows Demote", async ({ page }) => {
+/** A new engagement, on the ontology page, with the first class selected. */
+async function openOntologyWithClass(page: Page): Promise<void> {
   const name = `Seed E2E ${Date.now()}`;
 
   // S14: was an inline copy of createEngagementViaUi, carrying its own
@@ -48,6 +45,14 @@ test("schema map then promote shows Demote", async ({ page }) => {
     .getByRole("button", { name: /ots:/ })
     .first()
     .click();
+}
+
+/**
+ * Schema.org map → Promote to engagement seeds.
+ * Requires API + Fuseki + web (same stack as other e2e).
+ */
+test("schema map then promote shows Demote", async ({ page }) => {
+  await openOntologyWithClass(page);
 
   // Case-insensitive on purpose: this trigger is a bare <SelectValue />
   // (components/ontology/thesaurus-panel.tsx:183-185) and renders the
@@ -79,4 +84,46 @@ test("schema map then promote shows Demote", async ({ page }) => {
   await expect(page.getByRole("button", { name: /^Demote$/i })).toBeVisible({
     timeout: API_WRITE,
   });
+});
+
+/**
+ * PB-126: an APQC concept with a curated eTOM alignment can be promoted, and
+ * one without an alignment is mapped but offers no Promote.
+ */
+test("an aligned APQC concept can be promoted, an unaligned one cannot", async ({
+  page,
+}) => {
+  await openOntologyWithClass(page);
+  const promote = page.getByRole("button", {
+    name: /Promote to engagement seeds/i,
+  });
+
+  const mapConcept = async (label: string): Promise<void> => {
+    await page.getByPlaceholder("Search concepts…").fill(label);
+    // The result card that names exactly this concept.
+    const card = page
+      .locator("div.rounded-md")
+      .filter({ has: page.getByText(label, { exact: true }) })
+      .filter({ has: page.getByRole("button", { name: "Map", exact: true }) });
+    await card
+      .getByRole("button", { name: "Map", exact: true })
+      .click({ timeout: UI_SETTLE });
+  };
+
+  await mapConcept("Develop property strategy and long term vision");
+  await expect(page.getByText("apqc/10_1_1", { exact: true })).toBeVisible({
+    timeout: API_WRITE,
+  });
+  await expect(promote).toHaveCount(0);
+
+  await mapConcept("Maintain assets");
+  await expect(page.getByText("apqc/10_3", { exact: true })).toBeVisible({
+    timeout: API_WRITE,
+  });
+  await expect(promote).toHaveCount(1);
+  await promote.click();
+  await expect(page.getByRole("button", { name: /^Demote$/i })).toBeVisible({
+    timeout: API_WRITE,
+  });
+  await expect(promote).toHaveCount(0);
 });

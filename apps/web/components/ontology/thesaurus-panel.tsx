@@ -24,19 +24,13 @@ import {
   conceptSeedState,
   describeUnknownSeedBadge,
   describeUnknownSeedState,
+  isPromotableConcept,
 } from "@/lib/ontology/seed-promotion";
 import type {
   OwlClass,
   ThesaurusConcept,
   ThesaurusFramework,
 } from "@/lib/types";
-
-function isPromotableConcept(conceptUri: string): boolean {
-  return (
-    conceptUri.includes("/thesaurus/schema/") ||
-    conceptUri.includes("/thesaurus/dc/")
-  );
-}
 
 interface ThesaurusPanelProps {
   selectedClass: OwlClass | null;
@@ -115,7 +109,7 @@ export function ThesaurusPanel({
   // the class had promotable concepts.
   const anyUnknownSeed = (selectedClass?.mappedConcepts ?? []).some(
     (conceptUri) =>
-      isPromotableConcept(conceptUri) &&
+      isPromotableConcept(selectedClass, conceptUri) &&
       conceptSeedState(selectedClass, conceptUri) === "unknown",
   );
 
@@ -140,7 +134,7 @@ export function ThesaurusPanel({
       {selectedClass && selectedClass.mappedConcepts.length > 0 ? (
         <div className="space-y-1">
           {selectedClass.mappedConcepts.map((conceptUri) => {
-            const promotable = isPromotableConcept(conceptUri);
+            const promotable = isPromotableConcept(selectedClass, conceptUri);
             // PB-127: asked per concept, not inferred from the class's seed
             // list. `unknown` is a real answer — see `seed-promotion.ts`.
             const seedState = conceptSeedState(selectedClass, conceptUri);

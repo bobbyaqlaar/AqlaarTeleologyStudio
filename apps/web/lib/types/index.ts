@@ -354,6 +354,11 @@ export interface OwlClass {
    * and `conceptSeedState` reads the absence as "the server did not say".
    */
   promotedConcepts?: string[];
+  /**
+   * PB-126: which of `mappedConcepts` have a curated seed to promote to. Null
+   * when the server could not read it, absent from an older API.
+   */
+  promotableConcepts?: string[] | null;
 }
 
 export type ThesaurusFramework =

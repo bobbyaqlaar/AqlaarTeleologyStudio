@@ -227,13 +227,15 @@ urn:ots:engagement:{engagementId}:stream:{streamType}
 
 Triples include: `rdfs:label`, `ots:functionUnit`, `ots:precedes`, `ots:linkedBpmnElement`, `ots:mapsToConcept`, `ots:supportsGoal`, `owl:equivalentClass` (to engagement seeds).
 
-**Engagement seeds (promoted Schema.org / Dublin Core types):**
+**Engagement seeds (promoted Schema.org / Dublin Core types, and eTOM concepts for aligned APQC ones):**
 
 ```
 urn:ots:engagement:{engagementId}:seeds
 ```
 
 Consultants **Promote** a mapped thesaurus concept into this graph; stream classes link via `owl:equivalentClass`. Baseline stream reload does not clear the seeds graph.
+
+The seed is the concept's `skos:exactMatch`: in its own thesaurus for `schema` and `dc`, in `alignments.ttl` for the 30 APQC concepts with a reviewed eTOM link (PB-126). Each class carries `promotableConcepts`, the mapped concepts that have one; `null` means it could not be read.
 
 **Thesaurus (shared, lazy-loaded):**
 

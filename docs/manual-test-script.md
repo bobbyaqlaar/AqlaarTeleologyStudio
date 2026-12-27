@@ -107,6 +107,8 @@ then discovers process, ontology, and teleology on that engagement
 - [ ] Click **Map** on any result → status shows *"Mapped … to thesaurus concept."*
       The button reads *Mapping…* while the write is in flight; if the server
       has not answered in 8s a banner says so without claiming failure (PB-125).
+- [ ] Search `maintain assets` and map *Maintain assets* (10.3) → **Promote to engagement seeds** appears; click it → **Demote** replaces it (PB-126).
+- [ ] Map *Develop property strategy and long term vision* (10.1.1) → no Promote button: it has no eTOM equivalent.
 
 ### 4.6 Teleology
 - [ ] Go to `/engagements/<id>/teleology`.

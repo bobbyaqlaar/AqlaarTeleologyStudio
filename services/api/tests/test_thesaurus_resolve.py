@@ -134,35 +134,22 @@ def test_resolve_scans_everything_when_the_uri_names_no_framework() -> None:
     assert client.loaded == fc.FusekiClient.list_thesauri()
 
 
-def test_no_graph_declares_another_frameworks_concept() -> None:
+def test_only_alignments_declares_another_frameworks_concept() -> None:
     """The one property of the data the shortcut rests on.
 
     If some graph declared another framework's concept as a `skos:Concept`, the
-    shortcut could answer from the wrong graph. It does not happen in the data
-    we ship, and this fails if that changes.
+    shortcut could answer from the wrong graph. `alignments` does so on purpose
+    since PB-126 and the resolver asks it by name; no other graph may.
     """
-    cross: list[tuple[str, str]] = []
-    declared = 0
+    cross: set[str] = set()
+    declared: dict[str, set[str]] = {}
     for framework in fc.FusekiClient.list_thesauri():
         ttl = (fc.THESAURUS_DIR / f"{framework}.ttl").read_text(encoding="utf-8")
-        for match in CONCEPT_DECL.finditer(ttl):
-            declared += 1
-            if match.group(2) != framework:
-                cross.append((framework, match.group(1)))
-    assert declared > 29_000, declared
-    assert cross == []
-
-
-def test_alignments_exact_matches_are_unreachable_pb_126() -> None:
-    """Pins a defect this change does NOT fix.
-
-    `alignments.ttl` carries curated `skos:exactMatch` triples and declares no
-    `skos:Concept` at all, while the resolve query requires
-    `{concept} a skos:Concept` in the same graph. So that graph can never
-    satisfy the query and those alignments are unreachable through this path.
-    Which seed an APQC concept should promote to is a product decision — see
-    PB-126. When it is taken, this test fails and names the row.
-    """
-    ttl = (fc.THESAURUS_DIR / "alignments.ttl").read_text(encoding="utf-8")
-    assert ttl.count("skos:exactMatch") == 30
-    assert len(CONCEPT_DECL.findall(ttl)) == 0
+        found = CONCEPT_DECL.findall(ttl)
+        declared[framework] = {uri for uri, _ in found}
+        cross |= {framework for _, named in found if named != framework}
+    assert sum(len(uris) for uris in declared.values()) > 29_000
+    assert cross == {"alignments"}
+    # Each one is also declared by the thesaurus its URI names, which is where
+    # its label comes from.
+    assert declared["alignments"] <= declared["apqc"]

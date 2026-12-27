@@ -257,7 +257,9 @@ Repairs of PCF rows whose parent the PDF parser missed are printed as warnings a
 ### Refresh eTOM/SID thesaurus in Fuseki
 
 `ensure_thesaurus_loaded` only PUTs when the named graph is empty. After
-`ots-ingest thesaurus-dedup` (or re-emit), force-replace:
+`ots-ingest thesaurus-dedup` (or re-emit), force-replace. The same goes for
+`alignments` after deploying PB-126: a Fuseki that already loaded the old file
+keeps it, and APQC concepts then show no Promote button.
 
 ```bash
 # example: etom — repeat for sid
