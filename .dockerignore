@@ -14,3 +14,5 @@ services/ingest/cache/
 test-results/
 apps/web/node_modules/
 apps/web/.next/
+# The AgentSmith provider a CI job checks out (private source): never in an image
+.agentsmith-provider/

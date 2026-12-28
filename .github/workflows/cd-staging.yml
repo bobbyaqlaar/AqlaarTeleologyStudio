@@ -70,7 +70,18 @@ jobs:
       # The provider for the redaction, smoke and Ops settings steps below, and
       # the release the composite actions are taken from (AgentSmith 3.0.0: no
       # copy of AgentSmith is kept here).
-      - uses: "bobbyaqlaar/AgentSmith/.github/actions/setup-agentsmith@v4.1.2"
+      - name: "AgentSmith v4.1.3, the provider (needs the AGENTSMITH_READ_TOKEN secret: Contents read on bobbyaqlaar/AgentSmithPvt)"
+        uses: actions/checkout@v4
+        with:
+          repository: bobbyaqlaar/AgentSmithPvt
+          ref: "v4.1.3"
+          token: ${{ secrets.AGENTSMITH_READ_TOKEN || github.token }}
+          path: .agentsmith-provider
+          persist-credentials: false
+      - name: "Keep the provider out of this repository's tree"
+        shell: bash
+        run: if d="$(git rev-parse --git-dir 2>/dev/null)"; then mkdir -p "$d/info" && echo "/.agentsmith-provider/" >> "$d/info/exclude"; fi
+      - uses: ./.agentsmith-provider/.github/actions/setup-agentsmith
 
       # ── GCP auth (optional — skips when neither WIF nor SA key is configured) ─
       # Must run before build-push-ghcr when pushing to Artifact Registry, and
@@ -78,7 +89,7 @@ jobs:
       # so any subsequent step calling google.auth.default() is authenticated.
       # See OPERATIONS.md §4 (GCP deployment specifics) for one-time setup instructions.
       - name: "Authenticate to GCP"
-        uses: "bobbyaqlaar/AgentSmith/.github/actions/gcp-auth@v4.1.2"
+        uses: ./.agentsmith-provider/.github/actions/gcp-auth
         with:
           workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
@@ -95,7 +106,7 @@ jobs:
       # promotion pattern used by the AgentSmith Ops Portal.
       - name: "Build & push container image"
         id: image
-        uses: "bobbyaqlaar/AgentSmith/.github/actions/build-push-ghcr@v4.1.2"
+        uses: ./.agentsmith-provider/.github/actions/build-push-ghcr
 
       # ── Deploy to staging. DEPLOY_COMMAND on this tenant's GitHub
       # Environment is the platform command. Switched on but unset fails the
@@ -110,7 +121,7 @@ jobs:
           fi
       - name: "Deploy to staging"
         id: deploy
-        uses: "bobbyaqlaar/AgentSmith/.github/actions/deploy-placeholder@v4.1.2"
+        uses: ./.agentsmith-provider/.github/actions/deploy-placeholder
         env:
           IMAGE_REF: ${{ steps.image.outputs.image_ref }}
         with:
@@ -141,7 +152,7 @@ jobs:
 
       - name: "Smoke failure notice"
         if: failure() && (steps.deploy.outcome == 'success' || steps.deploy.outcome == 'failure')
-        uses: "bobbyaqlaar/AgentSmith/.github/actions/rollback-notify@v4.1.2"
+        uses: ./.agentsmith-provider/.github/actions/rollback-notify
         with:
           slack_webhook_url: ${{ secrets.SLACK_WEBHOOK_URL }}
           teams_webhook_url: ${{ secrets.TEAMS_WEBHOOK_URL }}
