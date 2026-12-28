@@ -10254,13 +10254,6 @@
       "title": "Scaffold OTS (no structural style yet)"
     },
     {
-      "id": "rfc:designs/agentsmith-2-0-upgrade.md",
-      "node_type": "Guardrail",
-      "pillar": null,
-      "source_file": ".agent-rfc/designs/agentsmith-2-0-upgrade.md",
-      "title": "Agentsmith 2 0 upgrade"
-    },
-    {
       "id": "rfc:designs/agentsmith-3.md",
       "node_type": "Guardrail",
       "pillar": null,

@@ -11,6 +11,13 @@ scope:
   - .githooks/pre-commit
   - .githooks/pre-push
   - .githooks/process-gate
+  - .cursorrules
+  - CLAUDE.md
+  - AGENTS.md
+  - GEMINI.md
+  - .github/copilot-instructions.md
+  - .agents/skills/efficiency_stack/skill.md
+  - .agents/skills/trust_boundaries/skill.md
 ---
 # Scaffold OTS (no structural style yet)
 
