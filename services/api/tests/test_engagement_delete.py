@@ -9,6 +9,7 @@ although its migration does, while delete never removed the rows itself.
 from __future__ import annotations
 
 import importlib
+import asyncio
 import os
 import sys
 import uuid
@@ -141,6 +142,9 @@ class FakeFuseki:
     @staticmethod
     def seeds_graph_uri(engagement_id: str) -> str:
         return f"urn:ots:engagement:{engagement_id}:seeds"
+
+    async def list_graph_uris(self) -> list[str]:
+        return self.present
 
     async def engagement_graph_uris(self, engagement_id: str) -> list[str]:
         self.listed_for.append(engagement_id)
@@ -313,6 +317,43 @@ def test_a_graph_that_could_not_be_cleared_is_named_in_the_audit_trail(
     assert stuck in actions["engagement.graphs_not_cleared"]["graphs"]
     with Session(api.db.engine) as session:
         assert session.get(api.db_models.EngagementRow, engagement_id) is None
+
+
+def test_startup_finishes_a_delete_the_store_missed(
+    delete_api: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """PB-155: graphs are stored, so a restart no longer removes them."""
+    api = delete_api
+    gone, kept, unrecorded = _seed(api), _seed(api), f"eng-{uuid.uuid4().hex[:8]}"
+    seeds = {eng: f"urn:ots:engagement:{eng}:seeds" for eng in (gone, kept, unrecorded)}
+    neighbour = f"urn:ots:engagement:{gone}0:seeds"
+    monkeypatch.setattr(api.router, "fuseki", FakeFuseki(fails={seeds[gone]}))
+    _delete(api, gone)
+    # `kept` was deleted and is back, as after a restored database. The other has
+    # no row and no recorded delete, as in somebody else's database.
+    with Session(api.db.engine) as session:
+        for engagement_id, action in (
+            (kept, "engagement.deleted"),
+            (unrecorded, "engagement.created"),
+        ):
+            session.add(
+                api.db_models.AuditEventRow(
+                    actor_id="x",
+                    actor_name="x",
+                    action=action,
+                    artefact_type="engagement",
+                    artefact_id=engagement_id,
+                    engagement_id=engagement_id,
+                    created_at=api.db.now_iso(),
+                )
+            )
+        session.commit()
+
+    back = FakeFuseki(present=[*seeds.values(), neighbour, "urn:ots:thesaurus:dc"])
+    monkeypatch.setattr(api.router, "fuseki", back)
+
+    assert asyncio.run(api.router.clear_graphs_left_behind()) == [seeds[gone]]
+    assert back.cleared == [seeds[gone]]
 
 
 def test_a_store_that_could_not_be_listed_is_not_reported_as_clean(

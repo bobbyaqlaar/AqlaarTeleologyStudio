@@ -13,7 +13,7 @@ import uuid
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
-from sqlmodel import select, Session
+from sqlmodel import Session, col, select
 
 from audit import Actor, ActorDep, record_audit
 from agent_schedule import upsert_schedule_row
@@ -21,6 +21,7 @@ from db import get_session, now_iso
 from db_models import (
     ActorRow,
     AgentScheduleRow,
+    AuditEventRow,
     CommentRow,
     ConnectorConnectionRow,
     ConnectorMappingRow,
@@ -35,7 +36,11 @@ from db_models import (
     TeleologyRowDB,
     ValueStreamRow,
 )
-from fuseki_client import FusekiClient, engagement_graph_prefix
+from fuseki_client import (
+    FusekiClient,
+    engagement_graph_prefix,
+    is_engagement_graph,
+)
 from fuseki_safe import fetch_graph_or_empty
 from membership import gate_engagement_access
 from services.templates.publish_gate import (
@@ -1399,6 +1404,41 @@ async def _clear_engagement_graphs(
     return failed, True
 
 
+async def clear_graphs_left_behind() -> list[str]:
+    """Clear graphs of deleted engagements; returns the ones it cleared.
+
+    Run at startup, for a delete that did not reach the store: Fuseki was down,
+    or the API stopped in between. Graphs are stored (PB-155), so nothing else
+    removes them. It acts only on a delete the audit trail records, never on "no
+    such row": an API on an empty database must not wipe every data model.
+    """
+
+    def _deleted_engagements() -> list[str]:
+        with get_session() as session:
+            return list(
+                session.exec(
+                    select(AuditEventRow.engagement_id)
+                    .where(
+                        AuditEventRow.action == "engagement.deleted",
+                        col(AuditEventRow.engagement_id).not_in(
+                            select(EngagementRow.id)
+                        ),
+                    )
+                    .distinct()
+                ).all()
+            )
+
+    cleared: list[str] = []
+    deleted = await asyncio.to_thread(_deleted_engagements)
+    if not deleted:
+        return cleared
+    for graph_uri in await fuseki.list_graph_uris():
+        if any(is_engagement_graph(graph_uri, gone) for gone in deleted):
+            await fuseki.clear_graph(graph_uri)
+            cleared.append(graph_uri)
+    return cleared
+
+
 @router.delete("/{engagement_id}", status_code=204)
 async def delete_engagement(engagement_id: str, actor: Actor = ConsultantDep) -> None:
     """Delete engagement and all child rows (FK-first). Audit events are kept;
@@ -1407,7 +1447,8 @@ async def delete_engagement(engagement_id: str, actor: Actor = ConsultantDep) ->
     The graphs are cleared afterwards: the engagement's stream graphs including
     any custom stream, its seeds graph, and anything else the store still holds
     under its prefix. A clear that fails is logged and named in an
-    `engagement.graphs_not_cleared` audit event — the engagement itself is
+    `engagement.graphs_not_cleared` audit event, and the next startup clears it
+    (`clear_graphs_left_behind`) — the engagement itself is
     already gone by then, so this still answers 204, and the leftover is a
     cleanup fact an operator can find rather than a delete that failed.
     """

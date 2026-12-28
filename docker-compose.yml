@@ -17,14 +17,16 @@ services:
     environment:
       # The same variable the API reads, so the two cannot drift.
       ADMIN_PASSWORD: ${FUSEKI_PASSWORD:?set FUSEKI_PASSWORD in .env — see .env.example}
-      # PB-130. The `ots` dataset is in-memory, so this heap holds the data; the
-      # image's default is -Xmx4G, the whole Docker VM on an 8 GB host. Measured
-      # 2026-12-20 (.agent-rfc/measurements/pb-130/): all 17 thesauri need more
-      # than 192m (OutOfMemoryError), searches slow at 256m, and at 512m a model
-      # call stalled Fuseki ~19s. 1g bounds it at ~1.1 GB with no measured cost.
+      # PB-130. The image's default is -Xmx4G, the whole Docker VM on an 8 GB
+      # host. Measured 2026-12-20 with an in-memory dataset
+      # (.agent-rfc/measurements/pb-130/): OutOfMemoryError at 192m, searches
+      # slow at 256m, and at 512m a model call stalled Fuseki ~19s. Measured
+      # again for the stored dataset (PB-155, measurements/pb-155/): 600 to
+      # 1,019 MiB with 2,500 data models at 1g. Lower values were not measured for it.
       # CI's fuseki service sets the same value (test_ci_workflow_refs.py).
       JVM_ARGS: "-Xmx1g"
     volumes:
+      # The data models live here (PB-155). `down -v` deletes them.
       - fuseki-data:/fuseki
 
   # Dev OIDC provider (SSO). Realm "ots" is imported from infra/keycloak
@@ -50,7 +52,7 @@ services:
         required: false
     environment:
       FUSEKI_URL: http://fuseki:3030
-      FUSEKI_DATASET: ots
+      FUSEKI_DATASET: ots-tdb2
       FUSEKI_USER: ${FUSEKI_USER:?set FUSEKI_USER in .env — see .env.example}
       FUSEKI_PASSWORD: ${FUSEKI_PASSWORD:?set FUSEKI_PASSWORD in .env — see .env.example}
       OTS_BASELINE_DIR: /data/baselines

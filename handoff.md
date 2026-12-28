@@ -64,7 +64,8 @@ nine sign-in tests pass (they fail with 401 on a Keycloak container older than t
 **PB-126** on 2026-12-28: the 30 curated APQC → eTOM links can be promoted, on the ontology screen too.
 **PB-110** the same day: a consultant writes an initiative by hand and edits a draft one, and a new AI draft keeps both.
 **Plan S16** the same day: a consultant adds a business concept, and "Save concept" works (it had answered 400 since the first commit).
-**Next, decided by the owner:** PB-155, the data model must survive a Fuseki restart. **Then:**
+**PB-155** the same day: the data model survives a Fuseki restart. It is stored in the dataset `ots-tdb2`; backup and restore are in OPERATIONS § 5.3a.
+**Next:**
 PB-156 (needs a decision), PB-139, PB-105, PB-140, PB-108 → PB-109; the four review passes fit anywhere. PB-130's remaining half is the owner's (size the Docker VM,
 OPERATIONS § 2.4a; it is still 4 GB).
 
@@ -115,9 +116,10 @@ own design and review record.
 | `bfad28b` | PB-152 | **A direct link says what is wrong.** `requireEngagement` sorts the failure on the server, because production redacts it before `error.tsx`. 401 and 403 through Next's experimental `authInterrupts` (owner's decision), an outage by a fixed `digest`. New `npm run test:e2e:production`: 7 failed, 2 passed before; 10 passed after |
 | `73db057` | PB-153 | **A deploy that is not set up is skipped, not failed.** One repository variable per environment switches it on; the PB-070 refusal stays behind it and now has a test |
 | `adc346a` | PB-154 | **A deploy needs the web CI too.** It started on the Python CI alone. `.github/scripts/require-ci-success.sh` asks for the web CI's run on the same commit first, and refuses unless it succeeded |
-| `35a5bb0` | PB-126 | **The curated APQC → eTOM links work.** Declaring the concepts alone moved 0 of 30, because `apqc` is asked first and has no match; the resolver now also asks `alignments`. 34 links → 30, one per concept (owner). The API sends `promotableConcepts` and the ontology screen offers Promote for those. A Fuseki that loaded the old file must have that graph replaced (OPERATIONS) |
+| `35a5bb0` | PB-126 | **The curated APQC → eTOM links work.** Declaring the concepts alone moved 0 of 30, because `apqc` is asked first and has no match; the resolver now also asks `alignments`. 34 links → 30, one per concept (owner). The API sends `promotableConcepts` and the ontology screen offers Promote for those. Since PB-155 a changed thesaurus file is loaded again by itself |
 | `8e17820` | PB-110 | **A consultant writes and edits an initiative.** `POST` and `PATCH` (stamp required, 409 when stale or not a draft), **New initiative**, **Edit** on a draft. Measured first: an AI draft deleted every draft, hand-made ones too; now it keeps what a person wrote or edited (`edited_by_person`). One process is enough by hand. 71 mutations. API 575 → **598**, unit 284 → **289**, e2e 32 → **40** |
 | `747bdb6` | plan S16 | **A consultant adds a business concept.** `POST …/classes`; the server makes the URI and the ingest shapes check it. A name is refused if any process of the engagement has it (owner), in the write itself, so two people cannot both add it. **"Save concept" had never worked** (invalid SPARQL). The engagement's own functions are accepted, and a Fuseki that does not answer is 503. Unsaved text is saved before another concept is opened, before validating and on leaving. Opened **PB-155** and **PB-156**. API 598 → **630**, unit 289 → **294**, e2e 40 → **47** |
+| PB-155's commit | PB-155 | **The data model survives a Fuseki restart.** New dataset `ots-tdb2`, TDB2 on the `fuseki-data` volume; 0 of 181 triples kept before, 181 of 181 now, SIGKILL included. A thesaurus is loaded again when its file changes, a template never. Subtype checks read the engagement's own graphs. Graphs of audited deletes are cleared at API start. Tests use `ots-test-<pid>` and `ots-e2e`. **Never run three whole API suites at once here**: it OOM-killed Fuseki. API 630 → **641**, unit 294 → **295**, e2e 47 |
 
 Rows opened by that work and still open: **PB-130** (now
 owner-only), **PB-145**. PB-120, PB-123, PB-131, PB-132, PB-133 and PB-134 are archived.
@@ -174,17 +176,17 @@ Fuseki's thesaurus searches, not drafting, and the journey does not wait for it
 ## 2. Tests and the gates
 
 `docs/review-levers.md` § Repo gates is the authoritative, current list. The
-figures, re-measured 2026-12-28 with plan S16:
+figures, re-measured 2026-12-28 with PB-155:
 
 | Gate | Reading |
 |------|---------|
-| Unit — `cd apps/web && npm test` | **294 passed** |
-| API — `uv run --with-requirements services/api/requirements.txt --with pytest -- python -m pytest services/api/tests` | **630 passed, 1 skipped** (the opt-in live ollama test) |
+| Unit — `cd apps/web && npm test` | **295 passed** |
+| API — `uv run --with-requirements services/api/requirements.txt --with pytest -- python -m pytest services/api/tests` | **641 passed, 2 skipped** (the opt-in live ollama and Fuseki restart tests) |
 | `npx tsc --noEmit` | **0 errors**, and the ratchet is 0 (PB-113) |
 | `npm run build` in `apps/web` | exit 0; a blocking CI step since PB-113 |
 | `npm run lint` | **14 errors, 9 warnings** against a committed baseline of **14** (PB-120); the residue is PB-113's |
-| `bash .githooks/process-gate kg check` | green — 481 files, 247 guardrails, 1,400 edges |
-| ruff, as CI pins it — `uv run --with "ruff==0.15.20" -- ruff check .` and `ruff format --check .` | clean, 192 files formatted |
+| `bash .githooks/process-gate kg check` | green — 483 files, 249 guardrails, 1,403 edges |
+| ruff, as CI pins it — `uv run --with "ruff==0.15.20" -- ruff check .` and `ruff format --check .` | clean, 196 files formatted |
 
 **Two things that will give you a wrong reading if you skip them.**
 
@@ -209,7 +211,7 @@ figures, re-measured 2026-12-28 with plan S16:
 - The two specs calling `runDemoRecordingFlow` set
   `test.setTimeout(testTimeoutFor(MODEL_STEPS_IN_DEMO_FLOW))` = 360s, and the
   helper refuses to start without it.
-- **Reading, 2026-12-28, both projects, `--workers=1`: 47 passed in 13.5 min** (plan S16; 40 with PB-110).
+- **Reading, 2026-12-28, both projects, `--workers=1`: 47 passed in 10.6 min** (PB-155; 13.5 min with plan S16; 40 tests with PB-110).
 - **Reading, 2026-12-27, `--project=chromium --workers=1`: 22 passed in 4.1 min, and the 2 `sso-login` tests passed on their own**
   (PB-150; 21 passed, 2 skipped with PB-149). An earlier run the same day lost
   `seed-promote` to Fuseki being OOM-killed (PB-130), so restart that container
@@ -258,8 +260,9 @@ figures, re-measured 2026-12-28 with plan S16:
 9. **Fuseki's container can stop under you.** `docker ps`; one test read
    `httpx.ConnectError` for that reason alone. On 2026-12-25 it was OOM-killed
    during e2e runs (PB-130) and pages simply never loaded; again on 2026-12-27,
-   twice, the second time during the third e2e session since its restart. `docker start
-   ots-fuseki-1`; its data is in memory, so graphs edited before that are gone.
+   twice, the second time during the third e2e session since its restart; and on
+   2026-12-28, when three API suites ran at once by mistake. `docker start
+   ots-fuseki-1`; its data is stored and comes back (PB-155).
 
 ---
 

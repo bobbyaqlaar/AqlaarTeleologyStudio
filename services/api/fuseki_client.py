@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import hashlib
 import logging
 import os
 import re
 from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -38,6 +40,17 @@ ALIGNMENTS = "alignments"
 # Every thesaurus file that holds a skos:exactMatch, about 6 KB together.
 # test_alignment_seeds.py compares this with the files.
 EXACT_MATCH_GRAPHS = (ALIGNMENTS, "dc", "schema")
+
+
+_THESAURUS_GRAPH_PREFIX = "urn:ots:thesaurus:"
+# In a thesaurus graph: the SHA-256 of the file it was loaded from (PB-155).
+_SOURCE_SHA256 = "http://ots.local/ontology/sourceSha256"
+
+
+@lru_cache(maxsize=64)
+def _sha256(path: Path, _mtime_ns: int, _size: int) -> str:
+    """Hashed once per version of the file: a search asks every time."""
+    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 class FusekiError(Exception):
@@ -76,6 +89,11 @@ class FusekiClient:
         self._dataset_base = f"{FUSEKI_URL}/{FUSEKI_DATASET}"
 
     async def ensure_dataset(self) -> None:
+        """Create the dataset, stored on Fuseki's volume, when it is not there.
+
+        Fuseki does not say how an existing dataset is stored. That is why PB-155
+        gave the stored one a new name instead of reusing `ots`.
+        """
         async with _fuseki_http(timeout=30.0) as client:
             response = await client.get(
                 f"{FUSEKI_URL}/$/datasets",
@@ -92,7 +110,7 @@ class FusekiClient:
             create = await client.post(
                 f"{FUSEKI_URL}/$/datasets",
                 auth=self._auth,
-                data={"dbName": FUSEKI_DATASET, "dbType": "mem"},
+                data={"dbName": FUSEKI_DATASET, "dbType": "tdb2"},
             )
             if create.status_code not in {200, 201, 409}:
                 raise FusekiError(
@@ -145,8 +163,11 @@ class FusekiClient:
         await self.update(update)
 
     async def list_graph_uris(self) -> list[str]:
-        """Every named graph in the dataset that holds at least one triple."""
-        result = await self.query("SELECT DISTINCT ?g WHERE { GRAPH ?g { ?s ?p ?o } }")
+        """Every named graph in the dataset that holds at least one triple.
+
+        The empty pattern reads the graph index, not every triple (PB-155).
+        """
+        result = await self.query("SELECT ?g WHERE { GRAPH ?g { } }")
         bindings = result.get("results", {}).get("bindings", [])
         return [
             binding["g"]["value"]
@@ -250,7 +271,7 @@ class FusekiClient:
 
     @staticmethod
     def thesaurus_graph_uri(framework: str) -> str:
-        return f"urn:ots:thesaurus:{framework}"
+        return f"{_THESAURUS_GRAPH_PREFIX}{framework}"
 
     @staticmethod
     def list_thesauri() -> list[str]:
@@ -259,15 +280,23 @@ class FusekiClient:
         return sorted(p.stem for p in THESAURUS_DIR.glob("*.ttl"))
 
     async def ensure_thesaurus_loaded(self, framework: str) -> None:
+        """Load the thesaurus unless the store holds this version of its file.
+
+        The digest is written in the same request as the content, so it is never
+        there without it.
+        """
         ttl_path = THESAURUS_DIR / f"{framework}.ttl"
         if not ttl_path.exists():
             raise FusekiError(f"Thesaurus TTL not found: {ttl_path}", 404)
         graph_uri = self.thesaurus_graph_uri(framework)
-        if await self.graph_triple_count(graph_uri) > 0:
+        stat = ttl_path.stat()
+        digest = _sha256(ttl_path, stat.st_mtime_ns, stat.st_size)
+        mark = f'<{graph_uri}> <{_SOURCE_SHA256}> "{digest}" .'
+        current = await self.query(f"ASK {{ GRAPH <{graph_uri}> {{ {mark} }} }}")
+        if current["boolean"]:
             return
-        await self._put_ttl(
-            graph_uri, ttl_path.read_text(encoding="utf-8"), "thesaurus graph"
-        )
+        ttl = ttl_path.read_text(encoding="utf-8")
+        await self._put_ttl(graph_uri, f"{ttl}\n{mark}\n", "thesaurus graph")
 
     async def search_thesaurus(
         self,
@@ -307,9 +336,12 @@ class FusekiClient:
             )
         return concepts
 
-    async def ancestor_map(self, concept_uris: list[str]) -> dict[str, set[str]]:
-        """For each concept URI, its transitive supertypes across all graphs
-        (rdfs:subClassOf+ for OWL classes, skos:broader+ for thesaurus concepts).
+    async def ancestor_map(
+        self, engagement_id: str, concept_uris: list[str]
+    ) -> dict[str, set[str]]:
+        """For each concept URI, its transitive supertypes in this engagement's
+        graphs and the thesauri (rdfs:subClassOf+ for OWL classes, skos:broader+
+        for thesaurus concepts). Another client's graphs do not count (PB-155).
 
         Used by process-model validation so a variable typed by a subclass
         satisfies an input expecting the superclass. Best-effort: returns {} on
@@ -318,16 +350,24 @@ class FusekiClient:
         if not uris:
             return {}
         values = " ".join(f"<{u}>" for u in uris)
-        query = f"""
-        PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
-        PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
-        SELECT ?c ?super WHERE {{
-          VALUES ?c {{ {values} }}
-          GRAPH ?g {{ ?c (rdfs:subClassOf|skos:broader)+ ?super }}
-        }}
-        """
         try:
-            result = await self.query(query)
+            graphs = " ".join(
+                f"<{graph}>"
+                for graph in await self.list_graph_uris()
+                if is_engagement_graph(graph, engagement_id)
+                or graph.startswith(_THESAURUS_GRAPH_PREFIX)
+            )
+            result = await self.query(
+                f"""
+                PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+                PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+                SELECT ?c ?super WHERE {{
+                  VALUES ?g {{ {graphs} }}
+                  VALUES ?c {{ {values} }}
+                  GRAPH ?g {{ ?c (rdfs:subClassOf|skos:broader)+ ?super }}
+                }}
+                """
+            )
         except Exception:  # noqa: BLE001 — Fuseki query failures return empty ancestry
             return {}
         ancestors: dict[str, set[str]] = {}

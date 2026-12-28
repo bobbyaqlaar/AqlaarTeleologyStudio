@@ -607,7 +607,7 @@ async def _build_response(
             return _load_model(session, engagement_id, stream_type)
 
     loaded = await asyncio.to_thread(_write_then_load)
-    ancestors = await fuseki.ancestor_map(loaded.concept_uris)
+    ancestors = await fuseki.ancestor_map(engagement_id, loaded.concept_uris)
 
     def is_a(actual: str, expected: str) -> bool:
         return actual == expected or expected in ancestors.get(actual, set())

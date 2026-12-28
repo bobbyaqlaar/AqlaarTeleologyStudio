@@ -8,10 +8,13 @@ imports can sit at the top of each test module.
 from __future__ import annotations
 
 import os
+import re
 import sys
 import warnings
+from collections.abc import Iterator
 from pathlib import Path
 
+import httpx
 import pytest
 from dotenv import load_dotenv
 
@@ -37,6 +40,50 @@ load_dotenv(_API_DIR.parents[1] / ".env")
 # Assigned, not setdefault: a stray OTS_LLM_PROVIDER in that .env must not be
 # able to put the suite back on a hosted model.
 os.environ["OTS_LLM_PROVIDER"] = "ollama"
+
+# PB-155. Graphs are stored, so the suite writes to a dataset of its own and
+# removes it afterwards. Assigned, not setdefault: a dataset named in .env is
+# somebody's data. The process id lets two runs go side by side.
+_TEST_DATASET = re.compile(r"/?(ots-test-(\d+))")
+os.environ["FUSEKI_DATASET"] = f"ots-test-{os.getpid()}"
+
+
+def _is_running(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+def finished_test_datasets(names: list[str]) -> list[str]:
+    """This run's dataset, and those of runs that ended without removing theirs."""
+    found = [match for name in names if (match := _TEST_DATASET.fullmatch(name))]
+    return [
+        match[1]
+        for match in found
+        if int(match[2]) == os.getpid() or not _is_running(int(match[2]))
+    ]
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _own_dataset() -> Iterator[None]:
+    yield
+    try:
+        import fuseki_client as fc
+
+        with httpx.Client(
+            auth=(fc.FUSEKI_USER, fc.FUSEKI_PASSWORD), timeout=60
+        ) as client:
+            admin = f"{fc.FUSEKI_URL}/$/datasets"
+            listed = client.get(admin).raise_for_status().json()["datasets"]
+            for name in finished_test_datasets([item["ds.name"] for item in listed]):
+                client.delete(f"{admin}/{name}").raise_for_status()
+    except (RuntimeError, httpx.HTTPError) as exc:
+        # No credentials or no Fuseki: the next run removes what this one left.
+        warnings.warn(f"test datasets not removed: {type(exc).__name__}", stacklevel=1)
 
 
 # PB-137. The schema the app builds at startup (`main.lifespan` → `init_db`),

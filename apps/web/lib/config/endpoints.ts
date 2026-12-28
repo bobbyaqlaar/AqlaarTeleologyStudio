@@ -17,6 +17,7 @@ export type EndpointKey =
   | "profiles.dev.api"
   | "profiles.e2e.web"
   | "profiles.e2e.api"
+  | "profiles.e2e.dataset"
   | "profiles.e2eAuthRequired.web"
   | "profiles.e2eAuthRequired.api"
   | "profiles.e2eProduction.web"

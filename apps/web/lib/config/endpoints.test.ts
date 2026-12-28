@@ -15,6 +15,18 @@ import {
 const webRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const SCANNED = ["app", "lib", "components", "e2e"];
 
+test("the browser suite's API servers write to its own dataset, which it deletes", () => {
+  assert.notEqual(endpoint("profiles.e2e.dataset"), endpoint("services.fuseki.dataset"));
+  const config = readFileSync(join(webRoot, "playwright.config.ts"), "utf8");
+  assert.match(config, /const FUSEKI_DATASET = endpoint\("profiles\.e2e\.dataset"\)/);
+  const servers = config.split("uvicorn main:app").slice(1);
+  assert.equal(servers.length, 2);
+  for (const server of servers) {
+    assert.match(server.slice(0, server.indexOf("url:")), /^\s+FUSEKI_DATASET,$/m);
+  }
+  assert.match(config, /globalTeardown: "\.\/e2e\/lib\/drop-e2e-dataset\.ts"/);
+});
+
 // Built at runtime so this file holds no string the sweep would match: a test
 // that exempts itself has never been exercised (`test-that-cannot-fail`).
 const HOST = "local" + "host";

@@ -21,6 +21,7 @@ from auth import refuse_auth_off_outside_dev
 from comments_router import router as comments_router
 from connectors_router import router as connectors_router
 from db import init_db, postgres_state
+from engagements_router import clear_graphs_left_behind
 from engagements_router import router as engagements_router
 from evidence_router import router as evidence_router
 from export_router import router as export_router
@@ -54,6 +55,14 @@ async def lifespan(_: FastAPI):
         # The process stays up. This log is not a healthy state.
         # /health reports postgres down until SELECT 1 succeeds.
         logger.warning("postgres init failed", exc_info=True)
+    try:
+        cleared = await clear_graphs_left_behind()
+        if cleared:
+            # A warning because info is not printed: data was removed.
+            logger.warning("cleared graphs of deleted engagements: %s", cleared)
+    except Exception:
+        # Tried again at the next start: the audit event stays.
+        logger.warning("graphs of deleted engagements not cleared", exc_info=True)
     yield
 
 

@@ -227,7 +227,9 @@ urn:ots:engagement:{engagementId}:stream:{streamType}
 
 Triples include: `rdfs:label`, `ots:functionUnit`, `ots:precedes`, `ots:linkedBpmnElement`, `ots:mapsToConcept`, `ots:supportsGoal`, `owl:equivalentClass` (to engagement seeds).
 
-**Business concepts (plan S16).** `POST …/classes` (consultants) and `PATCH …/classes` check the concept with the ingest SHACL shapes, which for one request also accept the functions in the engagement's directory: 422 with the violations. The server makes the URI, `ots:Concept_<uuid>`. A name is unique, ignoring case, across the engagement's loaded or custom, switched-on processes. The check is a `FILTER NOT EXISTS` inside the write, so two people cannot both add it: 409 names the process. When Fuseki does not answer, every ontology route is 503. The dataset is in memory (PB-155).
+**Business concepts (plan S16).** `POST …/classes` (consultants) and `PATCH …/classes` check the concept with the ingest SHACL shapes, which for one request also accept the functions in the engagement's directory: 422 with the violations. The server makes the URI, `ots:Concept_<uuid>`. A name is unique, ignoring case, across the engagement's loaded or custom, switched-on processes. The check is a `FILTER NOT EXISTS` inside the write, so two people cannot both add it: 409 names the process. When Fuseki does not answer, every ontology route is 503.
+
+**Storage (PB-155).** The dataset `ots-tdb2` is TDB2, on Fuseki's volume. A process's template is copied in when it is first opened and never replaced on its own. A thesaurus graph carries its file's SHA-256 (`ots:sourceSha256`) and is loaded again when the file differs. Subtype checks read the engagement's own graphs and the thesauri. At startup the API clears graphs of engagements whose deletion is audited and whose row is gone.
 
 **Engagement seeds (promoted Schema.org / Dublin Core types, and eTOM concepts for aligned APQC ones):**
 

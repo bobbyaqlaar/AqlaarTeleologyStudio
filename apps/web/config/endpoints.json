@@ -3,7 +3,7 @@
   "services": {
     "fuseki": {
       "url": "http://localhost:3030",
-      "dataset": "ots"
+      "dataset": "ots-tdb2"
     },
     "keycloak": {
       "issuer": "http://localhost:8081/realms/ots"
@@ -24,7 +24,8 @@
     },
     "e2e": {
       "web": "http://localhost:3100",
-      "api": "http://localhost:8000"
+      "api": "http://localhost:8000",
+      "dataset": "ots-e2e"
     },
     "e2eAuthRequired": {
       "web": "http://localhost:3101",

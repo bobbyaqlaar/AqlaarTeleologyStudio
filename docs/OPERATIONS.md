@@ -129,13 +129,17 @@ Fuseki (`3030`) / Keycloak (`8081`) use the same diagnose/remap pattern if anoth
 
 ### 2.4a Memory on an 8 GB machine (PB-130)
 
-Fuseki's `ots` dataset is **in memory**, so its Java heap holds the data.
-`docker-compose.yml` caps it at `-Xmx1g` (the image's default, `-Xmx4G`, is
-the whole Docker VM). Measured 2026-12-20: all 17 thesauri are 166,357 triples
-and need more than 192m (`OutOfMemoryError` below that); 256m slows searches;
-**512m made a concurrent model call stall Fuseki ~19s** — do not lower it to
-save memory. CI's Fuseki uses the same value. Raw data and the harness:
-`.agent-rfc/measurements/pb-130/`.
+`docker-compose.yml` caps Fuseki's Java heap at `-Xmx1g` (the image's default,
+`-Xmx4G`, is the whole Docker VM). CI's Fuseki uses the same value. Data models are
+stored on disk since PB-155, so the heap no longer holds them: with all 17 thesauri
+and 2,500 data models the container measured 600 and 1,019 MiB in two runs, and 1.62
+GiB at the peak of a browser-suite run, against 2.2 to 2.6 GiB before (2026-12-28, `.agent-rfc/measurements/pb-155/`). Do not lower the cap without
+measuring: with the in-memory dataset, 512m made a concurrent model call stall
+Fuseki for ~19s (`.agent-rfc/measurements/pb-130/`), and nobody has measured less
+than 1g with the stored one.
+
+An OOM kill no longer loses data, but the container stays down until
+`docker start ots-fuseki-1`.
 
 With the local model (`qwen3:4b`, 3.2 GB resident) on an 8 GB machine, the
 Docker VM is the other large term. Its size is a Docker Desktop setting
@@ -254,25 +258,16 @@ uv run ots-templates draft-streams --industry telecom   # (re)draft the telecom 
 
 Repairs of PCF rows whose parent the PDF parser missed are printed as warnings and recorded on the `PartOf` edge. All packs are `draft`, and the telecom stream mapping is an agent draft awaiting consultant review (PB-099/PB-100).
 
-### Refresh eTOM/SID thesaurus in Fuseki
+### Thesauri and templates in Fuseki (PB-155)
 
-`ensure_thesaurus_loaded` only PUTs when the named graph is empty. After
-`ots-ingest thesaurus-dedup` (or re-emit), force-replace. The same goes for
-`alignments` after deploying PB-126: a Fuseki that already loaded the old file
-keeps it, and APQC concepts then show no Promote button.
-
-```bash
-# example: etom — repeat for sid
-curl -u admin:admin -X PUT \
-  --data-binary @data/thesaurus/etom.ttl \
-  -H "Content-Type: text/turtle" \
-  "http://localhost:3030/ots/data?graph=urn:ots:thesaurus:etom"
-```
-
-Graph URI matches `fuseki_client.thesaurus_graph_uri` (`urn:ots:thesaurus:{framework}`).
-Dataset segment uses `FUSEKI_DATASET` (default `ots`).
-
-Or DELETE the graph in Fuseki UI, then trigger a thesaurus search in the app so disk TTL reloads.
+- **Thesauri follow their file.** Each is loaded when it is first needed, with the
+  file's SHA-256 beside it. After a new `data/thesaurus/*.ttl` the next use loads it
+  again; nothing has to be done by hand.
+- **Templates do not.** A template is copied into an engagement's process when it is
+  first opened, and belongs to that engagement from then on. A newer file changes
+  only processes opened later. To replace one on purpose, and **lose what was added
+  to it**, a consultant calls
+  `POST /api/v1/ontology/{engagement}/{process}/initialize?force=true`.
 
 ### 3.4 Bootstrap checklist
 
@@ -346,6 +341,75 @@ OTS_DATABASE_URL=postgresql+psycopg://<user>:<password>@localhost:5434/ots \
 # review, then restart API (runs upgrade head)
 ```
 
+### 5.3a Data models: storage, backup, restore (PB-155)
+
+Data models are in Fuseki's dataset `ots-tdb2`, on the volume `ots_fuseki-data`
+(`/fuseki/databases/ots-tdb2`). They survive a restart, a crash and
+`docker compose down`. **`docker compose down -v` deletes them.**
+
+The commands below need the credentials from `.env` in the shell:
+
+```bash
+set -a; . ./.env; set +a
+F=http://localhost:3030; AUTH="$FUSEKI_USER:$FUSEKI_PASSWORD"
+count() { curl -s -u "$AUTH" -H 'Accept: text/csv' "$F/$1/query" \
+  --data-urlencode 'query=SELECT (COUNT(*) AS ?n) WHERE { GRAPH ?g { ?s ?p ?o } }' | tail -1; }
+```
+
+**Back up.** Take the Postgres dump at the same time: a data model without its
+engagement cannot be opened, and an engagement without its data model starts again
+from the template.
+
+```bash
+curl -sf -u "$AUTH" -X POST "$F/\$/backup/ots-tdb2"
+curl -s -u "$AUTH" "$F/\$/tasks"      # wait for "success" : true
+docker exec ots-fuseki-1 ls -t /fuseki/backups
+docker cp ots-fuseki-1:/fuseki/backups/<file>.nq.gz .   # off the volume it protects
+docker exec ots-postgres-1 sh -c 'pg_dump -U "$POSTGRES_USER" -Fc ots' > ots.dump
+```
+
+Nothing schedules this, and Fuseki does not delete old files in `/fuseki/backups`.
+
+**Restore** Fuseki. This **replaces every data model** with the ones in the file, so
+back up first, and stop the API:
+
+```bash
+gunzip -t <file>.nq.gz                 # readable? check before deleting anything
+curl -sf -u "$AUTH" -X DELETE "$F/\$/datasets/ots-tdb2"
+curl -sf -u "$AUTH" -d 'dbName=ots-tdb2&dbType=tdb2' "$F/\$/datasets"
+gunzip -c <file>.nq.gz | curl -sf -u "$AUTH" -H 'Content-Type: application/n-quads' \
+  --data-binary @- "$F/ots-tdb2/data"  # prints the count it loaded
+```
+
+Loading into a dataset that still holds data merges the two, which is why it is
+deleted first.
+
+**Give space back.** Deleted and replaced graphs keep their disk space until this
+runs. It keeps the data, and needs room for a second copy while it works:
+
+```bash
+curl -sf -u "$AUTH" -X POST "$F/\$/compact/ots-tdb2?deleteOld=true"
+```
+
+**Move from before PB-155.** The old dataset, `ots`, was in memory. A new machine
+needs nothing: the API creates `ots-tdb2`. On an existing one, **before restarting
+Fuseki** and with the API stopped:
+
+```bash
+curl -sf -u "$AUTH" -H 'Accept: application/n-quads' "$F/ots/data" -o ots.nq
+curl -sf -u "$AUTH" -d 'dbName=ots-tdb2&dbType=tdb2' "$F/\$/datasets"
+curl -sf -u "$AUTH" -H 'Content-Type: application/n-quads' --data-binary @ots.nq "$F/ots-tdb2/data"
+count ots; count ots-tdb2              # must be equal
+curl -sf -u "$AUTH" -X DELETE "$F/\$/datasets/ots"   # last, and only if they are
+```
+
+Remove `FUSEKI_DATASET=ots` from `.env` if it is there: it would select the old one.
+
+**Engagements deleted while Fuseki was down.** The API clears their data models at
+its next start, and logs `cleared graphs of deleted engagements`.
+
+**Test runs** use their own datasets, `ots-test-<pid>` and `ots-e2e`, and delete them.
+
 ### 5.4 Auth mode promotion
 
 | Mode | When |
@@ -417,7 +481,7 @@ docker compose down
 
 | Symptom | Likely cause | Fix |
 |---------|--------------|-----|
-| Ontology unavailable | Fuseki/API down | `docker compose up -d fuseki`; restart API |
+| Ontology unavailable | Fuseki/API down | `docker compose up -d fuseki`; restart API. Data models are stored and come back (§5.3a) |
 | Postgres port bind fails | Another stack published host `5434` | See §2.4 — stop other Postgres or remap OTS port + `OTS_DATABASE_URL` |
 | Changes vanish on reload | API offline → Couldn't load / write error | Start API from repo root |
 | Drafting buttons fail | Missing OpenRouter key | Set `.env`, restart API |

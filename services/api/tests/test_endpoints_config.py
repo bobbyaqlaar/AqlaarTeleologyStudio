@@ -46,7 +46,7 @@ def _scrub(name: str, text: str) -> str:
 
 def test_fuseki_url_comes_from_the_config_file() -> None:
     assert endpoint("services.fuseki.url") == "http://localhost:3030"
-    assert endpoint("services.fuseki.dataset") == "ots"
+    assert endpoint("services.fuseki.dataset") == "ots-tdb2"
 
 
 def test_a_missing_key_raises_and_names_it() -> None:
@@ -89,6 +89,10 @@ def test_compose_publishes_the_ports_the_config_file_names() -> None:
     }
     assert published["fuseki"] == [str(port_of("services.fuseki.url"))]
     assert published["keycloak"] == [str(port_of("services.keycloak.issuer"))]
+    # PB-155: `ots` is the old in-memory dataset; compose must not bring it back.
+    assert compose["services"]["api"]["environment"]["FUSEKI_DATASET"] == endpoint(
+        "services.fuseki.dataset"
+    )
 
 
 def test_no_api_source_file_hardcodes_a_host_and_port() -> None:

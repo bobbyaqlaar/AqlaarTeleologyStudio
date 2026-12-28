@@ -207,7 +207,7 @@ Sidebar **Ontology (OWL)** for the active stream.
 - **What the answers mean** — *Refused by the data model rules* (a name is missing or over 200 characters, or the function is not in the engagement's directory), *Not stored* with the reason (for example a taken name), and *Data service unavailable* (your change may not have been stored). In all three your text stays.
 - **Unsaved text is saved first** when you open another concept, add one, validate, or leave the page. If that is refused, nothing else happens and the screen says why.
 - **Validate data model** — checks every concept against the same rules and lists the issues; it changes nothing. Step, goal and thesaurus links are not checked.
-- **Limits** — there is no way to remove a concept yet (PB-156). The data model is kept in Fuseki's memory: restarting that service puts every process back to its template, without added concepts, links and mappings (PB-155).
+- **Limits** — there is no way to remove a concept yet (PB-156).
 
 ### 5.3 Thesaurus mapping
 

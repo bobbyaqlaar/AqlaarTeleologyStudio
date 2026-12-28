@@ -172,17 +172,7 @@ async def _load_ontology_payload(
 
     await _fill_if_empty(graph_uri, stream_type, origin, resolved_industry)
 
-    payload = await fuseki.fetch_ontology(graph_uri)
-    if (
-        origin != "custom"
-        and not is_custom_stream_type(stream_type)
-        and len(payload["edges"]) == 0
-        and len(payload["classes"]) > 0
-    ):
-        await fuseki.reload_baseline(graph_uri, stream_type, resolved_industry)
-        payload = await fuseki.fetch_ontology(graph_uri)
-
-    return payload
+    return await fuseki.fetch_ontology(graph_uri)
 
 
 @router.get("/{engagement_id}/{stream_type}", response_model=OntologyGraphResponse)

@@ -287,6 +287,7 @@
       "node_type": "CodebaseFile",
       "language": "python",
       "symbols": [
+        "_sha256",
         "FusekiError",
         "_fuseki_http",
         "engagement_graph_prefix",
@@ -345,7 +346,7 @@
         "_iri",
         "_escape"
       ],
-      "last_modified": "2026-12-28T09:53:26Z",
+      "last_modified": "2026-12-28T11:22:50Z",
       "id": "services/api/fuseki_client.py"
     },
     {
@@ -385,7 +386,7 @@
         "_validate_stream",
         "_stream_origin_and_industry"
       ],
-      "last_modified": "2026-12-28T09:51:57Z",
+      "last_modified": "2026-12-28T10:55:32Z",
       "id": "services/api/ontology_router.py"
     },
     {
@@ -657,7 +658,7 @@
         "health_verdict",
         "health"
       ],
-      "last_modified": "2026-12-24T20:34:39Z",
+      "last_modified": "2026-12-28T10:56:38Z",
       "id": "services/api/main.py"
     },
     {
@@ -713,7 +714,7 @@
         "_run",
         "_write"
       ],
-      "last_modified": "2026-12-12T01:32:18Z",
+      "last_modified": "2026-12-28T10:55:32Z",
       "id": "services/api/process_model_router.py"
     },
     {
@@ -759,6 +760,7 @@
         "set_stream_approval",
         "_stream_types_to_clear",
         "_clear_engagement_graphs",
+        "clear_graphs_left_behind",
         "delete_engagement",
         "_bump",
         "_stream_key",
@@ -770,10 +772,11 @@
         "_load_db_state",
         "_update",
         "clear",
+        "_deleted_engagements",
         "_delete_rows",
         "_record_leftover"
       ],
-      "last_modified": "2026-12-12T01:27:20Z",
+      "last_modified": "2026-12-28T11:20:49Z",
       "id": "services/api/engagements_router.py"
     },
     {
@@ -1429,7 +1432,7 @@
       "node_type": "CodebaseFile",
       "language": "typescript",
       "symbols": [],
-      "last_modified": "2026-12-27T18:09:32Z",
+      "last_modified": "2026-12-28T11:57:09Z",
       "id": "apps/web/playwright.config.ts"
     },
     {
@@ -5146,13 +5149,16 @@
       "node_type": "CodebaseFile",
       "language": "python",
       "symbols": [
+        "_is_running",
+        "finished_test_datasets",
+        "_own_dataset",
         "build_schema",
         "_init_db",
         "_schema_before_the_suite",
         "live_ollama_verdict",
         "pytest_terminal_summary"
       ],
-      "last_modified": "2026-12-24T20:37:51Z",
+      "last_modified": "2026-12-28T10:55:32Z",
       "id": "services/api/tests/conftest.py"
     },
     {
@@ -5266,6 +5272,7 @@
         "test_delete_clears_a_graph_only_the_store_knows_about",
         "test_delete_leaves_another_engagements_graphs_alone",
         "test_a_graph_that_could_not_be_cleared_is_named_in_the_audit_trail",
+        "test_startup_finishes_a_delete_the_store_missed",
         "test_a_store_that_could_not_be_listed_is_not_reported_as_clean",
         "test_a_graph_in_both_the_known_set_and_the_listing_is_reported_once",
         "test_a_clean_delete_records_no_leftover_event",
@@ -5275,11 +5282,12 @@
         "__init__",
         "graph_uri",
         "seeds_graph_uri",
+        "list_graph_uris",
         "engagement_graph_uris",
         "clear_graph",
         "Unlistable"
       ],
-      "last_modified": "2026-12-04T13:42:43Z",
+      "last_modified": "2026-12-28T11:20:49Z",
       "id": "services/api/tests/test_engagement_delete.py"
     },
     {
@@ -6654,14 +6662,14 @@
         "portOf",
         "portFromUrl"
       ],
-      "last_modified": "2026-12-27T18:09:32Z",
+      "last_modified": "2026-12-28T10:55:32Z",
       "id": "apps/web/lib/config/endpoints.ts"
     },
     {
       "node_type": "CodebaseFile",
       "language": "typescript",
       "symbols": [],
-      "last_modified": "2026-12-09T12:57:24Z",
+      "last_modified": "2026-12-28T10:56:38Z",
       "id": "apps/web/lib/config/endpoints.test.ts"
     },
     {
@@ -6689,7 +6697,7 @@
         "test_no_api_source_file_hardcodes_a_host_and_port",
         "test_each_exemption_still_has_something_to_exempt"
       ],
-      "last_modified": "2026-12-09T12:56:26Z",
+      "last_modified": "2026-12-28T10:55:32Z",
       "id": "services/api/tests/test_endpoints_config.py"
     },
     {
@@ -8074,6 +8082,54 @@
       "pillar": null,
       "created_at": "2026-12-28T10:26:50Z",
       "id": "rfc:reviews/ontology-add-concept.md"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "typescript",
+      "symbols": [
+        "dropE2eDataset"
+      ],
+      "last_modified": "2026-12-28T10:55:32Z",
+      "id": "apps/web/e2e/lib/drop-e2e-dataset.ts"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "python",
+      "symbols": [
+        "client",
+        "engagement_id",
+        "test_an_added_concept_is_there_after_fuseki_restarts",
+        "store",
+        "test_the_dataset_is_kept_on_disk",
+        "test_the_suite_does_not_write_to_the_real_dataset",
+        "test_only_finished_runs_lose_their_dataset",
+        "test_a_thesaurus_follows_its_file",
+        "test_another_engagements_types_do_not_count",
+        "test_the_process_model_asks_about_its_own_engagement",
+        "test_opening_a_process_never_replaces_what_is_stored",
+        "test_startup_clears_what_deletes_left_and_survives_a_failure",
+        "counted",
+        "labels",
+        "scenario"
+      ],
+      "last_modified": "2026-12-28T11:17:50Z",
+      "id": "services/api/tests/test_data_model_durability.py"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "PB-155 \u2014 the data model survives a Fuseki restart",
+      "source_file": ".agent-rfc/designs/pb-155-durable-data-model.md",
+      "pillar": null,
+      "created_at": "2026-12-28T11:57:55Z",
+      "id": "rfc:designs/pb-155-durable-data-model.md"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "Review \u2014 pb-155-durable-data-model",
+      "source_file": ".agent-rfc/reviews/pb-155-durable-data-model.md",
+      "pillar": null,
+      "created_at": "2026-12-28T11:57:55Z",
+      "id": "rfc:reviews/pb-155-durable-data-model.md"
     }
   ],
   "edges": [
@@ -15076,6 +15132,21 @@
       "edge_type": "IMPORTS",
       "source": "services/api/tests/test_ontology_add_class.py",
       "target": "main.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/e2e/lib/drop-e2e-dataset.ts",
+      "target": "apps/web/lib/config/endpoints.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/tests/test_data_model_durability.py",
+      "target": "main.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/tests/test_data_model_durability.py",
+      "target": "services/api/tests/conftest.py"
     }
   ]
 }

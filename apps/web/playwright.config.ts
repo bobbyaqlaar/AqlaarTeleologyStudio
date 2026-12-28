@@ -9,6 +9,9 @@ import {
 
 const WEB = endpoint("profiles.e2e.web");
 const API = endpoint("profiles.e2e.api");
+// PB-155: graphs are stored, so the suite has its own dataset. `globalTeardown`
+// deletes it.
+const FUSEKI_DATASET = endpoint("profiles.e2e.dataset");
 
 /**
  * E2E for the consultant flow against the real stack.
@@ -24,6 +27,7 @@ const API = endpoint("profiles.e2e.api");
  */
 export default defineConfig({
   testDir: "./e2e",
+  globalTeardown: "./e2e/lib/drop-e2e-dataset.ts",
   // PB-128: derived, not typed. `testTimeoutFor(0)` is the journey budget with
   // NO model step, so a spec that waits on no model still fails fast; the two
   // specs that call `runDemoRecordingFlow` raise their own from the same
@@ -73,6 +77,7 @@ export default defineConfig({
         // (services/api/main.py:15), and reads its endpoints from
         // apps/web/config/endpoints.json. Only the run-specific paths, which are
         // relative to this runner's cwd, stay.
+        FUSEKI_DATASET,
         OTS_BASELINE_DIR: "data/baselines",
         OTS_THESAURUS_DIR: "data/thesaurus",
         // PB-129: no model at all. services/api/llm_stub.py answers from the
@@ -99,6 +104,7 @@ export default defineConfig({
         // exist (auth-required mode) rather than configuration it could read.
         OTS_AUTH_MODE: "required",
         OTS_OIDC_ISSUER: KEYCLOAK_ISSUER,
+        FUSEKI_DATASET,
         OTS_BASELINE_DIR: "data/baselines",
         OTS_THESAURUS_DIR: "data/thesaurus",
         // PB-129, as above: the auth-required server is a test server too.

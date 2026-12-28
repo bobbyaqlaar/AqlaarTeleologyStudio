@@ -121,7 +121,7 @@ then discovers process, ontology, and teleology on that engagement
 - [ ] Type a name that a loaded template has, for example `establish customer management measures` (O2C) → *Not stored*, naming *Order to Cash*. The text stays.
 - [ ] Type `Endorsement`, pick a function, **Add concept** → *Added “Endorsement”.*; it is selected. **Reload**: it is still there.
 - [ ] Change its name, then click another concept → *Your changes to … were saved.*
-- [ ] `docker stop ots-fuseki-1`, add one → *Data service unavailable*, text kept. `docker start ots-fuseki-1` afterwards: **the added concepts are gone** (PB-155).
+- [ ] `docker stop ots-fuseki-1`, add one → *Data service unavailable*, text kept. `docker start ots-fuseki-1` and **Reload**: the concepts added before are all there (PB-155).
 - [ ] As a **Stakeholder**: no **Add business concept**.
 
 ### 4.6 Teleology
