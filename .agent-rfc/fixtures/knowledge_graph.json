@@ -98,7 +98,7 @@
         "build_class_candidate_graph",
         "validate_graph_shacl"
       ],
-      "last_modified": "2026-11-23T06:03:09Z",
+      "last_modified": "2026-12-28T09:34:22Z",
       "id": "services/ingest/shacl_validate.py"
     },
     {
@@ -288,6 +288,7 @@
       "language": "python",
       "symbols": [
         "FusekiError",
+        "_fuseki_http",
         "engagement_graph_prefix",
         "is_engagement_graph",
         "FusekiClient",
@@ -297,6 +298,7 @@
         "graph_uri",
         "seeds_graph_uri",
         "graph_triple_count",
+        "filled_graphs",
         "clear_graph",
         "list_graph_uris",
         "engagement_graph_uris",
@@ -322,7 +324,12 @@
         "_classes_from_bindings",
         "fetch_edges",
         "fetch_ontology",
+        "create_class",
         "update_class",
+        "name_holder",
+        "_class_triples",
+        "_has_name",
+        "_name_is_free",
         "set_link",
         "clear_bpmn_link",
         "remove_class_link",
@@ -338,7 +345,7 @@
         "_iri",
         "_escape"
       ],
-      "last_modified": "2026-12-27T20:58:46Z",
+      "last_modified": "2026-12-28T09:53:26Z",
       "id": "services/api/fuseki_client.py"
     },
     {
@@ -349,11 +356,19 @@
         "get_baseline_bpmn",
         "search_thesaurus",
         "initialize_graph",
+        "_fill_if_empty",
         "_load_ontology_payload",
         "get_graph",
         "_require_class_scope",
         "_serialize_violations",
         "_class_validation_graph",
+        "_EngagementRules",
+        "_engagement_rules",
+        "_require_valid_class",
+        "_name_graphs",
+        "_raise_if_name_taken",
+        "_one_line",
+        "create_class",
         "update_class",
         "validate_ontology_stream",
         "_process_task_ids",
@@ -370,7 +385,7 @@
         "_validate_stream",
         "_stream_origin_and_industry"
       ],
-      "last_modified": "2026-12-12T01:32:26Z",
+      "last_modified": "2026-12-28T09:51:57Z",
       "id": "services/api/ontology_router.py"
     },
     {
@@ -399,6 +414,7 @@
         "OntologyGraphResponse",
         "ShaclViolationModel",
         "OntologyValidateResponse",
+        "CreateClassRequest",
         "UpdateClassRequest",
         "LinkRequest",
         "UnlinkRequest",
@@ -413,7 +429,7 @@
         "RunDueResultModel",
         "RunDueResponseModel"
       ],
-      "last_modified": "2026-12-27T20:56:49Z",
+      "last_modified": "2026-12-28T09:31:22Z",
       "id": "services/api/models.py"
     },
     {
@@ -533,14 +549,14 @@
         "list_options",
         "set_option_status",
         "list_initiatives",
-        "_usable_streams",
+        "usable_streams",
         "_write_content",
         "create_initiative",
         "edit_initiative",
         "set_initiative_status",
         "_run"
       ],
-      "last_modified": "2026-12-27T23:07:05Z",
+      "last_modified": "2026-12-28T09:31:22Z",
       "id": "services/api/solutions_router.py"
     },
     {
@@ -2240,7 +2256,7 @@
         "OntologyApiError",
         "ontologyService"
       ],
-      "last_modified": "2026-11-23T04:16:21Z",
+      "last_modified": "2026-12-28T09:40:30Z",
       "id": "apps/web/lib/api/ontology-service.ts"
     },
     {
@@ -2887,7 +2903,7 @@
       "symbols": [
         "OwlClassTree"
       ],
-      "last_modified": "2026-07-11T09:17:07Z",
+      "last_modified": "2026-12-28T10:03:39Z",
       "id": "apps/web/components/ontology/owl-class-tree.tsx"
     },
     {
@@ -2914,7 +2930,7 @@
       "symbols": [
         "OntologyWorkspace"
       ],
-      "last_modified": "2026-12-10T15:38:41Z",
+      "last_modified": "2026-12-28T10:14:59Z",
       "id": "apps/web/components/ontology/ontology-workspace.tsx"
     },
     {
@@ -2923,7 +2939,7 @@
       "symbols": [
         "OwlClassPanel"
       ],
-      "last_modified": "2026-11-23T04:16:21Z",
+      "last_modified": "2026-12-28T10:06:55Z",
       "id": "apps/web/components/ontology/owl-class-panel.tsx"
     },
     {
@@ -7942,6 +7958,122 @@
       "pillar": null,
       "created_at": "2026-12-28T00:03:06Z",
       "id": "rfc:reviews/pb-110-initiative-authoring.md"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "typescript",
+      "symbols": [
+        "ConceptFieldInputs",
+        "ConceptAnswer",
+        "ConceptAnswerView"
+      ],
+      "last_modified": "2026-12-28T10:04:33Z",
+      "id": "apps/web/components/ontology/concept-fields.tsx"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "typescript",
+      "symbols": [
+        "ConceptFields",
+        "BLANK_CONCEPT",
+        "fieldsFromConcept",
+        "changedConceptFields",
+        "ConceptFailure",
+        "describeConceptFailure"
+      ],
+      "last_modified": "2026-12-28T09:40:30Z",
+      "id": "apps/web/lib/ontology/concept-form.ts"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "typescript",
+      "symbols": [
+        "AddConceptPanel"
+      ],
+      "last_modified": "2026-12-28T10:06:29Z",
+      "id": "apps/web/components/ontology/add-concept-panel.tsx"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "typescript",
+      "symbols": [],
+      "last_modified": "2026-12-28T09:54:45Z",
+      "id": "apps/web/lib/ontology/concept-form.test.ts"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "typescript",
+      "symbols": [],
+      "last_modified": "2026-12-28T09:42:09Z",
+      "id": "apps/web/lib/api/ontology-service.test.ts"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "typescript",
+      "symbols": [],
+      "last_modified": "2026-12-28T09:53:26Z",
+      "id": "apps/web/e2e/ontology-add-concept.spec.ts"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "python",
+      "symbols": [
+        "client",
+        "_configure",
+        "engagement",
+        "eng",
+        "_url",
+        "_concepts",
+        "_add",
+        "_save",
+        "_messages",
+        "test_a_custom_stream_accepts_a_second_concept",
+        "test_a_new_class_is_created_and_readable",
+        "test_the_first_concept_does_not_replace_the_template",
+        "test_a_class_that_fails_shacl_is_rejected",
+        "test_the_validation_can_fail",
+        "test_a_typed_name_is_stored_as_text",
+        "test_only_a_consultant_adds",
+        "test_an_unknown_process_name_is_refused",
+        "test_a_name_is_refused_in_the_same_process",
+        "test_a_name_in_another_process_is_refused_even_if_never_opened",
+        "test_a_name_in_the_clients_own_process_is_refused_elsewhere",
+        "test_a_process_that_is_switched_off_is_not_compared",
+        "test_two_people_adding_one_name_at_once_get_one_concept",
+        "test_save_renames_and_sets_the_owner",
+        "test_save_changes_only_what_was_sent",
+        "test_save_refuses_a_taken_name_and_changes_nothing",
+        "test_save_can_change_only_the_spelling",
+        "test_save_keeps_a_name_that_was_already_shared",
+        "test_save_refuses_a_blank_name",
+        "test_a_uri_cannot_leave_its_brackets",
+        "test_a_concept_uri_cannot_leave_its_brackets",
+        "test_a_save_that_did_not_land_is_not_a_success",
+        "test_an_own_function_can_own_a_concept",
+        "test_another_clients_function_is_still_refused",
+        "test_a_store_that_does_not_answer_is_503",
+        "test_a_template_that_cannot_be_loaded_is_503",
+        "_lost",
+        "_fail"
+      ],
+      "last_modified": "2026-12-28T09:56:50Z",
+      "id": "services/api/tests/test_ontology_add_class.py"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "S16 \u2014 a consultant adds a business concept to the data model",
+      "source_file": ".agent-rfc/designs/ontology-add-concept.md",
+      "pillar": null,
+      "created_at": "2026-12-28T10:26:50Z",
+      "id": "rfc:designs/ontology-add-concept.md"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "Review \u2014 ontology-add-concept (plan S16)",
+      "source_file": ".agent-rfc/reviews/ontology-add-concept.md",
+      "pillar": null,
+      "created_at": "2026-12-28T10:26:50Z",
+      "id": "rfc:reviews/ontology-add-concept.md"
     }
   ],
   "edges": [
@@ -8263,7 +8395,17 @@
     {
       "edge_type": "IMPORTS",
       "source": "services/api/ontology_router.py",
+      "target": "services/api/solutions_router.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/ontology_router.py",
       "target": "services/api/stream_ids.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/ontology_router.py",
+      "target": "services/api/teleology_router.py"
     },
     {
       "edge_type": "IMPORTS",
@@ -11688,6 +11830,21 @@
     {
       "edge_type": "IMPORTS",
       "source": "apps/web/components/ontology/ontology-workspace.tsx",
+      "target": "apps/web/lib/ontology/concept-form.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/ontology/ontology-workspace.tsx",
+      "target": "apps/web/lib/constants/function-units.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/ontology/ontology-workspace.tsx",
+      "target": "apps/web/lib/navigation/use-save-on-leave.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/ontology/ontology-workspace.tsx",
       "target": "apps/web/components/ontology/goal-link-panel.tsx"
     },
     {
@@ -11699,6 +11856,16 @@
       "edge_type": "IMPORTS",
       "source": "apps/web/components/ontology/ontology-workspace.tsx",
       "target": "apps/web/components/ontology/ai-link-suggestions-panel.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/ontology/ontology-workspace.tsx",
+      "target": "apps/web/components/ontology/add-concept-panel.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/ontology/ontology-workspace.tsx",
+      "target": "apps/web/components/ontology/concept-fields.tsx"
     },
     {
       "edge_type": "IMPORTS",
@@ -11743,37 +11910,27 @@
     {
       "edge_type": "IMPORTS",
       "source": "apps/web/components/ontology/owl-class-panel.tsx",
+      "target": "apps/web/components/ontology/concept-fields.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/ontology/owl-class-panel.tsx",
       "target": "apps/web/components/ontology/technical-details.tsx"
     },
     {
       "edge_type": "IMPORTS",
       "source": "apps/web/components/ontology/owl-class-panel.tsx",
-      "target": "apps/web/lib/constants/function-units.ts"
+      "target": "apps/web/components/ui/button.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/ontology/owl-class-panel.tsx",
+      "target": "apps/web/lib/ontology/concept-form.ts"
     },
     {
       "edge_type": "IMPORTS",
       "source": "apps/web/components/ontology/owl-class-panel.tsx",
       "target": "apps/web/lib/types/index.ts"
-    },
-    {
-      "edge_type": "IMPORTS",
-      "source": "apps/web/components/ontology/owl-class-panel.tsx",
-      "target": "apps/web/components/ui/label.tsx"
-    },
-    {
-      "edge_type": "IMPORTS",
-      "source": "apps/web/components/ontology/owl-class-panel.tsx",
-      "target": "apps/web/components/ui/input.tsx"
-    },
-    {
-      "edge_type": "IMPORTS",
-      "source": "apps/web/components/ontology/owl-class-panel.tsx",
-      "target": "apps/web/components/ui/select.tsx"
-    },
-    {
-      "edge_type": "IMPORTS",
-      "source": "apps/web/components/ontology/owl-class-panel.tsx",
-      "target": "apps/web/components/ui/button.tsx"
     },
     {
       "edge_type": "IMPORTS",
@@ -14809,6 +14966,116 @@
       "edge_type": "IMPORTS",
       "source": "services/api/tests/test_initiative_authoring.py",
       "target": "services/api/tests/test_step6_initiatives.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/ontology/concept-fields.tsx",
+      "target": "apps/web/components/ontology/shacl-violations-panel.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/ontology/concept-fields.tsx",
+      "target": "apps/web/components/shared/status-banner.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/ontology/concept-fields.tsx",
+      "target": "apps/web/components/ui/input.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/ontology/concept-fields.tsx",
+      "target": "apps/web/components/ui/label.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/ontology/concept-fields.tsx",
+      "target": "apps/web/components/ui/select.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/ontology/concept-fields.tsx",
+      "target": "apps/web/lib/ontology/concept-form.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/ontology/concept-fields.tsx",
+      "target": "apps/web/lib/types/index.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/lib/ontology/concept-form.ts",
+      "target": "apps/web/lib/api/backend.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/lib/ontology/concept-form.ts",
+      "target": "apps/web/lib/types/index.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/ontology/add-concept-panel.tsx",
+      "target": "apps/web/components/ontology/concept-fields.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/ontology/add-concept-panel.tsx",
+      "target": "apps/web/components/ui/button.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/ontology/add-concept-panel.tsx",
+      "target": "apps/web/lib/ontology/concept-form.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/ontology/add-concept-panel.tsx",
+      "target": "apps/web/lib/types/index.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/lib/ontology/concept-form.test.ts",
+      "target": "apps/web/lib/api/backend.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/lib/ontology/concept-form.test.ts",
+      "target": "apps/web/lib/ontology/concept-form.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/lib/ontology/concept-form.test.ts",
+      "target": "apps/web/lib/types/index.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/lib/api/ontology-service.test.ts",
+      "target": "apps/web/lib/api/ontology-service.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/e2e/ontology-add-concept.spec.ts",
+      "target": "apps/web/e2e/lib/api.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/e2e/ontology-add-concept.spec.ts",
+      "target": "apps/web/lib/config/endpoints.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/e2e/ontology-add-concept.spec.ts",
+      "target": "apps/web/lib/testing/budgets.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/e2e/ontology-add-concept.spec.ts",
+      "target": "apps/web/lib/types/index.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/tests/test_ontology_add_class.py",
+      "target": "main.py"
     }
   ]
 }

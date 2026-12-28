@@ -12,9 +12,17 @@ ots:ClassShape
     sh:property [
         sh:path rdfs:label ;
         sh:minCount 1 ;
+        sh:pattern "\\S" ;
+        sh:message "A business concept needs a name." ;
+    ] ;
+    sh:property [
+        sh:path rdfs:label ;
+        sh:maxLength 200 ;
+        sh:message "A name can be 200 characters at most." ;
     ] ;
     sh:property [
         sh:path ots:functionUnit ;
+        sh:message "The owning function is not in this engagement's directory." ;
         sh:in (
             "sales"
             "marketing"

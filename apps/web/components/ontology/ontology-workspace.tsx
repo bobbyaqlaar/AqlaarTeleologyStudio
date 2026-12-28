@@ -38,9 +38,22 @@ import {
   describeSlowWork,
   runWithSlowNotice,
 } from "@/lib/ontology/action-outcome";
+import {
+  BLANK_CONCEPT,
+  type ConceptFields,
+  changedConceptFields,
+  describeConceptFailure,
+} from "@/lib/ontology/concept-form";
+import { resolveEnterpriseFunctions } from "@/lib/constants/function-units";
+import { useSaveOnLeave } from "@/lib/navigation/use-save-on-leave";
 import { GoalLinkPanel } from "@/components/ontology/goal-link-panel";
 import { ThesaurusPanel } from "@/components/ontology/thesaurus-panel";
 import { AiLinkSuggestionsPanel } from "@/components/ontology/ai-link-suggestions-panel";
+import { AddConceptPanel } from "@/components/ontology/add-concept-panel";
+import {
+  type ConceptAnswer,
+  ConceptAnswerView,
+} from "@/components/ontology/concept-fields";
 import { TechnicalDetails } from "@/components/ontology/technical-details";
 import { StatusBanner } from "@/components/shared/status-banner";
 import { Button } from "@/components/ui/button";
@@ -107,7 +120,15 @@ export function OntologyWorkspace({
   const [loading, setLoading] = useState(true);
   const [loadKind, setLoadKind] = useState<WorkspaceLoadKind>("ok");
   const [apiOnline, setApiOnline] = useState(true);
-  const [savingClass, setSavingClass] = useState(false);
+  // S16: both concept forms keep their text here, so a refresh of the graph or
+  // another inspector tab does not drop it.
+  const [conceptDraft, setConceptDraft] = useState<{
+    uri: string;
+    fields: ConceptFields;
+  } | null>(null);
+  const [newConcept, setNewConcept] = useState<ConceptFields | null>(null);
+  const [conceptAnswer, setConceptAnswer] = useState<ConceptAnswer | null>(null);
+  const [savingConcept, setSavingConcept] = useState(false);
   const [validatingStream, setValidatingStream] = useState(false);
   const [linking, setLinking] = useState(false);
   // PB-125: which concept's control is working, so a slow promote looks like a
@@ -174,11 +195,11 @@ export function OntologyWorkspace({
   const withSlowNotice = <T,>(
     gerund: string,
     run: () => Promise<T>,
+    show: (message: string) => void = showWarningStatus,
   ): Promise<T> =>
     runWithSlowNotice({
       run,
-      onSlow: (elapsedMs) =>
-        showWarningStatus(describeSlowWork(gerund, elapsedMs)),
+      onSlow: (elapsedMs) => show(describeSlowWork(gerund, elapsedMs)),
       timers: BROWSER_TIMERS,
     });
 
@@ -403,7 +424,9 @@ export function OntologyWorkspace({
           }
         : current,
     );
-    setSelectedClass(updated);
+    setSelectedClass((current) =>
+      current?.uri === updated.uri ? updated : current,
+    );
   };
 
   /**
@@ -516,54 +539,206 @@ export function OntologyWorkspace({
       success: (updated) => `Demoted seed for ${updated.label}.`,
     });
 
-  const handleSaveClass = async (updates: {
-    label: string;
-    functionUnit?: string;
-  }): Promise<void> => {
-    if (!selectedClass) {
-      showWarningStatus("Select a class before you save it.");
-      return;
-    }
-    if (!selectedClassEditable) {
-      showWarningStatus("You cannot edit a class in this function unit.");
-      return;
-    }
+  const draftedConcept =
+    graph?.classes.find((item) => item.uri === conceptDraft?.uri) ?? null;
+  // Neither counts for someone who may not save it, or they could not leave.
+  const conceptChanges =
+    draftedConcept &&
+    conceptDraft &&
+    canEditElement(draftedConcept.functionUnit)
+      ? changedConceptFields(draftedConcept, conceptDraft.fields)
+      : null;
+  const unsavedNew =
+    canEditAll && newConcept?.label.trim() ? newConcept : null;
 
-    setSavingClass(true);
-    showNeutralStatus(null);
-    try {
-      const updated = await withSlowNotice("Saving the class", () =>
+  /** Stores the open changes to a concept, if any. Throws when refused. */
+  const saveConceptDraft = async (
+    place: ConceptAnswer["place"],
+  ): Promise<OwlClass | null> => {
+    if (!draftedConcept || !conceptChanges) {
+      setConceptDraft(null);
+      return null;
+    }
+    const updated = await withSlowNotice(
+      "Saving the concept",
+      () =>
         ontologyService.updateClass(
           engagementId,
           streamType,
-          selectedClass.uri,
-          updates,
+          draftedConcept.uri,
+          conceptChanges,
         ),
-      );
-      applyClassUpdate(updated);
-      setViolations([]);
-      notifyWizardProgressChanged();
-      showSuccessStatus("Business concept saved.");
-    } catch (err) {
-      if (
-        err instanceof OntologyApiError &&
-        err.status === 422 &&
-        err.violations
-      ) {
-        setViolations(err.violations);
-        showWarningStatus("Save blocked by data model rules.");
-      } else {
-        setViolations([]);
-        showWarningStatus("Could not save business concept.");
-      }
+      (message) =>
+        setConceptAnswer({ place, variant: "warning", message, violations: [] }),
+    );
+    applyClassUpdate(updated);
+    setConceptDraft(null);
+    setViolations([]);
+    notifyWizardProgressChanged();
+    return updated;
+  };
+
+  /** Stores the new concept and selects it. Throws when refused. */
+  const addNewConcept = async (fields: ConceptFields): Promise<OwlClass> => {
+    const created = await withSlowNotice(
+      "Adding the concept",
+      () => ontologyService.createClass(engagementId, streamType, fields),
+      (message) =>
+        setConceptAnswer({
+          place: "add",
+          variant: "warning",
+          message,
+          violations: [],
+        }),
+    );
+    setGraph((current) =>
+      current ? { ...current, classes: [created, ...current.classes] } : current,
+    );
+    setSelectedClass(created);
+    setNewConcept(null);
+    setViolations([]);
+    notifyWizardProgressChanged();
+    return created;
+  };
+
+  const showConceptAnswer = (answer: ConceptAnswer): void => {
+    setInspectorTab("details");
+    setConceptAnswer(answer);
+  };
+
+  /**
+   * Runs `action` with the open changes to a concept saved first. If they
+   * cannot be saved it does not run, and the answer says what is `undone`.
+   */
+  const saveConceptThen = async (
+    place: ConceptAnswer["place"],
+    undone: string,
+    action: (saved: OwlClass | null) => Promise<void> | void,
+  ): Promise<void> => {
+    if (savingConcept) {
+      return;
+    }
+    setSavingConcept(true);
+    setConceptAnswer(null);
+    let reason = conceptChanges
+      ? `${undone}, because your changes to “${draftedConcept?.label}” are not saved`
+      : undone;
+    try {
+      const saved = await saveConceptDraft(place);
+      reason = undone;
+      await action(saved);
+    } catch (error: unknown) {
+      showConceptAnswer({ place, ...describeConceptFailure(reason, error) });
     } finally {
-      setSavingClass(false);
+      setSavingConcept(false);
     }
   };
 
+  const savedToo = (saved: OwlClass | null): string =>
+    saved ? ` Your changes to “${saved.label}” were saved.` : "";
+
+  const handleSaveConcept = (): Promise<void> =>
+    saveConceptThen("concept", "Nothing was changed", () =>
+      showConceptAnswer({
+        place: "concept",
+        variant: "success",
+        message: "Business concept saved.",
+        violations: [],
+      }),
+    );
+
+  const handleAddConcept = (fields: ConceptFields): Promise<void> =>
+    saveConceptThen("add", "The concept was not added", async (saved) => {
+      const created = await addNewConcept(fields);
+      showConceptAnswer({
+        place: "add",
+        variant: "success",
+        message: `Added “${created.label}”.${savedToo(saved)}`,
+        violations: [],
+      });
+    });
+
+  const selectConcept = async (
+    owlClass: OwlClass,
+    taskId?: string,
+  ): Promise<void> => {
+    if (owlClass.uri === selectedClass?.uri) {
+      if (taskId) {
+        setSelectedTaskId(taskId);
+      }
+      return;
+    }
+    await saveConceptThen(
+      "concept",
+      `“${owlClass.label}” was not opened`,
+      (saved) => {
+        setSelectedClass(owlClass);
+        if (taskId) {
+          setSelectedTaskId(taskId);
+        }
+        if (saved) {
+          showConceptAnswer({
+            place: "concept",
+            variant: "success",
+            message: savedToo(saved).trim(),
+            violations: [],
+          });
+        }
+      },
+    );
+  };
+
+  const selectAndShowDetails = (owlClass: OwlClass): void => {
+    setInspectorTab("details");
+    void selectConcept(owlClass, owlClass.linkedBpmnElements[0]);
+  };
+
+  const saveBothConcepts = async (): Promise<void> => {
+    await saveConceptDraft("concept");
+    if (unsavedNew) {
+      await addNewConcept(unsavedNew);
+    }
+  };
+
+  useSaveOnLeave({
+    unsaved: conceptChanges !== null || unsavedNew !== null,
+    busy: savingConcept,
+    saveThen: (open) =>
+      saveConceptThen(
+        unsavedNew ? "add" : "concept",
+        "This page stays open",
+        async () => {
+          if (unsavedNew) {
+            await addNewConcept(unsavedNew);
+          }
+          open();
+        },
+      ),
+    save: saveBothConcepts,
+  });
+
   const handleValidateStream = async (): Promise<void> => {
+    if (savingConcept) {
+      return;
+    }
     setValidatingStream(true);
     showNeutralStatus(null);
+    setSavingConcept(true);
+    try {
+      await saveConceptDraft("concept");
+    } catch (error: unknown) {
+      const { violations: broken, ...failure } = describeConceptFailure(
+        "The data model was not validated, because your changes to " +
+          `“${draftedConcept?.label}” are not saved`,
+        error,
+      );
+      setActionBanner(failure);
+      setViolations(broken);
+      setValidatingStream(false);
+      return;
+    } finally {
+      setSavingConcept(false);
+    }
     try {
       const result = await withSlowNotice("Validating the data model", () =>
         ontologyService.validateStream(engagementId, streamType),
@@ -710,6 +885,15 @@ export function OntologyWorkspace({
     );
   }
 
+  const directory = resolveEnterpriseFunctions(
+    enterpriseFunctions,
+    functionUnits,
+  );
+  const answerAt = (place: ConceptAnswer["place"]): React.ReactNode =>
+    conceptAnswer?.place === place ? (
+      <ConceptAnswerView answer={conceptAnswer} />
+    ) : null;
+
   return (
     <div className="mx-auto flex max-w-[1600px] flex-col gap-4">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -779,7 +963,11 @@ export function OntologyWorkspace({
       {isCustomOrigin && graph.classes.length <= 1 ? (
         <StatusBanner
           variant="info"
-          message="Custom process — start from this seed concept, or link steps as you grow the model."
+          message={
+            canEditAll
+              ? "Custom process — add business concepts here, with “Add business concept” under Details."
+              : "Custom process — a consultant adds the business concepts here."
+          }
         />
       ) : null}
 
@@ -794,25 +982,13 @@ export function OntologyWorkspace({
             edges={graph.edges}
             selectedUri={selectedClass?.uri ?? null}
             highlightBpmnId={selectedTaskId}
-            onSelect={(owlClass) => {
-              setSelectedClass(owlClass);
-              setInspectorTab("details");
-              if (owlClass.linkedBpmnElements[0]) {
-                setSelectedTaskId(owlClass.linkedBpmnElements[0]);
-              }
-            }}
+            onSelect={selectAndShowDetails}
           />
           <OwlClassTree
             classes={graph.classes}
             selectedUri={selectedClass?.uri ?? null}
             highlightBpmnId={selectedTaskId}
-            onSelect={(owlClass) => {
-              setSelectedClass(owlClass);
-              setInspectorTab("details");
-              if (owlClass.linkedBpmnElements[0]) {
-                setSelectedTaskId(owlClass.linkedBpmnElements[0]);
-              }
-            }}
+            onSelect={selectAndShowDetails}
           />
         </div>
 
@@ -857,13 +1033,50 @@ export function OntologyWorkspace({
 
           {inspectorTab === "details" ? (
             <div className="space-y-4" role="tabpanel">
+              {canEditAll ? (
+                <AddConceptPanel
+                  fields={newConcept}
+                  directory={directory}
+                  locked={savingConcept}
+                  message={answerAt("add")}
+                  onOpen={() => {
+                    setConceptAnswer(null);
+                    setNewConcept(BLANK_CONCEPT);
+                  }}
+                  onChange={setNewConcept}
+                  onAdd={() => {
+                    if (newConcept) {
+                      void handleAddConcept(newConcept);
+                    }
+                  }}
+                  onCancel={() => {
+                    setConceptAnswer(null);
+                    setNewConcept(null);
+                  }}
+                />
+              ) : null}
               <OwlClassPanel
                 owlClass={selectedClass}
+                draft={
+                  conceptDraft?.uri === selectedClass?.uri
+                    ? (conceptDraft?.fields ?? null)
+                    : null
+                }
+                directory={directory}
                 canEdit={selectedClassEditable}
-                saving={savingClass}
-                enterpriseFunctions={enterpriseFunctions}
-                functionUnits={functionUnits}
-                onSave={(updates) => void handleSaveClass(updates)}
+                unsaved={conceptChanges !== null}
+                locked={savingConcept}
+                message={answerAt("concept")}
+                onChange={(fields) => {
+                  if (selectedClass) {
+                    setConceptDraft({ uri: selectedClass.uri, fields });
+                  }
+                }}
+                onSave={() => void handleSaveConcept()}
+                onDiscard={() => {
+                  setConceptAnswer(null);
+                  setConceptDraft(null);
+                }}
               />
               <ThesaurusPanel
                 selectedClass={selectedClass}
@@ -932,12 +1145,13 @@ export function OntologyWorkspace({
                 canEdit={selectedClassEditable}
                 linking={linking}
                 onSelectTask={(taskId) => {
-                  setSelectedTaskId(taskId);
                   const linked = graph.classes.find((item) =>
                     item.linkedBpmnElements.includes(taskId),
                   );
                   if (linked) {
-                    setSelectedClass(linked);
+                    void selectConcept(linked, taskId);
+                  } else {
+                    setSelectedTaskId(taskId);
                   }
                 }}
                 onLink={(taskId) => void handleLink(taskId)}

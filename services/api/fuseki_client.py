@@ -3,6 +3,8 @@ from __future__ import annotations
 import logging
 import os
 import re
+from collections.abc import AsyncIterator, Sequence
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
@@ -26,6 +28,8 @@ THESAURUS_DIR = Path(
 
 logger = logging.getLogger(__name__)
 
+# The characters SPARQL allows between < and >.
+_SAFE_IRI = re.compile(r"https?://[^\x00-\x20<>\"{}|\\^`]+")
 _CONCEPT_FRAMEWORK = re.compile(r"/thesaurus/([^/]+)/")
 _THESAURUS_CONCEPT = re.compile(r"http://ots\.local/thesaurus/[\w.-]+/[\w.-]+")
 
@@ -40,6 +44,16 @@ class FusekiError(Exception):
     def __init__(self, message: str, status_code: int = 502) -> None:
         super().__init__(message)
         self.status_code = status_code
+
+
+@asynccontextmanager
+async def _fuseki_http(timeout: float) -> AsyncIterator[httpx.AsyncClient]:
+    """A client for Fuseki. No answer is 503, which is not a refused change."""
+    try:
+        async with httpx.AsyncClient(timeout=timeout) as client:
+            yield client
+    except httpx.HTTPError as error:
+        raise FusekiError("The data service did not answer.", 503) from error
 
 
 def engagement_graph_prefix(engagement_id: str) -> str:
@@ -62,7 +76,7 @@ class FusekiClient:
         self._dataset_base = f"{FUSEKI_URL}/{FUSEKI_DATASET}"
 
     async def ensure_dataset(self) -> None:
-        async with httpx.AsyncClient(timeout=30.0) as client:
+        async with _fuseki_http(timeout=30.0) as client:
             response = await client.get(
                 f"{FUSEKI_URL}/$/datasets",
                 auth=self._auth,
@@ -115,6 +129,15 @@ class FusekiClient:
             return 0
         return int(bindings[0]["count"]["value"])
 
+    async def filled_graphs(self, graph_uris: Sequence[str]) -> set[str]:
+        """Which of these graphs hold anything, in one request."""
+        graphs = " ".join(f"<{graph}>" for graph in graph_uris)
+        result = await self.query(
+            f"SELECT ?g WHERE {{ VALUES ?g {{ {graphs} }} "
+            "FILTER EXISTS { GRAPH ?g { ?s ?p ?o } } }"
+        )
+        return {row["g"]["value"] for row in result["results"]["bindings"]}
+
     async def clear_graph(self, graph_uri: str) -> None:
         update = f"""
         CLEAR SILENT GRAPH <{graph_uri}>
@@ -166,7 +189,7 @@ class FusekiClient:
 
     async def _put_ttl(self, graph_uri: str, ttl: str, context: str) -> None:
         url = f"{self._dataset_base}/data"
-        async with httpx.AsyncClient(timeout=60.0) as client:
+        async with _fuseki_http(timeout=60.0) as client:
             response = await client.put(
                 url,
                 params={"graph": graph_uri},
@@ -324,7 +347,7 @@ class FusekiClient:
             PREFIX ots: <http://ots.local/ontology/>
             INSERT DATA {{
               GRAPH <{graph_uri}> {{
-                {self._iri(class_uri)} ots:mapsToConcept <{concept_uri}> .
+                {self._iri(class_uri)} ots:mapsToConcept {self._iri(concept_uri)} .
               }}
             }}
             """
@@ -341,7 +364,7 @@ class FusekiClient:
             PREFIX ots: <http://ots.local/ontology/>
             DELETE DATA {{
               GRAPH <{graph_uri}> {{
-                {self._iri(class_uri)} ots:mapsToConcept <{concept_uri}> .
+                {self._iri(class_uri)} ots:mapsToConcept {self._iri(concept_uri)} .
               }}
             }}
             """
@@ -383,7 +406,7 @@ class FusekiClient:
         )
 
     async def query(self, sparql: str) -> dict[str, Any]:
-        async with httpx.AsyncClient(timeout=30.0) as client:
+        async with _fuseki_http(timeout=30.0) as client:
             response = await client.post(
                 f"{self._dataset_base}/sparql",
                 data={"query": sparql},
@@ -397,7 +420,7 @@ class FusekiClient:
             return response.json()
 
     async def update(self, update_query: str) -> None:
-        async with httpx.AsyncClient(timeout=30.0) as client:
+        async with _fuseki_http(timeout=30.0) as client:
             response = await client.post(
                 f"{self._dataset_base}/update",
                 data={"update": update_query},
@@ -543,43 +566,109 @@ class FusekiClient:
         edges = await self.fetch_edges(graph_uri)
         return {"classes": classes, "edges": edges}
 
+    async def create_class(
+        self,
+        graph_uri: str,
+        class_uri: str,
+        label: str,
+        function_unit: str | None,
+        name_graphs: Sequence[str],
+    ) -> None:
+        """Add one class, unless a class in ``name_graphs`` has the name.
+
+        The check is part of the write, so two people cannot both pass it. The
+        caller reads the class back to see whether it was written.
+        """
+        await self.update(
+            f"""
+            {self._CLASS_PREFIXES}
+            INSERT {{ GRAPH <{graph_uri}> {{
+              {self._class_triples(class_uri, label, function_unit)}
+            }} }}
+            WHERE {{ {self._name_is_free(label, name_graphs)} }}
+            """
+        )
+
     async def update_class(
         self,
         graph_uri: str,
         class_uri: str,
-        label: str | None,
+        label: str,
         function_unit: str | None,
+        name_graphs: Sequence[str] = (),
     ) -> None:
+        """Replace a class's name and owner; no owner when it is empty.
+
+        ``name_graphs`` works as in ``create_class``; empty means no check.
+        """
         iri = self._iri(class_uri)
+        await self.update(
+            f"""
+            {self._CLASS_PREFIXES}
+            DELETE {{ GRAPH <{graph_uri}> {{
+              {iri} rdfs:label ?label ; ots:functionUnit ?fn .
+            }} }}
+            INSERT {{ GRAPH <{graph_uri}> {{
+              {self._class_triples(class_uri, label, function_unit)}
+            }} }}
+            WHERE {{
+              GRAPH <{graph_uri}> {{
+                {iri} a owl:Class .
+                OPTIONAL {{ {iri} rdfs:label ?label }}
+                OPTIONAL {{ {iri} ots:functionUnit ?fn }}
+              }}
+              {self._name_is_free(label, name_graphs)}
+            }}
+            """
+        )
 
-        if label is not None:
-            await self.update(
-                f"""
-                PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
-                DELETE {{ GRAPH <{graph_uri}> {{ {iri} rdfs:label ?label . }} }}
-                INSERT DATA {{ GRAPH <{graph_uri}> {{ {iri} rdfs:label "{self._escape(label)}"@en . }} }}
-                WHERE {{ GRAPH <{graph_uri}> {{ {iri} rdfs:label ?label . }} }}
-                """
-            )
+    async def name_holder(
+        self, label: str, name_graphs: Sequence[str]
+    ) -> tuple[str, str] | None:
+        """(graph, stored name) of a class that has this name, if there is one."""
+        result = await self.query(
+            f"""
+            {self._CLASS_PREFIXES}
+            SELECT ?held ?heldLabel WHERE {{
+              {self._has_name(label, name_graphs)}
+            }} LIMIT 1
+            """
+        )
+        for row in result["results"]["bindings"]:
+            return row["held"]["value"], row["heldLabel"]["value"]
+        return None
 
-        if function_unit is not None:
-            if function_unit == "":
-                await self.update(
-                    f"""
-                    PREFIX ots: <http://ots.local/ontology/>
-                    DELETE {{ GRAPH <{graph_uri}> {{ {iri} ots:functionUnit ?fn . }} }}
-                    WHERE {{ GRAPH <{graph_uri}> {{ {iri} ots:functionUnit ?fn . }} }}
-                    """
-                )
-            else:
-                await self.update(
-                    f"""
-                    PREFIX ots: <http://ots.local/ontology/>
-                    DELETE {{ GRAPH <{graph_uri}> {{ {iri} ots:functionUnit ?fn . }} }}
-                    INSERT DATA {{ GRAPH <{graph_uri}> {{ {iri} ots:functionUnit "{self._escape(function_unit)}" . }} }}
-                    WHERE {{ GRAPH <{graph_uri}> {{ {iri} ots:functionUnit ?fn . }} }}
-                    """
-                )
+    _CLASS_PREFIXES = """
+            PREFIX ots: <http://ots.local/ontology/>
+            PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+            PREFIX owl: <http://www.w3.org/2002/07/owl#>"""
+
+    def _class_triples(
+        self, class_uri: str, label: str, function_unit: str | None
+    ) -> str:
+        owner = (
+            f' ; ots:functionUnit "{self._escape(function_unit)}"'
+            if function_unit
+            else ""
+        )
+        return (
+            f"{self._iri(class_uri)} a owl:Class ; "
+            f'rdfs:label "{self._escape(label)}"@en{owner} .'
+        )
+
+    def _has_name(self, label: str, name_graphs: Sequence[str]) -> str:
+        """Matches a class with this name, whatever its case."""
+        graphs = " ".join(f"<{graph}>" for graph in name_graphs)
+        return (
+            f"VALUES ?held {{ {graphs} }} "
+            "GRAPH ?held { ?heldClass a owl:Class ; rdfs:label ?heldLabel } "
+            f'FILTER(LCASE(STR(?heldLabel)) = LCASE("{self._escape(label)}"))'
+        )
+
+    def _name_is_free(self, label: str, name_graphs: Sequence[str]) -> str:
+        if not name_graphs:
+            return ""
+        return f"FILTER NOT EXISTS {{ {self._has_name(label, name_graphs)} }}"
 
     async def set_link(
         self,
@@ -772,7 +861,7 @@ class FusekiClient:
         PREFIX ots: <http://ots.local/ontology/>
         ASK {{
           GRAPH <{graph_uri}> {{
-            {self._iri(class_uri)} ots:mapsToConcept <{concept_uri}> .
+            {self._iri(class_uri)} ots:mapsToConcept {self._iri(concept_uri)} .
           }}
         }}
         """
@@ -928,9 +1017,10 @@ class FusekiClient:
 
     @staticmethod
     def _iri(value: str) -> str:
-        if value.startswith(("http://", "https://")):
-            return f"<{value}>"
-        return value
+        """A URI in brackets. One that could close them early is refused."""
+        if not _SAFE_IRI.fullmatch(value):
+            raise FusekiError("Invalid URI", 400)
+        return f"<{value}>"
 
     @staticmethod
     def _escape(value: str) -> str:

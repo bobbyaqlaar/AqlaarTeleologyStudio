@@ -1,7 +1,7 @@
 "use client";
 
-import { FUNCTION_UNIT_MAP } from "@/lib/constants/function-units";
-import type { FunctionalUnit, OwlClass } from "@/lib/types";
+import { functionUnitMeta } from "@/lib/constants/function-units";
+import type { OwlClass } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 
@@ -28,9 +28,7 @@ export function OwlClassTree({
           <p className="p-2 text-sm text-muted-foreground">No classes in graph.</p>
         ) : (
           classes.map((owlClass) => {
-            const unit = owlClass.functionUnit
-              ? FUNCTION_UNIT_MAP[owlClass.functionUnit]
-              : undefined;
+            const unit = functionUnitMeta(owlClass.functionUnit);
             const linkedToHighlight =
               highlightBpmnId !== null &&
               owlClass.linkedBpmnElements.includes(highlightBpmnId);
@@ -50,10 +48,14 @@ export function OwlClassTree({
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-sm font-medium">{owlClass.label}</span>
-                  {unit ? (
+                  {owlClass.functionUnit ? (
                     <span className="flex items-center gap-1.5">
                       <span
-                        className={cn("size-2 rounded-full", unit.dotClass)}
+                        className={cn(
+                          "size-2 rounded-full",
+                          // One of the client's own functions has no color.
+                          unit?.dotClass ?? "bg-muted-foreground",
+                        )}
                         aria-hidden
                       />
                     </span>

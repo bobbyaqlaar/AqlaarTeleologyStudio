@@ -1,59 +1,42 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { ConceptFieldInputs } from "@/components/ontology/concept-fields";
 import { TechnicalDetails } from "@/components/ontology/technical-details";
-import { resolveEnterpriseFunctions } from "@/lib/constants/function-units";
-import type {
-  EnterpriseFunction,
-  FunctionalUnit,
-  OwlClass,
-} from "@/lib/types";
-import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
+import {
+  type ConceptFields,
+  fieldsFromConcept,
+} from "@/lib/ontology/concept-form";
+import type { EnterpriseFunction, OwlClass } from "@/lib/types";
 
 interface OwlClassPanelProps {
   owlClass: OwlClass | null;
+  /** What was typed and is not saved yet; null shows what is stored. */
+  draft: ConceptFields | null;
+  directory: EnterpriseFunction[];
   canEdit: boolean;
-  saving: boolean;
-  enterpriseFunctions?: EnterpriseFunction[];
-  functionUnits?: FunctionalUnit[];
-  onSave: (updates: { label: string; functionUnit?: string }) => void;
+  unsaved: boolean;
+  /** Read-only for now: a save is running. */
+  locked: boolean;
+  /** The answer to the last button clicked here. */
+  message: React.ReactNode;
+  onChange: (fields: ConceptFields) => void;
+  onSave: () => void;
+  onDiscard: () => void;
 }
 
 export function OwlClassPanel({
   owlClass,
+  draft,
+  directory,
   canEdit,
-  saving,
-  enterpriseFunctions,
-  functionUnits,
+  unsaved,
+  locked,
+  message,
+  onChange,
   onSave,
+  onDiscard,
 }: OwlClassPanelProps): React.ReactNode {
-  const [label, setLabel] = useState("");
-  const [functionUnit, setFunctionUnit] = useState<string>("unset");
-  const directory = resolveEnterpriseFunctions(
-    enterpriseFunctions,
-    functionUnits,
-  );
-
-  useEffect(() => {
-    if (!owlClass) {
-      return;
-    }
-    const timer = window.setTimeout(() => {
-      setLabel(owlClass.label);
-      setFunctionUnit(owlClass.functionUnit ?? "unset");
-    }, 0);
-    return () => window.clearTimeout(timer);
-  }, [owlClass]);
-
   if (!owlClass) {
     return (
       <div className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">
@@ -63,66 +46,58 @@ export function OwlClassPanel({
   }
 
   return (
-    <div className="space-y-4 rounded-lg border border-border bg-card p-4">
-      <div>
-        <p className="text-xs uppercase tracking-wide text-muted-foreground">
-          Business concept
-        </p>
-        <p className="mt-1 font-medium">{owlClass.label}</p>
-      </div>
-
-      <div className="space-y-2">
-        <Label htmlFor="label">Name</Label>
-        <Input
-          id="label"
-          value={label}
-          onChange={(event) => setLabel(event.target.value)}
-          disabled={!canEdit}
-        />
-      </div>
-
-      <div className="space-y-2">
-        <Label htmlFor="functionUnit">Owning function</Label>
-        <Select
-          value={functionUnit}
-          onValueChange={(value) => setFunctionUnit(value ?? "unset")}
-          disabled={!canEdit}
-        >
-          <SelectTrigger id="functionUnit">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="unset">Not assigned</SelectItem>
-            {directory.map((unit) => (
-              <SelectItem key={unit.id} value={unit.id}>
-                {unit.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-
-      {canEdit ? (
-        <Button
-          size="sm"
-          disabled={saving || !label.trim()}
-          onClick={() =>
-            onSave({
-              label: label.trim(),
-              functionUnit:
-                functionUnit === "unset" ? undefined : functionUnit,
-            })
+    <div className="space-y-3">
+      <form
+        aria-label="Business concept"
+        className="space-y-4 rounded-lg border border-border bg-card p-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (unsaved && !locked) {
+            onSave();
           }
-        >
-          {saving ? "Saving…" : "Save concept"}
-        </Button>
-      ) : null}
+        }}
+      >
+        <div>
+          <p className="text-xs uppercase tracking-wide text-muted-foreground">
+            Business concept
+          </p>
+          <p className="mt-1 break-words font-medium">{owlClass.label}</p>
+        </div>
 
-      <TechnicalDetails summary="Technical details (concept URI)">
-        <p className="break-all font-mono text-[10px] text-muted-foreground">
-          {owlClass.uri}
-        </p>
-      </TechnicalDetails>
+        <ConceptFieldInputs
+          idPrefix="concept"
+          fields={draft ?? fieldsFromConcept(owlClass)}
+          directory={directory}
+          disabled={!canEdit || locked}
+          onChange={onChange}
+        />
+
+        {canEdit ? (
+          <div className="flex gap-2">
+            <Button type="submit" size="sm" disabled={locked || !unsaved}>
+              {locked ? "Saving…" : "Save concept"}
+            </Button>
+            {unsaved ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={locked}
+                onClick={onDiscard}
+              >
+                Discard changes
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
+
+        <TechnicalDetails summary="Technical details (concept URI)">
+          <p className="break-all font-mono text-[10px] text-muted-foreground">
+            {owlClass.uri}
+          </p>
+        </TechnicalDetails>
+      </form>
+      {message}
     </div>
   );
 }

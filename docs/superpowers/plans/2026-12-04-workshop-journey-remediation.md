@@ -2,7 +2,7 @@
 
 > **Status lives in [`docs/BURNDOWN.md`](../../BURNDOWN.md).** Each slice heading
 > below carries its landing commit; the burndown counts them and its check fails
-> if the two disagree. As of 2026-12-12: S1–S15 landed, S16 not started.
+> if the two disagree. As of 2026-12-28: S1–S15 landed, S16 built.
 
 Source review: [`docs/UI_REVIEW_2026-12-04.md`](../../UI_REVIEW_2026-12-04.md) (18 findings,
 F1–F18). Repo state this plan was written against: **HEAD `99cc2d7`**, branch `main`.
@@ -1751,7 +1751,14 @@ window.
 
 ---
 
-### S16 · Let a consultant add a business concept — ⬜ NOT STARTED (needs its own design record)
+### S16 · Let a consultant add a business concept — ✅ BUILT 2026-12-28
+
+**As built** (`.agent-rfc/designs/ontology-add-concept.md`). The evidence below held,
+and measuring it found more: **"Save concept" had never worked** (invalid SPARQL, 400
+on every save), so it is repaired here. The owner decided on 2026-12-28 that a name is
+refused in any process of the engagement, that the engagement's own functions are
+accepted, that removing a concept is its own row (PB-156), and that the in-memory
+store is the next slice (PB-155). `ontology-service.ts` has 16 methods.
 
 **Fixes:** F3. **Levers:** `declared-vs-enforced`, `intuitive-journey`,
 `validate-on-the-receiving-side`, `docs-match-behaviour`.
@@ -2149,6 +2156,8 @@ Each says which slice it affects, and whether it **blocks**.
    model."` (`ontology-workspace.tsx:660`). Is the design's wording still wanted
    once the control exists? → **Affects S16's copy only.** S16 proceeds with the
    design's wording, since the design is the approved record.
+   **Settled with S16, 2026-12-28:** the design's wording, plus where the control is.
+   A stakeholder, who cannot add, reads that a consultant does.
 8. **Does this repo adopt a `CHANGELOG.md` and the gate's changelog rule?**
    `process_gate.py` supports it; `process-gates.json` declares no `changelog`
    key; the file does not exist. Declaring it makes **every** future gated commit

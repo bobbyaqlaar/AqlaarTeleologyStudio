@@ -2,16 +2,16 @@
 
 **Date:** 2026-12-28
 **Branch:** `main`
-**HEAD:** the commit that carries this file (PB-110, initiatives by hand).
-Before it: `35a5bb0` (PB-126, the curated alignments), `adc346a` (PB-154, a deploy needs the web CI), `73db057` (PB-153, the deploy switch), `bfad28b` (PB-152, the signed-out deep link), `a3804e2` (PB-113, the type errors and the production build), `2c17ef7` (PB-151, the sign-in tests), `158a329` (PB-150, the message beside the buttons), `a8d17e4` (PB-149, leaving saves too), `ad3a716` (the sample client is Zenith Tech), `2ec1310` (PB-148, every action saves first), `965a042` (PB-147 and PB-144, the open editor), `b488af9` (PB-146, the rest of the row), `1052ebd` (PB-143, objectives), `0da9728` (PB-142, e2e), `36dc57e` (PB-141), `146cc00` (PB-129).
-**Remote:** `origin/main` is at `35a5bb0` (PB-126, pushed 2026-12-28); the PB-110
-commit is ahead. Measure it, never copy: `git rev-list --count origin/main..HEAD`.
+**HEAD:** the commit that carries this file (plan S16, adding a business concept).
+Before it: `8e17820` (PB-110, initiatives by hand), `35a5bb0` (PB-126, the curated alignments), `adc346a` (PB-154, a deploy needs the web CI), `73db057` (PB-153, the deploy switch), `bfad28b` (PB-152, the signed-out deep link), `a3804e2` (PB-113, the type errors and the production build), `2c17ef7` (PB-151, the sign-in tests), `158a329` (PB-150, the message beside the buttons), `a8d17e4` (PB-149, leaving saves too), `ad3a716` (the sample client is Zenith Tech), `2ec1310` (PB-148, every action saves first), `965a042` (PB-147 and PB-144, the open editor), `b488af9` (PB-146, the rest of the row), `1052ebd` (PB-143, objectives), `0da9728` (PB-142, e2e), `36dc57e` (PB-141), `146cc00` (PB-129).
+**Remote:** `origin/main` is at `8e17820` (PB-110, read with `git ls-remote`, 2026-12-28);
+the S16 commit is ahead. Measure it, never copy: `git rev-list --count origin/main..HEAD`.
 **Do not push unless asked.**
 
 **CI is blocked by billing.** Since 2026-12-28 GitHub starts no job, because of an
 account billing or spending limit. The owner decided to rely on local checks until
 the counter resets: do not re-run workflows, and say "not checked by CI". The last
-commit CI passed is `adc346a`; PB-126 and PB-110 have run on this machine only.
+commit CI passed is `adc346a`; PB-126, PB-110 and S16 have run on this machine only.
 CI never runs the e2e suite.
 
 **CI is green on GitHub, first time ever (`791f4ed`, read with `gh run
@@ -63,16 +63,17 @@ nine sign-in tests pass (they fail with 401 on a Keycloak container older than t
 **PB-152** the same day: on a production build, a direct link says *Sign in required* (HTTP 401), *You cannot see this* (403) or *Could not load engagement* (500) instead of blaming the app.
 **PB-126** on 2026-12-28: the 30 curated APQC → eTOM links can be promoted, on the ontology screen too.
 **PB-110** the same day: a consultant writes an initiative by hand and edits a draft one, and a new AI draft keeps both.
-**Next, recommended:**
-S16, PB-139, PB-105, PB-140, PB-108 → PB-109; the four review passes fit anywhere. PB-130's remaining half is the owner's (size the Docker VM,
+**Plan S16** the same day: a consultant adds a business concept, and "Save concept" works (it had answered 400 since the first commit).
+**Next, decided by the owner:** PB-155, the data model must survive a Fuseki restart. **Then:**
+PB-156 (needs a decision), PB-139, PB-105, PB-140, PB-108 → PB-109; the four review passes fit anywhere. PB-130's remaining half is the owner's (size the Docker VM,
 OPERATIONS § 2.4a; it is still 4 GB).
 
 **Progress at a glance: [`docs/BURNDOWN.md`](docs/BURNDOWN.md)**, with charts, the
 current status by band, and a check that prints `burndown: MATCH` or names the
-drift. Plan S1–S15 landed; S16 is the plan's only slice left.
+drift. All 16 plan slices are built.
 
 This revises the 2026-12-12 handoff, which replaced the 2026-12-10 (`65ef233`) one wholesale. The plan's S1–S15
-are landed; everything since has been one backlog row per commit, each with its
+are landed; everything since has been one backlog row per commit, and S16, each with its
 own design and review record.
 
 ---
@@ -115,7 +116,8 @@ own design and review record.
 | `73db057` | PB-153 | **A deploy that is not set up is skipped, not failed.** One repository variable per environment switches it on; the PB-070 refusal stays behind it and now has a test |
 | `adc346a` | PB-154 | **A deploy needs the web CI too.** It started on the Python CI alone. `.github/scripts/require-ci-success.sh` asks for the web CI's run on the same commit first, and refuses unless it succeeded |
 | `35a5bb0` | PB-126 | **The curated APQC → eTOM links work.** Declaring the concepts alone moved 0 of 30, because `apqc` is asked first and has no match; the resolver now also asks `alignments`. 34 links → 30, one per concept (owner). The API sends `promotableConcepts` and the ontology screen offers Promote for those. A Fuseki that loaded the old file must have that graph replaced (OPERATIONS) |
-| PB-110 commit | PB-110 | **A consultant writes and edits an initiative.** `POST` and `PATCH` (stamp required, 409 when stale or not a draft), **New initiative**, **Edit** on a draft. Measured first: an AI draft deleted every draft, hand-made ones too; now it keeps what a person wrote or edited (`edited_by_person`). One process is enough by hand. 71 mutations. API 575 → **598**, unit 284 → **289**, e2e 32 → **40** |
+| `8e17820` | PB-110 | **A consultant writes and edits an initiative.** `POST` and `PATCH` (stamp required, 409 when stale or not a draft), **New initiative**, **Edit** on a draft. Measured first: an AI draft deleted every draft, hand-made ones too; now it keeps what a person wrote or edited (`edited_by_person`). One process is enough by hand. 71 mutations. API 575 → **598**, unit 284 → **289**, e2e 32 → **40** |
+| S16 commit | plan S16 | **A consultant adds a business concept.** `POST …/classes`; the server makes the URI and the ingest shapes check it. A name is refused if any process of the engagement has it (owner), in the write itself, so two people cannot both add it. **"Save concept" had never worked** (invalid SPARQL). The engagement's own functions are accepted, and a Fuseki that does not answer is 503. Unsaved text is saved before another concept is opened, before validating and on leaving. Opened **PB-155** and **PB-156**. API 598 → **630**, unit 289 → **294**, e2e 40 → **47** |
 
 Rows opened by that work and still open: **PB-130** (now
 owner-only), **PB-145**. PB-120, PB-123, PB-131, PB-132, PB-133 and PB-134 are archived.
@@ -172,17 +174,17 @@ Fuseki's thesaurus searches, not drafting, and the journey does not wait for it
 ## 2. Tests and the gates
 
 `docs/review-levers.md` § Repo gates is the authoritative, current list. The
-figures, re-measured 2026-12-28 with PB-110:
+figures, re-measured 2026-12-28 with plan S16:
 
 | Gate | Reading |
 |------|---------|
-| Unit — `cd apps/web && npm test` | **289 passed** |
-| API — `uv run --with-requirements services/api/requirements.txt --with pytest -- python -m pytest services/api/tests` | **598 passed, 1 skipped** (the opt-in live ollama test) |
+| Unit — `cd apps/web && npm test` | **294 passed** |
+| API — `uv run --with-requirements services/api/requirements.txt --with pytest -- python -m pytest services/api/tests` | **630 passed, 1 skipped** (the opt-in live ollama test) |
 | `npx tsc --noEmit` | **0 errors**, and the ratchet is 0 (PB-113) |
 | `npm run build` in `apps/web` | exit 0; a blocking CI step since PB-113 |
-| `npm run lint` | **14 errors, 10 warnings** against a committed baseline of **14** (PB-120); the residue is PB-113's |
-| `bash .githooks/process-gate kg check` | green — 474 files, 245 guardrails, 1,373 edges |
-| ruff, as CI pins it — `uv run --with "ruff==0.15.20" -- ruff check .` and `ruff format --check .` | clean, 191 files formatted |
+| `npm run lint` | **14 errors, 9 warnings** against a committed baseline of **14** (PB-120); the residue is PB-113's |
+| `bash .githooks/process-gate kg check` | green — 481 files, 247 guardrails, 1,400 edges |
+| ruff, as CI pins it — `uv run --with "ruff==0.15.20" -- ruff check .` and `ruff format --check .` | clean, 192 files formatted |
 
 **Two things that will give you a wrong reading if you skip them.**
 
@@ -207,7 +209,7 @@ figures, re-measured 2026-12-28 with PB-110:
 - The two specs calling `runDemoRecordingFlow` set
   `test.setTimeout(testTimeoutFor(MODEL_STEPS_IN_DEMO_FLOW))` = 360s, and the
   helper refuses to start without it.
-- **Reading, 2026-12-28, both projects, `--workers=1`: 40 passed in 9.6 min** (PB-110; 32 with PB-126).
+- **Reading, 2026-12-28, both projects, `--workers=1`: 47 passed in 13.5 min** (plan S16; 40 with PB-110).
 - **Reading, 2026-12-27, `--project=chromium --workers=1`: 22 passed in 4.1 min, and the 2 `sso-login` tests passed on their own**
   (PB-150; 21 passed, 2 skipped with PB-149). An earlier run the same day lost
   `seed-promote` to Fuseki being OOM-killed (PB-130), so restart that container

@@ -73,6 +73,13 @@ class OntologyValidateResponse(BaseModel):
     violations: list[ShaclViolationModel]
 
 
+class CreateClassRequest(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    label: str
+    function_unit: str | None = Field(default=None, alias="functionUnit")
+
+
 class UpdateClassRequest(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 

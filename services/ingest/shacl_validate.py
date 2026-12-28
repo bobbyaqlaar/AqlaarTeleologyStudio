@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
 from pyshacl import validate as pyshacl_validate
 from rdflib import Graph, Literal, Namespace, OWL, RDF, RDFS, URIRef
+from rdflib.collection import Collection
 
 
 @dataclass(frozen=True)
@@ -16,15 +18,20 @@ class ShaclViolation:
 
 
 OTS = Namespace("http://ots.local/ontology/")
+SH = Namespace("http://www.w3.org/ns/shacl#")
 
 
 def shapes_path() -> Path:
     return Path(__file__).resolve().parent / "shapes.ttl"
 
 
-def load_shapes() -> Graph:
+def load_shapes(extra_function_units: Iterable[str] = ()) -> Graph:
+    """The class shapes, also accepting an engagement's own functions."""
     g = Graph()
     g.parse(shapes_path(), format="turtle")
+    allowed = Collection(g, next(g.objects(None, SH["in"])))
+    for unit in extra_function_units:
+        allowed.append(Literal(unit))
     return g
 
 
@@ -57,8 +64,6 @@ def validate_graph_shacl(
     )
     if conforms:
         return []
-
-    SH = Namespace("http://www.w3.org/ns/shacl#")
 
     violations: list[ShaclViolation] = []
     for result in report_graph.subjects(RDF.type, SH.ValidationResult):

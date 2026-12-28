@@ -201,9 +201,13 @@ Sidebar **Ontology (OWL)** for the active stream.
 ### 5.2 Graph and class editor
 
 - **React Flow graph** — `subClassOf` and `precedes` edges.
-- **Class tree** — select a class; edit label and function unit in the panel.
-
-- **Validate stream / class save gate** — Toolbar **Validate stream** runs SHACL + Python checks (report only). On class save, API validates candidate class fields (`rdfs:label`, `ots:functionUnit`) via runtime SHACL; violations return `422` and show **Violations** panel with path, message, fix hint. Links / thesaurus maps remain writable (no hard-block).
+- **Concept list** — select a business concept; edit its **Name** and **Owning function** under **Details**, then **Save concept**. *Not assigned* takes the owner off. **Discard changes** goes back to what is stored.
+- **Add business concept** (consultants, top of **Details**) — for a concept the template does not have, for example *Endorsement*. Give it a name and, if you know it, an owning function, then **Add concept**. A custom process starts with one concept, *Business concept*: rename it, and add the rest here.
+- **One name, one concept** — a name that already exists in any active process of the engagement is refused, when you add or rename; capitals and extra spaces do not make a difference. The message says which process has it. If both processes need it, add the process to the name: *Invoice (Order to Cash)*. A process that is switched off, or loaded later, is not compared.
+- **What the answers mean** — *Refused by the data model rules* (a name is missing or over 200 characters, or the function is not in the engagement's directory), *Not stored* with the reason (for example a taken name), and *Data service unavailable* (your change may not have been stored). In all three your text stays.
+- **Unsaved text is saved first** when you open another concept, add one, validate, or leave the page. If that is refused, nothing else happens and the screen says why.
+- **Validate data model** — checks every concept against the same rules and lists the issues; it changes nothing. Step, goal and thesaurus links are not checked.
+- **Limits** — there is no way to remove a concept yet (PB-156). The data model is kept in Fuseki's memory: restarting that service puts every process back to its template, without added concepts, links and mappings (PB-155).
 
 ### 5.3 Thesaurus mapping
 

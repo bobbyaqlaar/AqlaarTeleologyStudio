@@ -267,7 +267,7 @@ def list_initiatives(
         return [initiative_to_model(row) for row in rows]
 
 
-def _usable_streams(session, engagement_id: str) -> set[str]:
+def usable_streams(session, engagement_id: str) -> set[str]:
     """The processes the Initiatives screen offers: loaded (or the client's own)
     and switched on."""
     engagement = session.get(EngagementRow, engagement_id)
@@ -301,7 +301,7 @@ def _write_content(session, row: InitiativeRow, sent: dict) -> list[str]:
     An unknown process or function is refused, not dropped. One the row already
     names stays allowed, so switching a process off does not block an edit.
     """
-    streams = _usable_streams(session, row.engagement_id) | set(row.streams or [])
+    streams = usable_streams(session, row.engagement_id) | set(row.streams or [])
     units = allowed_function_units(session, row.engagement_id) | set(
         row.function_units or []
     )

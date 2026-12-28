@@ -115,6 +115,15 @@ then discovers process, ontology, and teleology on that engagement
 - [ ] Search `maintain assets` and map *Maintain assets* (10.3) → **Promote to engagement seeds** appears; click it → **Demote** replaces it (PB-126).
 - [ ] Map *Develop property strategy and long term vision* (10.1.1) → no Promote button: it has no eTOM equivalent.
 
+### 4.5a Business concepts (plan S16)
+- [ ] Open **Data Model** of a **custom** process. The banner says *Custom process — add business concepts here*.
+- [ ] **Add business concept** → **Add concept** with no name → *Refused by the data model rules*, "A business concept needs a name."
+- [ ] Type a name that a loaded template has, for example `establish customer management measures` (O2C) → *Not stored*, naming *Order to Cash*. The text stays.
+- [ ] Type `Endorsement`, pick a function, **Add concept** → *Added “Endorsement”.*; it is selected. **Reload**: it is still there.
+- [ ] Change its name, then click another concept → *Your changes to … were saved.*
+- [ ] `docker stop ots-fuseki-1`, add one → *Data service unavailable*, text kept. `docker start ots-fuseki-1` afterwards: **the added concepts are gone** (PB-155).
+- [ ] As a **Stakeholder**: no **Add business concept**.
+
 ### 4.6 Teleology
 - [ ] Go to `/engagements/<id>/teleology`.
 - [ ] The O2C stream row is auto-created and selected.

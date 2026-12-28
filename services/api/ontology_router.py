@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import asyncio
+import uuid
+from dataclasses import dataclass
 
 from audit import Actor, ActorDep
 from db import get_session
@@ -15,6 +17,7 @@ from process_targets import bpmn_step_status
 from models import (
     BaselineCatalogResponse,
     ConceptMappingRequest,
+    CreateClassRequest,
     GoalLinkRequest,
     InitializeResponse,
     LinkRequest,
@@ -29,11 +32,18 @@ from models import (
 )
 from rdflib import Graph
 from scope import ConsultantDep, require_consultant, require_edit_element
-from stream_ids import is_custom_stream_type, validate_stream_or_custom
+from solutions_router import usable_streams
+from stream_ids import (
+    STREAM_LABELS,
+    is_custom_stream_type,
+    validate_stream_or_custom,
+)
+from teleology_router import allowed_function_units
 
 from services.ingest.shacl_validate import (
     ShaclViolation,
     build_class_candidate_graph,
+    load_shapes,
     validate_graph_shacl,
 )
 
@@ -133,6 +143,18 @@ async def initialize_graph(
         raise HTTPException(status_code=error.status_code, detail=str(error)) from error
 
 
+async def _fill_if_empty(
+    graph_uri: str, stream_type: str, origin: str | None, industry: str
+) -> None:
+    """Give a process nobody has opened yet the concepts it starts with."""
+    if await fuseki.graph_triple_count(graph_uri):
+        return
+    if origin == "custom" or is_custom_stream_type(stream_type):
+        await fuseki.seed_blank_ontology(graph_uri, stream_type)
+    else:
+        await fuseki.load_baseline(graph_uri, stream_type, industry)
+
+
 async def _load_ontology_payload(
     graph_uri: str,
     stream_type: str,
@@ -148,12 +170,7 @@ async def _load_ontology_payload(
             _stream_origin_and_industry, engagement_id, stream_type, industry
         )
 
-    count = await fuseki.graph_triple_count(graph_uri)
-    if count == 0:
-        if origin == "custom" or is_custom_stream_type(stream_type):
-            await fuseki.seed_blank_ontology(graph_uri, stream_type)
-        else:
-            await fuseki.load_baseline(graph_uri, stream_type, resolved_industry)
+    await _fill_if_empty(graph_uri, stream_type, origin, resolved_industry)
 
     payload = await fuseki.fetch_ontology(graph_uri)
     if (
@@ -239,6 +256,116 @@ def _class_validation_graph(classes: list[dict[str, object]]) -> Graph:
     return graph
 
 
+@dataclass(frozen=True)
+class _EngagementRules:
+    """What a concept is checked against."""
+
+    function_units: set[str]
+    # Label of every process whose names count, this one included.
+    process_labels: dict[str, str]
+
+
+def _engagement_rules(engagement_id: str, stream_type: str) -> _EngagementRules:
+    with get_session() as session:
+        engagement = session.get(EngagementRow, engagement_id)
+        labels = {
+            str(item.get("type")): item.get("label")
+            for item in (engagement.value_streams_config if engagement else None) or []
+            if isinstance(item, dict)
+        }
+        return _EngagementRules(
+            function_units=allowed_function_units(session, engagement_id),
+            process_labels={
+                stream: labels.get(stream) or STREAM_LABELS.get(stream, stream)
+                for stream in sorted(
+                    usable_streams(session, engagement_id) | {stream_type}
+                )
+            },
+        )
+
+
+def _require_valid_class(
+    rules: _EngagementRules, uri: str, label: str | None, function_unit: str | None
+) -> None:
+    violations = validate_graph_shacl(
+        build_class_candidate_graph(uri=uri, label=label, function_unit=function_unit),
+        load_shapes(rules.function_units),
+    )
+    if violations:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "message": "SHACL validation failed",
+                "violations": _serialize_violations(violations),
+            },
+        )
+
+
+async def _name_graphs(engagement_id: str, rules: _EngagementRules) -> dict[str, str]:
+    """Process label by graph, for every process whose names count.
+
+    Each graph is filled first: one that was never opened is empty, and its
+    names would pass as free.
+    """
+    streams = {fuseki.graph_uri(engagement_id, s): s for s in rules.process_labels}
+    for graph_uri in streams.keys() - await fuseki.filled_graphs(list(streams)):
+        stream = streams[graph_uri]
+        origin, industry = await asyncio.to_thread(
+            _stream_origin_and_industry, engagement_id, stream, DEFAULT_INDUSTRY
+        )
+        await _fill_if_empty(graph_uri, stream, origin, industry)
+    return {graph: rules.process_labels[stream] for graph, stream in streams.items()}
+
+
+async def _raise_if_name_taken(label: str, graphs: dict[str, str], here: str) -> None:
+    """Say which process has the name, after a write that did not happen."""
+    holder = await fuseki.name_holder(label, list(graphs))
+    if holder:
+        graph_uri, stored = holder
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                f"“{stored}” already exists in {graphs[graph_uri]}. Use another "
+                f"name, or add the process to it: “{label} ({graphs[here]})”."
+            ),
+        )
+
+
+def _one_line(label: str) -> str:
+    return " ".join(label.split())
+
+
+@router.post("/{engagement_id}/{stream_type}/classes", response_model=OwlClassModel)
+async def create_class(
+    engagement_id: str,
+    stream_type: str,
+    payload: CreateClassRequest,
+    actor: Actor = ActorDep,
+) -> OwlClassModel:
+    """Add a business concept. The server names its URI, not the client."""
+    require_consultant(actor, "Only consultants may add business concepts")
+    _validate_stream(stream_type)
+    graph_uri = fuseki.graph_uri(engagement_id, stream_type)
+    class_uri = f"http://ots.local/ontology/Concept_{uuid.uuid4().hex}"
+    label = _one_line(payload.label)
+    rules = await asyncio.to_thread(_engagement_rules, engagement_id, stream_type)
+    _require_valid_class(rules, class_uri, label, payload.function_unit)
+
+    try:
+        await fuseki.ensure_dataset()
+        graphs = await _name_graphs(engagement_id, rules)
+        await fuseki.create_class(
+            graph_uri, class_uri, label, payload.function_unit, list(graphs)
+        )
+        try:
+            return await _class_or_404(engagement_id, graph_uri, class_uri)
+        except HTTPException:
+            await _raise_if_name_taken(label, graphs, graph_uri)
+            raise
+    except FusekiError as error:
+        raise HTTPException(status_code=error.status_code, detail=str(error)) from error
+
+
 @router.patch("/{engagement_id}/{stream_type}/classes", response_model=OwlClassModel)
 async def update_class(
     engagement_id: str,
@@ -251,40 +378,33 @@ async def update_class(
 
     try:
         current = await _require_class_scope(actor, graph_uri, payload.uri)
-        # Resolve label and function unit once for validation and update.
-        resolved_label = (
-            payload.label if payload.label is not None else current.get("label")
+        # None leaves a field as it is; an empty function takes the owner off.
+        label = _one_line(
+            payload.label if payload.label is not None else current["label"]
         )
-        resolved_function_unit = (
+        function_unit = (
             payload.function_unit
             if payload.function_unit is not None
             else current.get("functionUnit")
         )
-        candidate = build_class_candidate_graph(
-            uri=payload.uri,
-            label=resolved_label,
-            function_unit=resolved_function_unit,
-        )
-        violations = validate_graph_shacl(candidate)
-        if violations:
-            raise HTTPException(
-                status_code=422,
-                detail={
-                    "message": "SHACL validation failed",
-                    "violations": _serialize_violations(violations),
-                },
-            )
+        rules = await asyncio.to_thread(_engagement_rules, engagement_id, stream_type)
+        _require_valid_class(rules, payload.uri, label, function_unit)
         if payload.function_unit is not None:
             require_edit_element(actor, payload.function_unit)
-        # Pass resolved values to FusekiClient.update_class for consistency
-        # (None => leave unchanged, "" => clear functionUnit).
+        # A name that only changes its case or spacing is still this concept's.
+        renamed = label.lower() != _one_line(current["label"]).lower()
+        graphs = await _name_graphs(engagement_id, rules) if renamed else {}
         await fuseki.update_class(
-            graph_uri,
-            payload.uri,
-            resolved_label,
-            resolved_function_unit,
+            graph_uri, payload.uri, label, function_unit, list(graphs)
         )
-        return await _class_or_404(engagement_id, graph_uri, payload.uri)
+        saved = await _class_or_404(engagement_id, graph_uri, payload.uri)
+        if saved.label != label:
+            await _raise_if_name_taken(label, graphs, graph_uri)
+            raise HTTPException(
+                status_code=409,
+                detail="Someone else changed this concept just now. Try again.",
+            )
+        return saved
     except FusekiError as error:
         raise HTTPException(status_code=error.status_code, detail=str(error)) from error
 
@@ -299,6 +419,7 @@ async def validate_ontology_stream(
 ) -> OntologyValidateResponse:
     _validate_stream(stream_type)
     graph_uri = fuseki.graph_uri(engagement_id, stream_type)
+    rules = await asyncio.to_thread(_engagement_rules, engagement_id, stream_type)
 
     try:
         await fuseki.ensure_dataset()
@@ -306,7 +427,8 @@ async def validate_ontology_stream(
             graph_uri, stream_type, engagement_id=engagement_id
         )
         violations = validate_graph_shacl(
-            _class_validation_graph(list(payload["classes"]))
+            _class_validation_graph(list(payload["classes"])),
+            load_shapes(rules.function_units),
         )
         return OntologyValidateResponse(
             valid=not violations,

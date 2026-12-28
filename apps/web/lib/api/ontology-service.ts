@@ -100,6 +100,18 @@ export const ontologyService = {
     return apiFetch(`/api/v1/ontology/${engagementId}/${streamType}`);
   },
 
+  /** The server makes the URI and refuses a name the engagement already has. */
+  async createClass(
+    engagementId: string,
+    streamType: string,
+    fields: { label: string; functionUnit: string },
+  ): Promise<OwlClass> {
+    return apiFetch(`/api/v1/ontology/${engagementId}/${streamType}/classes`, {
+      method: "POST",
+      body: JSON.stringify(fields),
+    });
+  },
+
   async updateClass(
     engagementId: string,
     streamType: string,

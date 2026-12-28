@@ -71,7 +71,7 @@ Note: PB-030 implemented ingest SHACL + class-field runtime gate; Fuseki-native 
 | **Engagement** | Client project shell, progress, participants | `engagements`, `value_streams` |
 | **Streams** | Which journeys apply; baseline load per stream | Baseline TTL/BPMN from `data/baselines/{industry}/` |
 | **Process** | BPMN customization, function tags, systems | `process_states.bpmn_xml`, `element_meta` |
-| **Ontology** | OWL graph per stream, class editor, BPMN links, thesaurus map, seed promote | Fuseki stream graph + `urn:ots:engagement:{id}:seeds` |
+| **Ontology** | OWL graph per stream, adding and editing business concepts, BPMN links, thesaurus map, seed promote | Fuseki stream graph + `urn:ots:engagement:{id}:seeds` |
 | **Teleology** | Goals, gaps, ambitions vs org themes | `teleology_rows` |
 | **Discovery** | Current vs desired alignment, evidence join | `GET /alignment/{eng}` |
 | **Solutions** | Stream-scoped options + cross-stream initiatives | `solution_options`, `initiatives` |
@@ -103,7 +103,7 @@ Note: PB-030 implemented ingest SHACL + class-field runtime gate; Fuseki-native 
 | Shell | All except workshop | `app-shell`, `wizard-footer`, `engagement-stepper`. No sidebar. Seven steps: Scope, Current Flow, Data Model, Target State, Gap Analysis, Initiatives, Sign-Off & Handoff. Step 7 is not built | `engagements/progress` |
 | Scope | `/engagements/[id]` | scope directory workspace | `engagements`, profiles |
 | Process | `…/streams/[stream]/process` | `process-unified-workspace` (Steps default + BPMN tab), `process-model-workspace`, `bpmn-editor`, `function-tag-panel` | `process`, `process-model`, `gaps` |
-| Ontology | `…/streams/[stream]/ontology` | `owl-graph-viewer`, `thesaurus-panel`, `ai-link-suggestions-panel` | `ontology` (Fuseki) |
+| Ontology | `…/streams/[stream]/ontology` | `owl-graph-viewer`, `add-concept-panel`, `owl-class-panel`, `thesaurus-panel`, `ai-link-suggestions-panel` | `ontology` (Fuseki) |
 | Teleology | `/engagements/[id]/teleology` | `teleology-workspace`, matrix + drill-down | `teleology` |
 | Reality | `/engagements/[id]/reality` | `reality-workspace` three-pane compare | `reality`, `alignment` |
 | Alignment | `/engagements/[id]/alignment` | `alignment-heatmap`, `solution-option-card` | `alignment`, `agents/bridge-gaps` |
@@ -124,7 +124,7 @@ Note: PB-030 implemented ingest SHACL + class-field runtime gate; Fuseki-native 
 | `profiles_router` | `/api/v1/profiles` | Industry profiles (function units + value streams) from `data/profiles/*.json` |
 | `process_router` | `/api/v1/process` | Postgres BPMN + element meta |
 | `process_model_router` | `/api/v1/process-model` | Actor–method model: actors, methods, typed params, steps, globals, dataflow validation; generated BPMN written to `process_states`; `seed-from-process` re-seeds Steps from stored BPMN |
-| `ontology_router` | `/api/v1/ontology` | Fuseki SPARQL; baseline TTL from disk |
+| `ontology_router` | `/api/v1/ontology` | Fuseki SPARQL; baseline TTL from disk; `POST` / `PATCH …/classes` add and edit a business concept |
 | `teleology_router` | `/api/v1/teleology` | Postgres matrix |
 | `comments_router` | `/api/v1/comments` | Postgres threads |
 | `gaps_router` | `/api/v1/gaps` | Postgres process + Fuseki labels + `llm.py` |
@@ -226,6 +226,8 @@ urn:ots:engagement:{engagementId}:stream:{streamType}
 ```
 
 Triples include: `rdfs:label`, `ots:functionUnit`, `ots:precedes`, `ots:linkedBpmnElement`, `ots:mapsToConcept`, `ots:supportsGoal`, `owl:equivalentClass` (to engagement seeds).
+
+**Business concepts (plan S16).** `POST …/classes` (consultants) and `PATCH …/classes` check the concept with the ingest SHACL shapes, which for one request also accept the functions in the engagement's directory: 422 with the violations. The server makes the URI, `ots:Concept_<uuid>`. A name is unique, ignoring case, across the engagement's loaded or custom, switched-on processes. The check is a `FILTER NOT EXISTS` inside the write, so two people cannot both add it: 409 names the process. When Fuseki does not answer, every ontology route is 503. The dataset is in memory (PB-155).
 
 **Engagement seeds (promoted Schema.org / Dublin Core types, and eTOM concepts for aligned APQC ones):**
 
