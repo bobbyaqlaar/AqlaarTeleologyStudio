@@ -88,14 +88,14 @@ def test_the_suite_does_not_write_to_the_real_dataset() -> None:
 
 
 def test_only_finished_runs_lose_their_dataset() -> None:
-    from conftest import finished_test_datasets
+    from conftest import DATASET_RUN, finished_runs
 
     ended = subprocess.Popen(["true"])
     ended.wait()
     mine, theirs = f"ots-test-{os.getpid()}", f"ots-test-{ended.pid}"
     running = f"ots-test-{os.getppid()}"
     names = [f"/{n}" for n in (mine, theirs, running, "ots-tdb2", "ots", "ots-e2e")]
-    assert finished_test_datasets(names) == [mine, theirs]
+    assert finished_runs(names, DATASET_RUN) == [mine, theirs]
 
 
 THESAURUS = """@prefix skos: <http://www.w3.org/2004/02/skos/core#> .

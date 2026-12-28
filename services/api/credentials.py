@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import os
 
-from endpoints import endpoint
+from endpoints import endpoint, endpoint_from_env_or
 
 TEMPLATE = ".env.example"
 
@@ -36,14 +36,15 @@ def database_url() -> str:
 
     The one ladder, in one place: the variable CI and compose already set, then
     the endpoint from ``apps/web/config/endpoints.json`` with the credentials
-    from the environment, then an error. Never a literal.
+    from the environment, then an error. Never a literal. ``OTS_DB_NAME`` changes
+    the database alone, so naming one never needs a credential (PB-163).
     """
     from_env = os.getenv("OTS_DATABASE_URL")
     if from_env is not None and from_env.strip():
         return from_env
     host = endpoint("services.postgres.host")
     port = endpoint("services.postgres.port")
-    database = endpoint("services.postgres.database")
+    database = endpoint_from_env_or("OTS_DB_NAME", "services.postgres.database")
     user = required("OTS_DB_USER")
     password = required("OTS_DB_PASSWORD")
     return f"postgresql+psycopg://{user}:{password}@{host}:{port}/{database}"

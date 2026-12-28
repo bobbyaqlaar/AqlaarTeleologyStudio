@@ -86,10 +86,18 @@ def test_database_url_prefers_the_variable_then_composes_it(
     assert database_url() == "postgresql+psycopg://set:by@host:1/db"
 
     monkeypatch.delenv("OTS_DATABASE_URL")
+    monkeypatch.delenv("OTS_DB_NAME", raising=False)
     monkeypatch.setenv("OTS_DB_USER", "someone")
     monkeypatch.setenv("OTS_DB_PASSWORD", "a-password")
     composed = database_url()
     assert composed == "postgresql+psycopg://someone:a-password@localhost:5434/ots"
+
+    # PB-163: the browser suite names its own database without a credential.
+    monkeypatch.setenv("OTS_DB_NAME", "another")
+    assert database_url() == composed.removesuffix("/ots") + "/another"
+    # Blank is how playwright.config.ts sets a variable the shell may hold aside.
+    monkeypatch.setenv("OTS_DATABASE_URL", "")
+    assert database_url() == composed.removesuffix("/ots") + "/another"
 
 
 def test_database_url_raises_rather_than_guessing_a_credential(

@@ -15,16 +15,29 @@ import {
 const webRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const SCANNED = ["app", "lib", "components", "e2e"];
 
-test("the browser suite's API servers write to its own dataset, which it deletes", () => {
+test("the browser suite's API servers write only to its own stores, which it deletes", () => {
   assert.notEqual(endpoint("profiles.e2e.dataset"), endpoint("services.fuseki.dataset"));
+  assert.notEqual(endpoint("profiles.e2e.database"), endpoint("services.postgres.database"));
   const config = readFileSync(join(webRoot, "playwright.config.ts"), "utf8");
-  assert.match(config, /const FUSEKI_DATASET = endpoint\("profiles\.e2e\.dataset"\)/);
+  const shared = config.slice(config.indexOf("const OWN_STORES = {"), config.indexOf("} as const;"));
+  assert.match(shared, /FUSEKI_DATASET: endpoint\("profiles\.e2e\.dataset"\)/);
+  assert.match(shared, /OTS_DB_NAME: endpoint\("profiles\.e2e\.database"\)/);
+  // Blank, so a DSN in the shell or in .env cannot win over OTS_DB_NAME.
+  assert.match(shared, /OTS_DATABASE_URL: ""/);
   const servers = config.split("uvicorn main:app").slice(1);
   assert.equal(servers.length, 2);
   for (const server of servers) {
-    assert.match(server.slice(0, server.indexOf("url:")), /^\s+FUSEKI_DATASET,$/m);
+    assert.match(server.slice(0, server.indexOf("url:")), /^\s+\.\.\.OWN_STORES,$/m);
+    // An API that was already running writes to the developer's database.
+    const rest = server.slice(server.indexOf("url:"));
+    assert.match(rest, /^url: .*\n\s+(\/\/.*\n\s+)*reuseExistingServer: false,/);
   }
-  assert.match(config, /globalTeardown: "\.\/e2e\/lib\/drop-e2e-dataset\.ts"/);
+  // The first API makes it; the second must not empty it again.
+  assert.equal(config.split("own_database.py recreate").length, 2);
+  assert.ok(config.indexOf("own_database.py recreate") < config.indexOf("uvicorn main:app"));
+  assert.match(config, /globalTeardown: "\.\/e2e\/lib\/drop-e2e-data\.ts"/);
+  const teardown = readFileSync(join(webRoot, "e2e/lib/drop-e2e-data.ts"), "utf8");
+  assert.match(teardown, /own_database\.py", "drop"/);
 });
 
 // Built at runtime so this file holds no string the sweep would match: a test

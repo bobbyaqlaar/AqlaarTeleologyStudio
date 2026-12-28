@@ -44,8 +44,26 @@ os.environ["OTS_LLM_PROVIDER"] = "ollama"
 # PB-155. Graphs are stored, so the suite writes to a dataset of its own and
 # removes it afterwards. Assigned, not setdefault: a dataset named in .env is
 # somebody's data. The process id lets two runs go side by side.
-_TEST_DATASET = re.compile(r"/?(ots-test-(\d+))")
+DATASET_RUN = re.compile(r"ots-test-(\d+)")
 os.environ["FUSEKI_DATASET"] = f"ots-test-{os.getpid()}"
+
+# PB-163. The same for Postgres, and assigned for the same reason. Set before a
+# test module imports `db`, which reads it once.
+_DATABASE = f"ots_test_{os.getpid()}"
+
+
+def _own_database_url() -> str:
+    from postgres_url import app_url
+
+    try:
+        return app_url(_DATABASE)
+    except RuntimeError:
+        # No credential. Blank, not left alone: the shell's value may name a real
+        # database, and a blank one fails on the missing credential by name.
+        return ""
+
+
+os.environ["OTS_DATABASE_URL"] = _own_database_url()
 
 
 def _is_running(pid: int) -> bool:
@@ -58,13 +76,16 @@ def _is_running(pid: int) -> bool:
     return True
 
 
-def finished_test_datasets(names: list[str]) -> list[str]:
-    """This run's dataset, and those of runs that ended without removing theirs."""
-    found = [match for name in names if (match := _TEST_DATASET.fullmatch(name))]
+def finished_runs(names: list[str], pattern: re.Pattern[str]) -> list[str]:
+    """This run's own store, and those of runs that ended without removing theirs.
+
+    `pattern` captures the process id. Fuseki lists its names with a slash.
+    """
+    found = [m for name in names if (m := pattern.fullmatch(name.removeprefix("/")))]
     return [
-        match[1]
+        match[0]
         for match in found
-        if int(match[2]) == os.getpid() or not _is_running(int(match[2]))
+        if int(match[1]) == os.getpid() or not _is_running(int(match[1]))
     ]
 
 
@@ -79,7 +100,8 @@ def _own_dataset() -> Iterator[None]:
         ) as client:
             admin = f"{fc.FUSEKI_URL}/$/datasets"
             listed = client.get(admin).raise_for_status().json()["datasets"]
-            for name in finished_test_datasets([item["ds.name"] for item in listed]):
+            names = [item["ds.name"] for item in listed]
+            for name in finished_runs(names, DATASET_RUN):
                 client.delete(f"{admin}/{name}").raise_for_status()
     except (RuntimeError, httpx.HTTPError) as exc:
         # No credentials or no Fuseki: the next run removes what this one left.
@@ -116,16 +138,28 @@ def build_schema(resolve_url, init) -> None:
 
 
 def _init_db() -> None:
+    import own_database
     from db import init_db
 
+    own_database.recreate(_DATABASE)
     init_db()
 
 
 @pytest.fixture(scope="session", autouse=True)
-def _schema_before_the_suite() -> None:
+def _schema_before_the_suite() -> Iterator[None]:
+    from sqlalchemy.exc import SQLAlchemyError
+
+    import own_database
     from credentials import database_url
 
     build_schema(database_url, _init_db)
+    yield
+    try:
+        for name in finished_runs(own_database.names(), own_database.API_RUN):
+            own_database.drop(name)
+    except (RuntimeError, SQLAlchemyError) as exc:
+        # No credentials or no Postgres: the next run removes what this one left.
+        warnings.warn(f"test databases not removed: {type(exc).__name__}", stacklevel=1)
 
 
 # PB-129. The live-model test is opt-in, and "1 skipped" in a green summary is

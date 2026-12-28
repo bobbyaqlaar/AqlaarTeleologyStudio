@@ -25,7 +25,8 @@
     "e2e": {
       "web": "http://localhost:3100",
       "api": "http://localhost:8000",
-      "dataset": "ots-e2e"
+      "dataset": "ots-e2e",
+      "database": "ots_e2e"
     },
     "e2eAuthRequired": {
       "web": "http://localhost:3101",

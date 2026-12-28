@@ -429,6 +429,7 @@ Dev users: `alex/alex` (consultant), `jordan/jordan` (stakeholder).
 | Variable | Layer | Purpose |
 |----------|-------|---------|
 | `OTS_DATABASE_URL` | API | Postgres |
+| `OTS_DB_NAME` | API | Another database on the configured server; ignored when `OTS_DATABASE_URL` is set |
 | `FUSEKI_URL`, `FUSEKI_*` | API | Semantic store |
 | `OTS_BASELINE_DIR`, `OTS_THESAURUS_DIR` | API | On-disk baselines |
 | `OPENROUTER_API_KEY`, `OTS_LLM_MODEL` | API | Primary LLM |

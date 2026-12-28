@@ -1,10 +1,12 @@
-"""The suite runs on an empty database, as CI's is.
+"""Every run starts on an empty database, as CI's is, and leaves none behind.
 
 PB-137. On GitHub's first run of this suite, nine DB-backed tests failed with
 `relation "audit_events" does not exist`: they ran before any test had created
-the schema, which on a developer's long-lived database already existed. This
-test reproduces that condition — a new, empty database on the same server —
-and runs one of those modules against it.
+the schema, which on a developer's long-lived database already existed.
+
+PB-163. The run makes its own database, so one module run alone is that
+condition. The shell's `OTS_DATABASE_URL` names a decoy here, which must stay
+empty: that is where the suite's engagements used to go.
 
 Needs Postgres, like the rest of the suite. Creates and drops only its own
 `ots_fresh_<hex>` database.
@@ -28,7 +30,7 @@ TESTS = Path(__file__).resolve().parent
 MODULE = TESTS / "test_gap_reply_bounded.py"
 
 
-def test_a_db_module_passes_on_an_empty_database() -> None:
+def test_a_run_uses_and_removes_a_database_of_its_own() -> None:
     assert MODULE.is_file(), MODULE
     server = make_url(database_url())
     name = f"ots_fresh_{uuid.uuid4().hex[:12]}"
@@ -40,7 +42,7 @@ def test_a_db_module_passes_on_an_empty_database() -> None:
         env["OTS_DATABASE_URL"] = server.set(database=name).render_as_string(
             hide_password=False
         )
-        run = subprocess.run(
+        run = subprocess.Popen(
             [
                 sys.executable,
                 "-m",
@@ -52,13 +54,30 @@ def test_a_db_module_passes_on_an_empty_database() -> None:
             ],
             cwd=TESTS.parents[2],
             env=env,
-            capture_output=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
             text=True,
-            timeout=600,
         )
-        tail = "\n".join(run.stdout.splitlines()[-15:])
+        try:
+            output, _ = run.communicate(timeout=600)
+        finally:
+            run.kill()
+        tail = "\n".join(output.splitlines()[-15:])
         assert run.returncode == 0, f"{MODULE.name} on an empty database:\n{tail}"
         assert " passed" in tail, f"no test ran:\n{tail}"
+
+        decoy = create_engine(server.set(database=name))
+        with decoy.connect() as connection:
+            tables = connection.execute(
+                text("select count(*) from pg_tables where schemaname = 'public'")
+            ).scalar_one()
+            left = connection.execute(
+                text("select 1 from pg_database where datname = :own"),
+                {"own": f"ots_test_{run.pid}"},
+            ).first()
+        decoy.dispose()
+        assert tables == 0, "the suite wrote to the database the shell named"
+        assert left is None, "the run left its database behind"
     finally:
         with admin.connect() as connection:
             connection.execute(text(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)'))

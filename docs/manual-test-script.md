@@ -230,7 +230,8 @@ cd apps/web && npm run test:e2e
 
 - Needs `docker compose up -d postgres fuseki` (+ `keycloak` for SSO tests).
 - **Stop any manually running `npm run dev` first, and any API on port 8000.**
-  Playwright reuses an API that is already listening, with that API's model.
+  The run stops if one is listening: it would write to your own database.
+- Everything the suite creates goes to the database `ots_e2e`, which the run deletes.
 - The suite's own API answers AI steps from a **stub**, not a model
   (`OTS_LLM_PROVIDER=stub`, PB-129): banners read `(stub)` and drafts start with
   `[stub]`. It needs no `ollama` and no API key.

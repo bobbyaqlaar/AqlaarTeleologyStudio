@@ -9,9 +9,14 @@ import {
 
 const WEB = endpoint("profiles.e2e.web");
 const API = endpoint("profiles.e2e.api");
-// PB-155: graphs are stored, so the suite has its own dataset. `globalTeardown`
-// deletes it.
-const FUSEKI_DATASET = endpoint("profiles.e2e.dataset");
+// PB-155, PB-163: the suite writes to a dataset and a database of its own, and
+// `globalTeardown` deletes both. OTS_DATABASE_URL is blank so that one in the
+// shell or in .env cannot win over OTS_DB_NAME.
+const OWN_STORES = {
+  FUSEKI_DATASET: endpoint("profiles.e2e.dataset"),
+  OTS_DB_NAME: endpoint("profiles.e2e.database"),
+  OTS_DATABASE_URL: "",
+} as const;
 
 /**
  * E2E for the consultant flow against the real stack.
@@ -27,7 +32,7 @@ const FUSEKI_DATASET = endpoint("profiles.e2e.dataset");
  */
 export default defineConfig({
   testDir: "./e2e",
-  globalTeardown: "./e2e/lib/drop-e2e-dataset.ts",
+  globalTeardown: "./e2e/lib/drop-e2e-data.ts",
   // PB-128: derived, not typed. `testTimeoutFor(0)` is the journey budget with
   // NO model step, so a spec that waits on no model still fails fast; the two
   // specs that call `runDemoRecordingFlow` raise their own from the same
@@ -64,7 +69,10 @@ export default defineConfig({
     },
     {
       command:
-        'cd ../.. && uv run --with fastapi --with "uvicorn[standard]" --with sqlmodel ' +
+        // Playwright starts these in order, so the second API finds it migrated.
+        "cd ../.. && uv run --with-requirements services/api/requirements.txt " +
+        "python services/api/tests/own_database.py recreate && " +
+        'uv run --with fastapi --with "uvicorn[standard]" --with sqlmodel ' +
         '--with "psycopg[binary]" --with anthropic --with python-dotenv ' +
         '--with httpx --with alembic --with reportlab --with "pyjwt[crypto]" ' +
         `python -m uvicorn main:app --app-dir services/api --port ${portOf(
@@ -77,7 +85,7 @@ export default defineConfig({
         // (services/api/main.py:15), and reads its endpoints from
         // apps/web/config/endpoints.json. Only the run-specific paths, which are
         // relative to this runner's cwd, stay.
-        FUSEKI_DATASET,
+        ...OWN_STORES,
         OTS_BASELINE_DIR: "data/baselines",
         OTS_THESAURUS_DIR: "data/thesaurus",
         // PB-129: no model at all. services/api/llm_stub.py answers from the
@@ -87,7 +95,8 @@ export default defineConfig({
         OTS_LLM_PROVIDER: "stub",
       },
       url: `${API}/api/v1/engagements`,
-      reuseExistingServer: !process.env.CI,
+      // One already running writes to its own database, not to the suite's.
+      reuseExistingServer: false,
       timeout: 120_000,
     },
     {
@@ -104,14 +113,15 @@ export default defineConfig({
         // exist (auth-required mode) rather than configuration it could read.
         OTS_AUTH_MODE: "required",
         OTS_OIDC_ISSUER: KEYCLOAK_ISSUER,
-        FUSEKI_DATASET,
+        ...OWN_STORES,
         OTS_BASELINE_DIR: "data/baselines",
         OTS_THESAURUS_DIR: "data/thesaurus",
         // PB-129, as above: the auth-required server is a test server too.
         OTS_LLM_PROVIDER: "stub",
       },
       url: `${REQUIRED_API}/api/v1/engagements`,
-      reuseExistingServer: !process.env.CI,
+      // One already running writes to its own database, not to the suite's.
+      reuseExistingServer: false,
       timeout: 120_000,
     },
     {

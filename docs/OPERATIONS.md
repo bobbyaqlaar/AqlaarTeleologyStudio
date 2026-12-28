@@ -408,7 +408,10 @@ Remove `FUSEKI_DATASET=ots` from `.env` if it is there: it would select the old 
 **Engagements deleted while Fuseki was down.** The API clears their data models at
 its next start, and logs `cleared graphs of deleted engagements`.
 
-**Test runs** use their own datasets, `ots-test-<pid>` and `ots-e2e`, and delete them.
+**Test runs** use their own datasets, `ots-test-<pid>` and `ots-e2e`, and their own
+Postgres databases, `ots_test_<pid>` and `ots_e2e` (PB-163), and delete them. They never
+open `ots`. A run that was killed leaves its database; the next run removes it. The
+Postgres user needs `CREATEDB`, which the compose service's user has.
 
 ### 5.4 Auth mode promotion
 
@@ -432,7 +435,7 @@ docker compose up -d postgres fuseki keycloak
 cd apps/web && npm run test:e2e
 ```
 
-Playwright starts all four webServer entries whichever project you select — default web and API, and the required-mode web and API for project `sso-required`. **Every one of those ports comes from `apps/web/config/endpoints.json`** (PB-118), not from `playwright.config.ts`: today **:3100** / **:8000** and **:3101** / **:8002**. The auth-required API moved off :8001 on 2026-12-09 because another project's container holds it and answers 404, which Playwright's readiness rule (`statusCode >= 200 && statusCode < 404`) reads as *absent*, aborting the whole run. If a port is taken, change the file, not the code. Specs: `consultant-flow`, `demo-script`, `sso-login`, `sso-required`, `reality-scoped-edit` (Reality panes + scoped PATCH 200/403); `sso-required` covers unauth required-mode UI reads before post-SSO success and **fails closed** if Keycloak is down. Keycloak remains required for SSO specs.
+Playwright starts all four webServer entries whichever project you select — default web and API, and the required-mode web and API for project `sso-required`. **Every one of those ports comes from `apps/web/config/endpoints.json`** (PB-118), not from `playwright.config.ts`: today **:3100** / **:8000** and **:3101** / **:8002**. The auth-required API moved off :8001 on 2026-12-09 because another project's container holds it and answers 404, which Playwright's readiness rule (`statusCode >= 200 && statusCode < 404`) reads as *absent*, aborting the whole run. If a port is taken, change the file, not the code. Specs: `consultant-flow`, `demo-script`, `sso-login`, `sso-required`, `reality-scoped-edit` (Reality panes + scoped PATCH 200/403); `sso-required` covers unauth required-mode UI reads before post-SSO success and **fails closed** if Keycloak is down. Keycloak remains required for SSO specs. An API already listening on **:8000** or **:8002** stops the run (PB-163): it would write to its own database, not the suite's.
 
 `npm run test:e2e:production` is separate (`playwright.production.config.ts`, PB-152): it makes a production build in `.next-production`, starts it on `profiles.e2eProduction.web` (**:3102**) and answers it from the spec's own API on **:8003**. It needs no Docker service. It is the only test of what a visitor sees when the API answers 401, 403, 404 or 5xx, or is down, because Next.js hides server errors from the browser only in production.
 
