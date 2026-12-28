@@ -2,7 +2,7 @@
 
 > **Status lives in [`docs/BURNDOWN.md`](../../BURNDOWN.md).** Each slice heading
 > below carries its landing commit; the burndown counts them and its check fails
-> if the two disagree. As of 2026-12-28: S1–S15 landed, S16 built.
+> if the two disagree. As of 2026-12-28: all 16 slices landed.
 
 Source review: [`docs/UI_REVIEW_2026-12-04.md`](../../UI_REVIEW_2026-12-04.md) (18 findings,
 F1–F18). Repo state this plan was written against: **HEAD `99cc2d7`**, branch `main`.
@@ -1751,7 +1751,7 @@ window.
 
 ---
 
-### S16 · Let a consultant add a business concept — ✅ BUILT 2026-12-28
+### S16 · Let a consultant add a business concept — ✅ LANDED `747bdb6` (2026-12-28)
 
 **As built** (`.agent-rfc/designs/ontology-add-concept.md`). The evidence below held,
 and measuring it found more: **"Save concept" had never worked** (invalid SPARQL, 400

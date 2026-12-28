@@ -70,7 +70,7 @@ OPERATIONS § 2.4a; it is still 4 GB).
 
 **Progress at a glance: [`docs/BURNDOWN.md`](docs/BURNDOWN.md)**, with charts, the
 current status by band, and a check that prints `burndown: MATCH` or names the
-drift. All 16 plan slices are built.
+drift. All 16 plan slices are landed.
 
 This revises the 2026-12-12 handoff, which replaced the 2026-12-10 (`65ef233`) one wholesale. The plan's S1–S15
 are landed; everything since has been one backlog row per commit, and S16, each with its
@@ -117,7 +117,7 @@ own design and review record.
 | `adc346a` | PB-154 | **A deploy needs the web CI too.** It started on the Python CI alone. `.github/scripts/require-ci-success.sh` asks for the web CI's run on the same commit first, and refuses unless it succeeded |
 | `35a5bb0` | PB-126 | **The curated APQC → eTOM links work.** Declaring the concepts alone moved 0 of 30, because `apqc` is asked first and has no match; the resolver now also asks `alignments`. 34 links → 30, one per concept (owner). The API sends `promotableConcepts` and the ontology screen offers Promote for those. A Fuseki that loaded the old file must have that graph replaced (OPERATIONS) |
 | `8e17820` | PB-110 | **A consultant writes and edits an initiative.** `POST` and `PATCH` (stamp required, 409 when stale or not a draft), **New initiative**, **Edit** on a draft. Measured first: an AI draft deleted every draft, hand-made ones too; now it keeps what a person wrote or edited (`edited_by_person`). One process is enough by hand. 71 mutations. API 575 → **598**, unit 284 → **289**, e2e 32 → **40** |
-| S16 commit | plan S16 | **A consultant adds a business concept.** `POST …/classes`; the server makes the URI and the ingest shapes check it. A name is refused if any process of the engagement has it (owner), in the write itself, so two people cannot both add it. **"Save concept" had never worked** (invalid SPARQL). The engagement's own functions are accepted, and a Fuseki that does not answer is 503. Unsaved text is saved before another concept is opened, before validating and on leaving. Opened **PB-155** and **PB-156**. API 598 → **630**, unit 289 → **294**, e2e 40 → **47** |
+| `747bdb6` | plan S16 | **A consultant adds a business concept.** `POST …/classes`; the server makes the URI and the ingest shapes check it. A name is refused if any process of the engagement has it (owner), in the write itself, so two people cannot both add it. **"Save concept" had never worked** (invalid SPARQL). The engagement's own functions are accepted, and a Fuseki that does not answer is 503. Unsaved text is saved before another concept is opened, before validating and on leaving. Opened **PB-155** and **PB-156**. API 598 → **630**, unit 289 → **294**, e2e 40 → **47** |
 
 Rows opened by that work and still open: **PB-130** (now
 owner-only), **PB-145**. PB-120, PB-123, PB-131, PB-132, PB-133 and PB-134 are archived.

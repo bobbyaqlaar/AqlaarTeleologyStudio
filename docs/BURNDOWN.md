@@ -9,7 +9,7 @@ shrinking. It summarises two sources and holds no detail of its own:
   [`superpowers/plans/2026-12-04-workshop-journey-remediation.md`](./superpowers/plans/2026-12-04-workshop-journey-remediation.md),
   16 slices, each heading marked with its landing commit.
 
-**As of 2026-12-28** (measured on `8e17820` plus the commit that carries this
+**As of 2026-12-28** (measured on `747bdb6` plus the commit that carries this
 file). The charts are Mermaid `xychart-beta`, which GitHub renders. In a viewer
 that does not, the History table holds the same numbers. Counts are **rows**, not effort: backlog rows carry no estimate, so a
 P3 research row and a one-line fix each count 1.
@@ -38,14 +38,13 @@ and this history only sees commits.
 ```mermaid
 xychart-beta
     title "Workshop journey remediation: slices remaining of 16"
-    x-axis ["12-04", "12-05", "12-06", "12-07", "12-09", "12-10"]
+    x-axis ["12-04", "12-05", "12-06", "12-07", "12-09", "12-10", "12-28"]
     y-axis "Slices" 0 --> 16
-    line [16, 9, 5, 3, 2, 1]
+    line [16, 9, 5, 3, 2, 1, 0]
 ```
 
 Written 2026-12-04 with 16 slices. The last, **S16**, "let a consultant add a
-business concept", is built (`ontology-add-concept.md`). It counts as landed once
-its heading carries its commit.
+business concept", landed on 2026-12-28. The plan is complete.
 
 ---
 
@@ -68,7 +67,7 @@ here; never edit it by hand.
 | P3 | Open | 4 | PB-040, PB-041, PB-042, PB-043 |
 | **All** | **in the backlog** | **55** | |
 | | archived | 82 | |
-| | plan slices landed | 15 of 16 | |
+| | plan slices landed | 16 of 16 | |
 <!-- burndown:status:end -->
 
 - **"Fixed on local main"** — none left. The five (PB-047, PB-048, PB-049,
@@ -125,7 +124,7 @@ docs/PRODUCT_ARCHIVE.md`. Chart 1's arrays are this table's columns, in order.
 | 2026-12-20 | `8fd1580` + the PB-130 commit | 55 | 66 | 121 | Archived PB-120 (`7bfc965`), PB-134 (`21e4674`), PB-123 (`35bf1c7`); opened and archived PB-135 (the CI pin, `ed5e1ee`) PB-136 (4.1.2's outputs, `13bbfae`) PB-137 (the schema on an empty database, `2e37a12`, `2f80f98`) and PB-138 (the credential sweep reads the index, `791f4ed`); CI went fully green on `791f4ed`, so archived PB-047, PB-048, PB-049, PB-050 and PB-100, and opened PB-139 and PB-140 for what they leave unbuilt; PB-130 moved to In progress (Fuseki heap capped at 1g, measured); the owner decided PB-105, PB-108 to PB-110, PB-126, PB-129 and PB-130 |
 | 2026-12-25 | `0da9728` + the PB-143 commit | 57 | 70 | 127 | Archived PB-129 (the e2e stub model and one live ollama test); opened PB-141 (the draft-teleology route is bound to a helper) and PB-142 (four e2e specs that assert what the product no longer does), both found by it; archived PB-141 the same day; opened PB-143 (a draft over existing objectives) and PB-144 (the editor opens on another stream's row), both found by it; archived PB-142 (e2e `chromium` has no failure) and opened PB-145 (the manual script's § 4 names screens that are gone); the owner decided PB-143 (a draft goes beside existing objectives) and it was archived, opening PB-146 (gaps, ambitions and themes are still replaced) |
 | 2026-12-27 | `73db057` + the PB-154 commit | 55 | 80 | 135 | The owner decided PB-146 (gaps, ambitions and themes go beside too) and PB-147 (save the open edits first); both archived, with PB-144 (the editor on another stream's row). PB-148 (every other action saves first too) was opened, decided and archived; it opened PB-149 (leaving the page), and PB-150 (the banner is out of view), both decided and archived the same day. PB-151 (the sign-in tests) opened and archived; it opened PB-152 (a signed-out deep link), archived the same day. PB-153 (deploys attempted with nothing set up) and PB-154 (a deploy ignored the web CI) were opened and archived. PB-113 stays open with its type errors at 0 and the app building for production; 14 lint errors are left |
-| 2026-12-28 | `8e17820` + the S16 commit | 55 | 82 | 137 | Archived PB-126 (the curated APQC to eTOM alignments can be promoted, on screen too) and PB-110 (a consultant writes and edits an initiative); plan S16 built (a consultant adds a business concept), opening PB-155 (the data model is lost when Fuseki restarts; the owner decided it is next) and PB-156 (remove a concept) |
+| 2026-12-28 | `747bdb6` | 55 | 82 | 137 | Archived PB-126 (the curated APQC to eTOM alignments can be promoted, on screen too) and PB-110 (a consultant writes and edits an initiative); plan S16 landed (a consultant adds a business concept), opening PB-155 (the data model is lost when Fuseki restarts; the owner decided it is next) and PB-156 (remove a concept) |
 
 ## Plan slices
 
@@ -148,7 +147,7 @@ The plan's slice headings carry the same marks, and the check counts them there.
 | S13 · Presenter: keyboard keys back, and the stage its room | 2026-12-07 | `60daade` |
 | S14 · Repair the e2e journey, and stop the wizard reviews over-claiming | 2026-12-09 | `1af620a` |
 | S15 · One BPMN command, one save, and a precondition on the write | 2026-12-10 | `63ac173` |
-| S16 · Let a consultant add a business concept | built 2026-12-28 | this commit |
+| S16 · Let a consultant add a business concept | 2026-12-28 | `747bdb6` |
 
 Each commit was matched to its slice by the files its review pass lists in
 `.agent-rfc/reviews/workshop-journey-remediation.md`, not only by the commit
