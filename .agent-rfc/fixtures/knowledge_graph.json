@@ -10261,6 +10261,13 @@
       "title": "No copy of AgentSmith (AgentSmith 3.0.0, vendoring retired)"
     },
     {
+      "id": "rfc:designs/agentsmith-4-1-3-sync.md",
+      "node_type": "Guardrail",
+      "pillar": null,
+      "source_file": ".agent-rfc/designs/agentsmith-4-1-3-sync.md",
+      "title": "AgentSmith 4.1.2 \u2192 4.1.3 (burn-down s71)"
+    },
+    {
       "id": "rfc:designs/evals-contract.md",
       "node_type": "Guardrail",
       "pillar": null,
@@ -10938,6 +10945,13 @@
       "pillar": null,
       "source_file": ".agent-rfc/reviews/agentsmith-3.md",
       "title": "Review \u2014 no copy of AgentSmith (AgentSmith 3.0.0)"
+    },
+    {
+      "id": "rfc:reviews/agentsmith-4-1-3-sync.md",
+      "node_type": "Guardrail",
+      "pillar": null,
+      "source_file": ".agent-rfc/reviews/agentsmith-4-1-3-sync.md",
+      "title": "Review \u2014 agentsmith-4-1-3-sync"
     },
     {
       "id": "rfc:reviews/evals-contract.md",
@@ -13056,6 +13070,8 @@
         "test_web_ci_builds_for_production",
         "test_web_ci_baseline_is_readable",
         "test_no_gate_step_is_tagged_on_a_uses_step",
+        "workflow_jobs",
+        "step_value",
         "test_every_agentsmith_pin_is_the_declared_release",
         "fuseki_jvm_args",
         "heap_mib",

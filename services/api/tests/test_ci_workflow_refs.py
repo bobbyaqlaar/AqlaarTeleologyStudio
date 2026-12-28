@@ -70,10 +70,24 @@ def test_every_called_workflow_exists() -> None:
     assert WORKFLOW_DIR.is_dir(), f"not a directory: {WORKFLOW_DIR}"
     assert refs, f"no `uses: ./...` call collected under {WORKFLOW_DIR}"
 
+    # The AgentSmith provider's actions exist only after the job checks the
+    # provider out into `.agentsmith-provider` (excluded from git by the step
+    # after it, never committed). That each one has its checkout, at the
+    # declared release, earlier in the same job is
+    # `test_every_agentsmith_pin_is_the_declared_release`'s assertion; everything
+    # else must exist in this checkout. Both halves must have collected something.
+    provider = f"./{PROVIDER_PATH}/"
+    assert any(target.startswith(provider) for _, _, target in refs), (
+        f"no `uses: {provider}...` collected — the exemption below matches nothing"
+    )
+    assert any(not target.startswith(provider) for _, _, target in refs), (
+        "no repository-local `uses: ./...` collected besides the provider's"
+    )
     missing = [
         f"{workflow.relative_to(REPO_ROOT)}:{lineno} calls {target}"
         for workflow, lineno, target in refs
-        if not (REPO_ROOT / target.removeprefix("./")).exists()
+        if not target.startswith(provider)
+        and not (REPO_ROOT / target.removeprefix("./")).exists()
     ]
     assert missing == [], (
         "a called workflow does not exist, so GitHub will reject the calling "
@@ -199,39 +213,116 @@ def test_no_gate_step_is_tagged_on_a_uses_step() -> None:
     )
 
 
-# PB-135. `owner/repo@ref` steps naming AgentSmith: one release, named in every
-# workflow and in providers.json. GitHub alone can say whether that release
-# exists (it did not: `@v3.0.0` had no tag, so every Python, gate, eval and
-# security job failed at "Set up job" on the first push); what this test can
-# say is that a repin moved all of them, not some.
-AGENTSMITH_USES = re.compile(
-    r"""^\s*(?:-\s*)?uses:\s*['"]?bobbyaqlaar/AgentSmith/[^@\s'"]+@([^\s'"#]+)"""
+# PB-135, moved to AgentSmith 4.1.3's form. One release, named in every workflow
+# and in providers.json. GitHub alone can say whether that release exists (it
+# did not once: `@v3.0.0` had no tag, so every Python, gate, eval and security
+# job failed at "Set up job"); what this test can say is that a repin moved all
+# of them, not some. From 4.1.3 AgentSmith's actions are not run by remote
+# reference: each job checks the provider repository out at the release and
+# runs `./.agentsmith-provider/.github/actions/<action>` from that checkout
+# (AgentSmith `adopt.render_provider`), so the release is the checkout's `ref:`.
+PROVIDER_REPO = "bobbyaqlaar/AgentSmithPvt"
+PROVIDER_PATH = ".agentsmith-provider"
+PROVIDER_TOKEN = "${{ secrets.AGENTSMITH_READ_TOKEN"
+# Any `uses:` naming AgentSmith's repository, old public name or new, remotely.
+# GitHub names ignore case.
+REMOTE_AGENTSMITH = re.compile(
+    r"""^\s*(?:-\s*)?uses:\s*['"]?bobbyaqlaar/agentsmith(?:pvt)?/""", re.IGNORECASE
 )
+PROVIDER_USE = re.compile(
+    rf"""^\s*(?:-\s*)?uses:\s*['"]?\./{re.escape(PROVIDER_PATH)}/\.github/actions/[\w-]+"""
+)
+JOB_KEY = re.compile(r"^  ([\w-]+):\s*$")
 PROVIDERS = REPO_ROOT / ".agenticframework" / "providers.json"
+
+
+def workflow_jobs(lines: list[str]) -> list[tuple[str, list[str]]]:
+    """(job id, its lines) for each job under `jobs:`."""
+    try:
+        start = next(i for i, line in enumerate(lines) if line.startswith("jobs:"))
+    except StopIteration:
+        return []
+    jobs: list[tuple[str, list[str]]] = []
+    for index in range(start + 1, len(lines)):
+        match = JOB_KEY.match(lines[index])
+        if match is not None:
+            jobs.append((match.group(1), []))
+        elif jobs:
+            jobs[-1][1].append(lines[index])
+    return jobs
+
+
+def step_value(block: list[str], key: str) -> str | None:
+    for line in block:
+        match = re.match(rf"""^\s*(?:-\s*)?{key}:\s*['"]?([^'"#]*?)['"]?\s*$""", line)
+        if match is not None:
+            return match.group(1).strip()
+    return None
 
 
 def test_every_agentsmith_pin_is_the_declared_release() -> None:
     declared = json.loads(PROVIDERS.read_text(encoding="utf-8"))["providers"]
-    release = declared["gate"]["setup"].split("@", 1)[1]
-    major = re.match(r"v(\d+)\.", release)
+    setup_repo, _, release = declared["gate"]["setup"].partition("@")
+    major = re.match(r"v(\d+)\.\d+\.\d+$", release)
     assert major, f"providers.json gate.setup names no vX.Y.Z release: {release}"
+    assert setup_repo == f"{PROVIDER_REPO}/.github/actions/setup-agentsmith", (
+        f"providers.json gate.setup is not AgentSmith's step in {PROVIDER_REPO}: "
+        f"{setup_repo}"
+    )
 
-    pins: list[tuple[str, int, str]] = []
+    checkouts: list[str] = []
+    uses = 0
+    problems: list[str] = []
     for workflow in sorted(
         set(WORKFLOW_DIR.glob("*.yml")) | set(WORKFLOW_DIR.glob("*.yaml"))
     ):
-        for lineno, line in enumerate(
-            workflow.read_text(encoding="utf-8").splitlines(), start=1
-        ):
-            match = AGENTSMITH_USES.match(line)
-            if match is not None:
-                pins.append((workflow.name, lineno, match.group(1)))
-    # `check-that-fires-on-everything`: 16 on 2026-12-20 (setup-agentsmith in
-    # eight workflows, four CD actions in two).
-    assert len(pins) >= 16, f"only {len(pins)} AgentSmith pins found: {pins}"
-
-    stray = [f"{name}:{lineno} @{ref}" for name, lineno, ref in pins if ref != release]
-    assert stray == [], f"not the declared release {release}: " + "; ".join(stray)
+        lines = workflow.read_text(encoding="utf-8").splitlines()
+        problems += [
+            f"{workflow.name}:{n}: remote AgentSmith `uses:` {line.strip()}"
+            for n, line in enumerate(lines, start=1)
+            if REMOTE_AGENTSMITH.match(line)
+        ]
+        for job, body in workflow_jobs(lines):
+            where = f"{workflow.name} job {job}"
+            ours = [i for i, line in enumerate(body) if PROVIDER_USE.match(line)]
+            found = [
+                i
+                for i, line in enumerate(body)
+                # GitHub names ignore case.
+                if (step_value([line], "repository") or "").lower()
+                == PROVIDER_REPO.lower()
+            ]
+            uses += len(ours)
+            if not ours and not found:
+                continue
+            if len(found) != 1:
+                problems.append(f"{where}: {len(found)} provider checkouts, not 1")
+                continue
+            block = step_block(body, found[0])
+            checkouts.append(where)
+            ref = step_value(block, "ref")
+            if ref != release:
+                problems.append(
+                    f"{where}: provider checked out at {ref}, not {release}"
+                )
+            if step_value(block, "path") != PROVIDER_PATH:
+                problems.append(
+                    f"{where}: provider not checked out into {PROVIDER_PATH}"
+                )
+            if not any(PROVIDER_TOKEN in line for line in block):
+                problems.append(
+                    f"{where}: provider checkout reads no AGENTSMITH_READ_TOKEN"
+                )
+            if not ours:
+                problems.append(f"{where}: checks the provider out and runs none of it")
+            elif ours[0] < found[0]:
+                problems.append(f"{where}: runs the provider before checking it out")
+    assert problems == [], "; ".join(problems)
+    # `check-that-fires-on-everything`: on 2026-12-29, one checkout in each of
+    # eight workflows, and 16 provider actions run (setup-agentsmith in all
+    # eight, four CD actions in the two CD workflows).
+    assert len(checkouts) >= 8, f"only {len(checkouts)} provider checkouts: {checkouts}"
+    assert uses >= 16, f"only {uses} AgentSmith actions run from the checkout"
 
     ranges = {
         port: spec.get("version")
@@ -339,7 +430,7 @@ def test_a_deploy_asks_for_the_web_ci_of_the_commit_it_deploys() -> None:
         assert "SHA: ${{ github.event.workflow_run.head_sha }}" in block, name
         assert "BRANCH: ${{ github.event.workflow_run.head_branch }}" in block, name
         assert "continue-on-error" not in block and "if:" not in block, name
-        assert start < steps.index("gcp-auth@"), f"{name}: asks after logging in"
+        assert start < steps.index("actions/gcp-auth"), f"{name}: asks after logging in"
         assert re.search(r"^      actions: read\b", text, re.MULTILINE), name
     # A filtered web CI would leave some commits with no run to ask about.
     web = WEB_CI.read_text(encoding="utf-8")
