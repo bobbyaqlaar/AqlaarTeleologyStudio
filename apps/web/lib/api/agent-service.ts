@@ -1,10 +1,6 @@
 import type { ModelProvider } from "@/lib/ai/model-source";
 import { apiFetch } from "@/lib/api/backend";
-import type {
-  Initiative,
-  ProcessState,
-  SolutionOption,
-} from "@/lib/types";
+import type { Initiative, ProcessState, SolutionOption } from "@/lib/types";
 
 export interface DraftTeleologyResult {
   engagementId: string;
@@ -29,6 +25,8 @@ export interface DraftInitiativesResult {
   initiatives: Initiative[];
   /** `heuristic` or `heuristic+<model>`: read it with `lib/ai/model-source.ts`. */
   source: string;
+  /** Candidates not stored: a person's draft already has that name. */
+  leftOut: number;
 }
 
 export interface TagSuggestion {

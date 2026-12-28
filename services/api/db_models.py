@@ -200,6 +200,12 @@ class InitiativeRow(SQLModel, table=True):
     horizon: str = "next"  # now | next | later
     status: str = "draft"  # draft | accepted | dismissed
     source: str = "claude"
+    # PB-110: a person wrote or changed the content, so a new AI draft must keep
+    # it. Not readable from `source` (where the row came from) or `updated_at`
+    # (a status change moves it too).
+    edited_by_person: bool = Field(
+        default=False, sa_column_kwargs={"server_default": "false"}
+    )
     created_at: str
     updated_at: str
 

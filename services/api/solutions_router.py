@@ -1,7 +1,8 @@
 """Solution options + initiative candidates: read + lifecycle endpoints.
 
-The rows themselves are drafted by the agents in agents_router (bridge-gaps,
-draft-initiatives). Consultants accept or dismiss here. Accepting a solution
+The rows are drafted by the agents in agents_router (bridge-gaps,
+draft-initiatives); a consultant can also write an initiative by hand and edit a
+draft one (PB-110). Consultants accept or dismiss here. Accepting a solution
 option with a draft teleology row attached appends the option title to that
 row's ambitions — a visible draft materialization that never touches
 in_review/approved rows.
@@ -9,16 +10,30 @@ in_review/approved rows.
 
 from __future__ import annotations
 
+import asyncio
+import uuid
+from typing import Annotated, Literal
+
 from fastapi import APIRouter, Depends, HTTPException
 
 from membership import gate_engagement_access
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from sqlmodel import select
 
 from audit import Actor, ActorDep, record_audit
 from db import get_session, now_iso
-from db_models import InitiativeRow, SolutionOptionRow, TeleologyRowDB
+from db_models import (
+    EngagementRow,
+    InitiativeRow,
+    SolutionOptionRow,
+    TeleologyRowDB,
+    ValueStreamRow,
+)
+from initiative_draft import normalize_initiative_item
 from scope import require_consultant, require_edit_unit
+from stream_ids import is_custom_stream_type
+from stream_scope import stream_is_enabled
+from teleology_router import allowed_function_units
 
 router = APIRouter(
     prefix="/api/v1/solutions",
@@ -84,8 +99,35 @@ class InitiativeModel(BaseModel):
     horizon: str
     status: str
     source: str
+    edited_by_person: bool = Field(alias="editedByPerson")
     created_at: str = Field(alias="createdAt")
     updated_at: str = Field(alias="updatedAt")
+
+
+Horizon = Literal["now", "next", "later"]
+OrgThemeId = Literal["revenue", "cost", "cx", "ttm"]
+RequiredText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+
+
+class CreateInitiativeRequest(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    name: RequiredText
+    streams: list[str]  # none at all is refused in _write_content
+    narrative: str = ""
+    horizon: Horizon = "next"
+    function_units: list[str] = Field(default_factory=list, alias="functionUnits")
+    consolidates: list[str] = Field(default_factory=list)
+    org_impact: dict[OrgThemeId, str] = Field(default_factory=dict, alias="orgImpact")
+
+
+class EditInitiativeRequest(CreateInitiativeRequest):
+    """The same fields, all optional: one that is not sent stays as it is."""
+
+    # The `updatedAt` the client opened. Required: no client predates it.
+    expected_updated_at: str = Field(alias="expectedUpdatedAt")
+    name: RequiredText = ""
+    streams: list[str] = Field(default_factory=list)
 
 
 class StatusRequest(BaseModel):
@@ -132,6 +174,7 @@ def initiative_to_model(row: InitiativeRow) -> InitiativeModel:
         horizon=row.horizon,
         status=row.status,
         source=row.source,
+        edited_by_person=row.edited_by_person,
         created_at=row.created_at,
         updated_at=row.updated_at,
     )
@@ -222,6 +265,165 @@ def list_initiatives(
         ).all()
         rows.sort(key=lambda r: (r.status != "draft", r.created_at))
         return [initiative_to_model(row) for row in rows]
+
+
+def _usable_streams(session, engagement_id: str) -> set[str]:
+    """The processes the Initiatives screen offers: loaded (or the client's own)
+    and switched on."""
+    engagement = session.get(EngagementRow, engagement_id)
+    config = engagement.value_streams_config if engagement else None
+    rows = session.exec(
+        select(ValueStreamRow).where(ValueStreamRow.engagement_id == engagement_id)
+    ).all()
+    return {
+        row.type
+        for row in rows
+        if (row.baseline_loaded or is_custom_stream_type(row.type))
+        and stream_is_enabled(config, row.type)
+    }
+
+
+# Column on InitiativeRow for each field a person writes.
+_WRITTEN_FIELDS = {
+    "name": "name",
+    "narrative": "narrative",
+    "horizon": "horizon",
+    "streams": "streams",
+    "functionUnits": "function_units",
+    "consolidates": "consolidates",
+    "orgImpact": "org_impact",
+}
+
+
+def _write_content(session, row: InitiativeRow, sent: dict) -> list[str]:
+    """Put what a person sent on the row; returns the fields that changed.
+
+    An unknown process or function is refused, not dropped. One the row already
+    names stays allowed, so switching a process off does not block an edit.
+    """
+    streams = _usable_streams(session, row.engagement_id) | set(row.streams or [])
+    units = allowed_function_units(session, row.engagement_id) | set(
+        row.function_units or []
+    )
+    unknown = [item for item in sent.get("streams", []) if item not in streams]
+    if unknown:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Not a loaded process of this engagement: {', '.join(unknown)}",
+        )
+    unknown = [item for item in sent.get("functionUnits", []) if item not in units]
+    if unknown:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Not a function of this engagement: {', '.join(unknown)}",
+        )
+
+    before = {key: getattr(row, column) for key, column in _WRITTEN_FIELDS.items()}
+    item = normalize_initiative_item(
+        {**before, "streamLinks": row.stream_links, **sent}, streams, min_streams=1
+    )
+    if item is None:
+        raise HTTPException(status_code=422, detail="Name at least one process.")
+    changed = [key for key in sent if item[key] != before[key]]
+    for key in changed:
+        setattr(row, _WRITTEN_FIELDS[key], item[key])
+    if "streams" in changed:
+        row.stream_links = item["streamLinks"]
+    return changed
+
+
+@router.post("/{engagement_id}/initiatives", response_model=InitiativeModel)
+async def create_initiative(
+    engagement_id: str, payload: CreateInitiativeRequest, actor: Actor = ActorDep
+) -> InitiativeModel:
+    require_consultant(actor, "Only consultants may write initiatives")
+
+    def _run() -> InitiativeModel:
+        with get_session() as session:
+            stamp = now_iso()
+            row = InitiativeRow(
+                id=f"init-{uuid.uuid4().hex[:12]}",
+                engagement_id=engagement_id,
+                name="",
+                narrative="",
+                source="manual",
+                edited_by_person=True,
+                created_at=stamp,
+                updated_at=stamp,
+            )
+            _write_content(session, row, payload.model_dump(by_alias=True))
+            session.add(row)
+            record_audit(
+                session,
+                actor,
+                action="initiative.created",
+                artefact_type="initiative",
+                artefact_id=row.id,
+                engagement_id=engagement_id,
+                detail={"streams": row.streams},
+            )
+            session.commit()
+            session.refresh(row)
+            return initiative_to_model(row)
+
+    return await asyncio.to_thread(_run)
+
+
+@router.patch(
+    "/{engagement_id}/initiatives/{initiative_id}", response_model=InitiativeModel
+)
+async def edit_initiative(
+    engagement_id: str,
+    initiative_id: str,
+    payload: EditInitiativeRequest,
+    actor: Actor = ActorDep,
+) -> InitiativeModel:
+    require_consultant(actor, "Only consultants may write initiatives")
+
+    def _run() -> InitiativeModel:
+        with get_session() as session:
+            # Locked, so the checks below are about the version that is written.
+            row = session.get(InitiativeRow, initiative_id, with_for_update=True)
+            if not row or row.engagement_id != engagement_id:
+                raise HTTPException(status_code=404, detail="Initiative not found")
+            if row.status != "draft":
+                raise HTTPException(
+                    status_code=409,
+                    detail=(
+                        f"This initiative is {row.status}. "
+                        "Return it to draft before you edit it."
+                    ),
+                )
+            if payload.expected_updated_at != row.updated_at:
+                raise HTTPException(
+                    status_code=409,
+                    detail=(
+                        "This initiative changed since you opened it. Copy what "
+                        "you need, then discard your changes to see the new version."
+                    ),
+                )
+            sent = payload.model_dump(
+                by_alias=True, exclude_unset=True, exclude={"expected_updated_at"}
+            )
+            changed = _write_content(session, row, sent)
+            if changed:
+                row.edited_by_person = True
+                row.updated_at = now_iso()
+                session.add(row)
+                record_audit(
+                    session,
+                    actor,
+                    action="initiative.edited",
+                    artefact_type="initiative",
+                    artefact_id=initiative_id,
+                    engagement_id=engagement_id,
+                    detail={"fields": changed},
+                )
+                session.commit()
+                session.refresh(row)
+            return initiative_to_model(row)
+
+    return await asyncio.to_thread(_run)
 
 
 @router.post(

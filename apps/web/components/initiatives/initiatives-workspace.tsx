@@ -1,14 +1,29 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Loader2, Sparkles } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Loader2, Plus, Sparkles } from "lucide-react";
 import { describeInitiativeDraft } from "@/lib/ai/model-source";
 import { agentService } from "@/lib/api/agent-service";
 import { solutionsService } from "@/lib/api/solutions-service";
-import { runWorkspaceLoad, type WorkspaceLoadKind } from "@/lib/api/workspace-load";
+import {
+  runWorkspaceLoad,
+  type WorkspaceLoadKind,
+} from "@/lib/api/workspace-load";
 import { WorkspaceLoadSwitch } from "@/components/engagements/workspace-load-switch";
 import { useRole } from "@/lib/context/role-context";
 import { notifyWizardProgressChanged } from "@/lib/constants/navigation";
+import { streamShortLabel } from "@/lib/constants/value-streams";
+import {
+  blankFields,
+  changedFields,
+  fieldsFromInitiative,
+  fieldsToSave,
+  missingFrom,
+  type InitiativeFields,
+} from "@/lib/initiatives/initiative-form";
+import { useSaveOnLeave } from "@/lib/navigation/use-save-on-leave";
+import { resolveEnterpriseFunctions } from "@/lib/constants/function-units";
+import { resolveFunctionDisplay } from "@/lib/process/current-flow-model";
 import type { StreamDisplayInfo } from "@/lib/process/current-flow-model";
 import type {
   EnterpriseFunction,
@@ -18,6 +33,7 @@ import type {
   SolutionStatus,
 } from "@/lib/types";
 import { InitiativeCard } from "@/components/initiatives/initiative-card";
+import { InitiativeForm } from "@/components/initiatives/initiative-form";
 import { InitiativeLinkage } from "@/components/initiatives/initiative-linkage";
 import { StreamChipBar } from "@/components/streams/stream-chip-bar";
 import { StatusBanner } from "@/components/shared/status-banner";
@@ -38,9 +54,20 @@ const HORIZON_RANK: Record<InitiativeHorizon, number> = {
   later: 2,
 };
 
+/** Under the form's buttons, on the card with this id, or at the top. */
+type BannerPlace = "top" | "form" | { card: string };
+
 interface BannerState {
   variant: StatusBannerVariant;
   message: string;
+  place: BannerPlace;
+}
+
+/** The one open form. `initiative` is the version it was opened on. */
+interface OpenForm {
+  initiative: Initiative | null;
+  opened: InitiativeFields;
+  fields: InitiativeFields;
 }
 
 /**
@@ -108,6 +135,16 @@ export function InitiativesWorkspace({
   const [busyId, setBusyId] = useState<string | null>(null);
   const [banner, setBanner] = useState<BannerState | null>(null);
   const [pendingDismiss, setPendingDismiss] = useState<Initiative | null>(null);
+  const [form, setForm] = useState<OpenForm | null>(null);
+  const [saving, setSaving] = useState(false);
+  // A save was refused, so the list may be older than what is stored.
+  const [listIsOld, setListIsOld] = useState(false);
+
+  const showBanner = (
+    variant: StatusBannerVariant,
+    message: string,
+    place: BannerPlace = "top",
+  ): void => setBanner({ variant, message, place });
 
   const load = useCallback(async (): Promise<void> => {
     setLoading(true);
@@ -128,7 +165,9 @@ export function InitiativesWorkspace({
     void load();
   }, [load]);
 
-  const canDraft = canEdit && loadedStreamIds.length >= 2 && !drafting;
+  const locked = saving || drafting;
+  const canDraft = canEdit && loadedStreamIds.length >= 2 && !locked;
+  const unsaved = form && changedFields(form.opened, form.fields);
 
   const visible = useMemo(() => {
     if (!activeStream) {
@@ -150,27 +189,180 @@ export function InitiativesWorkspace({
     streamDisplays?.find((item) => item.id === activeStream)?.label ??
     activeStream;
 
+  /** Saves the open form and closes it. Throws, with the form open, if not. */
+  const saveForm = async (): Promise<Initiative | null> => {
+    if (!form || !unsaved) {
+      setForm(null);
+      return null;
+    }
+    const missing = missingFrom(form.fields);
+    if (missing) {
+      throw new Error(missing);
+    }
+    let saved: Initiative;
+    try {
+      saved = form.initiative
+        ? await solutionsService.editInitiative(
+            engagementId,
+            form.initiative,
+            unsaved,
+          )
+        : await solutionsService.createInitiative(
+            engagementId,
+            fieldsToSave(form.fields),
+          );
+    } catch (error: unknown) {
+      setListIsOld(true);
+      throw error;
+    }
+    setInitiatives((current) =>
+      sortInitiatives([
+        ...current.filter((item) => item.id !== saved.id),
+        saved,
+      ]),
+    );
+    setSelected(saved);
+    setForm(null);
+    notifyWizardProgressChanged();
+    return saved;
+  };
+
+  /**
+   * Runs `action` with the open form saved first and closed. If the save fails
+   * the form stays, the action does not run, and the page says what is `undone`.
+   */
+  const saveThen = async (
+    undone: string,
+    action: (saved: string) => Promise<void> | void,
+  ): Promise<void> => {
+    setSaving(true);
+    setBanner(null);
+    let saved = "";
+    try {
+      saved = (await saveForm()) ? "Your changes were saved. " : "";
+    } catch (error: unknown) {
+      showBanner(
+        "error",
+        `Your changes could not be saved, so ${undone}` +
+          (error instanceof Error ? `: ${error.message}` : "."),
+      );
+      setSaving(false);
+      return;
+    }
+    // Awaited only when there is something to wait for: a form that opens must
+    // not be drawn locked first, or it cannot take the focus.
+    const running = action(saved);
+    if (running) {
+      await running;
+    }
+    setSaving(false);
+  };
+
+  useSaveOnLeave({
+    unsaved: unsaved != null,
+    busy: locked,
+    saveThen: (open) => saveThen("this page stays open", open),
+    save: saveForm,
+  });
+
+  // The answer can be off the screen: under the buttons, on a card that moved
+  // in the list, or at the top.
+  const bannerRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (banner && (banner.place !== "top" || banner.variant === "error")) {
+      bannerRef.current?.scrollIntoView({ block: "nearest" });
+    }
+  }, [banner]);
+
+  const openForm = (initiative: Initiative | null): Promise<void> =>
+    saveThen("nothing else was opened", (saved) => {
+      const opened = initiative
+        ? fieldsFromInitiative(initiative)
+        : blankFields(activeStream);
+      setForm({ initiative, opened, fields: opened });
+      if (initiative) {
+        setSelected(initiative);
+      }
+      if (saved) {
+        showBanner("success", saved.trim());
+      }
+    });
+
+  const handleStream = async (streamType: string): Promise<void> => {
+    if (locked) {
+      return;
+    }
+    await saveThen("the process was not changed", (saved) => {
+      setActiveStream(streamType);
+      if (saved) {
+        showBanner("success", saved.trim());
+      }
+    });
+  };
+
+  const handleSave = async (): Promise<void> => {
+    // Also when nothing is typed yet, which `saveForm` just closes.
+    const missing = form && missingFrom(form.fields);
+    if (missing) {
+      showBanner("error", missing, "form");
+      return;
+    }
+    setSaving(true);
+    setBanner(null);
+    try {
+      const saved = await saveForm();
+      if (saved) {
+        // Show the card, also when it no longer touches the picked process.
+        if (activeStream && !saved.streams.includes(activeStream)) {
+          setActiveStream(
+            loadedStreamIds.find((id) => saved.streams.includes(id)) ??
+              activeStream,
+          );
+        }
+        showBanner("success", `Saved “${saved.name}”.`, { card: saved.id });
+      }
+    } catch (error: unknown) {
+      showBanner(
+        "error",
+        error instanceof Error ? error.message : "Could not save.",
+        "form",
+      );
+    }
+    setSaving(false);
+  };
+
+  const handleDiscard = (): void => {
+    setForm(null);
+    setBanner(null);
+    if (listIsOld) {
+      setListIsOld(false);
+      void load();
+    }
+  };
+
   const handleDraft = async (): Promise<void> => {
     if (!canDraft) {
       return;
     }
-    setDrafting(true);
-    setBanner(null);
-    try {
-      const result = await agentService.draftInitiatives(engagementId);
-      await load();
-      notifyWizardProgressChanged();
-      setBanner(describeInitiativeDraft(result));
-    } catch (error) {
-      setBanner({
-        variant: "error",
-        message:
-          error instanceof Error
-            ? `Drafting failed: ${error.message}`
-            : "Drafting failed.",
-      });
-    }
-    setDrafting(false);
+    await saveThen("nothing was drafted", async (saved) => {
+      setDrafting(true);
+      try {
+        const result = await agentService.draftInitiatives(engagementId);
+        await load();
+        notifyWizardProgressChanged();
+        const outcome = describeInitiativeDraft(result);
+        showBanner(outcome.variant, saved + outcome.message);
+      } catch (error) {
+        showBanner(
+          "error",
+          saved +
+            (error instanceof Error
+              ? `Drafting failed: ${error.message}`
+              : "Drafting failed."),
+        );
+      }
+      setDrafting(false);
+    });
   };
 
   const handleStatus = async (
@@ -194,16 +386,15 @@ export function InitiativesWorkspace({
         current?.id === updated.id ? updated : current,
       );
       notifyWizardProgressChanged();
-      setBanner({
-        variant: STATUS_BANNER[status].variant,
-        message: STATUS_BANNER[status].message(updated.name),
-      });
+      showBanner(
+        STATUS_BANNER[status].variant,
+        STATUS_BANNER[status].message(updated.name),
+      );
     } catch (error) {
-      setBanner({
-        variant: "error",
-        message:
-          error instanceof Error ? error.message : "Status change failed.",
-      });
+      showBanner(
+        "error",
+        error instanceof Error ? error.message : "Status change failed.",
+      );
     }
     setBusyId(null);
   };
@@ -219,53 +410,117 @@ export function InitiativesWorkspace({
     );
   }
 
+  const message = banner ? (
+    <div ref={bannerRef}>
+      <StatusBanner
+        variant={banner.variant}
+        message={banner.message}
+        onDismiss={() => setBanner(null)}
+      />
+    </div>
+  ) : null;
+  const messageAt = (place: BannerPlace): React.ReactNode =>
+    JSON.stringify(banner?.place) === JSON.stringify(place) ? message : null;
+
+  // What the initiative already names stays offered, though it is not loaded.
+  const processChoices = [
+    ...new Set([...loadedStreamIds, ...(form?.opened.streams ?? [])]),
+  ].map((id) => ({
+    id,
+    label:
+      streamDisplays?.find((item) => item.id === id)?.label ??
+      streamShortLabel(id),
+  }));
+  const functionChoices = [
+    ...new Set([
+      ...resolveEnterpriseFunctions(enterpriseFunctions, functionUnits).map(
+        (item) => item.id,
+      ),
+      ...(form?.opened.functionUnits ?? []),
+    ]),
+  ].map((id) => ({
+    id,
+    label:
+      resolveFunctionDisplay(id, enterpriseFunctions, functionUnits)?.label ??
+      id,
+  }));
+  const formElement = form ? (
+    <InitiativeForm
+      title={form.initiative ? "Edit initiative" : "New initiative"}
+      fields={form.fields}
+      processes={processChoices}
+      functions={functionChoices}
+      unsaved={unsaved != null}
+      locked={locked}
+      message={messageAt("form")}
+      onChange={(fields) => setForm({ ...form, fields })}
+      onSave={() => void handleSave()}
+      onDiscard={handleDiscard}
+    />
+  ) : null;
+
   return (
     <div className="mx-auto flex max-w-[1600px] flex-col gap-4">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="space-y-2">
           <p className="text-sm text-muted-foreground">
-            Cross-process moves. Alignment scores draft candidates first; AI
-            adds more when it is available.
+            Moves that change your processes. Write one by hand, or draft:
+            alignment scores give the first candidates and AI adds more when it
+            is available.
           </p>
           {loadedStreamIds.length > 0 ? (
             <StreamChipBar
               streams={loadedStreamIds}
               active={activeStream || loadedStreamIds[0]}
               streamDisplays={streamDisplays}
-              onSelect={setActiveStream}
+              onSelect={(streamType) => void handleStream(streamType)}
             />
           ) : null}
         </div>
         {canEdit ? (
-          <Button
-            size="sm"
-            className="gap-1.5"
-            disabled={!canDraft}
-            onClick={() => void handleDraft()}
-          >
-            {drafting ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : (
-              <Sparkles className="size-4" />
-            )}
-            Draft initiatives with AI
-          </Button>
+          <div className="flex shrink-0 flex-wrap gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              className="gap-1.5"
+              disabled={locked || loadedStreamIds.length === 0}
+              onClick={() => void openForm(null)}
+            >
+              <Plus className="size-4" />
+              New initiative
+            </Button>
+            <Button
+              size="sm"
+              className="gap-1.5"
+              disabled={!canDraft}
+              onClick={() => void handleDraft()}
+            >
+              {drafting ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <Sparkles className="size-4" />
+              )}
+              Draft initiatives with AI
+            </Button>
+          </div>
         ) : null}
       </div>
 
       {loadedStreamIds.length < 2 ? (
         <StatusBanner
           variant="warning"
-          message="Needs at least two loaded processes. Initiatives span processes; single-process ideas stay in Gap Analysis."
+          message={
+            loadedStreamIds.length === 0
+              ? "No process is loaded yet. Load one in Scope to write an initiative, or two to draft with AI."
+              : "Drafting with AI needs at least two loaded processes. You can write an initiative for one process by hand."
+          }
         />
       ) : null}
 
-      {banner ? (
-        <StatusBanner
-          variant={banner.variant}
-          message={banner.message}
-          onDismiss={() => setBanner(null)}
-        />
+      {messageAt("top")}
+
+      {form && !form.initiative ? (
+        <div className="w-full max-w-3xl">{formElement}</div>
       ) : null}
 
       {initiatives.length === 0 ? (
@@ -273,7 +528,8 @@ export function InitiativesWorkspace({
           <p className="font-medium">No initiative candidates yet</p>
           <p className="text-sm text-muted-foreground">
             Draft reads alignment scores first, then asks AI. Shared low scores
-            across two or more processes become candidates.
+            across two or more processes become candidates. You can also write
+            one by hand with New initiative.
           </p>
         </div>
       ) : visible.length === 0 ? (
@@ -284,22 +540,28 @@ export function InitiativesWorkspace({
       ) : (
         <div className="grid gap-4 xl:grid-cols-[420px_minmax(0,1fr)]">
           <div className="space-y-3">
-            {visible.map((initiative) => (
-              <InitiativeCard
-                key={initiative.id}
-                initiative={initiative}
-                selected={selected?.id === initiative.id}
-                canEdit={canEdit}
-                busy={busyId === initiative.id}
-                streamDisplays={streamDisplays}
-                enterpriseFunctions={enterpriseFunctions}
-                functionUnits={functionUnits}
-                onSelect={setSelected}
-                onAccept={(item) => void handleStatus(item, "accepted")}
-                onDismiss={(item) => setPendingDismiss(item)}
-                onRestore={(item) => void handleStatus(item, "draft")}
-              />
-            ))}
+            {visible.map((initiative) =>
+              form?.initiative?.id === initiative.id ? (
+                <div key={initiative.id}>{formElement}</div>
+              ) : (
+                <InitiativeCard
+                  key={initiative.id}
+                  initiative={initiative}
+                  selected={selected?.id === initiative.id}
+                  canEdit={canEdit}
+                  busy={locked || busyId === initiative.id}
+                  message={messageAt({ card: initiative.id })}
+                  streamDisplays={streamDisplays}
+                  enterpriseFunctions={enterpriseFunctions}
+                  functionUnits={functionUnits}
+                  onSelect={setSelected}
+                  onEdit={(item) => void openForm(item)}
+                  onAccept={(item) => void handleStatus(item, "accepted")}
+                  onDismiss={(item) => setPendingDismiss(item)}
+                  onRestore={(item) => void handleStatus(item, "draft")}
+                />
+              ),
+            )}
           </div>
           <InitiativeLinkage
             initiative={
@@ -330,8 +592,7 @@ export function InitiativesWorkspace({
                 {pendingDismiss?.name}
               </span>
               ? It leaves the active portfolio. You can restore it to draft
-              afterwards, but its narrative is the model&apos;s output and
-              cannot be edited.
+              afterwards and edit it then.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

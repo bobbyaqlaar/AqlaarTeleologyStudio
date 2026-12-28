@@ -223,7 +223,7 @@ def _loaded_stream_types(session, engagement_id: str) -> list[str]:
     return [stream.type for stream in streams]
 
 
-def _allowed_function_units(session, engagement_id: str) -> set[str]:
+def allowed_function_units(session, engagement_id: str) -> set[str]:
     allowed = set(FUNCTION_UNIT_LIBRARY)
     engagement = session.get(EngagementRow, engagement_id)
     if engagement and isinstance(engagement.enterprise_functions, list):
@@ -356,7 +356,7 @@ def add_function_row(
     validate_stream_or_custom(payload.stream_type)
     require_edit_unit(actor, payload.function_unit)
     with get_session() as session:
-        allowed = _allowed_function_units(session, engagement_id)
+        allowed = allowed_function_units(session, engagement_id)
         if payload.function_unit not in allowed:
             raise HTTPException(
                 status_code=400,

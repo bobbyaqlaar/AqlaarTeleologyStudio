@@ -462,7 +462,7 @@
         "add_draft",
         "_to_model",
         "_loaded_stream_types",
-        "_allowed_function_units",
+        "allowed_function_units",
         "_get_row_or_404",
         "_blank_row",
         "get_matrix",
@@ -470,7 +470,7 @@
         "add_function_row",
         "set_status"
       ],
-      "last_modified": "2026-12-26T23:32:11Z",
+      "last_modified": "2026-12-27T22:56:10Z",
       "id": "services/api/teleology_router.py"
     },
     {
@@ -525,15 +525,22 @@
         "SolutionOptionModel",
         "InitiativeStreamLinkModel",
         "InitiativeModel",
+        "CreateInitiativeRequest",
+        "EditInitiativeRequest",
         "StatusRequest",
         "option_to_model",
         "initiative_to_model",
         "list_options",
         "set_option_status",
         "list_initiatives",
-        "set_initiative_status"
+        "_usable_streams",
+        "_write_content",
+        "create_initiative",
+        "edit_initiative",
+        "set_initiative_status",
+        "_run"
       ],
-      "last_modified": "2026-11-23T09:35:23Z",
+      "last_modified": "2026-12-27T23:07:05Z",
       "id": "services/api/solutions_router.py"
     },
     {
@@ -601,7 +608,7 @@
         "EvidenceSchemaFieldRow",
         "EvidenceSampleRow"
       ],
-      "last_modified": "2026-12-04T13:42:43Z",
+      "last_modified": "2026-12-27T22:56:10Z",
       "id": "services/api/db_models.py"
     },
     {
@@ -905,7 +912,7 @@
         "_load_due",
         "_persist_runs"
       ],
-      "last_modified": "2026-12-26T23:32:11Z",
+      "last_modified": "2026-12-27T22:56:10Z",
       "id": "services/api/agents_router.py"
     },
     {
@@ -1546,7 +1553,7 @@
       "node_type": "CodebaseFile",
       "language": "typescript",
       "symbols": [],
-      "last_modified": "2026-11-23T04:16:21Z",
+      "last_modified": "2026-12-27T22:58:14Z",
       "id": "apps/web/lib/shell-type.test.ts"
     },
     {
@@ -1766,7 +1773,7 @@
         "ReviewQueue",
         "AuditEvent"
       ],
-      "last_modified": "2026-12-27T20:53:58Z",
+      "last_modified": "2026-12-27T22:58:14Z",
       "id": "apps/web/lib/types/index.ts"
     },
     {
@@ -2119,7 +2126,7 @@
       "symbols": [
         "solutionsService"
       ],
-      "last_modified": "2026-12-27T17:26:08Z",
+      "last_modified": "2026-12-27T22:59:31Z",
       "id": "apps/web/lib/api/solutions-service.ts"
     },
     {
@@ -2262,7 +2269,7 @@
         "DraftBpmnEditsResult",
         "agentService"
       ],
-      "last_modified": "2026-12-27T17:26:08Z",
+      "last_modified": "2026-12-27T22:59:31Z",
       "id": "apps/web/lib/api/agent-service.ts"
     },
     {
@@ -2817,7 +2824,7 @@
       "symbols": [
         "InitiativesWorkspace"
       ],
-      "last_modified": "2026-12-12T09:53:14Z",
+      "last_modified": "2026-12-27T23:33:52Z",
       "id": "apps/web/components/initiatives/initiatives-workspace.tsx"
     },
     {
@@ -2826,7 +2833,7 @@
       "symbols": [
         "InitiativeCard"
       ],
-      "last_modified": "2026-12-06T14:01:32Z",
+      "last_modified": "2026-12-27T22:59:31Z",
       "id": "apps/web/components/initiatives/initiative-card.tsx"
     },
     {
@@ -2835,7 +2842,7 @@
       "symbols": [
         "InitiativeLinkage"
       ],
-      "last_modified": "2026-11-23T04:16:21Z",
+      "last_modified": "2026-12-27T23:03:12Z",
       "id": "apps/web/components/initiatives/initiative-linkage.tsx"
     },
     {
@@ -4979,7 +4986,7 @@
         "_draft_from_bucket",
         "deterministic_initiatives"
       ],
-      "last_modified": "2026-11-23T06:03:09Z",
+      "last_modified": "2026-12-27T22:56:10Z",
       "id": "services/api/initiative_draft.py"
     },
     {
@@ -6540,7 +6547,7 @@
       "node_type": "CodebaseFile",
       "language": "typescript",
       "symbols": [],
-      "last_modified": "2026-12-06T14:00:52Z",
+      "last_modified": "2026-12-27T22:58:14Z",
       "id": "apps/web/lib/initiatives/status-transitions.test.ts"
     },
     {
@@ -7181,14 +7188,14 @@
         "DraftOutcome",
         "describeInitiativeDraft"
       ],
-      "last_modified": "2026-12-24T20:36:43Z",
+      "last_modified": "2026-12-27T22:59:31Z",
       "id": "apps/web/lib/ai/model-source.ts"
     },
     {
       "node_type": "CodebaseFile",
       "language": "typescript",
       "symbols": [],
-      "last_modified": "2026-12-24T20:36:43Z",
+      "last_modified": "2026-12-27T22:58:14Z",
       "id": "apps/web/lib/ai/model-source.test.ts"
     },
     {
@@ -7834,6 +7841,107 @@
       "pillar": null,
       "created_at": "2026-12-27T21:19:42Z",
       "id": "rfc:reviews/pb-126-reachable-alignments.md"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "typescript",
+      "symbols": [
+        "Choice",
+        "InitiativeForm"
+      ],
+      "last_modified": "2026-12-27T22:58:14Z",
+      "id": "apps/web/components/initiatives/initiative-form.tsx"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "typescript",
+      "symbols": [
+        "InitiativeFields",
+        "blankFields",
+        "fieldsFromInitiative",
+        "fieldsToSave",
+        "changedFields",
+        "missingFrom"
+      ],
+      "last_modified": "2026-12-27T22:58:14Z",
+      "id": "apps/web/lib/initiatives/initiative-form.ts"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "typescript",
+      "symbols": [],
+      "last_modified": "2026-12-27T22:58:14Z",
+      "id": "apps/web/lib/initiatives/initiative-form.test.ts"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "typescript",
+      "symbols": [],
+      "last_modified": "2026-12-27T23:33:52Z",
+      "id": "apps/web/e2e/initiative-authoring.spec.ts"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "python",
+      "symbols": [
+        "upgrade",
+        "downgrade"
+      ],
+      "last_modified": "2026-12-27T22:56:10Z",
+      "id": "services/api/migrations/versions/t140b4c5d6e7_initiative_person_edited.py"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "python",
+      "symbols": [
+        "client",
+        "eng",
+        "_url",
+        "_list",
+        "_create",
+        "_created",
+        "_patch",
+        "_status",
+        "_draft",
+        "_audit",
+        "test_a_hand_written_initiative_is_stored_as_typed",
+        "test_a_bad_field_is_refused_and_nothing_is_stored",
+        "test_a_process_that_is_not_loaded_is_refused",
+        "test_a_process_that_is_switched_off_is_refused",
+        "test_an_edit_changes_what_was_sent_and_keeps_the_rest",
+        "test_changing_processes_keeps_the_links_that_remain",
+        "test_an_edit_that_changes_nothing_writes_nothing",
+        "test_a_stale_edit_is_refused",
+        "test_only_a_draft_can_be_edited",
+        "test_a_redraft_keeps_what_a_person_wrote_or_edited",
+        "test_a_redraft_leaves_out_a_name_a_person_already_has",
+        "test_when_every_candidate_is_left_out_nothing_is_replaced",
+        "test_an_edit_during_a_redraft_is_not_lost",
+        "test_an_edit_waits_for_the_row",
+        "test_only_consultants_write",
+        "test_an_initiative_of_another_engagement_is_not_found",
+        "_down",
+        "_llm",
+        "_edit"
+      ],
+      "last_modified": "2026-12-27T22:56:10Z",
+      "id": "services/api/tests/test_initiative_authoring.py"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "PB-110 \u2014 a consultant writes and edits an initiative by hand",
+      "source_file": ".agent-rfc/designs/pb-110-initiative-authoring.md",
+      "pillar": null,
+      "created_at": "2026-12-28T00:03:06Z",
+      "id": "rfc:designs/pb-110-initiative-authoring.md"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "Review \u2014 pb-110-initiative-authoring",
+      "source_file": ".agent-rfc/reviews/pb-110-initiative-authoring.md",
+      "pillar": null,
+      "created_at": "2026-12-28T00:03:06Z",
+      "id": "rfc:reviews/pb-110-initiative-authoring.md"
     }
   ],
   "edges": [
@@ -8280,7 +8388,27 @@
     {
       "edge_type": "IMPORTS",
       "source": "services/api/solutions_router.py",
+      "target": "services/api/initiative_draft.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/solutions_router.py",
       "target": "services/api/scope.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/solutions_router.py",
+      "target": "services/api/stream_ids.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/solutions_router.py",
+      "target": "services/api/stream_scope.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/solutions_router.py",
+      "target": "services/api/teleology_router.py"
     },
     {
       "edge_type": "IMPORTS",
@@ -9501,6 +9629,11 @@
       "edge_type": "IMPORTS",
       "source": "apps/web/lib/api/solutions-service.ts",
       "target": "apps/web/lib/api/backend.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/lib/api/solutions-service.ts",
+      "target": "apps/web/lib/initiatives/initiative-form.ts"
     },
     {
       "edge_type": "IMPORTS",
@@ -11190,6 +11323,26 @@
     {
       "edge_type": "IMPORTS",
       "source": "apps/web/components/initiatives/initiatives-workspace.tsx",
+      "target": "apps/web/lib/constants/value-streams.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/initiatives/initiatives-workspace.tsx",
+      "target": "apps/web/lib/initiatives/initiative-form.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/initiatives/initiatives-workspace.tsx",
+      "target": "apps/web/lib/navigation/use-save-on-leave.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/initiatives/initiatives-workspace.tsx",
+      "target": "apps/web/lib/constants/function-units.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/initiatives/initiatives-workspace.tsx",
       "target": "apps/web/lib/process/current-flow-model.ts"
     },
     {
@@ -11201,6 +11354,11 @@
       "edge_type": "IMPORTS",
       "source": "apps/web/components/initiatives/initiatives-workspace.tsx",
       "target": "apps/web/components/initiatives/initiative-card.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/initiatives/initiatives-workspace.tsx",
+      "target": "apps/web/components/initiatives/initiative-form.tsx"
     },
     {
       "edge_type": "IMPORTS",
@@ -14571,6 +14729,86 @@
       "edge_type": "IMPORTS",
       "source": "services/ingest/tests/test_alignments.py",
       "target": "services/ingest/align.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/initiatives/initiative-form.tsx",
+      "target": "apps/web/lib/constants/org-themes.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/initiatives/initiative-form.tsx",
+      "target": "apps/web/lib/initiatives/initiative-form.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/initiatives/initiative-form.tsx",
+      "target": "apps/web/lib/types/index.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/initiatives/initiative-form.tsx",
+      "target": "apps/web/components/ui/button.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/initiatives/initiative-form.tsx",
+      "target": "apps/web/components/ui/input.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/initiatives/initiative-form.tsx",
+      "target": "apps/web/components/ui/label.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/initiatives/initiative-form.tsx",
+      "target": "apps/web/components/ui/textarea.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/lib/initiatives/initiative-form.ts",
+      "target": "apps/web/lib/constants/org-themes.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/lib/initiatives/initiative-form.ts",
+      "target": "apps/web/lib/types/index.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/lib/initiatives/initiative-form.test.ts",
+      "target": "apps/web/lib/initiatives/initiative-form.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/lib/initiatives/initiative-form.test.ts",
+      "target": "apps/web/lib/types/index.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/e2e/initiative-authoring.spec.ts",
+      "target": "apps/web/e2e/lib/api.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/e2e/initiative-authoring.spec.ts",
+      "target": "apps/web/lib/config/endpoints.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/e2e/initiative-authoring.spec.ts",
+      "target": "apps/web/lib/testing/budgets.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/e2e/initiative-authoring.spec.ts",
+      "target": "apps/web/lib/types/index.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/tests/test_initiative_authoring.py",
+      "target": "services/api/tests/test_step6_initiatives.py"
     }
   ]
 }

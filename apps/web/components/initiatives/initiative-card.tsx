@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Undo2, X } from "lucide-react";
+import { Check, Pencil, Undo2, X } from "lucide-react";
 import {
   resolveFunctionDisplay,
   type StreamDisplayInfo,
@@ -25,8 +25,7 @@ const HORIZON_META: Record<
 > = {
   now: {
     label: "Now",
-    className:
-      "bg-status-warning-surface text-status-warning-foreground",
+    className: "bg-status-warning-surface text-status-warning-foreground",
   },
   next: { label: "Next", className: "bg-primary/10 text-primary" },
   later: {
@@ -46,11 +45,12 @@ const RETURN_LABEL: Record<Exclude<SolutionStatus, "draft">, string> = {
   dismissed: "Restore",
 };
 
-function sourceLabel(source: string): string {
-  if (source === "heuristic") {
-    return "From alignment scores";
+function sourceLabel({ source, editedByPerson }: Initiative): string {
+  if (source === "manual") {
+    return "Written by hand";
   }
-  return "AI draft";
+  const from = source === "heuristic" ? "From alignment scores" : "AI draft";
+  return editedByPerson ? `${from}, edited` : from;
 }
 
 interface InitiativeCardProps {
@@ -61,7 +61,10 @@ interface InitiativeCardProps {
   streamDisplays?: StreamDisplayInfo[];
   enterpriseFunctions?: EnterpriseFunction[];
   functionUnits?: FunctionalUnit[];
+  /** The answer to a save made on this initiative. */
+  message: React.ReactNode;
   onSelect: (initiative: Initiative) => void;
+  onEdit: (initiative: Initiative) => void;
   onAccept: (initiative: Initiative) => void;
   onDismiss: (initiative: Initiative) => void;
   onRestore: (initiative: Initiative) => void;
@@ -75,7 +78,9 @@ export function InitiativeCard({
   streamDisplays,
   enterpriseFunctions,
   functionUnits,
+  message,
   onSelect,
+  onEdit,
   onAccept,
   onDismiss,
   onRestore,
@@ -108,7 +113,7 @@ export function InitiativeCard({
               {horizon.label}
             </span>
             <span className="text-xs text-muted-foreground">
-              {sourceLabel(initiative.source)}
+              {sourceLabel(initiative)}
             </span>
             {initiative.streams.map((streamType) => (
               <span
@@ -202,6 +207,17 @@ export function InitiativeCard({
                 <X className="size-4" />
                 Dismiss
               </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                className="gap-1.5"
+                disabled={busy}
+                aria-label={`Edit ${initiative.name}`}
+                onClick={() => onEdit(initiative)}
+              >
+                <Pencil className="size-4" />
+                Edit
+              </Button>
             </>
           ) : (
             <Button
@@ -217,6 +233,7 @@ export function InitiativeCard({
           )}
         </div>
       ) : null}
+      {message}
     </div>
   );
 }

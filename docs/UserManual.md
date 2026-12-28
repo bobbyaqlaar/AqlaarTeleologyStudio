@@ -272,12 +272,27 @@ Accepted options surface in **Review**.
 
 `/engagements/{id}/initiatives`
 
-**Requires ≥2 loaded baselines.**
+**Write one by hand** (one loaded process is enough):
+
+1. Click **New initiative**. A name and at least one process are required; the
+   summary, timing, functions, expected effect and the gaps it covers are optional.
+2. Click **Save initiative**. The card reads *Written by hand*.
+
+**Edit a draft** with **Edit** on its card. An accepted or dismissed initiative has
+no Edit: click **Return to draft** or **Restore** first. If someone else changed it
+while you were typing, the save is refused and your text stays; copy what you
+need, then **Discard changes** shows their version.
+
+What you typed is saved first when you draft with AI, open another form, pick
+another process or follow a link. If it cannot be saved, the page stays and says why.
+
+**Draft with AI** (needs ≥2 loaded processes):
 
 1. Click **Draft initiatives with AI**.
    - If the model did not answer, a **warning** banner says *The AI model was unavailable* — with the candidates drafted from alignment scores, or *Nothing new was drafted* when there were none.
    - If the model answered with nothing new, an info banner names the model and says nothing new was drafted.
-2. Review cards — each spans multiple streams with linkage visual.
+   - A new draft replaces only the drafts nobody touched. What a person wrote or edited stays, and a candidate with the same name is left out; the banner counts those.
+2. Review cards — each shows how it links its processes.
 3. **Accept** or **Dismiss** per initiative.
 
 Use initiatives for the “bigger picture” beyond single-stream solution options.
@@ -420,7 +435,7 @@ Requires `docker compose up -d postgres fuseki` (+ `keycloak` for SSO tests). St
 | Drafting buttons fail | Set `OPENROUTER_API_KEY` in `.env`, restart API |
 | Fuseki UI spins | Log in admin/admin at :3030 |
 | SSO “Failed to fetch” | Use web token proxy (`/api/auth/token`) — already built in |
-| Initiatives 409 | Load ≥2 stream baselines |
+| Initiatives 409 | Drafting with AI: load ≥2 stream baselines. Saving an edit: it changed or left draft since you opened it |
 | New industry not in the create dialog | Run `ots-industry-agent sync` (§12.5); the create dialog reads the live baseline catalog |
 
 ### 12.5 Keeping reference business processes up to date

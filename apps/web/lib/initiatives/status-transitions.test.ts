@@ -134,12 +134,12 @@ test("dismiss is behind a confirmation", () => {
 
   // The body has to say what dismissing costs. It does NOT say "cannot be
   // undone" — after this slice the dismissal IS undoable, and S9's phrase
-  // would be a lie here. What cannot be undone is the narrative (PB-110).
+  // would be a lie here. Since PB-110 the text can be edited too.
   assert.match(ws, /restore it/, "the dialog does not say it can be restored");
-  assert.match(
+  assert.doesNotMatch(
     ws,
-    /cannot be edited/,
-    "the dialog does not say what stays fixed",
+    /cannot\s+be edited/,
+    "the dialog still says the text cannot be edited",
   );
 
   // A restore must not report itself as a dismissal (`ambiguous-signals`).

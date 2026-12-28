@@ -164,6 +164,7 @@ function initiative(source: string): Initiative {
     horizon: "now",
     status: "draft",
     source,
+    editedByPerson: false,
     createdAt: "",
     updatedAt: "",
   };
@@ -173,6 +174,7 @@ test("initiative drafting: model unavailable with score candidates is a warning 
   const outcome = describeInitiativeDraft({
     source: "heuristic",
     initiatives: [initiative("heuristic"), initiative("heuristic")],
+    leftOut: 0,
   });
   assert.equal(outcome.variant, "warning");
   assert.match(outcome.message, /AI model was unavailable/);
@@ -180,7 +182,11 @@ test("initiative drafting: model unavailable with score candidates is a warning 
 });
 
 test("initiative drafting: model unavailable and nothing drafted still says the model was unavailable", () => {
-  const outcome = describeInitiativeDraft({ source: "heuristic", initiatives: [] });
+  const outcome = describeInitiativeDraft({
+    source: "heuristic",
+    initiatives: [],
+    leftOut: 0,
+  });
   assert.equal(outcome.variant, "warning");
   assert.match(outcome.message, /AI model was unavailable/);
   assert.match(outcome.message, /Nothing new was drafted/);
@@ -190,6 +196,7 @@ test("initiative drafting: a model that answered with nothing is not called unav
   const outcome = describeInitiativeDraft({
     source: "heuristic+ollama",
     initiatives: [],
+    leftOut: 0,
   });
   assert.equal(outcome.variant, "info");
   assert.doesNotMatch(outcome.message, /unavailable/);
@@ -200,6 +207,7 @@ test("initiative drafting: a model that answered counts its own and the score ca
   const outcome = describeInitiativeDraft({
     source: "heuristic+ollama",
     initiatives: [initiative("ollama"), initiative("ollama"), initiative("heuristic")],
+    leftOut: 0,
   });
   assert.equal(outcome.variant, "success");
   assert.equal(
@@ -208,13 +216,40 @@ test("initiative drafting: a model that answered counts its own and the score ca
   );
 });
 
+test("initiative drafting: what a person already has is not called nothing to draft", () => {
+  // PB-110: a candidate with the name of a person's draft is left out.
+  for (const source of ["heuristic", "heuristic+ollama"]) {
+    const none = describeInitiativeDraft({ source, initiatives: [], leftOut: 1 });
+    assert.doesNotMatch(none.message, /no shared low scores/, source);
+    assert.match(none.message, /Nothing new was drafted/, source);
+    assert.match(
+      none.message,
+      /1 candidate\(s\) left out: you already have a draft with that name\./,
+      source,
+    );
+    const some = describeInitiativeDraft({
+      source,
+      initiatives: [initiative("heuristic")],
+      leftOut: 2,
+    });
+    assert.match(some.message, /2 candidate\(s\) left out/, source);
+  }
+  const plain = describeInitiativeDraft({
+    source: "heuristic",
+    initiatives: [],
+    leftOut: 0,
+  });
+  assert.doesNotMatch(plain.message, /left out/);
+});
+
 test("both screens use the one reading (implemented, and invoked)", () => {
   const process = src("components/process/process-workspace.tsx");
   assert.match(process, /<GapSuggestionsDrawer[^>]*modelSource=\{gapSource\}/);
   assert.match(process, /setGapSource\(result\.source\)/);
   assert.match(process, /setGapSource\(next\.source\)/);
   const initiatives = src("components/initiatives/initiatives-workspace.tsx");
-  assert.match(initiatives, /setBanner\(describeInitiativeDraft\(result\)\)/);
+  assert.match(initiatives, /const outcome = describeInitiativeDraft\(result\);/);
+  assert.match(initiatives, /showBanner\(outcome\.variant, saved \+ outcome\.message\)/);
   // The response-level comparison lives in model-source.ts only.
   assert.doesNotMatch(initiatives, /result\.source === "heuristic"/);
 });

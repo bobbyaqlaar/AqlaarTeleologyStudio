@@ -107,7 +107,7 @@ Note: PB-030 implemented ingest SHACL + class-field runtime gate; Fuseki-native 
 | Teleology | `/engagements/[id]/teleology` | `teleology-workspace`, matrix + drill-down | `teleology` |
 | Reality | `/engagements/[id]/reality` | `reality-workspace` three-pane compare | `reality`, `alignment` |
 | Alignment | `/engagements/[id]/alignment` | `alignment-heatmap`, `solution-option-card` | `alignment`, `agents/bridge-gaps` |
-| Initiatives | `/engagements/[id]/initiatives` | `initiative-card`, `initiative-linkage` | `agents/draft-initiatives`, `solutions` |
+| Initiatives | `/engagements/[id]/initiatives` | `initiative-card`, `initiative-form`, `initiative-linkage` | `agents/draft-initiatives`, `solutions` |
 | Workshop | `/engagements/[id]/workshop` | `workshop-workspace`, slides, parking lot | process + ontology + teleology + alignment |
 | Connectors | `/engagements/[id]/connectors` | `connectors-workspace` | `connectors` (API-only) |
 | Review | `/engagements/[id]/review` | `review-queue-table` | teleology + streams + comments |
@@ -131,7 +131,7 @@ Note: PB-030 implemented ingest SHACL + class-field runtime gate; Fuseki-native 
 | `agents_router` | `/api/v1/agents` | Postgres + Fuseki context + `llm.py` |
 | `alignment_router` | `/api/v1/alignment` | Postgres teleology/process + Fuseki mappings + goal links |
 | `reality_router` | `/api/v1/reality` | Baseline disk + process + Fuseki + teleology + alignment slice |
-| `solutions_router` | `/api/v1/solutions` | `solution_options`, `initiatives` lifecycle |
+| `solutions_router` | `/api/v1/solutions` | `solution_options` lifecycle; `initiatives` create, edit (drafts only, stale write 409) and lifecycle |
 | `connectors_router` | `/api/v1/connectors` | Postgres + live Jira/Salesforce HTTP |
 | `audit` | `/api/v1/audit` | Read-only audit log |
 | `export_router` | `/api/v1/engagements/.../export.pdf` | Postgres snapshot + reportlab |
@@ -212,7 +212,7 @@ Host Postgres publishes **`5434`**. If another local stack already binds that po
 | `process_states` | BPMN save, element tag, connector apply, AI tag accept | Process UI, gaps, agents, alignment |
 | `teleology_rows` | Consultant edit, agent draft, option accept | Teleology, alignment, review |
 | `process_comments` | Workshop parking lot, process comments | Review queue |
-| `solution_options` / `initiatives` | Bridge-gaps / draft-initiatives agents | Alignment, initiatives, review |
+| `solution_options` / `initiatives` | Bridge-gaps / draft-initiatives agents; initiatives also by hand (`edited_by_person`) | Alignment, initiatives, review |
 | `connector_*` | Connect, mapping PATCH, apply | Connectors workspace |
 | `audit_events` | All mutating routers | Audit UI, compliance export |
 | `template_packs`, `template_pack_dependencies`, `template_components`, `template_attributes`, `template_edges`, `template_axioms`, `template_axiom_refs` | `template_store.save_pack` / `delete_component` (via `ots-templates load`) | `ots-templates project --pack`; later S2+ projections |
@@ -332,7 +332,7 @@ the e2e journey no longer waits on it: the slowest AI step on the stub measured
 | Draft process tags | Button **or** baseline load event | `POST /agents/.../draft-process-tags` | `element_meta.aiSuggestion` |
 | Draft ontology links | Button **or** graph ready event | `POST /agents/.../draft-ontology-links` | Stateless proposals in UI |
 | Bridge gaps | Button on alignment | `POST /agents/.../bridge-gaps` | `solution_options` |
-| Draft initiatives | Button (≥2 streams loaded) | `POST /agents/{eng}/draft-initiatives` | `initiatives` (alignment-score rows first, `source=heuristic`; AI rows appended when the model responds) |
+| Draft initiatives | Button (≥2 streams loaded) | `POST /agents/{eng}/draft-initiatives` | `initiatives` (alignment-score rows first, `source=heuristic`; AI rows appended when the model responds). Drafts a person wrote or edited stay (PB-110) |
 | BPMN Structure Drafting | Button (Process BPMN tab) | `POST /api/v1/agents/{engagement_id}/{stream_type}/draft-bpmn-edits` → proposals; `POST /api/v1/agents/{engagement_id}/{stream_type}/apply-bpmn-edit` → apply | Stateless proposals (draft); Accept persists `process_states.bpmn_xml` on apply; audit events (`agent.bpmn_edits_drafted` / `agent.bpmn_edit_applied`) |
 
 Scheduling note:

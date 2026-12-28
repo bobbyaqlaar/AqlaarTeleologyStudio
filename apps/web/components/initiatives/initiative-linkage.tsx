@@ -36,7 +36,8 @@ export function InitiativeLinkage({
   );
   const order = streamOrder ?? [];
   const orderedLinks = [...initiative.streamLinks].sort(
-    (a, b) => streamIndex(a.streamType, order) - streamIndex(b.streamType, order),
+    (a, b) =>
+      streamIndex(a.streamType, order) - streamIndex(b.streamType, order),
   );
 
   return (
@@ -44,15 +45,18 @@ export function InitiativeLinkage({
       <div>
         <p className="font-medium">{initiative.name}</p>
         <p className="text-xs text-muted-foreground">
-          How this initiative connects {orderedLinks.length} processes
+          How this initiative connects {orderedLinks.length}{" "}
+          {orderedLinks.length === 1 ? "process" : "processes"}
         </p>
       </div>
 
       <div className="relative">
-        <div
-          className="absolute left-0 right-0 top-10 hidden h-0.5 bg-primary/40 lg:block"
-          aria-hidden
-        />
+        {orderedLinks.length > 1 ? (
+          <div
+            className="absolute left-0 right-0 top-10 hidden h-0.5 bg-primary/40 lg:block"
+            aria-hidden
+          />
+        ) : null}
         <div
           className={cn(
             "grid gap-3",

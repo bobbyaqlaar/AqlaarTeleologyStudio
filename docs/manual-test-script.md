@@ -94,6 +94,11 @@ then discovers process, ontology, and teleology on that engagement
       *No gaps found.*
 - [ ] **Draft initiatives with AI** with the model down: a **warning** banner
       says *The AI model was unavailable*, even when nothing was drafted.
+- [ ] **New initiative** (PB-110): Save with no name says so under the buttons;
+      with a name, the card reads *Written by hand*. **Edit** an AI draft, type,
+      then click **Draft initiatives with AI**: both your initiatives are still
+      there, the edited one with your text. **Accept** one: it has no **Edit**
+      until **Return to draft**.
 - [ ] With `OTS_LLM_PROVIDER=ollama` the source reads `heuristic+ollama` and
       there is **no** fallback — a dead daemon raises `LlmUnavailable` rather
       than reaching a hosted model (PB-124). Expect it to be **slow**: this

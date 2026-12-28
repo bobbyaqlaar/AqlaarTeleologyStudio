@@ -1,9 +1,6 @@
 import { apiFetch } from "@/lib/api/backend";
-import type {
-  Initiative,
-  SolutionOption,
-  SolutionStatus,
-} from "@/lib/types";
+import type { InitiativeFields } from "@/lib/initiatives/initiative-form";
+import type { Initiative, SolutionOption, SolutionStatus } from "@/lib/types";
 
 /** Solution options + initiative candidates drafted by the gap-bridge
  * agents. API-only — no mock fallback. */
@@ -32,6 +29,34 @@ export const solutionsService = {
   listInitiatives(engagementId: string): Promise<Initiative[]> {
     return apiFetch<Initiative[]>(
       `/api/v1/solutions/${engagementId}/initiatives`,
+    );
+  },
+
+  createInitiative(
+    engagementId: string,
+    fields: InitiativeFields,
+  ): Promise<Initiative> {
+    return apiFetch<Initiative>(
+      `/api/v1/solutions/${engagementId}/initiatives`,
+      { method: "POST", body: JSON.stringify(fields) },
+    );
+  },
+
+  /** Refused with 409 when the row is no longer the `opened` version. */
+  editInitiative(
+    engagementId: string,
+    opened: Initiative,
+    changes: Partial<InitiativeFields>,
+  ): Promise<Initiative> {
+    return apiFetch<Initiative>(
+      `/api/v1/solutions/${engagementId}/initiatives/${opened.id}`,
+      {
+        method: "PATCH",
+        body: JSON.stringify({
+          ...changes,
+          expectedUpdatedAt: opened.updatedAt,
+        }),
+      },
     );
   },
 

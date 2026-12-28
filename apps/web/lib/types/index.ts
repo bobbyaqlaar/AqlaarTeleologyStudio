@@ -688,7 +688,10 @@ export interface Initiative {
   orgImpact: Partial<Record<OrgTheme, string>>;
   horizon: InitiativeHorizon;
   status: SolutionStatus;
+  /** Where the row came from; `manual` is written by hand. */
   source: string;
+  /** A person wrote or changed the content, so a new AI draft keeps it. */
+  editedByPerson: boolean;
   createdAt: string;
   updatedAt: string;
 }

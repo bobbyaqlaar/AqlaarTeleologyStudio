@@ -74,6 +74,7 @@ test("all Step 1, shell, settings, and StatusBanner components stay 100% CSS-tok
     "components/alignment/alignment-workspace.tsx",
     "components/initiatives/initiatives-workspace.tsx",
     "components/initiatives/initiative-card.tsx",
+    "components/initiatives/initiative-form.tsx",
     "components/initiatives/initiative-linkage.tsx",
     "components/alignment/alignment-heatmap.tsx",
     "components/alignment/alignment-detail-panel.tsx",

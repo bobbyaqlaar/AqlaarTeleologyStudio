@@ -728,6 +728,8 @@ class InitiativesResultModel(BaseModel):
     engagement_id: str = Field(alias="engagementId")
     initiatives: list[InitiativeModel]
     source: str
+    # Candidates not stored because a person's draft has that name (PB-110).
+    left_out: int = Field(alias="leftOut")
 
 
 @router.post(
@@ -833,22 +835,33 @@ async def draft_initiatives(
 
     models: list[InitiativeModel] = []
 
-    def _persist_initiatives() -> None:
+    def _persist_initiatives() -> int:
         # PB-132: in a thread, so a slow DB call cannot stop the whole API.
         replaced = 0
         with get_session() as session:
-            if staged:
-                stale = session.exec(
-                    select(InitiativeRow).where(
-                        InitiativeRow.engagement_id == engagement_id,
-                        InitiativeRow.status == "draft",
-                    )
-                ).all()
+            # PB-110: what a person wrote or edited stays. The lock waits for an
+            # edit in progress, so it is seen here and not deleted.
+            drafts = session.exec(
+                select(InitiativeRow)
+                .where(
+                    InitiativeRow.engagement_id == engagement_id,
+                    InitiativeRow.status == "draft",
+                )
+                .with_for_update()
+            ).all()
+            kept_names = {row.name.casefold() for row in drafts if row.edited_by_person}
+            fresh = [
+                (item, row_source)
+                for item, row_source in staged
+                if item["name"].casefold() not in kept_names
+            ]
+            if fresh:
+                stale = [row for row in drafts if not row.edited_by_person]
                 replaced = len(stale)
                 for row in stale:
                     session.delete(row)
 
-                for item, row_source in staged:
+                for item, row_source in fresh:
                     row = InitiativeRow(
                         id=f"init-{uuid.uuid4().hex[:12]}",
                         engagement_id=engagement_id,
@@ -879,16 +892,21 @@ async def draft_initiatives(
                     "source": source,
                     "drafted": len(models),
                     "replacedDrafts": replaced,
+                    "leftOut": len(staged) - len(fresh),
                     "heuristic": len(heuristic_items),
                     "llm": len(llm_items),
                 },
             )
             session.commit()
+            return len(staged) - len(fresh)
 
-    await asyncio.to_thread(_persist_initiatives)
+    left_out = await asyncio.to_thread(_persist_initiatives)
 
     return InitiativesResultModel(
-        engagement_id=engagement_id, initiatives=models, source=source
+        engagement_id=engagement_id,
+        initiatives=models,
+        source=source,
+        left_out=left_out,
     )
 
 

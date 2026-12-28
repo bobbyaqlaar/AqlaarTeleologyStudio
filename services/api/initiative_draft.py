@@ -36,8 +36,12 @@ def _stream_label(stream_type: str, labels: dict[str, str] | None = None) -> str
     return STREAM_LABELS.get(stream_type, stream_type)
 
 
-def normalize_initiative_item(item: dict, allowed: set[str]) -> dict | None:
-    """Drop unknown or unloaded streams. None when fewer than two remain."""
+def normalize_initiative_item(
+    item: dict, allowed: set[str], min_streams: int = 2
+) -> dict | None:
+    """Drop unknown or unloaded streams. None when fewer than `min_streams` remain.
+
+    A draft spans two processes; one is enough for a person (PB-110)."""
     streams: list[str] = []
     for raw in item.get("streams") or []:
         norm = str(raw).strip().lower()
@@ -47,7 +51,7 @@ def normalize_initiative_item(item: dict, allowed: set[str]) -> dict | None:
             continue
         if norm in allowed and norm not in streams:
             streams.append(norm)
-    if len(streams) < 2:
+    if len(streams) < min_streams:
         return None
 
     links: list[dict] = []
