@@ -213,6 +213,41 @@ const banner = (page: Page, text: string): Locator =>
 const button = (scope: Page | Locator, name: string): Locator =>
   scope.getByRole("button", { name, exact: true });
 
+test("the picker says it holds only people who signed in within 12 months", async ({
+  page,
+}) => {
+  const person = {
+    userId: sam.userId,
+    name: "Sam Hill",
+    username: null,
+    role: sam.role,
+    lastSeenAt: new Date().toISOString(),
+  };
+  await page.route(`${API}/api/v1/engagements/*/people?*`, async (route) => {
+    const search = new URL(route.request().url()).searchParams.get("search");
+    const people = search === "sam" ? [person] : [];
+    await route.fulfill({ json: { people, total: people.length } });
+  });
+  await openPeople(page);
+  await button(page, "Add person").click();
+  const dialog = page.getByRole("dialog", { name: "Add a person" });
+  const said = dialog.getByRole("status");
+  const remedy = "sign in and open the engagement list once";
+  await expect(said).toContainText(
+    "Nobody else has signed in within the last 12 months.",
+  );
+  await expect(said).toContainText(remedy);
+  await dialog.getByLabel("Find a person").fill("sam");
+  await expect(said).toHaveText(
+    "Showing 1 of 1 who signed in within the last 12 months and are not on this engagement.",
+  );
+  await dialog.getByLabel("Find a person").fill("nobody");
+  await expect(said).toContainText(
+    "Nobody who signed in within the last 12 months matches that",
+  );
+  await expect(said).toContainText(remedy);
+});
+
 test("removing asks first, says what stays, and moves focus to the result", async ({
   page,
   request,

@@ -34,7 +34,7 @@ export const engagementService = {
     return apiFetch<EngagementProgress>(`/api/v1/engagements/${id}/progress`);
   },
 
-  /** People who have signed in and are not on this engagement. */
+  /** People who signed in within 12 months and are not on this engagement. */
   async findPeople(id: string, search: string): Promise<PeopleSearch> {
     const query = new URLSearchParams({ search });
     return apiFetch<PeopleSearch>(`/api/v1/engagements/${id}/people?${query}`);

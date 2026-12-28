@@ -40,7 +40,7 @@ class PersonRow(SQLModel, table=True):
     username: str | None = None
     role: str  # the sign-in role, not a role on any engagement
     verified: bool = False  # a token proved it; demo headers did not
-    last_seen_at: str
+    last_seen_at: str  # UTC, `now_iso()`; the picker hides old ones (PB-160)
 
 
 class ValueStreamRow(SQLModel, table=True):

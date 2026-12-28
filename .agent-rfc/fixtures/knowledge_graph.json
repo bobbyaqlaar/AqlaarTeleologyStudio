@@ -402,7 +402,7 @@
         "list_events",
         "export_csv"
       ],
-      "last_modified": "2026-12-28T12:39:40Z",
+      "last_modified": "2026-12-28T20:05:07Z",
       "id": "services/api/audit.py"
     },
     {
@@ -625,7 +625,7 @@
         "EvidenceSchemaFieldRow",
         "EvidenceSampleRow"
       ],
-      "last_modified": "2026-12-28T12:39:40Z",
+      "last_modified": "2026-12-28T20:02:37Z",
       "id": "services/api/db_models.py"
     },
     {
@@ -787,7 +787,7 @@
         "_delete_rows",
         "_record_leftover"
       ],
-      "last_modified": "2026-12-28T12:39:50Z",
+      "last_modified": "2026-12-28T20:05:51Z",
       "id": "services/api/engagements_router.py"
     },
     {
@@ -1806,7 +1806,7 @@
         "ReviewQueue",
         "AuditEvent"
       ],
-      "last_modified": "2026-12-28T12:55:28Z",
+      "last_modified": "2026-12-28T20:02:37Z",
       "id": "apps/web/lib/types/index.ts"
     },
     {
@@ -2355,7 +2355,7 @@
       "symbols": [
         "engagementService"
       ],
-      "last_modified": "2026-12-28T12:53:29Z",
+      "last_modified": "2026-12-28T20:11:06Z",
       "id": "apps/web/lib/services/engagement-service.ts"
     },
     {
@@ -5067,7 +5067,7 @@
         "engagement_ids_from_request",
         "gate_engagement_access"
       ],
-      "last_modified": "2026-12-28T12:39:40Z",
+      "last_modified": "2026-12-28T20:05:07Z",
       "id": "services/api/membership.py"
     },
     {
@@ -8175,7 +8175,7 @@
       "symbols": [
         "PersonDialog"
       ],
-      "last_modified": "2026-12-28T13:35:46Z",
+      "last_modified": "2026-12-28T20:10:30Z",
       "id": "apps/web/components/people/person-dialog.tsx"
     },
     {
@@ -8216,7 +8216,7 @@
       "node_type": "CodebaseFile",
       "language": "typescript",
       "symbols": [],
-      "last_modified": "2026-12-28T13:42:33Z",
+      "last_modified": "2026-12-28T20:02:37Z",
       "id": "apps/web/e2e/people.spec.ts"
     },
     {
@@ -8243,6 +8243,15 @@
         "test_headers_do_not_overwrite_a_person_a_token_proved",
         "test_people_are_found_by_username_too",
         "test_the_list_is_served_when_the_person_cannot_be_recorded",
+        "_last_seen",
+        "_person",
+        "_offered",
+        "test_people_absent_for_12_months_are_hidden_until_they_sign_in",
+        "test_long_absence_changes_nothing_for_someone_on_the_engagement",
+        "test_someone_hidden_can_still_be_added",
+        "test_opening_an_engagement_counts_as_being_seen",
+        "test_the_engagement_is_served_when_the_person_cannot_be_recorded",
+        "test_demo_people_stop_being_seen_once_sign_in_is_required",
         "test_add_stores_the_person_once",
         "test_add_refuses_and_stores_nothing",
         "test_an_administrator_cannot_be_added",
@@ -8277,7 +8286,7 @@
         "comment",
         "paragraph"
       ],
-      "last_modified": "2026-12-28T13:48:37Z",
+      "last_modified": "2026-12-28T20:00:18Z",
       "id": "services/api/tests/test_participants.py"
     },
     {
@@ -8349,6 +8358,29 @@
       "pillar": null,
       "created_at": "2026-12-28T16:10:34Z",
       "id": "rfc:reviews/pb-163-test-databases.md"
+    },
+    {
+      "node_type": "CodebaseFile",
+      "language": "typescript",
+      "symbols": [],
+      "last_modified": "2026-12-28T20:01:03Z",
+      "id": "apps/web/lib/people/picker-window.test.ts"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "PB-160 \u2014 the picker hides people who have not signed in for 12 months",
+      "source_file": ".agent-rfc/designs/pb-160-picker-hides-long-absent.md",
+      "pillar": null,
+      "created_at": "2026-12-28T20:11:11Z",
+      "id": "rfc:designs/pb-160-picker-hides-long-absent.md"
+    },
+    {
+      "node_type": "Guardrail",
+      "title": "Review \u2014 PB-160, the picker hides people who have not signed in for 12 months",
+      "source_file": ".agent-rfc/reviews/pb-160-picker-hides-long-absent.md",
+      "pillar": null,
+      "created_at": "2026-12-28T20:24:05Z",
+      "id": "rfc:reviews/pb-160-picker-hides-long-absent.md"
     }
   ],
   "edges": [

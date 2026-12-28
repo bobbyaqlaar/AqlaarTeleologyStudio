@@ -5,13 +5,13 @@ the mock store without UI changes."""
 from __future__ import annotations
 
 import asyncio
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import logging
 import re
 from typing import Annotated, Any, Literal
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from sqlmodel import Session, col, func, or_, select
 
@@ -44,6 +44,7 @@ from fuseki_client import (
 )
 from fuseki_safe import fetch_graph_or_empty
 from membership import (
+    actor_from_request,
     engagement_role,
     gate_engagement_access,
     participant_record,
@@ -694,7 +695,8 @@ def _schedule_rows_for(session: Session, engagement_id: str) -> list[AgentSchedu
 @router.get("", response_model=list[EngagementModel])
 async def list_engagements(actor: Actor = ActorDep) -> list[EngagementModel]:
     def _load() -> list[EngagementModel]:
-        # Sign-in lands here, also for someone who is on no engagement yet.
+        # Sign-in lands here unless it began on another page. Someone on no
+        # engagement yet can be recorded only here.
         record_sign_in(actor)
         with get_session() as session:
             rows = session.exec(
@@ -843,6 +845,9 @@ class PeopleModel(BaseModel):
 
 
 PEOPLE_SHOWN = 50
+# 12 months without a sign-in hides someone from the picker, and from nothing
+# else (PB-160). 366 days, so a leap year hides nobody a day early.
+PICKER_WINDOW = timedelta(days=366)
 PARTICIPANT_ROLES = ("consultant", "stakeholder")
 
 
@@ -970,15 +975,17 @@ async def list_people(
     search: str = Query(default="", max_length=120),
     actor: Actor = ConsultantDep,
 ) -> PeopleModel:
-    """People who have signed in and could be added, most recent first."""
+    """People who signed in within PICKER_WINDOW and could be added, latest first."""
 
     def _load() -> PeopleModel:
+        seen_since = (datetime.now(timezone.utc) - PICKER_WINDOW).isoformat()
         with get_session() as session:
             row = _get_or_404(session, engagement_id)
             here = [p.get("userId") for p in row.participants or []]
             matching = select(PersonRow).where(
                 col(PersonRow.role).in_(PARTICIPANT_ROLES),
                 col(PersonRow.id).not_in(here),
+                col(PersonRow.last_seen_at) >= seen_since,
             )
             if search.strip():
                 matching = matching.where(
@@ -1280,9 +1287,12 @@ async def get_progress(
 
 @router.get("/{engagement_id}", response_model=EngagementModel)
 async def get_engagement(
-    engagement_id: str, actor: Actor = ActorDep
+    engagement_id: str, request: Request, actor: Actor = ActorDep
 ) -> EngagementModel:
     def _load() -> EngagementModel:
+        # Signing in from a saved link lands here and not on the list. `actor`
+        # may carry a lower role for this engagement, so it is not recorded.
+        record_sign_in(actor_from_request(request))
         with get_session() as session:
             row = _get_or_404(session, engagement_id)
             return _to_model(

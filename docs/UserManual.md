@@ -154,7 +154,8 @@ Creating an engagement adds only you. Only consultants can create one.
 
 1. Gear icon in the header → **People** → **Open people**.
 2. **Add person** → pick someone → set name, role and function units → **Add to engagement**.
-   The list holds people who have signed in. Someone missing must sign in and open **Engagements** once.
+   The list holds people who signed in within the last 12 months. Someone missing must sign in and open **Engagements** once.
+   People already on the engagement stay on it, however long ago they signed in.
 3. **Edit** changes name, role or function units. **Remove** asks first.
 
 - A stakeholder edits and approves in their function units. With none, only what belongs to no function.

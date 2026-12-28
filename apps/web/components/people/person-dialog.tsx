@@ -26,6 +26,8 @@ import type {
 const CHOICE =
   "flex items-center gap-3 rounded-lg border border-border px-3 py-2 text-sm has-focus-visible:ring-3 has-focus-visible:ring-ring/50";
 const NAME_LENGTH = 120; // engagements_router.ParticipantFields
+// engagements_router.PICKER_WINDOW; picker-window.test.ts reads both.
+const SIGNED_IN = "within the last 12 months";
 
 function personLabel(person: Person): string {
   const username = person.username ? ` (${person.username})` : "";
@@ -106,10 +108,10 @@ function PersonPicker({
             ? ""
             : "Loading people…"
           : found.total > 0
-            ? `Showing ${found.people.length} of ${found.total} who have signed in and are not on this engagement.`
+            ? `Showing ${found.people.length} of ${found.total} who signed in ${SIGNED_IN} and are not on this engagement.`
             : search.trim()
-              ? "Nobody who has signed in matches that, or they are already on this engagement."
-              : "Nobody else has signed in yet. Ask them to sign in and open the engagement list once, then come back."}
+              ? `Nobody who signed in ${SIGNED_IN} matches that, or they are already on this engagement. Someone missing must sign in and open the engagement list once.`
+              : `Nobody else has signed in ${SIGNED_IN}. Ask them to sign in and open the engagement list once, then come back.`}
       </p>
       {failed ? (
         <LoadFailedState

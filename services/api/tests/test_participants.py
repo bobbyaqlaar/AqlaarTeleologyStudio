@@ -7,6 +7,7 @@ import sys
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
 import pytest
@@ -225,6 +226,114 @@ def test_the_list_is_served_when_the_person_cannot_be_recorded(
     reply = api.client.get("/api/v1/engagements", headers=api.owner)
     assert [row["id"] for row in reply.json()] == [api.eng]
     assert "sign-in was not recorded" in caplog.text
+
+
+# --- hidden after 12 months without a sign-in (PB-160) ----------------------
+
+
+def _last_seen(api, name: str, days: float) -> None:
+    """Move somebody's last sign-in this many days into the past."""
+    from db import get_session
+    from db_models import PersonRow
+
+    with get_session() as session:
+        row = session.get(PersonRow, api.uid(name))
+        seen = datetime.now(timezone.utc) - timedelta(days=days)
+        row.last_seen_at = seen.isoformat()
+        session.add(row)
+        session.commit()
+
+
+def _person(api, name: str) -> tuple[str, str]:
+    """(role, last seen) as stored."""
+    from db import get_session
+    from db_models import PersonRow
+
+    with get_session() as session:
+        row = session.get(PersonRow, api.uid(name))
+        return row.role, row.last_seen_at
+
+
+def _offered(api) -> tuple[set[str], int]:
+    reply = _people(api, api.prefix)
+    assert reply.status_code == 200
+    found = reply.json()
+    names = {p["userId"].removeprefix(f"{api.prefix}-") for p in found["people"]}
+    return names, found["total"]
+
+
+def test_people_absent_for_12_months_are_hidden_until_they_sign_in(api) -> None:
+    for name in ("recent", "almost", "gone"):
+        api.sign_in(name)
+    _last_seen(api, "almost", 365.9)  # a leap year's 12 months are 366 days
+    _last_seen(api, "gone", 366.1)
+    assert _offered(api) == ({"recent", "almost"}, 2)
+    api.sign_in("gone")
+    assert _offered(api) == ({"recent", "almost", "gone"}, 3)
+
+
+def test_long_absence_changes_nothing_for_someone_on_the_engagement(api) -> None:
+    sam = api.sign_in("sam")
+    api.sign_in("carla", "consultant")
+    assert api.add("sam", units=["sales"]).status_code == 200
+    assert api.add("carla", "consultant").status_code == 200
+    _last_seen(api, "sam", 900)
+    _last_seen(api, "carla", 900)
+
+    listed = api.client.get(api.url, headers=api.owner).json()["participants"]
+    assert {p["userId"] for p in listed} == {
+        api.uid(name) for name in ("owner", "sam", "carla")
+    }
+    was, now = api.body("sam", units=["sales"]), api.body("sam", units=["finance"])
+    assert api.change("sam", was, now).status_code == 200
+    assert api.client.get(api.url, headers=sam).status_code == 200
+    # Carla still counts as the consultant who remains.
+    assert api.remove("owner").status_code == 200
+
+
+def test_someone_hidden_can_still_be_added(api) -> None:
+    api.sign_in("sam")
+    _last_seen(api, "sam", 900)
+    assert _offered(api) == (set(), 0)
+    assert api.add("sam").status_code == 200
+
+
+def test_opening_an_engagement_counts_as_being_seen(api) -> None:
+    carla = api.sign_in("carla", "consultant")
+    # A consultant by sign-in, recorded as a stakeholder on this engagement.
+    assert api.add("carla", "stakeholder").status_code == 200
+    _last_seen(api, "carla", 900)
+    before = datetime.now(timezone.utc).isoformat()
+    assert api.client.get(api.url, headers=carla).status_code == 200
+    role, seen = _person(api, "carla")
+    assert seen >= before
+    assert role == "consultant"
+
+
+def test_the_engagement_is_served_when_the_person_cannot_be_recorded(
+    api, monkeypatch, caplog
+) -> None:
+    import membership
+
+    def broken(*_args, **_kwargs):
+        raise RuntimeError("no table")
+
+    monkeypatch.setattr(membership, "_upsert_person", broken)
+    reply = api.client.get(api.url, headers=api.owner)
+    assert (reply.status_code, reply.json()["id"]) == (200, api.eng)
+    assert "sign-in was not recorded" in caplog.text
+
+
+def test_demo_people_stop_being_seen_once_sign_in_is_required(api, monkeypatch) -> None:
+    import audit
+
+    demo = api.sign_in("demo")
+    _last_seen(api, "demo", 300)
+    before = _person(api, "demo")
+    monkeypatch.setattr(audit, "AUTH_MODE", "required")
+    for url in ("/api/v1/engagements", api.url):
+        assert api.client.get(url, headers=demo).status_code == 401
+    assert _person(api, "demo") == before
 
 
 # --- add, change, remove -----------------------------------------------------

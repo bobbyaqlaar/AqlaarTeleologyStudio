@@ -121,7 +121,7 @@ Note: PB-030 implemented ingest SHACL + class-field runtime gate; Fuseki-native 
 
 | Router | Prefix | Integrates with |
 |--------|--------|-----------------|
-| `engagements_router` | `/api/v1/engagements` | Postgres; per-engagement config from `profiles.py`; triggers Fuseki init on baseline load. `…/{id}/participants` adds, changes and removes people under a row lock and never leaves an engagement without a consultant; `…/{id}/people` finds those who have signed in |
+| `engagements_router` | `/api/v1/engagements` | Postgres; per-engagement config from `profiles.py`; triggers Fuseki init on baseline load. `…/{id}/participants` adds, changes and removes people under a row lock and never leaves an engagement without a consultant; `…/{id}/people` finds those who signed in within 12 months |
 | `profiles_router` | `/api/v1/profiles` | Industry profiles (function units + value streams) from `data/profiles/*.json` |
 | `process_router` | `/api/v1/process` | Postgres BPMN + element meta |
 | `process_model_router` | `/api/v1/process-model` | Actor–method model: actors, methods, typed params, steps, globals, dataflow validation; generated BPMN written to `process_states`; `seed-from-process` re-seeds Steps from stored BPMN |
@@ -210,7 +210,7 @@ Host Postgres publishes **`5434`**. If another local stack already binds that po
 | Table | Written by | Read by |
 |-------|------------|---------|
 | `engagements` / `value_streams` | Engagement create, baseline load, approval | Stepper, review, workshop |
-| `people` | Opening the engagement list | People screen (who can be added) |
+| `people` | Opening the engagement list or an engagement | People screen (who can be added) |
 | `process_states` | BPMN save, element tag, connector apply, AI tag accept | Process UI, gaps, agents, alignment |
 | `teleology_rows` | Consultant edit, agent draft, option accept | Teleology, alignment, review |
 | `process_comments` | Workshop parking lot, process comments | Review queue |
@@ -219,7 +219,7 @@ Host Postgres publishes **`5434`**. If another local stack already binds that po
 | `audit_events` | All mutating routers | Audit UI, compliance export |
 | `template_packs`, `template_pack_dependencies`, `template_components`, `template_attributes`, `template_edges`, `template_axioms`, `template_axiom_refs` | `template_store.save_pack` / `delete_component` (via `ots-templates load`) | `ots-templates project --pack`; later S2+ projections |
 
-**People (PB-139).** `people` holds everyone who has opened the engagement list: id, name, username, sign-in role, last seen. An engagement's participant records are in its own row and bind to that id. On an engagement the lower of the sign-in role and the recorded role applies (`membership.engagement_role`; `lib/auth/engagement-role.ts` mirrors it for the screen).
+**People (PB-139).** `people` holds everyone who has opened the engagement list or an engagement they are on: id, name, username, sign-in role, last seen. The picker leaves out anyone not seen for 12 months (`engagements_router.PICKER_WINDOW`, PB-160) until they are seen again; the row stays, and nothing else reads that date. An engagement's participant records are in its own row and bind to that id. On an engagement the lower of the sign-in role and the recorded role applies (`membership.engagement_role`; `lib/auth/engagement-role.ts` mirrors it for the screen).
 
 ### 4.2 Fuseki (semantic truth)
 

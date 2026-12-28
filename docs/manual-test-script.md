@@ -144,6 +144,7 @@ then discovers process, ontology, and teleology on that engagement
 - [ ] Creating an engagement adds only you. Add the stakeholder: gear icon →
       **People** → **Open people** → **Add person** → pick **Stakeholder** →
       tick **Sales** → **Add to engagement** → *"Stakeholder was added."*
+      The dialog says the list covers *the last 12 months*.
       Not in the list? Switch the role to **Stakeholder** on **Engagements** once.
 - [ ] Your own row says *The only consultant* and has no **Leave**.
 - [ ] **Remove** on the stakeholder asks first. Press Escape: they are still there.
