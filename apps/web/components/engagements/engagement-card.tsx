@@ -20,6 +20,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { engagementRole, ownRecord } from "@/lib/auth/engagement-role";
 import { baselineTally } from "@/lib/scope/stream-scope";
 import { engagementService } from "@/lib/services/engagement-service";
 import { useRole } from "@/lib/context/role-context";
@@ -44,7 +45,9 @@ export function EngagementCard({
   engagement,
   onDeleted,
 }: EngagementCardProps): React.ReactNode {
-  const { canEdit } = useRole();
+  const { signInRole, userId } = useRole();
+  const record = ownRecord(engagement.participants, userId);
+  const canEdit = engagementRole(signInRole, record?.role) === "consultant";
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);

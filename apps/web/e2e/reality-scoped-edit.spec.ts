@@ -7,6 +7,7 @@ import {
 } from "./lib/demo-recording-flow";
 import {
   addParticipant,
+  type ParticipantInput,
   deleteEngagement,
   demoIdentityHeaders,
 } from "./lib/api";
@@ -119,20 +120,22 @@ test("reality panes load; stakeholder can edit in-scope element meta", async ({
     "X-OTS-User-Role": "stakeholder",
   };
   const elementUrl = `${API}/api/v1/process/${engagementId}/o2c/elements/${salesElementId}`;
-  const scopeStakeholderTo = (functionUnits: string[]): Promise<void> =>
-    addParticipant(request, {
-      apiBase: API,
-      headers: consultant,
-      engagementId: engagementId!,
-      participant: {
-        userId: stakeholder["X-OTS-User-Id"],
-        displayName: stakeholder["X-OTS-User-Name"],
-        role: "stakeholder",
-        functionUnits,
-      },
-    });
+  const scopedTo = (functionUnits: string[]): ParticipantInput => ({
+    userId: stakeholder["X-OTS-User-Id"],
+    displayName: stakeholder["X-OTS-User-Name"],
+    role: "stakeholder",
+    functionUnits,
+  });
+  const record = {
+    apiBase: API,
+    headers: consultant,
+    engagementId: engagementId!,
+  };
 
-  await scopeStakeholderTo(["sales", "finance"]);
+  await addParticipant(request, {
+    ...record,
+    participant: scopedTo(["sales", "finance"]),
+  });
   const okPatch = await request.patch(elementUrl, {
     headers: stakeholder,
     data: { systems: ["salesforce"] },
@@ -147,7 +150,11 @@ test("reality panes load; stakeholder can edit in-scope element meta", async ({
   expect(retarget.status()).toBe(403);
 
   // The edit that just passed, once sales is off the record.
-  await scopeStakeholderTo(["finance"]);
+  await addParticipant(request, {
+    ...record,
+    participant: scopedTo(["finance"]),
+    was: scopedTo(["sales", "finance"]),
+  });
   const outOfScope = await request.patch(elementUrl, {
     headers: stakeholder,
     data: { systems: ["salesforce"] },

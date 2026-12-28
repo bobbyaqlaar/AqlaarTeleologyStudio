@@ -8,12 +8,12 @@ import asyncio
 from datetime import datetime, timezone
 import logging
 import re
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, ConfigDict, Field
-from sqlmodel import Session, col, select
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from sqlmodel import Session, col, func, or_, select
 
 from audit import Actor, ActorDep, record_audit
 from agent_schedule import upsert_schedule_row
@@ -29,6 +29,7 @@ from db_models import (
     InitiativeRow,
     MethodParamRow,
     MethodRow,
+    PersonRow,
     ProcessGlobalRow,
     ProcessStateRow,
     ProcessStepRow,
@@ -42,7 +43,13 @@ from fuseki_client import (
     is_engagement_graph,
 )
 from fuseki_safe import fetch_graph_or_empty
-from membership import gate_engagement_access
+from membership import (
+    engagement_role,
+    gate_engagement_access,
+    participant_record,
+    record_function_units,
+    record_sign_in,
+)
 from services.templates.publish_gate import (
     CloneNotBuilt,
     PackNotPublishable,
@@ -651,8 +658,10 @@ def _streams_for(session: Session, engagement_id: str) -> list[ValueStreamRow]:
     return sorted(rows, key=lambda s: order.get(s.type, 99))
 
 
-def _get_or_404(session: Session, engagement_id: str) -> EngagementRow:
-    row = session.get(EngagementRow, engagement_id)
+def _get_or_404(
+    session: Session, engagement_id: str, *, lock: bool = False
+) -> EngagementRow:
+    row = session.get(EngagementRow, engagement_id, with_for_update=lock or None)
     if not row:
         raise HTTPException(status_code=404, detail="Engagement not found")
     return row
@@ -685,6 +694,8 @@ def _schedule_rows_for(session: Session, engagement_id: str) -> list[AgentSchedu
 @router.get("", response_model=list[EngagementModel])
 async def list_engagements(actor: Actor = ActorDep) -> list[EngagementModel]:
     def _load() -> list[EngagementModel]:
+        # Sign-in lands here, also for someone who is on no engagement yet.
+        record_sign_in(actor)
         with get_session() as session:
             rows = session.exec(
                 select(EngagementRow)
@@ -705,7 +716,7 @@ async def list_engagements(actor: Actor = ActorDep) -> list[EngagementModel]:
 
 @router.post("", response_model=EngagementModel)
 async def create_engagement(
-    payload: CreateEngagementRequest, actor: Actor = ActorDep
+    payload: CreateEngagementRequest, actor: Actor = ConsultantDep
 ) -> EngagementModel:
     def _create() -> EngagementModel:
         with get_session() as session:
@@ -790,84 +801,297 @@ async def create_engagement(
     return await asyncio.to_thread(_create)
 
 
-class ParticipantWriteRequest(BaseModel):
+class ParticipantRecord(BaseModel):
+    """What is stored about a person, beside their id."""
+
     model_config = ConfigDict(populate_by_name=True)
 
-    user_id: str = Field(min_length=1, alias="userId")
-    display_name: str = Field(min_length=1, alias="displayName")
+    display_name: str = Field(alias="displayName")
     role: Literal["consultant", "stakeholder"]
     function_units: list[str] = Field(default_factory=list, alias="functionUnits")
 
 
-def _participant_units(units: list[str]) -> list[str]:
-    cleaned: list[str] = []
-    for unit in units:
-        if not isinstance(unit, str) or not unit.strip():
+class ParticipantFields(ParticipantRecord):
+    display_name: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)
+    ] = Field(alias="displayName")
+
+
+class ParticipantAddRequest(ParticipantFields):
+    user_id: str = Field(alias="userId")
+
+
+class ParticipantChangeRequest(ParticipantFields):
+    # The record the editor was opened on. If the stored one has moved on since,
+    # the change is refused and not merged.
+    expected: ParticipantRecord
+
+
+class PersonModel(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, ser_json_by_alias=True)
+
+    user_id: str = Field(alias="userId")
+    name: str
+    username: str | None
+    role: str
+    last_seen_at: str = Field(alias="lastSeenAt")
+
+
+class PeopleModel(BaseModel):
+    people: list[PersonModel]
+    total: int  # how many match, shown or not
+
+
+PEOPLE_SHOWN = 50
+PARTICIPANT_ROLES = ("consultant", "stakeholder")
+
+
+def _get_for_people_write(
+    session: Session, engagement_id: str, actor: Actor
+) -> EngagementRow:
+    """The locked row, if the actor is still a consultant on it.
+
+    The gate read the record before the lock. Whoever held it since may have
+    removed or demoted this actor.
+    """
+    row = _get_or_404(session, engagement_id, lock=True)
+    record = participant_record(row.participants, actor.id)
+    if not record:
+        raise HTTPException(status_code=404, detail="Engagement not found")
+    if engagement_role(actor.role, record.get("role")) != "consultant":
+        raise HTTPException(status_code=403, detail="Consultant role required")
+    return row
+
+
+def _stored_record(row: EngagementRow, user_id: str) -> dict[str, Any]:
+    """The comparable part of one participant. 404 when they are not on it."""
+    item = participant_record(row.participants, user_id)
+    if not item:
+        raise HTTPException(status_code=404, detail="Participant not found")
+    return {
+        "displayName": item.get("displayName"),
+        "role": item.get("role"),
+        "functionUnits": record_function_units(item),
+    }
+
+
+def _checked_record(
+    session: Session, row: EngagementRow, user_id: str, wanted: ParticipantFields
+) -> dict[str, Any]:
+    """What to store for this person, or the reason it is refused."""
+    units = list(dict.fromkeys(wanted.function_units))
+    directory = {
+        fn.id
+        for fn in _resolve_enterprise_functions(row, load_profile(row.industry), {})
+    }
+    unknown = [unit for unit in units if unit not in directory]
+    if unknown:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Not in this engagement's directory: {', '.join(unknown)}",
+        )
+    if wanted.role == "consultant":
+        person = session.get(PersonRow, user_id)
+        stored = participant_record(row.participants, user_id)
+        if stored.get("role") != "consultant" and (
+            person is None or person.role != "consultant"
+        ):
+            signs_in = f"signs in as a {person.role}" if person else "has not signed in"
             raise HTTPException(
-                status_code=422,
-                detail="functionUnits entries must be non-empty strings",
+                status_code=409,
+                detail=f"This person {signs_in}, so they cannot be a consultant here",
             )
-        cleaned.append(unit.strip())
-    return cleaned
+    return {
+        "displayName": wanted.display_name,
+        "role": wanted.role,
+        "functionUnits": units,
+    }
 
 
-def _load_member_model(session: Session, engagement_id: str) -> EngagementModel:
-    row = _get_or_404(session, engagement_id)
+def _require_a_consultant_left(
+    session: Session, participants: list[dict], actor: Actor
+) -> None:
+    """409 unless someone on the new record can still manage the engagement.
+
+    A recorded consultant counts if this request proved their sign-in role, or
+    if they have signed in as one. A name nobody can act under does not.
+    """
+    recorded = {p["userId"] for p in participants if p.get("role") == "consultant"}
+    if actor.id in recorded:
+        return
+    able = session.exec(
+        select(PersonRow.id).where(
+            col(PersonRow.id).in_(recorded), PersonRow.role == "consultant"
+        )
+    ).first()
+    if able is None:
+        raise HTTPException(
+            status_code=409,
+            detail="Another consultant who has signed in must be on this "
+            "engagement first",
+        )
+
+
+def _save_participants(
+    session: Session,
+    row: EngagementRow,
+    actor: Actor,
+    participants: list[dict],
+    *,
+    action: str,
+    user_id: str,
+    detail: dict,
+) -> EngagementModel:
+    _require_a_consultant_left(session, participants, actor)
+    row.participants = participants
+    row.updated_at = now_iso()
+    session.add(row)
+    record_audit(
+        session,
+        actor,
+        action=action,
+        artefact_type="participant",
+        artefact_id=user_id,
+        engagement_id=row.id,
+        detail=detail,
+    )
+    session.commit()
+    session.refresh(row)
     return _to_model(
         row,
-        _streams_for(session, engagement_id),
-        _compute_function_usage(session, engagement_id, row),
+        _streams_for(session, row.id),
+        _compute_function_usage(session, row.id, row),
     )
+
+
+@router.get("/{engagement_id}/people", response_model=PeopleModel)
+async def list_people(
+    engagement_id: str,
+    search: str = Query(default="", max_length=120),
+    actor: Actor = ConsultantDep,
+) -> PeopleModel:
+    """People who have signed in and could be added, most recent first."""
+
+    def _load() -> PeopleModel:
+        with get_session() as session:
+            row = _get_or_404(session, engagement_id)
+            here = [p.get("userId") for p in row.participants or []]
+            matching = select(PersonRow).where(
+                col(PersonRow.role).in_(PARTICIPANT_ROLES),
+                col(PersonRow.id).not_in(here),
+            )
+            if search.strip():
+                matching = matching.where(
+                    or_(
+                        col(PersonRow.name).icontains(search.strip(), autoescape=True),
+                        col(PersonRow.username).icontains(
+                            search.strip(), autoescape=True
+                        ),
+                    )
+                )
+            shown = session.exec(
+                matching.order_by(
+                    col(PersonRow.last_seen_at).desc(), PersonRow.id
+                ).limit(PEOPLE_SHOWN)
+            ).all()
+            total = session.exec(
+                select(func.count()).select_from(matching.subquery())
+            ).one()
+            return PeopleModel(
+                people=[
+                    PersonModel(
+                        user_id=person.id,
+                        name=person.name,
+                        username=person.username,
+                        role=person.role,
+                        last_seen_at=person.last_seen_at,
+                    )
+                    for person in shown
+                ],
+                total=total,
+            )
+
+    return await asyncio.to_thread(_load)
 
 
 @router.post("/{engagement_id}/participants", response_model=EngagementModel)
 async def add_participant(
     engagement_id: str,
-    payload: ParticipantWriteRequest,
-    actor: Actor = ActorDep,
+    payload: ParticipantAddRequest,
+    actor: Actor = ConsultantDep,
 ) -> EngagementModel:
-    """Consultant on this engagement adds or replaces one participant."""
-    require_consultant(actor)
+    """Consultant on this engagement adds one person who has signed in."""
 
     def _add() -> EngagementModel:
         with get_session() as session:
-            row = _get_or_404(session, engagement_id)
-            replacement = {
-                "userId": payload.user_id.strip(),
-                "displayName": payload.display_name.strip(),
-                "role": payload.role,
-                "functionUnits": _participant_units(payload.function_units),
-            }
-            updated: list[dict] = []
-            replaced = False
-            for item in row.participants or []:
-                if (
-                    isinstance(item, dict)
-                    and item.get("userId") == replacement["userId"]
-                ):
-                    updated.append(replacement)
-                    replaced = True
-                elif isinstance(item, dict):
-                    updated.append(item)
-            if not replaced:
-                updated.append(replacement)
-            row.participants = updated
-            row.updated_at = now_iso()
-            session.add(row)
-            record_audit(
+            row = _get_for_people_write(session, engagement_id, actor)
+            if participant_record(row.participants, payload.user_id):
+                raise HTTPException(
+                    status_code=409,
+                    detail="This person is already on this engagement",
+                )
+            person = session.get(PersonRow, payload.user_id)
+            if person is None:
+                raise HTTPException(
+                    status_code=409, detail="This person has not signed in yet"
+                )
+            if person.role not in PARTICIPANT_ROLES:
+                raise HTTPException(
+                    status_code=409,
+                    detail=f"This person signs in as {person.role}, "
+                    "and cannot be added yet",
+                )
+            record = _checked_record(session, row, payload.user_id, payload)
+            return _save_participants(
                 session,
+                row,
                 actor,
-                action="participant.upserted",
-                artefact_type="participant",
-                artefact_id=replacement["userId"],
-                engagement_id=engagement_id,
-                detail={"role": payload.role},
+                [*row.participants, {"userId": payload.user_id, **record}],
+                action="participant.added",
+                user_id=payload.user_id,
+                detail=record,
             )
-            session.commit()
-            session.refresh(row)
-            return _load_member_model(session, engagement_id)
 
     return await asyncio.to_thread(_add)
+
+
+@router.put(
+    "/{engagement_id}/participants/{participant_id}",
+    response_model=EngagementModel,
+)
+async def change_participant(
+    engagement_id: str,
+    participant_id: str,
+    payload: ParticipantChangeRequest,
+    actor: Actor = ConsultantDep,
+) -> EngagementModel:
+    """Consultant changes one person's name, role and function units."""
+
+    def _change() -> EngagementModel:
+        with get_session() as session:
+            row = _get_for_people_write(session, engagement_id, actor)
+            stored = _stored_record(row, participant_id)
+            if stored != payload.expected.model_dump(by_alias=True):
+                raise HTTPException(
+                    status_code=409,
+                    detail="This person was changed by someone else since you "
+                    "opened them",
+                )
+            record = _checked_record(session, row, participant_id, payload)
+            return _save_participants(
+                session,
+                row,
+                actor,
+                [
+                    {**p, **record} if p.get("userId") == participant_id else p
+                    for p in row.participants
+                ],
+                action="participant.changed",
+                user_id=participant_id,
+                detail={"from": stored, "to": record},
+            )
+
+    return await asyncio.to_thread(_change)
 
 
 @router.delete(
@@ -877,38 +1101,23 @@ async def add_participant(
 async def remove_participant(
     engagement_id: str,
     participant_id: str,
-    actor: Actor = ActorDep,
+    actor: Actor = ConsultantDep,
 ) -> EngagementModel:
-    """Consultant removes one participant. The last one stays."""
-    require_consultant(actor)
+    """Consultant removes one person. What they wrote stays, under their name."""
 
     def _remove() -> EngagementModel:
         with get_session() as session:
-            row = _get_or_404(session, engagement_id)
-            current = [
-                item for item in (row.participants or []) if isinstance(item, dict)
-            ]
-            kept = [item for item in current if item.get("userId") != participant_id]
-            if len(kept) == len(current):
-                raise HTTPException(status_code=404, detail="Participant not found")
-            if not kept:
-                raise HTTPException(
-                    status_code=409, detail="Engagement needs a participant"
-                )
-            row.participants = kept
-            row.updated_at = now_iso()
-            session.add(row)
-            record_audit(
+            row = _get_for_people_write(session, engagement_id, actor)
+            stored = _stored_record(row, participant_id)
+            return _save_participants(
                 session,
+                row,
                 actor,
+                [p for p in row.participants if p.get("userId") != participant_id],
                 action="participant.removed",
-                artefact_type="participant",
-                artefact_id=participant_id,
-                engagement_id=engagement_id,
+                user_id=participant_id,
+                detail=stored,
             )
-            session.commit()
-            session.refresh(row)
-            return _load_member_model(session, engagement_id)
 
     return await asyncio.to_thread(_remove)
 
@@ -1098,7 +1307,8 @@ async def update_engagement_config(
 
     def _update() -> EngagementModel:
         with get_session() as session:
-            row = _get_or_404(session, engagement_id)
+            # Locked: a function being given to someone may not leave (PB-139).
+            row = _get_or_404(session, engagement_id, lock=True)
             usage = _compute_function_usage(session, engagement_id, row)
             (
                 effective_industry,

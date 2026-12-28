@@ -11,7 +11,7 @@ import os
 import re
 import sys
 import warnings
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import httpx
@@ -158,3 +158,39 @@ def pytest_terminal_summary(terminalreporter: pytest.TerminalReporter) -> None:
     )
     if verdict:
         terminalreporter.write_line(verdict)
+
+
+@pytest.fixture
+def join() -> Iterator[Callable[..., None]]:
+    """Put a stakeholder on an engagement: they sign in, a consultant adds them.
+
+    `people` rows this makes are removed, because these modules share the
+    developer's database, where a consultant would find them in the picker.
+    """
+    from db import get_session
+    from db_models import PersonRow
+
+    made: list[str] = []
+
+    def _join(client, engagement_id: str, headers: dict[str, str], units=()) -> None:
+        user_id = headers["X-OTS-User-Id"]
+        with get_session() as session:
+            if session.get(PersonRow, user_id) is None:
+                made.append(user_id)
+        client.get("/api/v1/engagements", headers=headers).raise_for_status()
+        added = client.post(
+            f"/api/v1/engagements/{engagement_id}/participants",
+            json={
+                "userId": user_id,
+                "displayName": "Sam",
+                "role": "stakeholder",
+                "functionUnits": list(units),
+            },
+        )
+        assert added.status_code == 200, added.text
+
+    yield _join
+    with get_session() as session:
+        for user_id in made:
+            session.delete(session.get(PersonRow, user_id))
+        session.commit()

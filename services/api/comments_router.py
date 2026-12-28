@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from membership import gate_engagement_access, member_ids
+from membership import gate_engagement_access, require_member_engagement
 from pydantic import BaseModel, ConfigDict, Field
 from sqlmodel import select
 
@@ -57,15 +57,6 @@ class CreateCommentRequest(BaseModel):
     function_unit: str | None = Field(default=None, alias="functionUnit")
     body: str
     resolved: bool = False
-
-
-def _participants(session, engagement_id: str) -> object:
-    from db_models import EngagementRow
-
-    engagement = session.get(EngagementRow, engagement_id)
-    if engagement is None:
-        return []
-    return engagement.participants
 
 
 def _to_model(row: CommentRow) -> CommentModel:
@@ -160,13 +151,18 @@ def create_comment(
 
 @router.post("/{comment_id}/resolve", response_model=CommentModel)
 def resolve_comment(comment_id: str, actor: Actor = ActorDep) -> CommentModel:
-    require_consultant(actor, "Only consultants may resolve comments")
+    refusal = "Only consultants may resolve comments"
+    require_consultant(actor, refusal)
     with get_session() as session:
         row = session.get(CommentRow, comment_id)
-        if row is None or actor.id not in member_ids(
-            _participants(session, row.engagement_id)
-        ):
-            raise HTTPException(status_code=404, detail="Comment not found")
+        missing = HTTPException(status_code=404, detail="Comment not found")
+        if row is None:
+            raise missing
+        try:
+            actor = require_member_engagement(session, row.engagement_id, actor)
+        except HTTPException:
+            raise missing from None
+        require_consultant(actor, refusal)
         row.resolved = True
         session.add(row)
         record_audit(

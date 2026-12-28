@@ -43,7 +43,6 @@ let currentSession: AuthSession | null = null;
 let sessionGeneration = 0;
 let demoIdentity: { id: string; name: string; role: UserRole } =
   defaultIdentityForRole("consultant");
-let demoFunctionUnits: string[] = [];
 
 export function getSessionGeneration(): number {
   return sessionGeneration;
@@ -94,14 +93,6 @@ export function setDemoIdentity(identity: {
   role: UserRole;
 }): void {
   demoIdentity = identity;
-}
-
-export function setDemoFunctionUnits(units: readonly string[]): void {
-  demoFunctionUnits = [...units];
-}
-
-export function demoActorId(): string {
-  return demoIdentity.id;
 }
 
 /** Headers for every API call:

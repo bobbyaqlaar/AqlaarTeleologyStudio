@@ -171,18 +171,8 @@ def test_a_typed_name_is_stored_as_text(client, eng) -> None:
     assert set(_concepts(client, eng)) == {SEED, f"{name} policy"}
 
 
-def test_only_a_consultant_adds(client, eng) -> None:
-    joined = client.post(
-        f"/api/v1/engagements/{eng}/participants",
-        json={
-            "userId": "s16-sam",
-            "displayName": "S",
-            "role": "stakeholder",
-            "functionUnits": ["sales"],
-        },
-        headers=HEADERS,
-    )
-    assert joined.status_code == 200, joined.text
+def test_only_a_consultant_adds(client, eng, join) -> None:
+    join(client, eng, STAKEHOLDER, ["sales"])
     reply = client.post(
         f"{_url(eng)}/classes",
         json={"label": "Endorsement", "functionUnit": "sales"},

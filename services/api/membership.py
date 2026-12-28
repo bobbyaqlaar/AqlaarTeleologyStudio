@@ -10,7 +10,9 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 from contextvars import ContextVar
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from fastapi import HTTPException, Request
@@ -18,9 +20,15 @@ from fastapi import HTTPException, Request
 if TYPE_CHECKING:
     from audit import Actor
 
+logger = logging.getLogger(__name__)
+
 # None: the gate has not run. []: this request grants no function units.
 participant_scope: ContextVar[list[str] | None] = ContextVar(
     "ots_participant_scope", default=None
+)
+# None: no engagement was named, or its record holds no role.
+participant_role: ContextVar[str | None] = ContextVar(
+    "ots_participant_role", default=None
 )
 
 
@@ -38,31 +46,54 @@ def member_ids(participants: object) -> set[str]:
     return found
 
 
-def participant_function_units(participants: object, user_id: str) -> list[str]:
-    """functionUnits on this user's participant. Missing means no units."""
+def participant_record(participants: object, user_id: str) -> dict:
+    """This user's participant. {} when there is none."""
     if not isinstance(participants, list):
-        return []
+        return {}
     for item in participants:
-        if not isinstance(item, dict) or item.get("userId") != user_id:
-            continue
-        raw = item.get("functionUnits")
-        if not isinstance(raw, list):
-            return []
-        return [unit.strip() for unit in raw if isinstance(unit, str) and unit.strip()]
-    return []
+        if isinstance(item, dict) and item.get("userId") == user_id:
+            return item
+    return {}
 
 
-def require_member_engagement(session, engagement_id: str, actor: Actor) -> None:
-    """404 when the engagement is missing or this actor is not a participant."""
+def record_function_units(record: dict) -> list[str]:
+    """functionUnits on one participant. Missing means no units."""
+    raw = record.get("functionUnits")
+    if not isinstance(raw, list):
+        return []
+    return [unit.strip() for unit in raw if isinstance(unit, str) and unit.strip()]
+
+
+def engagement_role(signed_in: str, recorded: str | None) -> str:
+    """The lower of the two roles (PB-139). The record never raises anyone.
+
+    A record without a role limits nothing. No write leaves one out.
+    """
+    if signed_in == "consultant" and recorded == "stakeholder":
+        return "stakeholder"
+    return signed_in
+
+
+def require_member_engagement(session, engagement_id: str, actor: Actor) -> Actor:
+    """This actor as they are on that engagement, for a route that names a child.
+
+    404 when the engagement is missing or this actor is not a participant.
+    """
     from db_models import EngagementRow
 
     row = session.get(EngagementRow, engagement_id)
     if row is None or actor.id not in member_ids(row.participants):
         raise HTTPException(status_code=404, detail="Engagement not found")
+    record = participant_record(row.participants, actor.id)
+    return replace(
+        actor,
+        role=engagement_role(actor.role, record.get("role")),
+        function_units=record_function_units(record),
+    )
 
 
-def assert_member(engagement_id: str, actor: Actor) -> list[str]:
-    """404 unless this actor is a participant. Returns that participant's units."""
+def assert_member(engagement_id: str, actor: Actor) -> dict:
+    """404 unless this actor is a participant. Returns that participant."""
     from db import get_session
     from db_models import EngagementRow
 
@@ -70,7 +101,43 @@ def assert_member(engagement_id: str, actor: Actor) -> list[str]:
         row = session.get(EngagementRow, engagement_id)
         if row is None or actor.id not in member_ids(row.participants):
             raise HTTPException(status_code=404, detail="Engagement not found")
-        return participant_function_units(row.participants, actor.id)
+        return participant_record(row.participants, actor.id)
+
+
+def _upsert_person(actor: Actor) -> None:
+    from db import get_session, now_iso
+    from db_models import PersonRow
+    from sqlalchemy import or_
+    from sqlalchemy.dialects.postgresql import insert
+
+    seen = {
+        "name": actor.name,
+        "username": actor.username,
+        "role": actor.role,
+        "verified": actor.verified,
+        "last_seen_at": now_iso(),
+    }
+    people = PersonRow.__table__
+    with get_session() as session:
+        session.execute(
+            insert(people)
+            .values(id=actor.id, **seen)
+            .on_conflict_do_update(
+                index_elements=[people.c.id],
+                set_=seen,
+                # Demo headers may not rewrite somebody a token proved.
+                where=or_(actor.verified, people.c.verified.is_(False)),
+            )
+        )
+        session.commit()
+
+
+def record_sign_in(actor: Actor) -> None:
+    """Remember who signed in, so a consultant can pick them (PB-139)."""
+    try:
+        _upsert_person(actor)
+    except Exception:
+        logger.warning("sign-in was not recorded", exc_info=True)
 
 
 def actor_from_request(request: Request) -> Actor:
@@ -121,10 +188,12 @@ async def gate_engagement_access(request: Request) -> None:
     ids = await engagement_ids_from_request(request)
     if not ids:
         participant_scope.set([])
+        participant_role.set(None)
         return
     if len(ids) > 1:
         raise HTTPException(status_code=400, detail="Engagement id mismatch")
     actor = actor_from_request(request)
     engagement_id = next(iter(ids))
-    units = await asyncio.to_thread(assert_member, engagement_id, actor)
-    participant_scope.set(list(units))
+    record = await asyncio.to_thread(assert_member, engagement_id, actor)
+    participant_scope.set(record_function_units(record))
+    participant_role.set(record.get("role"))

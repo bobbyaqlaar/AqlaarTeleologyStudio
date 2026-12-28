@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
-import { createEngagement } from "./lib/api";
+import { createEngagement, deleteEngagement } from "./lib/api";
 import { requiredSecret } from "../lib/config/credentials";
+import { API_WRITE } from "../lib/testing/budgets";
 import { createEngagementViaUi } from "./lib/demo-recording-flow";
 import {
   getPasswordToken,
@@ -109,6 +110,70 @@ test.describe("SSO required API", () => {
         .locator('[data-slot="card"]')
         .filter({ hasText: "O2C · Order to Cash" }),
     ).toBeVisible();
+  });
+
+  test("SSO UI: alex finds jordan by name, and jordan gets in", async ({
+    page,
+    browser,
+    request,
+  }) => {
+    const headers = {
+      Authorization: `Bearer ${await getPasswordToken({
+        username: "alex",
+        password: requiredSecret("OTS_E2E_SSO_PASSWORD_ALEX"),
+      })}`,
+    };
+    const engagementId = await createEngagement(request, {
+      apiBase: REQUIRED_API,
+      headers,
+      name: `SSO People ${Date.now()}`,
+    });
+    const url = `${REQUIRED_WEB}/engagements/${engagementId}`;
+
+    const jordan = await browser.newContext({ baseURL: REQUIRED_WEB });
+    const theirs = await jordan.newPage();
+    await loginViaKeycloak(theirs, {
+      username: "jordan",
+      password: requiredSecret("OTS_E2E_SSO_PASSWORD_JORDAN"),
+      expectHeaderName: /Jordan Lee/i,
+    });
+    await expect(theirs.getByText(/^\d+ engagements?$/)).toBeVisible();
+    await expect(
+      theirs.getByRole("button", { name: "New engagement" }),
+    ).toHaveCount(0);
+    expect((await theirs.goto(url))?.status()).toBe(404);
+
+    await loginViaKeycloak(page, {
+      username: "alex",
+      password: requiredSecret("OTS_E2E_SSO_PASSWORD_ALEX"),
+      expectHeaderName: /Alex Morgan/i,
+    });
+    await page.goto(`${url}/people`);
+    await page.getByRole("button", { name: "Add person" }).click();
+    await page.getByLabel("Find a person").fill("jordan");
+    await page
+      .getByRole("radio", { name: /^Jordan Lee \(jordan\) · signs in as stakeholder/ })
+      .check();
+    await expect(page.getByLabel("Name on this engagement")).toHaveValue(
+      "Jordan Lee",
+    );
+    await expect(page.getByRole("radio", { name: /^Consultant/ })).toBeDisabled();
+    await page.getByRole("button", { name: "Add to engagement" }).click();
+    await expect(page.getByText("Jordan Lee was added.")).toBeVisible({
+      timeout: API_WRITE,
+    });
+
+    expect((await theirs.goto(`${url}/people`))?.status()).toBe(200);
+    await expect(theirs.getByText("(you)")).toBeVisible();
+    await expect(
+      theirs.getByRole("button", { name: "Add person" }),
+    ).toHaveCount(0);
+    await jordan.close();
+    await deleteEngagement(request, {
+      apiBase: REQUIRED_API,
+      headers,
+      engagementId,
+    });
   });
 
   test("unauthenticated engagements UI shows SSO chrome only", async ({ page }) => {

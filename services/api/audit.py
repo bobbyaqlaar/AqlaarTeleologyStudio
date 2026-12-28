@@ -19,7 +19,12 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlmodel import select
 
 from auth import AUTH_MODE, claims_to_identity, decode_bearer, unauthorized
-from membership import gate_engagement_access, participant_scope
+from membership import (
+    engagement_role,
+    gate_engagement_access,
+    participant_role,
+    participant_scope,
+)
 from db import get_session, now_iso
 from db_models import AuditEventRow
 
@@ -36,6 +41,8 @@ class Actor:
     name: str
     role: str
     function_units: list[str]
+    username: str | None = None
+    verified: bool = False  # a bearer token proved this identity
 
 
 def build_actor(
@@ -58,7 +65,14 @@ def build_actor(
         except Exception as exc:
             raise unauthorized(f"Invalid bearer token: {exc}") from exc
         sub, name, role = claims_to_identity(claims)
-        return Actor(id=sub, name=name, role=role, function_units=[])
+        return Actor(
+            id=sub,
+            name=name,
+            role=role,
+            function_units=[],
+            username=claims.get("preferred_username"),
+            verified=True,
+        )
 
     if AUTH_MODE == "required":
         raise unauthorized("Bearer token required")
@@ -87,7 +101,7 @@ def get_actor(
     ),
     _scope: None = Depends(gate_engagement_access),
 ) -> Actor:
-    """Route actor. The gate has already stored this engagement's units."""
+    """Route actor. The gate has already stored this engagement's units and role."""
     del _scope
     actor = build_actor(
         authorization=authorization,
@@ -99,6 +113,7 @@ def get_actor(
     granted = participant_scope.get()
     if granted is not None:
         actor.function_units = list(granted)
+    actor.role = engagement_role(actor.role, participant_role.get())
     return actor
 
 

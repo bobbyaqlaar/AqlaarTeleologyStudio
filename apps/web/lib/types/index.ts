@@ -59,7 +59,23 @@ export interface Participant {
   userId: string;
   displayName: string;
   role: UserRole;
-  functionUnits?: FunctionalUnit[];
+  /** Ids from the engagement's directory, which can hold its own functions. */
+  functionUnits?: string[];
+}
+
+/** Someone who has signed in and can be put on an engagement. */
+export interface Person {
+  userId: string;
+  name: string;
+  username: string | null;
+  role: UserRole;
+  lastSeenAt: string;
+}
+
+export interface PeopleSearch {
+  people: Person[];
+  /** How many match, shown or not. */
+  total: number;
 }
 
 export interface ValueStream {

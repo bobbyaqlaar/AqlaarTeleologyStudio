@@ -137,11 +137,10 @@ def _bind_membership(monkeypatch, session: _FakeSession) -> None:
     """The route gate reads the same fake engagement the handler does."""
     membership = importlib.import_module("membership")
 
-    def _assert(engagement_id: str, actor: object) -> list[str]:
+    def _assert(engagement_id: str, actor: object) -> dict:
         membership.require_member_engagement(session, engagement_id, actor)
         participants = getattr(session.engagement, "participants", [])
-        user_id = getattr(actor, "id", "")
-        return membership.participant_function_units(participants, user_id)
+        return membership.participant_record(participants, getattr(actor, "id", ""))
 
     monkeypatch.setattr(membership, "assert_member", _assert)
 

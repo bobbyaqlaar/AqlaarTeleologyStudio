@@ -13,7 +13,9 @@ import {
   msUntilSessionRefresh,
   refreshSession,
 } from "@/lib/auth/refresh-session";
+import { engagementRole } from "@/lib/auth/engagement-role";
 import {
+  actorIdentityFromSession,
   defaultIdentityForRole,
   getAuthSession,
   setDemoIdentity,
@@ -23,13 +25,18 @@ import {
   canEditElement as scopedCanEditElement,
   canEditUnit as scopedCanEditUnit,
 } from "@/lib/auth/scoped-edit";
-import type { UserRole } from "@/lib/types";
+import type { Participant, UserRole } from "@/lib/types";
 
 interface RoleContextValue {
+  /** What this person may do here: on an engagement, the lower of the sign-in
+   * role and the recorded one (PB-139). */
   role: UserRole;
+  signInRole: UserRole;
   setRole: (role: UserRole) => void;
+  userId: string;
   functionUnits: readonly string[];
-  setFunctionUnits: (units: readonly string[]) => void;
+  /** This person's record on the engagement that is open, or null. */
+  setParticipantRecord: (record: Participant | null) => void;
   /** Consultant-only structural / agent actions (legacy name kept). */
   canEdit: boolean;
   canEditAll: boolean;
@@ -49,16 +56,16 @@ export function roleFromSession(session: AuthSession | null): UserRole {
 }
 
 export function RoleProvider({ children }: { children: ReactNode }): ReactNode {
-  const [role, setRole] = useState<UserRole>("consultant");
+  const [signInRole, setSignInRole] = useState<UserRole>("consultant");
   const [session, setSession] = useState<AuthSession | null>(null);
-  const [functionUnits, setFunctionUnits] = useState<readonly string[]>([]);
+  const [record, setParticipantRecord] = useState<Participant | null>(null);
 
   // Adopt an SSO session (created by /auth/callback) after mount.
   useEffect(() => {
     const existing = getAuthSession();
     if (existing) {
       setSession(existing);
-      setRole(roleFromSession(existing));
+      setSignInRole(roleFromSession(existing));
     }
   }, []);
 
@@ -74,7 +81,7 @@ export function RoleProvider({ children }: { children: ReactNode }): ReactNode {
           return;
         }
         setSession(nextSession);
-        setRole(roleFromSession(nextSession));
+        setSignInRole(roleFromSession(nextSession));
       });
     }, msUntilSessionRefresh(session));
 
@@ -89,17 +96,26 @@ export function RoleProvider({ children }: { children: ReactNode }): ReactNode {
     if (session) {
       return;
     }
-    setDemoIdentity(defaultIdentityForRole(role));
-  }, [role, session]);
+    setDemoIdentity(defaultIdentityForRole(signInRole));
+  }, [signInRole, session]);
 
   const value = useMemo<RoleContextValue>(() => {
+    const role = engagementRole(signInRole, record?.role);
+    const functionUnits = record?.functionUnits ?? [];
     const canEditAll = role === "consultant";
     const actor = { canEditAll, functionUnits };
     return {
       role,
-      setRole,
+      signInRole,
+      setRole: (next) => {
+        // Now, not in the effect above: a child's effect runs before it, and
+        // would ask the API as the person who was here before.
+        setDemoIdentity(defaultIdentityForRole(next));
+        setSignInRole(next);
+      },
+      userId: actorIdentityFromSession(session, signInRole).id,
       functionUnits,
-      setFunctionUnits,
+      setParticipantRecord,
       canEdit: canEditAll,
       canEditAll,
       canApprove: role === "stakeholder",
@@ -114,7 +130,7 @@ export function RoleProvider({ children }: { children: ReactNode }): ReactNode {
         setSession(null);
       },
     };
-  }, [role, functionUnits, session]);
+  }, [signInRole, record, session]);
 
   return (
     <RoleContext.Provider value={value}>{children}</RoleContext.Provider>

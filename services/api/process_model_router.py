@@ -399,13 +399,15 @@ async def create_actor(payload: CreateActorRequest, actor: Actor = ActorDep):
 
 @router.delete("/actors/{actor_id}", status_code=204)
 def delete_actor(actor_id: str, actor: Actor = ActorDep):
-    require_consultant(actor, "Only consultants may manage process-model actors")
+    refusal = "Only consultants may manage process-model actors"
+    require_consultant(actor, refusal)
     with get_session() as session:
         row = session.get(ActorRow, actor_id)
         if row is None:
             return
         if row.engagement_id:
-            require_member_engagement(session, row.engagement_id, actor)
+            actor = require_member_engagement(session, row.engagement_id, actor)
+            require_consultant(actor, refusal)
         session.delete(row)
         session.commit()
 
@@ -470,13 +472,15 @@ def create_method(payload: CreateMethodRequest, actor: Actor = ActorDep):
 
 @router.delete("/methods/{method_id}", status_code=204)
 def delete_method(method_id: str, actor: Actor = ActorDep):
-    require_consultant(actor, "Only consultants may manage process-model methods")
+    refusal = "Only consultants may manage process-model methods"
+    require_consultant(actor, refusal)
     with get_session() as session:
         row = session.get(MethodRow, method_id)
         if row is None:
             return
         if row.engagement_id:
-            require_member_engagement(session, row.engagement_id, actor)
+            actor = require_member_engagement(session, row.engagement_id, actor)
+            require_consultant(actor, refusal)
         for param in session.exec(
             select(MethodParamRow).where(MethodParamRow.method_id == method_id)
         ).all():

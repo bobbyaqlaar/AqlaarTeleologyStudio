@@ -108,7 +108,7 @@ agent instead — see §12.5. Both paths share the same deterministic, validated
 | **Stakeholder** | Edit in-scope artefacts (function/system tags, labels, ontology classes, teleology rows for assigned function units or stream-level rows); comment; approve/reject in Review | Load baselines; save full BPMN XML; run agents; edit connectors; edit **untagged** steps/classes or out-of-scope units |
 | **Admin** | Operate stack, env, Keycloak, ingest; no separate UI — uses consultant + infrastructure tools | — |
 
-**Scope:** When unsigned, the header **Role** radio sets the role the app sends; its function units only decide what the screen offers. After SSO, role comes from the session. The API takes function units from the engagement's participant record, and answers *Engagement not found* to anyone not on it. Until PB-139 builds a screen for that record, a consultant adds people through `POST /api/v1/engagements/{id}/participants`. Untagged elements are consultant-only until tagged.
+**Scope:** When unsigned, the header **Role** radio sets the role the app sends; its function units only decide what the screen offers. After SSO, role comes from the session. The API takes function units from the engagement's participant record, and answers *Engagement not found* to anyone not on it. A consultant manages that record under **Settings & Governance → People** (§ 3.4). If the record says stakeholder, a consultant is a stakeholder on that engagement. Untagged elements are consultant-only until tagged.
 
 When unsigned, toggle role in the header **before** approving in Review. A full page reload resets to consultant unless an SSO session is active.
 
@@ -147,6 +147,22 @@ Open an engagement, click **Config**. Consultants can edit function units (order
 - **Initiatives** — cross-stream transformation candidates
 
 **Exports & audit** card: download PDF, open audit trail.
+
+### 3.4 People on an engagement
+
+Creating an engagement adds only you. Only consultants can create one.
+
+1. Gear icon in the header → **People** → **Open people**.
+2. **Add person** → pick someone → set name, role and function units → **Add to engagement**.
+   The list holds people who have signed in. Someone missing must sign in and open **Engagements** once.
+3. **Edit** changes name, role or function units. **Remove** asks first.
+
+- A stakeholder edits and approves in their function units. With none, only what belongs to no function.
+- Someone who signs in as a stakeholder cannot be made a consultant here.
+- An engagement always keeps one consultant. To leave or step down, add another first.
+- Removing someone ends their access at once. Their comments, approvals and audit entries stay.
+- If someone else changed the same person meanwhile, your save is refused and shows what is stored now.
+- A change reaches someone with the app open on their next page, or when they return to the window.
 
 ---
 

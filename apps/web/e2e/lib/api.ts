@@ -1,4 +1,8 @@
-import { expect, type APIRequestContext } from "@playwright/test";
+import {
+  expect,
+  type APIRequestContext,
+  type APIResponse,
+} from "@playwright/test";
 import { defaultIdentityForRole } from "../../lib/auth/session";
 import type { UserRole } from "../../lib/types";
 
@@ -41,13 +45,25 @@ export interface ParticipantInput {
   functionUnits: string[];
 }
 
+/** Opens the engagement list as someone, which is how the API meets them. */
+export async function signInOnce(
+  request: APIRequestContext,
+  opts: { apiBase: string; headers: Record<string, string> },
+): Promise<void> {
+  const response = await request.get(`${opts.apiBase}/api/v1/engagements`, {
+    headers: opts.headers,
+  });
+  expect(response.status()).toBe(200);
+}
+
 /**
- * Put someone on an engagement, or replace their record.
+ * Put someone on an engagement, or change their record when `was` is given.
  *
  * Creation adds only the creator, and the membership gate (PB-047) answers 404
- * to everyone else. No screen writes this yet (PB-139), so a spec with a second
- * person in it has to. The record is also the only source of their function
- * units: the API ignores an `X-OTS-Function-Units` header (PB-048).
+ * to everyone else. `people.spec.ts` does this on screen (PB-139); other specs
+ * with a second person in them take this shorter way. The record is also the
+ * only source of their function units: the API ignores an
+ * `X-OTS-Function-Units` header (PB-048).
  *
  * `headers` must be a consultant who is already on the engagement.
  */
@@ -58,22 +74,41 @@ export async function addParticipant(
     headers: Record<string, string>;
     engagementId: string;
     participant: ParticipantInput;
+    was?: ParticipantInput;
   },
 ): Promise<void> {
-  const response = await request.post(
-    `${opts.apiBase}/api/v1/engagements/${opts.engagementId}/participants`,
-    { headers: opts.headers, data: opts.participant },
-  );
+  const { userId, displayName, role } = opts.participant;
+  const url = `${opts.apiBase}/api/v1/engagements/${opts.engagementId}/participants`;
+  const send = (): Promise<APIResponse> =>
+    opts.was
+      ? request.put(`${url}/${userId}`, {
+          headers: opts.headers,
+          data: { ...opts.participant, expected: opts.was },
+        })
+      : request.post(url, { headers: opts.headers, data: opts.participant });
+  let response = await send();
+  if (
+    response.status() === 409 &&
+    (await response.text()).includes("has not signed in yet")
+  ) {
+    await signInOnce(request, {
+      apiBase: opts.apiBase,
+      headers: {
+        "X-OTS-User-Id": userId,
+        "X-OTS-User-Name": displayName,
+        "X-OTS-User-Role": role,
+      },
+    });
+    response = await send();
+  }
   expect(
     response.status(),
-    `adding ${opts.participant.userId}: ${await response.text()}`,
+    `storing ${userId}: ${await response.text()}`,
   ).toBe(200);
   const body = (await response.json()) as { participants: ParticipantInput[] };
-  expect(
-    body.participants.filter(
-      (item) => item.userId === opts.participant.userId,
-    ),
-  ).toEqual([opts.participant]);
+  expect(body.participants.filter((item) => item.userId === userId)).toEqual([
+    opts.participant,
+  ]);
 }
 
 /**

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Cable, History, Shield } from "lucide-react";
+import { ArrowRight, Cable, History, Shield, Users } from "lucide-react";
 import { AgentSchedulePanel } from "@/components/engagements/agent-schedule-panel";
 import { EngagementConfigPanel } from "@/components/engagements/engagement-config-panel";
 import { EngagementExportsCard } from "@/components/engagements/engagement-exports-card";
@@ -30,7 +30,32 @@ export function SettingsGovernanceWorkspace({
 
   return (
     <div className="mx-auto max-w-7xl space-y-6">
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Users className="size-4 text-primary" aria-hidden />
+              People
+            </CardTitle>
+            <CardDescription>
+              See who is on this engagement. Consultants add people and set their
+              role and function units.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Link
+              href={`/engagements/${engagement.id}/people`}
+              className={cn(
+                buttonVariants({ variant: "outline", size: "sm" }),
+                "gap-2",
+              )}
+            >
+              Open people
+              <ArrowRight className="size-4" aria-hidden />
+            </Link>
+          </CardContent>
+        </Card>
+
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import io
 from datetime import datetime, timezone
+from xml.sax.saxutils import escape
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
@@ -154,7 +155,8 @@ def export_pdf(
     if engagement.description:
         story.append(Paragraph(engagement.description, _body))
     participants = ", ".join(
-        f"{p.get('displayName', p.get('userId', '?'))} ({p.get('role', '?')})"
+        # A person types these names, and Paragraph reads markup (PB-139).
+        escape(f"{p.get('displayName', p.get('userId', '?'))} ({p.get('role', '?')})")
         for p in (engagement.participants or [])
     )
     story.append(Paragraph(f"Participants: {participants or '—'}", _body))

@@ -17,7 +17,7 @@ import type { UserRole } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 export function RoleSwitcher(): React.ReactNode {
-  const { role, setRole, session, signIn, signOut } = useRole();
+  const { signInRole: role, setRole, session, signIn, signOut } = useRole();
   const demoRoleAllowed =
     !session && process.env.NEXT_PUBLIC_OTS_AUTH_MODE !== "required";
 

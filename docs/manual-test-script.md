@@ -141,16 +141,12 @@ then discovers process, ontology, and teleology on that engagement
 - [ ] Workshop mode step slide shows **Differs from baseline** / teleology chips when applicable.
 
 ### 4.7 Review & approve as stakeholder
-- [ ] Add the stakeholder to the engagement. Creating one adds only you, no
-      screen adds anyone else yet (PB-139), and a person who is not on it gets
-      *Engagement not found* when they approve. API with sign-in off:
-
-```bash
-curl -s -X POST http://localhost:8000/api/v1/engagements/<id>/participants \
-  -H "Content-Type: application/json" \
-  -d '{"userId":"user-stakeholder","displayName":"Stakeholder","role":"stakeholder","functionUnits":["sales"]}'
-```
-
+- [ ] Creating an engagement adds only you. Add the stakeholder: gear icon →
+      **People** → **Open people** → **Add person** → pick **Stakeholder** →
+      tick **Sales** → **Add to engagement** → *"Stakeholder was added."*
+      Not in the list? Switch the role to **Stakeholder** on **Engagements** once.
+- [ ] Your own row says *The only consultant* and has no **Leave**.
+- [ ] **Remove** on the stakeholder asks first. Press Escape: they are still there.
 - [ ] Go to `/engagements/<id>/review`; the queue shows **O2C stream teleology**
       as *in_review*.
 - [ ] In the header, open the role switcher (says *consultant*) → pick

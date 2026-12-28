@@ -381,23 +381,14 @@ def test_a_draft_goes_beside_typed_gaps_ambitions_and_themes(
 
 
 def test_a_stakeholder_cannot_draft_a_teleology(
-    client, engagement: str, _stub_provider: list[dict]
+    client, engagement: str, _stub_provider: list[dict], join
 ) -> None:
     """403 for a participant, so the role check answered, not membership."""
-    added = client.post(
-        f"/api/v1/engagements/{engagement}/participants",
-        json={
-            "userId": "user-stakeholder",
-            "displayName": "S",
-            "role": "stakeholder",
-            "functionUnits": ["sales"],
-        },
-        headers=HEADERS,
-    )
-    assert added.status_code == 200, added.text
+    sam = {"X-OTS-User-Id": "user-stakeholder", "X-OTS-User-Role": "stakeholder"}
+    join(client, engagement, sam, ["sales"])
     refused = client.post(
         f"/api/v1/agents/{engagement}/p2p/draft-teleology",
-        headers={"X-OTS-User-Role": "stakeholder"},
+        headers=sam,
     )
     assert refused.status_code == 403, refused.text
     assert _stub_provider == []

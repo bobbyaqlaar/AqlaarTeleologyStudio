@@ -345,20 +345,10 @@ def test_an_edit_waits_for_the_row(client, eng) -> None:
     assert _list(client, eng)[opened["id"]]["name"] == "Saved first"
 
 
-def test_only_consultants_write(client, eng) -> None:
+def test_only_consultants_write(client, eng, join) -> None:
     item = _created(client, eng)
-    joined = client.post(
-        f"/api/v1/engagements/{eng}/participants",
-        json={
-            "userId": "pb110-sam",
-            "displayName": "Sam",
-            "role": "stakeholder",
-            "functionUnits": ["sales"],
-        },
-        headers=HEADERS,
-    )
-    assert joined.status_code == 200, joined.text
     sam = {"X-OTS-User-Id": "pb110-sam", "X-OTS-User-Role": "stakeholder"}
+    join(client, eng, sam, ["sales"])
     assert client.get(_url(eng), headers=sam).status_code == 200
     body = {"expectedUpdatedAt": item["updatedAt"], "name": "Sam's"}
     for reply in (

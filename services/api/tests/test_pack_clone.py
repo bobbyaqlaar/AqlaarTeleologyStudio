@@ -304,6 +304,10 @@ def test_clone_refuses_a_draft_and_does_not_copy_a_clear_pack(
     assert missing.status_code == 404
     assert missing.json()["detail"] == "Template pack not found"
 
+    signed_in = client.get(
+        "/api/v1/engagements", headers=_headers("user-stakeholder", "stakeholder")
+    )
+    assert signed_in.status_code == 200
     added = client.post(
         f"/api/v1/engagements/{engagement_id}/participants",
         headers=owner,

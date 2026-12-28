@@ -8,6 +8,7 @@ import { CreateEngagementDialog } from "@/components/engagements/create-engageme
 import { LoadFailedState } from "@/components/engagements/load-failed-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { engagementListView, readLoadResult } from "@/lib/api/workspace-load";
+import { useRole } from "@/lib/context/role-context";
 import { engagementService } from "@/lib/services/engagement-service";
 import type { Engagement } from "@/lib/types";
 
@@ -25,10 +26,13 @@ async function readList(): Promise<{
 }
 
 export function EngagementList(): React.ReactNode {
+  const { canEdit, userId } = useRole();
   const [engagements, setEngagements] = useState<Engagement[]>([]);
   const [authRequired, setAuthRequired] = useState(false);
   const [loadError, setLoadError] = useState(false);
-  const [loading, setLoading] = useState(true);
+  // Whose list this is. Another person's is not shown while theirs loads.
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
+  const loading = loadedFor !== userId;
 
   const applyList = (result: {
     authRequired: boolean;
@@ -49,7 +53,7 @@ export function EngagementList(): React.ReactNode {
         return;
       }
       applyList(result);
-      setLoading(false);
+      setLoadedFor(userId);
     };
 
     void loadEngagements();
@@ -57,13 +61,13 @@ export function EngagementList(): React.ReactNode {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [userId]);
 
   const retryList = (): void => {
-    setLoading(true);
+    setLoadedFor(null);
     void readList().then((result) => {
       applyList(result);
-      setLoading(false);
+      setLoadedFor(userId);
     });
   };
 
@@ -104,18 +108,24 @@ export function EngagementList(): React.ReactNode {
             {`${engagements.length} engagement${engagements.length === 1 ? "" : "s"}`}
           </h2>
         </div>
-        <CreateEngagementDialog
-          onCreated={(engagement) =>
-            setEngagements((current) => [engagement, ...current])
-          }
-        />
+        {canEdit ? (
+          <CreateEngagementDialog
+            onCreated={(engagement) =>
+              setEngagements((current) => [engagement, ...current])
+            }
+          />
+        ) : null}
       </div>
 
       {view === "empty" ? (
         <NamedStateFrame
           tone="empty"
           title="No engagements yet"
-          description="Create your first engagement to load value stream baselines."
+          description={
+            canEdit
+              ? "Create your first engagement to load value stream baselines."
+              : "Ask a consultant to add you to one. They can now find you by name."
+          }
         />
       ) : (
         <div className="flex flex-col gap-2">

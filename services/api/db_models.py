@@ -30,6 +30,19 @@ class EngagementRow(SQLModel, table=True):
     updated_at: str
 
 
+class PersonRow(SQLModel, table=True):
+    """Someone who has signed in, so a consultant can pick them (PB-139)."""
+
+    __tablename__ = "people"
+
+    id: str = Field(primary_key=True)  # Actor.id: the token's `sub` under SSO
+    name: str
+    username: str | None = None
+    role: str  # the sign-in role, not a role on any engagement
+    verified: bool = False  # a token proved it; demo headers did not
+    last_seen_at: str
+
+
 class ValueStreamRow(SQLModel, table=True):
     __tablename__ = "value_streams"
 

@@ -334,6 +334,10 @@ def test_function_unit_header_does_not_grant_scope(
     )
     assert created.status_code == 200
     engagement_id = created.json()["id"]
+    signed_in = client.get(
+        "/api/v1/engagements", headers=_headers("user-scoped", role="stakeholder")
+    )
+    assert signed_in.status_code == 200
     added = client.post(
         f"/api/v1/engagements/{engagement_id}/participants",
         headers=owner,
