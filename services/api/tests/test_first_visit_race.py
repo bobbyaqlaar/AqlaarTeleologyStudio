@@ -1,9 +1,10 @@
-"""Two people open a new engagement at once, and both see it (PB-164).
+"""Two people open or write the same new thing at once, and both are served.
 
-Two first reads used to insert the same rows, and the second answered 500. Each
-test holds the race open with a real insert that is not committed yet: the
-request reads no row, inserts, and waits for the first insert to finish. Nothing
-is patched and nothing sleeps for a guessed time, so the order is always the same.
+Two first reads used to insert the same rows, and the second answered 500
+(PB-164). Three writes did too, and two step writes that did not collide doubled
+the steps (PB-165). Each test holds the race open with a real transaction that is
+not committed yet: the request waits for it. Nothing sleeps for a guessed time,
+so the order is always the same.
 """
 
 from __future__ import annotations
@@ -16,10 +17,19 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
-from sqlmodel import Session, select
+from sqlmodel import Session, SQLModel, select
 
 import db
-from db_models import ProcessStateRow, TeleologyRowDB, ValueStreamRow
+from db_models import (
+    AuditEventRow,
+    EngagementRow,
+    MethodRow,
+    ProcessStateRow,
+    ProcessStepRow,
+    TeleologyRowDB,
+    ValueStreamRow,
+)
+from process_model_router import _lock_steps
 
 HEADERS = {"X-OTS-Role": "consultant"}
 STREAM = "o2c"
@@ -83,7 +93,7 @@ def _wait_until_blocked(first: Session, request: Future) -> None:
 
 
 def _second_visit(
-    first_row: TeleologyRowDB | ProcessStateRow,
+    first_row: SQLModel | Callable[[Session], None],
     call: Callable[[], httpx.Response],
     *,
     then: list[TeleologyRowDB] | None = None,
@@ -91,10 +101,14 @@ def _second_visit(
 ) -> httpx.Response:
     """What `call` answers when `first_row` is stored between its read and insert.
 
+    `first_row` may be a function that does the first visitor's work instead.
     `then` is stored by the first visitor once `call` is waiting.
     """
     with ThreadPoolExecutor(max_workers=1) as pool, Session(db.engine) as first:
-        first.add(first_row)
+        if callable(first_row):
+            first_row(first)
+        else:
+            first.add(first_row)
         first.flush()
         request = pool.submit(call)
         try:
@@ -212,3 +226,222 @@ def test_a_first_visit_that_is_undone_leaves_the_second_one_whole(
 
     assert answer.status_code == 200, answer.text
     assert client.get(path, headers=HEADERS).json() == answer.json()
+
+
+def test_adding_a_function_somebody_just_added_returns_theirs(
+    client: TestClient, engagement: str
+) -> None:
+    theirs = TeleologyRowDB(
+        id=f"tel-{STREAM}-finance-{engagement[-8:]}",
+        engagement_id=engagement,
+        stream_type=STREAM,
+        function_unit="finance",
+        gaps=["Typed by the first visitor"],
+        updated_at=FIRST_STAMP,
+    )
+    body = {"streamType": STREAM, "functionUnit": "finance"}
+    path = f"/api/v1/teleology/{engagement}/rows"
+    answer = _second_visit(
+        theirs, lambda: client.post(path, json=body, headers=HEADERS)
+    )
+
+    assert answer.status_code == 200, answer.text
+    assert answer.json()["gaps"] == ["Typed by the first visitor"]
+    # Nothing was added by this request, so it is not in the audit trail.
+    assert _added_events(engagement) == 0
+    body["functionUnit"] = "sales"
+    assert client.post(path, json=body, headers=HEADERS).status_code == 200
+    assert _added_events(engagement) == 1
+
+
+def _added_events(engagement_id: str) -> int:
+    with Session(db.engine) as session:
+        return len(
+            session.exec(
+                select(AuditEventRow).where(
+                    AuditEventRow.engagement_id == engagement_id,
+                    AuditEventRow.action == "teleology.row_added",
+                )
+            ).all()
+        )
+
+
+@pytest.mark.parametrize("status", ["draft", "approved"])
+def test_a_draft_goes_beside_what_was_stored_while_it_was_written(
+    client: TestClient,
+    engagement: str,
+    status: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def _llm(*_args: object, **_kwargs: object) -> tuple[dict, str]:
+        rows = [
+            {"functionUnit": unit, "gaps": ["Drafted"]} for unit in (None, "finance")
+        ]
+        return {"rows": rows}, "stub"
+
+    monkeypatch.setattr("agents_router.generate_json", _llm)
+    # The draft reads the process, so somebody has opened it.
+    client.get(f"/api/v1/process/{engagement}/{STREAM}", headers=HEADERS)
+    theirs = _first_goal_row(engagement)
+    theirs.approval_status = status
+    answer = _second_visit(
+        theirs,
+        lambda: client.post(
+            f"/api/v1/agents/{engagement}/{STREAM}/draft-teleology", headers=HEADERS
+        ),
+    )
+
+    assert answer.status_code == 200, answer.text
+    assert [(r["functionUnit"], r["action"]) for r in answer.json()["rows"]] == [
+        (None, "updated" if status == "draft" else "skipped_not_draft"),
+        ("finance", "created"),
+    ]
+    matrix = client.get(f"/api/v1/teleology/{engagement}", headers=HEADERS).json()
+    gaps = {
+        r["functionUnit"]: r["gaps"]
+        for r in matrix["rows"]
+        if r["streamType"] == STREAM
+    }
+    typed = ["Typed by the first visitor"]
+    assert gaps == {
+        None: typed + ["Drafted"] if status == "draft" else typed,
+        "finance": ["Drafted"],
+    }
+
+
+def test_a_draft_keeps_what_is_typed_while_it_is_being_added(
+    client: TestClient, engagement: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def _llm(*_args: object, **_kwargs: object) -> tuple[dict, str]:
+        return {"rows": [{"functionUnit": None, "gaps": ["Drafted"]}]}, "stub"
+
+    monkeypatch.setattr("agents_router.generate_json", _llm)
+    client.get(f"/api/v1/process/{engagement}/{STREAM}", headers=HEADERS)
+    # Both pages were opened before, so the row is stored and nothing is inserted.
+    client.get(f"/api/v1/teleology/{engagement}", headers=HEADERS)
+
+    def _type(session: Session) -> None:
+        row = session.get_one(TeleologyRowDB, _first_goal_row(engagement).id)
+        row.gaps = ["Typed meanwhile"]
+        session.add(row)
+
+    answer = _second_visit(
+        _type,
+        lambda: client.post(
+            f"/api/v1/agents/{engagement}/{STREAM}/draft-teleology", headers=HEADERS
+        ),
+    )
+
+    assert answer.status_code == 200, answer.text
+    with Session(db.engine) as session:
+        stored = session.get_one(TeleologyRowDB, _first_goal_row(engagement).id)
+        assert stored.gaps == ["Typed meanwhile", "Drafted"]
+
+
+def _seed(client: TestClient, engagement_id: str) -> httpx.Response:
+    return client.post(
+        f"/api/v1/process-model/{engagement_id}/{STREAM}/seed-from-baseline",
+        headers=HEADERS,
+    )
+
+
+def test_steps_loaded_during_a_first_visit_keep_its_tags(
+    client: TestClient, engagement: str
+) -> None:
+    visit = _first_process(engagement)
+    visit.element_meta = {"Task_1": {"functionUnit": "finance"}}
+    # `then` needs a share of the engagement's key, which the step write must not hold.
+    answer = _second_visit(
+        visit, lambda: _seed(client, engagement), then=[_first_goal_row(engagement)]
+    )
+
+    assert answer.status_code == 200, answer.text
+    assert answer.json()["steps"]
+    state = client.get(f"/api/v1/process/{engagement}/{STREAM}", headers=HEADERS).json()
+    assert answer.json()["steps"][0]["label"] in state["bpmnXml"]
+    assert state["elementMeta"] == {"Task_1": {"functionUnit": "finance"}}
+    assert state["updatedAt"] != FIRST_STAMP
+
+
+def _add_step_first(engagement_id: str, method_id: str) -> Callable[[Session], None]:
+    """What adding the step "First step" does, up to its commit."""
+
+    def _write(session: Session) -> None:
+        session.get(EngagementRow, engagement_id, with_for_update={"key_share": True})
+        # A method of its own: seeding deletes the ones its old steps used.
+        own = MethodRow(
+            id=f"method-first-{engagement_id}",
+            actor_id=session.get_one(MethodRow, method_id).actor_id,
+            engagement_id=engagement_id,
+            name="First step",
+            created_at=FIRST_STAMP,
+        )
+        session.add(own)
+        session.flush()
+        session.add(
+            ProcessStepRow(
+                id=f"step-first-{engagement_id}",
+                engagement_id=engagement_id,
+                stream_type=STREAM,
+                method_id=own.id,
+                seq=500,
+                label="First step",
+            )
+        )
+        state = session.get_one(ProcessStateRow, (engagement_id, STREAM))
+        state.updated_at = FIRST_STAMP
+        session.add(state)
+
+    return _write
+
+
+@pytest.mark.parametrize("write", ["seed", "import", "add", "change", "delete"])
+def test_two_step_writes_take_turns(
+    client: TestClient, engagement: str, write: str
+) -> None:
+    base = f"/api/v1/process-model/{engagement}/{STREAM}"
+    seeded = _seed(client, engagement).json()["steps"]
+    step = seeded[0]
+    one = f"{base}/steps/{step['id']}"
+    new = {"methodId": step["methodId"], "label": "Second step"}
+    answer = _second_visit(
+        _add_step_first(engagement, step["methodId"]),
+        {
+            "seed": lambda: _seed(client, engagement),
+            "import": lambda: client.post(f"{base}/seed-from-process", headers=HEADERS),
+            "add": lambda: client.post(f"{base}/steps", json=new, headers=HEADERS),
+            "change": lambda: client.patch(
+                one, json={"label": "Second step"}, headers=HEADERS
+            ),
+            "delete": lambda: client.delete(one, headers=HEADERS),
+        }[write],
+    )
+
+    assert answer.status_code == 200, answer.text
+    steps = answer.json()["steps"]
+    replaced = write in ("seed", "import")
+    grown = {"seed": 0, "import": 0, "add": 2, "change": 1, "delete": 0}[write]
+    assert len(steps) == len(seeded) + grown
+    assert len({s["seq"] for s in steps}) == len(steps)
+    xml = client.get(f"/api/v1/process/{engagement}/{STREAM}", headers=HEADERS).json()[
+        "bpmnXml"
+    ]
+    # The stored diagram is made from every step, whoever added it.
+    assert ("First step" in xml) is not replaced
+    assert ("Second step" in xml) is (write in ("add", "change"))
+
+
+def test_a_first_visit_does_not_wait_for_a_step_write(
+    client: TestClient, engagement: str
+) -> None:
+    """Its rows point at the engagement, so FOR UPDATE would hold it up."""
+    with ThreadPoolExecutor(max_workers=1) as pool, Session(db.engine) as writer:
+        _lock_steps(writer, engagement)
+        visit = pool.submit(
+            client.get, f"/api/v1/process/{engagement}/{STREAM}", headers=HEADERS
+        )
+        try:
+            answer = visit.result(timeout=10)
+        finally:
+            writer.rollback()  # or the pool would wait for the visit for ever
+    assert answer.status_code == 200, answer.text

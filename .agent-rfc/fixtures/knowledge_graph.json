@@ -10598,6 +10598,13 @@
       "title": "PB-164 \u2014 two people open a new engagement at once, and both see it"
     },
     {
+      "id": "rfc:designs/pb-165-write-race.md",
+      "node_type": "Guardrail",
+      "pillar": null,
+      "source_file": ".agent-rfc/designs/pb-165-write-race.md",
+      "title": "PB-165 \u2014 two people write the same new thing at once, and nothing is lost"
+    },
+    {
       "id": "rfc:designs/process-gates.md",
       "node_type": "Guardrail",
       "pillar": null,
@@ -11240,6 +11247,13 @@
       "pillar": null,
       "source_file": ".agent-rfc/reviews/pb-164-first-visit-race.md",
       "title": "Review \u2014 PB-164, two first visits at once"
+    },
+    {
+      "id": "rfc:reviews/pb-165-write-race.md",
+      "node_type": "Guardrail",
+      "pillar": null,
+      "source_file": ".agent-rfc/reviews/pb-165-write-race.md",
+      "title": "Review \u2014 PB-165, two writes at once"
     },
     {
       "id": "rfc:reviews/process-gates.md",
@@ -12383,6 +12397,7 @@
         "add_global",
         "delete_global",
         "_step_dicts_for_bpmn",
+        "_lock_steps",
         "_persist_generated_bpmn",
         "_seed_from_tasks",
         "seed_from_baseline",
@@ -12554,7 +12569,8 @@
         "_loaded_stream_types",
         "allowed_function_units",
         "_get_row_or_404",
-        "_blank_row",
+        "blank_row",
+        "insert_missing",
         "get_matrix",
         "update_row",
         "add_function_row",
@@ -13196,7 +13212,19 @@
         "test_two_first_visits_to_the_goals_never_wait_for_each_other",
         "test_the_second_first_visit_to_a_process_gets_the_first_ones_diagram",
         "test_a_first_save_that_loses_the_race_is_kept",
-        "test_a_first_visit_that_is_undone_leaves_the_second_one_whole"
+        "test_a_first_visit_that_is_undone_leaves_the_second_one_whole",
+        "test_adding_a_function_somebody_just_added_returns_theirs",
+        "_added_events",
+        "test_a_draft_goes_beside_what_was_stored_while_it_was_written",
+        "test_a_draft_keeps_what_is_typed_while_it_is_being_added",
+        "_seed",
+        "test_steps_loaded_during_a_first_visit_keep_its_tags",
+        "_add_step_first",
+        "test_two_step_writes_take_turns",
+        "test_a_first_visit_does_not_wait_for_a_step_write",
+        "_llm",
+        "_type",
+        "_write"
       ]
     },
     {

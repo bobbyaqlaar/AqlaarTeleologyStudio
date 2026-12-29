@@ -124,7 +124,7 @@ Note: PB-030 implemented ingest SHACL + class-field runtime gate; Fuseki-native 
 | `engagements_router` | `/api/v1/engagements` | Postgres; per-engagement config from `profiles.py`; triggers Fuseki init on baseline load. `…/{id}/participants` adds, changes and removes people under a row lock and never leaves an engagement without a consultant; `…/{id}/people` finds those who signed in within 12 months |
 | `profiles_router` | `/api/v1/profiles` | Industry profiles (function units + value streams) from `data/profiles/*.json` |
 | `process_router` | `/api/v1/process` | Postgres BPMN + element meta |
-| `process_model_router` | `/api/v1/process-model` | Actor–method model: actors, methods, typed params, steps, globals, dataflow validation; generated BPMN written to `process_states`; `seed-from-process` re-seeds Steps from stored BPMN |
+| `process_model_router` | `/api/v1/process-model` | Actor–method model: actors, methods, typed params, steps, globals, dataflow validation; generated BPMN written to `process_states`; `seed-from-process` re-seeds Steps from stored BPMN; writes to the steps of one engagement take turns |
 | `ontology_router` | `/api/v1/ontology` | Fuseki SPARQL; baseline TTL from disk; `POST` / `PATCH …/classes` add and edit a business concept, `POST …/classes/remove` removes one |
 | `teleology_router` | `/api/v1/teleology` | Postgres matrix |
 | `comments_router` | `/api/v1/comments` | Postgres threads |

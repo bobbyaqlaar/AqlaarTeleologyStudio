@@ -22,7 +22,7 @@ from profiles import FUNCTION_UNIT_LIBRARY
 from pydantic import BaseModel, ConfigDict, Field
 from scope import require_edit_unit
 from sqlalchemy.dialects.postgresql import insert
-from sqlmodel import select
+from sqlmodel import Session, select
 from stream_ids import validate_stream_or_custom
 
 router = APIRouter(
@@ -241,15 +241,12 @@ def _get_row_or_404(session, engagement_id: str, row_id: str) -> TeleologyRowDB:
     return row
 
 
-def _blank_row(
-    *,
-    row_id: str,
-    engagement_id: str,
-    stream_type: str,
-    function_unit: str | None,
+def blank_row(
+    engagement_id: str, stream_type: str, function_unit: str | None
 ) -> TeleologyRowDB:
+    """The empty row for a process, or for one function in it, under its fixed id."""
     return TeleologyRowDB(
-        id=row_id,
+        id=f"tel-{stream_type}-{function_unit or 'stream'}-{engagement_id[-8:]}",
         engagement_id=engagement_id,
         stream_type=stream_type,
         function_unit=function_unit,
@@ -260,6 +257,25 @@ def _blank_row(
         objectives=[],
         approval_status="draft",
         updated_at=_now(),
+    )
+
+
+def insert_missing(session: Session, rows: list[TeleologyRowDB]) -> set[str]:
+    """Store the rows nobody has stored yet; return the ids of those.
+
+    Somebody else may be inserting the same row. This waits for them and skips it
+    (PB-164), so read the rows afterwards. One order for everyone: two calls
+    cannot deadlock.
+    """
+    if not rows:
+        return set()
+    return set(
+        session.execute(
+            insert(TeleologyRowDB)
+            .values([row.model_dump() for row in sorted(rows, key=lambda r: r.id)])
+            .on_conflict_do_nothing(index_elements=["id"])
+            .returning(TeleologyRowDB.id)
+        ).scalars()
     )
 
 
@@ -278,23 +294,11 @@ def get_matrix(engagement_id: str, actor: Actor = ActorDep) -> TeleologyMatrixMo
             row.stream_type for row in rows if row.function_unit is None
         }
         missing = [
-            _blank_row(
-                row_id=f"tel-{stream_type}-stream-{engagement_id[-8:]}",
-                engagement_id=engagement_id,
-                stream_type=stream_type,
-                function_unit=None,
-            ).model_dump()
-            # One order for everyone, so two first visits cannot deadlock.
-            for stream_type in sorted(set(loaded) - existing_stream_rows)
+            blank_row(engagement_id, stream_type, None)
+            for stream_type in set(loaded) - existing_stream_rows
         ]
         if missing:
-            # Another first visit may be inserting the same rows. Wait for it,
-            # skip what it stored, and read what is there (PB-164).
-            session.execute(
-                insert(TeleologyRowDB)
-                .values(missing)
-                .on_conflict_do_nothing(index_elements=["id"])
-            )
+            insert_missing(session, missing)
             session.commit()
             rows = session.exec(in_engagement).all()
 
@@ -386,31 +390,22 @@ def add_function_row(
         if existing:
             return _to_model(existing)
 
-        row = _blank_row(
-            row_id=(
-                f"tel-{payload.stream_type}-{payload.function_unit}-"
-                f"{engagement_id[-8:]}"
-            ),
-            engagement_id=engagement_id,
-            stream_type=payload.stream_type,
-            function_unit=payload.function_unit,
-        )
-        session.add(row)
-        record_audit(
-            session,
-            actor,
-            action="teleology.row_added",
-            artefact_type="teleology_row",
-            artefact_id=row.id,
-            engagement_id=engagement_id,
-            detail={
-                "streamType": payload.stream_type,
-                "functionUnit": payload.function_unit,
-            },
-        )
+        blank = blank_row(engagement_id, payload.stream_type, payload.function_unit)
+        if insert_missing(session, [blank]):
+            record_audit(
+                session,
+                actor,
+                action="teleology.row_added",
+                artefact_type="teleology_row",
+                artefact_id=blank.id,
+                engagement_id=engagement_id,
+                detail={
+                    "streamType": payload.stream_type,
+                    "functionUnit": payload.function_unit,
+                },
+            )
         session.commit()
-        session.refresh(row)
-        return _to_model(row)
+        return _to_model(session.get_one(TeleologyRowDB, blank.id))
 
 
 @router.post("/{engagement_id}/rows/{row_id}/status", response_model=TeleologyRowModel)

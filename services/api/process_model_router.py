@@ -36,6 +36,7 @@ from process_validation import validate_process
 from profiles import FUNCTION_UNIT_LIBRARY
 from pydantic import BaseModel, ConfigDict, Field
 from scope import require_consultant
+from sqlalchemy.dialects.postgresql import insert
 from sqlmodel import Session, select
 from stream_ids import is_custom_stream_type, validate_stream_or_custom
 
@@ -685,8 +686,7 @@ async def add_step(
     validate_stream_or_custom(stream_type)
 
     def _write(session: Session) -> None:
-        if not session.get(EngagementRow, engagement_id):
-            raise HTTPException(status_code=404, detail="Engagement not found")
+        _lock_steps(session, engagement_id)
         if not session.get(MethodRow, payload.method_id):
             raise HTTPException(status_code=404, detail="Method not found")
         existing = _steps_for(session, engagement_id, stream_type)
@@ -729,6 +729,7 @@ async def update_step(
     validate_stream_or_custom(stream_type)
 
     def _write(session: Session) -> None:
+        _lock_steps(session, engagement_id)
         row = session.get(ProcessStepRow, step_id)
         if not row:
             raise HTTPException(status_code=404, detail="Step not found")
@@ -762,6 +763,7 @@ async def delete_step(
     validate_stream_or_custom(stream_type)
 
     def _write(session: Session) -> None:
+        _lock_steps(session, engagement_id)
         row = session.get(ProcessStepRow, step_id)
         if row:
             session.delete(row)
@@ -842,26 +844,41 @@ def _step_dicts_for_bpmn(session, engagement_id: str, stream_type: str) -> list[
     return steps
 
 
+def _lock_steps(session: Session, engagement_id: str) -> EngagementRow:
+    """Take turns with every other step write on this engagement (PB-165).
+
+    Call it before reading any step. Two writes that each read before the other
+    committed doubled the steps, or drew a diagram without the other's step.
+    NO KEY UPDATE (`key_share`): a first visit inserts rows that point at the
+    engagement, and under FOR UPDATE the two could deadlock.
+    """
+    engagement = session.get(
+        EngagementRow, engagement_id, with_for_update={"key_share": True}
+    )
+    if not engagement:
+        raise HTTPException(status_code=404, detail="Engagement not found")
+    return engagement
+
+
 def _persist_generated_bpmn(session, engagement_id: str, stream_type: str) -> None:
     """Write generated BPMN into process_states (file of record). Keeps element_meta."""
     xml = generate_bpmn(
         stream_type, _step_dicts_for_bpmn(session, engagement_id, stream_type)
     )
-    row = session.get(ProcessStateRow, (engagement_id, stream_type))
-    if row:
-        row.bpmn_xml = xml
-        row.updated_at = now_iso()
-        session.add(row)
-    else:
-        session.add(
-            ProcessStateRow(
-                engagement_id=engagement_id,
-                stream_type=stream_type,
-                bpmn_xml=xml,
-                element_meta={},
-                updated_at=now_iso(),
-            )
+    # A first visit stores this row without the engagement lock (PB-165).
+    drawn = {"bpmn_xml": xml, "updated_at": now_iso()}
+    session.execute(
+        insert(ProcessStateRow)
+        .values(
+            engagement_id=engagement_id,
+            stream_type=stream_type,
+            element_meta={},
+            **drawn,
         )
+        .on_conflict_do_update(
+            index_elements=["engagement_id", "stream_type"], set_=drawn
+        )
+    )
 
 
 def _seed_from_tasks(
@@ -952,9 +969,7 @@ async def seed_from_baseline(
     validate_stream_or_custom(stream_type)
 
     def _write(session: Session) -> None:
-        engagement = session.get(EngagementRow, engagement_id)
-        if not engagement:
-            raise HTTPException(status_code=404, detail="Engagement not found")
+        engagement = _lock_steps(session, engagement_id)
         stream_cfg = next(
             (
                 item
@@ -998,8 +1013,7 @@ async def seed_from_process(
     validate_stream_or_custom(stream_type)
 
     def _write(session: Session) -> None:
-        if not session.get(EngagementRow, engagement_id):
-            raise HTTPException(status_code=404, detail="Engagement not found")
+        _lock_steps(session, engagement_id)
         state = session.get(ProcessStateRow, (engagement_id, stream_type))
         if not state or not state.bpmn_xml:
             raise HTTPException(

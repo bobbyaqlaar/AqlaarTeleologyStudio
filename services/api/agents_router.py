@@ -64,7 +64,7 @@ from solutions_router import (
 )
 from sqlmodel import select
 from stream_ids import validate_stream_or_custom
-from teleology_router import add_draft
+from teleology_router import add_draft, blank_row, insert_missing
 
 router = APIRouter(
     prefix="/api/v1/agents",
@@ -272,54 +272,50 @@ async def draft_teleology(
     def _persist_rows():
         # PB-132: in a thread, so a slow DB call cannot stop the whole API.
         with get_session() as session:
-            for drafted in payload.get("rows", []):
-                function_unit = drafted.get("functionUnit") or None
-                existing = session.exec(
-                    select(TeleologyRowDB).where(
-                        TeleologyRowDB.engagement_id == engagement_id,
-                        TeleologyRowDB.stream_type == stream_type,
-                        TeleologyRowDB.function_unit == function_unit,
-                    )
-                ).first()
-
-                if existing and existing.approval_status != "draft":
-                    results.append(
-                        DraftedRowModel(
-                            id=existing.id,
-                            function_unit=function_unit,
-                            action="skipped_not_draft",
-                        )
-                    )
-                    continue
-
-                if existing:
-                    add_draft(existing, drafted)
-                    existing.updated_at = now_iso()
-                    session.add(existing)
-                    results.append(
-                        DraftedRowModel(
-                            id=existing.id,
-                            function_unit=function_unit,
-                            action="updated",
-                        )
-                    )
+            drafts = [
+                (drafted.get("functionUnit") or None, drafted)
+                for drafted in payload.get("rows", [])
+            ]
+            in_process = (
+                TeleologyRowDB.engagement_id == engagement_id,
+                TeleologyRowDB.stream_type == stream_type,
+            )
+            stored = set(
+                session.exec(select(TeleologyRowDB.function_unit).where(*in_process))
+            )
+            created = insert_missing(
+                session,
+                [
+                    blank_row(engagement_id, stream_type, unit)
+                    for unit in {unit for unit, _ in drafts} - stored
+                ],
+            )
+            # PB-165. Read and locked only now: a row may have been written, or
+            # submitted, since the model was asked.
+            rows = {
+                row.function_unit: row
+                for row in session.exec(
+                    select(TeleologyRowDB)
+                    .where(*in_process)
+                    .order_by(TeleologyRowDB.id)
+                    .with_for_update()
+                )
+            }
+            for function_unit, drafted in drafts:
+                row = rows[function_unit]
+                if row.approval_status != "draft":
+                    action = "skipped_not_draft"
                 else:
-                    suffix = f"-{function_unit}" if function_unit else "-stream"
-                    row = TeleologyRowDB(
-                        id=f"tel-{stream_type}{suffix}-{engagement_id[-8:]}",
-                        engagement_id=engagement_id,
-                        stream_type=stream_type,
-                        function_unit=function_unit,
-                        approval_status="draft",
-                        updated_at=now_iso(),
-                    )
                     add_draft(row, drafted)
+                    row.updated_at = now_iso()
                     session.add(row)
-                    results.append(
-                        DraftedRowModel(
-                            id=row.id, function_unit=function_unit, action="created"
-                        )
+                    action = "created" if row.id in created else "updated"
+                    created.discard(row.id)
+                results.append(
+                    DraftedRowModel(
+                        id=row.id, function_unit=function_unit, action=action
                     )
+                )
 
             record_audit(
                 session,
