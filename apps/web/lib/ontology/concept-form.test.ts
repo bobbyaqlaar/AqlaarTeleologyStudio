@@ -4,6 +4,7 @@ import { BackendApiError } from "@/lib/api/backend";
 import {
   changedConceptFields,
   describeConceptFailure,
+  describeRemovalFailure,
   fieldsFromConcept,
 } from "./concept-form";
 import type { OwlClass } from "@/lib/types";
@@ -84,5 +85,27 @@ test("refused by the rules, refused for its name and unavailable differ", () => 
     // The write may have landed before the answer was lost.
     assert.doesNotMatch(down.message, /was not added/);
     assert.match(down.message, /may not have been stored/);
+  }
+});
+
+test("a removal that was refused and one without an answer differ", () => {
+  const inUse = describeRemovalFailure(
+    "Claim",
+    new BackendApiError("“Claim” is in use. Goals: “Pay” (unlink).", 409),
+  );
+  assert.equal(inUse.variant, "warning");
+  assert.equal(inUse.title, "Nothing was removed");
+  assert.equal(inUse.message, "“Claim” is in use. Goals: “Pay” (unlink).");
+
+  for (const error of [
+    new BackendApiError("The data service did not answer.", 503),
+    new BackendApiError("Failed to fetch", 0),
+    new Error("anything else"),
+  ]) {
+    const down = describeRemovalFailure("Claim", error);
+    assert.equal(down.variant, "error");
+    assert.equal(down.title, "Data service unavailable");
+    // It may have been removed before the answer was lost.
+    assert.match(down.message, /“Claim” may or may not have been removed/);
   }
 });

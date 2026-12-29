@@ -2,6 +2,8 @@ import {
   expect,
   test,
   type APIRequestContext,
+  type APIResponse,
+  type Locator,
   type Page,
 } from "@playwright/test";
 import {
@@ -16,7 +18,8 @@ import type { Engagement, OntologyGraph, OwlClass } from "../lib/types";
 
 /**
  * Plan S16 (F3): a consultant adds a business concept to a custom process, and
- * can correct it. No action on the page loses what is typed.
+ * can correct it. No action on the page loses what is typed. PB-156: and can
+ * remove it, while nothing links to it.
  */
 
 const API = endpoint("profiles.e2e.api");
@@ -77,7 +80,7 @@ test.afterEach(async ({ request }) => {
   await deleteEngagement(request, { apiBase: API, headers, engagementId });
 });
 
-const button = (page: Page, name: string) =>
+const button = (page: Page | Locator, name: string) =>
   page.getByRole("button", { name, exact: true });
 const addForm = (page: Page) =>
   page.getByRole("form", { name: "New business concept" });
@@ -113,6 +116,48 @@ async function open(page: Page): Promise<void> {
 async function openAddForm(page: Page): Promise<void> {
   await button(page, "Add business concept").click();
   await expect(newName(page)).toBeFocused();
+}
+
+async function addStakeholder(request: APIRequestContext): Promise<void> {
+  const sam = demoIdentityHeaders("stakeholder");
+  await addParticipant(request, {
+    apiBase: API,
+    headers,
+    engagementId,
+    participant: {
+      userId: sam["X-OTS-User-Id"],
+      displayName: sam["X-OTS-User-Name"],
+      role: "stakeholder",
+      functionUnits: ["sales"],
+    },
+  });
+}
+
+async function becomeStakeholder(page: Page): Promise<void> {
+  await page.getByRole("button", { name: /consultant/i }).click();
+  await page.getByRole("menuitemradio", { name: "Stakeholder" }).click();
+}
+
+/** Calls a data model route of the custom process, past the screen. */
+async function send(
+  request: APIRequestContext,
+  path: string,
+  data: object,
+): Promise<APIResponse> {
+  const reply = await request.post(
+    `${API}/api/v1/ontology/${engagementId}/${CUSTOM}/${path}`,
+    { headers, data },
+  );
+  expect(reply.ok(), await reply.text()).toBe(true);
+  return reply;
+}
+
+async function addClaim(request: APIRequestContext): Promise<OwlClass> {
+  const reply = await send(request, "classes", {
+    label: "Claim",
+    functionUnit: "sales",
+  });
+  return (await reply.json()) as OwlClass;
 }
 
 test("a concept is added to a custom process and is there after a reload", async ({
@@ -350,24 +395,12 @@ test("a function that was removed meanwhile is refused by the rules", async ({
 });
 
 test("a stakeholder is not offered the control", async ({ page, request }) => {
-  const sam = demoIdentityHeaders("stakeholder");
-  await addParticipant(request, {
-    apiBase: API,
-    headers,
-    engagementId,
-    participant: {
-      userId: sam["X-OTS-User-Id"],
-      displayName: sam["X-OTS-User-Name"],
-      role: "stakeholder",
-      functionUnits: ["sales"],
-    },
-  });
+  await addStakeholder(request);
   await open(page);
   // Typed as a consultant: it must not hold someone who cannot save it.
   await openAddForm(page);
   await newName(page).fill("Endorsement");
-  await page.getByRole("button", { name: /consultant/i }).click();
-  await page.getByRole("menuitemradio", { name: "Stakeholder" }).click();
+  await becomeStakeholder(page);
   await expect(
     page.getByText(
       "Custom process — a consultant adds the business concepts here.",
@@ -380,4 +413,172 @@ test("a stakeholder is not offered the control", async ({ page, request }) => {
   await page.getByRole("link", { name: /^O2C/ }).click();
   await expect(page).not.toHaveURL(new RegExp(`${CUSTOM}/ontology$`));
   expect(Object.keys(await stored(request))).toEqual(["Business concept"]);
+});
+
+const removeDialog = (page: Page) =>
+  page.getByRole("dialog", { name: "Remove “Claim”?" });
+
+test("an added concept is removed after a question, and stays gone", async ({
+  page,
+  request,
+}) => {
+  const claim = await addClaim(request);
+  await page.route("**/draft-ontology-links", (route) =>
+    route.fulfill({
+      json: {
+        bpmnLinks: [
+          {
+            classUri: claim.uri,
+            classLabel: "Claim",
+            taskId: "Task_1",
+            taskName: "Register",
+            rationale: "Same thing",
+          },
+        ],
+        conceptMappings: [
+          {
+            classUri: claim.uri,
+            classLabel: "Claim",
+            conceptUri: "http://ots.local/thesaurus/apqc/10.3",
+            conceptLabel: "Maintain assets",
+            rationale: "Same thing",
+          },
+        ],
+        source: "stub",
+      },
+    }),
+  );
+  await open(page);
+  await expect(page.getByRole("tab", { name: "AI (2)" })).toBeVisible();
+  // The concept that came with the process cannot be removed.
+  await listed(page, "Business concept").click();
+  await expect(conceptName(page)).toHaveValue("Business concept");
+  await expect(button(page, "Remove concept")).toHaveCount(0);
+
+  await listed(page, "Claim").click();
+  await conceptName(page).fill("Never saved");
+  await button(page, "Remove concept").click();
+  await expect(removeDialog(page)).toContainText("This cannot be undone.");
+  await expect(removeDialog(page)).toContainText("unsaved changes");
+  await button(removeDialog(page), "Cancel").click();
+  await expect(removeDialog(page)).toBeHidden();
+  await expect(button(page, "Remove concept")).toBeFocused();
+  await expect(conceptName(page)).toHaveValue("Never saved");
+  expect(Object.keys(await stored(request)).sort()).toEqual([
+    "Business concept",
+    "Claim",
+  ]);
+
+  await button(page, "Remove concept").click();
+  // While it runs, it cannot be sent twice or closed.
+  let release = (): void => undefined;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(`${CLASSES_URL}/remove`, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await button(removeDialog(page), "Remove concept").click();
+  await expect(button(removeDialog(page), "Removing…")).toBeDisabled();
+  await expect(button(removeDialog(page), "Cancel")).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await expect(removeDialog(page)).toBeVisible();
+  release();
+
+  const removed = page.getByText("Removed “Claim”.");
+  await expect(removed).toBeInViewport({ ratio: 1 });
+  await expect(removeDialog(page)).toBeHidden();
+  await expect(
+    page.locator("[tabindex='-1']:focus").getByText("Removed “Claim”."),
+  ).toBeVisible();
+  await expect(listed(page, "Claim")).toHaveCount(0);
+  await expect(conceptName(page)).toHaveValue("Business concept");
+  // Nor is a link to it still suggested.
+  await expect(page.getByRole("tab", { name: "AI suggestions" })).toBeVisible();
+  // What was typed for it is gone too, so nothing holds the page.
+  await expect(button(page, "Discard changes")).toHaveCount(0);
+
+  await page.reload();
+  await expect(listed(page, "Business concept")).toBeVisible({
+    timeout: BASELINE_LOAD,
+  });
+  await expect(listed(page, "Claim")).toHaveCount(0);
+  expect(Object.keys(await stored(request))).toEqual(["Business concept"]);
+});
+
+test("a concept in use stays, and the screen says what links to it", async ({
+  page,
+  request,
+}) => {
+  const claim = await addClaim(request);
+  await send(request, "concept-mapping", {
+    classUri: claim.uri,
+    conceptUri: "http://ots.local/thesaurus/apqc/10.3",
+  });
+  await open(page);
+  await listed(page, "Claim").click();
+  const remove = async (): Promise<void> => {
+    await button(page, "Remove concept").click();
+    await button(removeDialog(page), "Remove concept").click();
+    await expect(removeDialog(page)).toBeHidden();
+  };
+
+  await page.route(`${CLASSES_URL}/remove`, (route) =>
+    route.fulfill({
+      status: 503,
+      json: { detail: "The data service did not answer." },
+    }),
+  );
+  await remove();
+  await expect(
+    page.getByRole("alert").filter({ hasText: "may or may not have been" }),
+  ).toBeInViewport({ ratio: 1 });
+  await page.unroute(`${CLASSES_URL}/remove`);
+
+  await remove();
+  await expect(
+    page.getByText(
+      "“Claim” is in use. Thesaurus concepts: “apqc/10.3” (remove the mapping).",
+    ),
+  ).toBeInViewport({ ratio: 1 });
+  await expect(page.getByText("may or may not have been")).toBeHidden();
+  await expect(conceptName(page)).toHaveValue("Claim");
+  expect((await stored(request)).Claim.mappedConcepts).toHaveLength(1);
+
+  await button(page, "Remove concept mapping").click();
+  await expect(page.getByText("Concept mapping removed.")).toBeVisible();
+  await remove();
+  await expect(page.getByText("Removed “Claim”.")).toBeVisible();
+  expect(Object.keys(await stored(request))).toEqual(["Business concept"]);
+});
+
+test("a concept someone else removed leaves the list, and a stakeholder removes none", async ({
+  page,
+  request,
+}) => {
+  const claim = await addClaim(request);
+  await open(page);
+  await listed(page, "Claim").click();
+  await button(page, "Remove concept").click();
+  await send(request, "classes/remove", { uri: claim.uri });
+  await button(removeDialog(page), "Remove concept").click();
+  await expect(
+    page.getByText("This concept was already removed."),
+  ).toBeInViewport({ ratio: 1 });
+  await expect(listed(page, "Claim")).toHaveCount(0);
+
+  await addClaim(request);
+  await addStakeholder(request);
+  await page.reload();
+  await listed(page, "Claim").click({ timeout: BASELINE_LOAD });
+  await expect(button(page, "Remove concept")).toBeVisible();
+  await becomeStakeholder(page);
+  await expect(listed(page, "Claim")).toBeVisible({ timeout: BASELINE_LOAD });
+  await page.keyboard.press("Escape");
+  await listed(page, "Claim").click();
+  // Their function owns it, so they may edit it.
+  await expect(conceptName(page)).toBeEnabled();
+  await expect(conceptName(page)).toHaveValue("Claim");
+  await expect(button(page, "Remove concept")).toHaveCount(0);
 });

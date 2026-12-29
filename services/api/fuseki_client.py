@@ -42,6 +42,10 @@ ALIGNMENTS = "alignments"
 EXACT_MATCH_GRAPHS = (ALIGNMENTS, "dc", "schema")
 
 
+# Only `create_class` in ontology_router makes these, so the URI says that a
+# consultant added the concept. No template uses it (PB-156, tested).
+ADDED_CONCEPT_PREFIX = "http://ots.local/ontology/Concept_"
+
 _THESAURUS_GRAPH_PREFIX = "urn:ots:thesaurus:"
 # In a thesaurus graph: the SHA-256 of the file it was loaded from (PB-155).
 _SOURCE_SHA256 = "http://ots.local/ontology/sourceSha256"
@@ -382,15 +386,8 @@ class FusekiClient:
         class_uri: str,
         concept_uri: str,
     ) -> None:
-        await self.update(
-            f"""
-            PREFIX ots: <http://ots.local/ontology/>
-            INSERT DATA {{
-              GRAPH <{graph_uri}> {{
-                {self._iri(class_uri)} ots:mapsToConcept {self._iri(concept_uri)} .
-              }}
-            }}
-            """
+        await self._insert_if_class(
+            graph_uri, class_uri, f"ots:mapsToConcept {self._iri(concept_uri)}"
         )
 
     async def remove_concept_mapping(
@@ -417,14 +414,27 @@ class FusekiClient:
         teleology_row_id: str,
     ) -> None:
         """Assert that an ontology class supports a teleology row (goal)."""
+        await self._insert_if_class(
+            graph_uri,
+            class_uri,
+            f'ots:supportsGoal "{self._escape(teleology_row_id)}"',
+        )
+
+    async def _insert_if_class(
+        self, graph_uri: str, class_uri: str, link: str, *, before: str = ""
+    ) -> None:
+        """Add a link to a class that is still there; without it, write nothing.
+
+        A link can arrive after its concept was removed (PB-156). ``before`` is
+        an update that runs in the same request, so in the same transaction.
+        """
+        iri = self._iri(class_uri)
         await self.update(
             f"""
-            PREFIX ots: <http://ots.local/ontology/>
-            INSERT DATA {{
-              GRAPH <{graph_uri}> {{
-                {self._iri(class_uri)} ots:supportsGoal "{self._escape(teleology_row_id)}" .
-              }}
-            }}
+            {self._CLASS_PREFIXES}
+            {before}
+            INSERT {{ GRAPH <{graph_uri}> {{ {iri} {link} . }} }}
+            WHERE {{ GRAPH <{graph_uri}> {{ {iri} a owl:Class }} }}
             """
         )
 
@@ -536,6 +546,7 @@ class FusekiClient:
                     "mappedConcepts": [],
                     "supportsGoals": [],
                     "equivalentSeeds": [],
+                    "addedByConsultant": class_uri.startswith(ADDED_CONCEPT_PREFIX),
                 }
 
             bpmn = binding.get("bpmnElement", {}).get("value")
@@ -662,6 +673,60 @@ class FusekiClient:
             """
         )
 
+    async def class_links(
+        self, graph_uri: str, class_uri: str
+    ) -> list[tuple[str, str]]:
+        """(predicate, other end) of everything that links to or from a class.
+
+        Its type, name and owner are its own; any other triple is a link, so a
+        kind of link nobody thought of counts too.
+        """
+        result = await self.query(
+            f"""
+            {self._CLASS_PREFIXES}
+            SELECT DISTINCT ?link ?end WHERE {{
+              {self._links_of(graph_uri, class_uri)}
+            }} ORDER BY ?link ?end
+            """
+        )
+        return [
+            (row["link"]["value"], row["end"]["value"])
+            for row in result["results"]["bindings"]
+        ]
+
+    async def remove_class(
+        self, graph_uri: str, class_uri: str, dead_ends: Sequence[str]
+    ) -> None:
+        """Remove a class, unless something links to it.
+
+        The check is part of the write, as in ``create_class``, so the caller
+        reads back whether it is gone. A link to one of ``dead_ends`` does not
+        count and goes with the class.
+        """
+        iri = self._iri(class_uri)
+        dead = ", ".join(f'"{self._escape(end)}"' for end in dead_ends)
+        await self.update(
+            f"""
+            {self._CLASS_PREFIXES}
+            DELETE {{ GRAPH <{graph_uri}> {{ {iri} ?p ?o }} }}
+            WHERE {{
+              GRAPH <{graph_uri}> {{ {iri} ?p ?o }}
+              FILTER NOT EXISTS {{
+                {self._links_of(graph_uri, class_uri)}
+                FILTER(STR(?end) NOT IN ({dead}))
+              }}
+            }}
+            """
+        )
+
+    def _links_of(self, graph_uri: str, class_uri: str) -> str:
+        iri = self._iri(class_uri)
+        return (
+            f"{{ GRAPH <{graph_uri}> {{ {iri} ?link ?end }} "
+            f"FILTER(?link NOT IN (rdf:type, rdfs:label, ots:functionUnit)) }} "
+            f"UNION {{ GRAPH ?from {{ ?end ?link {iri} }} }}"
+        )
+
     async def name_holder(
         self, label: str, name_graphs: Sequence[str]
     ) -> tuple[str, str] | None:
@@ -679,6 +744,7 @@ class FusekiClient:
         return None
 
     _CLASS_PREFIXES = """
+            PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
             PREFIX ots: <http://ots.local/ontology/>
             PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
             PREFIX owl: <http://www.w3.org/2002/07/owl#>"""
@@ -716,34 +782,18 @@ class FusekiClient:
         class_uri: str,
         bpmn_element_id: str,
     ) -> None:
-        await self.clear_bpmn_link(graph_uri, bpmn_element_id)
-        update = f"""
-        PREFIX ots: <http://ots.local/ontology/>
-
-        INSERT DATA {{
-          GRAPH <{graph_uri}> {{
-            {self._iri(class_uri)} ots:linkedBpmnElement "{self._escape(bpmn_element_id)}" .
-          }}
-        }}
-        """
-        await self.update(update)
-
-    async def clear_bpmn_link(self, graph_uri: str, bpmn_element_id: str) -> None:
-        update = f"""
-        PREFIX ots: <http://ots.local/ontology/>
-
-        DELETE {{
-          GRAPH <{graph_uri}> {{
-            ?class ots:linkedBpmnElement "{self._escape(bpmn_element_id)}" .
-          }}
-        }}
-        WHERE {{
-          GRAPH <{graph_uri}> {{
-            ?class ots:linkedBpmnElement "{self._escape(bpmn_element_id)}" .
-          }}
-        }}
-        """
-        await self.update(update)
+        """Link a step to this class, taking it from the class that had it."""
+        iri = self._iri(class_uri)
+        link = f'ots:linkedBpmnElement "{self._escape(bpmn_element_id)}"'
+        await self._insert_if_class(
+            graph_uri,
+            class_uri,
+            link,
+            before=f"""
+            DELETE {{ GRAPH <{graph_uri}> {{ ?class {link} . }} }}
+            WHERE {{ GRAPH <{graph_uri}> {{ ?class {link} . {iri} a owl:Class }} }} ;
+            """,
+        )
 
     async def remove_class_link(
         self,
@@ -925,27 +975,16 @@ class FusekiClient:
                 400,
             )
         seed_iri, label = await self.resolve_concept_exact_match(concept_uri)
-        await self.update(
-            f"""
-            PREFIX owl: <http://www.w3.org/2002/07/owl#>
-            PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
-            INSERT DATA {{
-              GRAPH <{seeds_uri}> {{
-                <{seed_iri}> a owl:Class ;
-                  rdfs:label "{self._escape(label)}"@en .
-              }}
-            }}
-            """
-        )
-        await self.update(
-            f"""
-            PREFIX owl: <http://www.w3.org/2002/07/owl#>
-            INSERT DATA {{
-              GRAPH <{stream_uri}> {{
-                {self._iri(class_uri)} owl:equivalentClass <{seed_iri}> .
-              }}
-            }}
-            """
+        await self._insert_if_class(
+            stream_uri,
+            class_uri,
+            f"owl:equivalentClass <{seed_iri}>",
+            before=f"""
+            INSERT {{ GRAPH <{seeds_uri}> {{
+              <{seed_iri}> a owl:Class ; rdfs:label "{self._escape(label)}"@en .
+            }} }}
+            WHERE {{ GRAPH <{stream_uri}> {{ {self._iri(class_uri)} a owl:Class }} }} ;
+            """,
         )
 
     async def demote_seed(

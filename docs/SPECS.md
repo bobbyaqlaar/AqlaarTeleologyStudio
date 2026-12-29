@@ -71,7 +71,7 @@ Note: PB-030 implemented ingest SHACL + class-field runtime gate; Fuseki-native 
 | **Engagement** | Client project shell, progress, participants | `engagements`, `value_streams` |
 | **Streams** | Which journeys apply; baseline load per stream | Baseline TTL/BPMN from `data/baselines/{industry}/` |
 | **Process** | BPMN customization, function tags, systems | `process_states.bpmn_xml`, `element_meta` |
-| **Ontology** | OWL graph per stream, adding and editing business concepts, BPMN links, thesaurus map, seed promote | Fuseki stream graph + `urn:ots:engagement:{id}:seeds` |
+| **Ontology** | OWL graph per stream, adding, editing and removing business concepts, BPMN links, thesaurus map, seed promote | Fuseki stream graph + `urn:ots:engagement:{id}:seeds` |
 | **Teleology** | Goals, gaps, ambitions vs org themes | `teleology_rows` |
 | **Discovery** | Current vs desired alignment, evidence join | `GET /alignment/{eng}` |
 | **Solutions** | Stream-scoped options + cross-stream initiatives | `solution_options`, `initiatives` |
@@ -125,7 +125,7 @@ Note: PB-030 implemented ingest SHACL + class-field runtime gate; Fuseki-native 
 | `profiles_router` | `/api/v1/profiles` | Industry profiles (function units + value streams) from `data/profiles/*.json` |
 | `process_router` | `/api/v1/process` | Postgres BPMN + element meta |
 | `process_model_router` | `/api/v1/process-model` | Actor–method model: actors, methods, typed params, steps, globals, dataflow validation; generated BPMN written to `process_states`; `seed-from-process` re-seeds Steps from stored BPMN |
-| `ontology_router` | `/api/v1/ontology` | Fuseki SPARQL; baseline TTL from disk; `POST` / `PATCH …/classes` add and edit a business concept |
+| `ontology_router` | `/api/v1/ontology` | Fuseki SPARQL; baseline TTL from disk; `POST` / `PATCH …/classes` add and edit a business concept, `POST …/classes/remove` removes one |
 | `teleology_router` | `/api/v1/teleology` | Postgres matrix |
 | `comments_router` | `/api/v1/comments` | Postgres threads |
 | `gaps_router` | `/api/v1/gaps` | Postgres process + Fuseki labels + `llm.py` |
@@ -234,6 +234,8 @@ Triples include: `rdfs:label`, `ots:functionUnit`, `ots:precedes`, `ots:linkedBp
 **Business concepts (plan S16).** `POST …/classes` (consultants) and `PATCH …/classes` check the concept with the ingest SHACL shapes, which for one request also accept the functions in the engagement's directory: 422 with the violations. The server makes the URI, `ots:Concept_<uuid>`. A name is unique, ignoring case, across the engagement's loaded or custom, switched-on processes. The check is a `FILTER NOT EXISTS` inside the write, so two people cannot both add it: 409 names the process. When Fuseki does not answer, every ontology route is 503.
 
 **Storage (PB-155).** The dataset `ots-tdb2` is TDB2, on Fuseki's volume. A process's template is copied in when it is first opened and never replaced on its own. A thesaurus graph carries its file's SHA-256 (`ots:sourceSha256`) and is loaded again when the file differs. Subtype checks read the engagement's own graphs and the thesauri. At startup the API clears graphs of engagements whose deletion is audited and whose row is gone.
+
+**Removing one (PB-156).** `POST …/classes/remove` (consultants) answers 204, or 409 with the list while anything links to the concept: any triple about it other than its type, name and owner, any triple that names it, and in Postgres `process_globals`, `method_params` and `connector_field_mappings`. A step or goal link whose target is gone does not count. Only concepts whose URI starts with `ots:Concept_` can be removed; only `POST …/classes` makes those, and the API says so as `addedByConsultant`. The delete repeats the check, and the routes that add a link write nothing when the concept is gone. Postgres and Fuseki share no transaction, so a variable or connector field typed during a removal can keep the old URI.
 
 **Engagement seeds (promoted Schema.org / Dublin Core types, and eTOM concepts for aligned APQC ones):**
 

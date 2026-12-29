@@ -20,9 +20,12 @@ interface OwlClassPanelProps {
   locked: boolean;
   /** The answer to the last button clicked here. */
   message: React.ReactNode;
+  messageRef: React.Ref<HTMLDivElement>;
   onChange: (fields: ConceptFields) => void;
   onSave: () => void;
   onDiscard: () => void;
+  /** Null when this concept cannot be removed by this person. */
+  onRemove: (() => void) | null;
 }
 
 export function OwlClassPanel({
@@ -33,9 +36,11 @@ export function OwlClassPanel({
   unsaved,
   locked,
   message,
+  messageRef,
   onChange,
   onSave,
   onDiscard,
+  onRemove,
 }: OwlClassPanelProps): React.ReactNode {
   if (!owlClass) {
     return (
@@ -73,7 +78,7 @@ export function OwlClassPanel({
         />
 
         {canEdit ? (
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button type="submit" size="sm" disabled={locked || !unsaved}>
               {locked ? "Saving…" : "Save concept"}
             </Button>
@@ -88,6 +93,18 @@ export function OwlClassPanel({
                 Discard changes
               </Button>
             ) : null}
+            {onRemove ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="destructive"
+                className="ml-auto"
+                disabled={locked}
+                onClick={onRemove}
+              >
+                Remove concept
+              </Button>
+            ) : null}
           </div>
         ) : null}
 
@@ -97,7 +114,9 @@ export function OwlClassPanel({
           </p>
         </TechnicalDetails>
       </form>
-      {message}
+      <div ref={messageRef} tabIndex={-1} className="outline-none">
+        {message}
+      </div>
     </div>
   );
 }

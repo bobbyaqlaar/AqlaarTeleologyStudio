@@ -122,7 +122,9 @@ then discovers process, ontology, and teleology on that engagement
 - [ ] Type `Endorsement`, pick a function, **Add concept** → *Added “Endorsement”.*; it is selected. **Reload**: it is still there.
 - [ ] Change its name, then click another concept → *Your changes to … were saved.*
 - [ ] `docker stop ots-fuseki-1`, add one → *Data service unavailable*, text kept. `docker start ots-fuseki-1` and **Reload**: the concepts added before are all there (PB-155).
-- [ ] As a **Stakeholder**: no **Add business concept**.
+- [ ] Map `Endorsement` to a thesaurus concept, then **Remove concept** → confirm → *Nothing was removed*, and the mapping is listed. Remove the mapping, **Remove concept** again → *Removed “Endorsement”.* **Reload**: it is gone (PB-156).
+- [ ] *Business concept*, which came with the process, has no **Remove concept**.
+- [ ] As a **Stakeholder**: no **Add business concept** and no **Remove concept**.
 
 ### 4.6 Teleology
 - [ ] Go to `/engagements/<id>/teleology`.

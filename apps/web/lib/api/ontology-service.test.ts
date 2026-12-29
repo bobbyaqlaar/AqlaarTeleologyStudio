@@ -10,12 +10,13 @@ afterEach(() => {
 });
 
 /** Plan S16: 15 methods and none created a class. A silent removal fails here. */
-test("the service can create a class", () => {
+test("the service can create and remove a class", () => {
+  assert.equal(typeof ontologyService.removeClass, "function");
   assert.equal(typeof ontologyService.createClass, "function");
-  assert.equal(Object.keys(ontologyService).length, 16);
+  assert.equal(Object.keys(ontologyService).length, 17);
 });
 
-test("createClass posts the name and owner, and no URI", async () => {
+test("createClass posts no URI, and removeClass posts only the URI", async () => {
   // A browser that is not signed in, so no Next.js request is needed.
   Object.defineProperty(globalThis, "window", {
     configurable: true,
@@ -37,5 +38,19 @@ test("createClass posts the name and owner, and no URI", async () => {
   assert.deepEqual(JSON.parse(String(sent[0].init?.body)), {
     label: "Endorsement",
     functionUnit: "",
+  });
+
+  globalThis.fetch = async (url, init) => {
+    sent.push({ url: String(url), init });
+    return new Response(null, { status: 204 });
+  };
+  await ontologyService.removeClass("eng-1", "custom-claims", created.uri);
+  assert.match(
+    sent[1].url,
+    /\/api\/v1\/ontology\/eng-1\/custom-claims\/classes\/remove$/,
+  );
+  assert.equal(sent[1].init?.method, "POST");
+  assert.deepEqual(JSON.parse(String(sent[1].init?.body)), {
+    uri: created.uri,
   });
 });

@@ -1,4 +1,5 @@
 """Plan S16 (F3): a consultant adds a business concept, and can correct it.
+PB-156: and can remove it, while nothing links to it.
 
 Everything goes through the routes against a live Fuseki and is read back with
 GET. The owner's answers of 2026-12-28 are pinned here: a name is refused in any
@@ -15,7 +16,10 @@ import pytest
 from fastapi.testclient import TestClient
 
 import ontology_router
-from fuseki_client import FusekiClient, FusekiError
+from bpmn_utils import extract_tasks
+from db import get_session, now_iso
+from db_models import ActorRow, ConnectorMappingRow, MethodParamRow, MethodRow
+from fuseki_client import ADDED_CONCEPT_PREFIX, BASELINE_DIR, FusekiClient, FusekiError
 from main import app
 
 HEADERS = {"X-OTS-Role": "consultant"}
@@ -403,3 +407,395 @@ def test_a_template_that_cannot_be_loaded_is_503(monkeypatch) -> None:
     with pytest.raises(FusekiError) as caught:
         asyncio.run(FusekiClient().load_baseline("urn:test", "o2c"))
     assert caught.value.status_code == 503
+
+
+# --- Removing (PB-156) ----------------------------------------------------------------
+
+APQC = "http://ots.local/thesaurus/apqc/10.3"
+SCHEMA_PRODUCT = "http://ots.local/thesaurus/schema/Product"
+
+
+def _remove(client, eng: str, uri: str, stream: str = CUSTOM, headers=HEADERS):
+    return client.post(
+        f"{_url(eng, stream)}/classes/remove", json={"uri": uri}, headers=headers
+    )
+
+
+def _post(client, eng: str, path: str, stream: str = CUSTOM, **body):
+    reply = client.post(f"{_url(eng, stream)}/{path}", json=body, headers=HEADERS)
+    assert reply.status_code == 200, reply.text
+    return reply
+
+
+def _about(uri: str) -> list[dict]:
+    """Every triple in the store that names the concept, in any graph."""
+    result = asyncio.run(
+        ontology_router.fuseki.query(
+            f"SELECT ?s ?p ?o WHERE {{ GRAPH ?g {{ ?s ?p ?o }} "
+            f"FILTER(?s = <{uri}> || ?o = <{uri}>) }}"
+        )
+    )
+    return result["results"]["bindings"]
+
+
+def _step() -> dict[str, str]:
+    path = ontology_router.fuseki.baseline_path("o2c").with_suffix(".bpmn")
+    return extract_tasks(path.read_text(encoding="utf-8"))[0]
+
+
+def _goal_row(client, eng: str, stream: str) -> str:
+    rows = client.get(f"/api/v1/teleology/{eng}", headers=HEADERS).json()["rows"]
+    row_id = next(row["id"] for row in rows if row["streamType"] == stream)
+    saved = client.patch(
+        f"/api/v1/teleology/{eng}/rows/{row_id}",
+        json={"goals": ["Settle claims in a day"]},
+        headers=HEADERS,
+    )
+    assert saved.status_code == 200, saved.text
+    return row_id
+
+
+def test_an_added_concept_is_removed_and_leaves_nothing(client, eng) -> None:
+    kept = _add(client, eng, "Rider").json()
+    uri = _add(client, eng, "Claim", functionUnit="finance").json()["uri"]
+    assert _about(uri)
+    reply = _remove(client, eng, uri)
+    assert reply.status_code == 204, reply.text
+    assert _about(uri) == []
+    concepts = _concepts(client, eng)
+    assert set(concepts) == {SEED, "Rider"}
+    assert concepts["Rider"] == kept
+    # The name is free again.
+    assert _add(client, eng, "Claim").status_code == 200
+
+
+def test_the_api_says_which_concepts_were_added(client, eng) -> None:
+    added = _add(client, eng, "Claim").json()
+    assert added["addedByConsultant"] is True
+    concepts = _concepts(client, eng)
+    assert concepts["Claim"]["addedByConsultant"] is True
+    assert concepts[SEED]["addedByConsultant"] is False
+
+
+@pytest.mark.parametrize("stream", [CUSTOM, "o2c"])
+def test_a_concept_that_came_with_the_process_stays(client, eng, stream) -> None:
+    before = _concepts(client, eng, stream)
+    concept = next(iter(before.values()))
+    reply = _remove(client, eng, concept["uri"], stream)
+    assert reply.status_code == 409, reply.text
+    assert "came with the process" in reply.json()["detail"]
+    assert _concepts(client, eng, stream) == before
+
+
+def test_no_template_uses_the_uri_of_an_added_concept() -> None:
+    templates = list(BASELINE_DIR.rglob("*.ttl"))
+    assert len(templates) >= 65
+    for path in templates:
+        text = path.read_text(encoding="utf-8")
+        assert ADDED_CONCEPT_PREFIX not in text, path
+        assert "ots:Concept_" not in text, path
+
+
+def test_a_linked_concept_stays_and_every_link_is_named(client, eng) -> None:
+    uri = _add(client, eng, "Claim", "o2c").json()["uri"]
+    step = _step()
+    row_id = _goal_row(client, eng, "o2c")
+    _post(client, eng, "links", "o2c", classUri=uri, bpmnElementId=step["id"])
+    _post(client, eng, "goal-links", "o2c", classUri=uri, teleologyRowId=row_id)
+    concept = {"classUri": uri, "conceptUri": SCHEMA_PRODUCT}
+    _post(client, eng, "concept-mapping", "o2c", **concept)
+    _post(client, eng, "seeds/promote", "o2c", **concept)
+
+    before = _concepts(client, eng, "o2c")
+    refused = _remove(client, eng, uri, "o2c")
+    assert refused.status_code == 409, refused.text
+    assert refused.json()["detail"] == (
+        "“Claim” is in use. "
+        f"Process steps: “{step['name']}” (unlink under Links). "
+        "Goals: “Settle claims in a day” (unlink under Links). "
+        "Thesaurus concepts: “schema/Product” (remove the mapping). "
+        "Engagement seeds: “Product” (demote)."
+    )
+    assert _concepts(client, eng, "o2c") == before
+
+    # Each link alone is enough to refuse, and the last one gone lets it go.
+    undo = [
+        ("links/unlink", {"classUri": uri, "bpmnElementId": step["id"]}),
+        ("goal-links/remove", {"classUri": uri, "teleologyRowId": row_id}),
+        ("seeds/demote", concept),
+        ("concept-mapping/remove", concept),
+    ]
+    for path, body in undo:
+        assert _remove(client, eng, uri, "o2c").status_code == 409
+        _post(client, eng, path, "o2c", **body)
+    assert _remove(client, eng, uri, "o2c").status_code == 204
+    assert _about(uri) == []
+
+
+@pytest.mark.parametrize(
+    ("path", "undo", "says"),
+    [
+        ("links", "links/unlink", "Process steps"),
+        ("goal-links", "goal-links/remove", "Goals"),
+        ("concept-mapping", "concept-mapping/remove", "Thesaurus concepts"),
+    ],
+)
+def test_one_link_of_any_kind_is_enough(client, eng, path, undo, says) -> None:
+    uri = _add(client, eng, "Claim", "o2c").json()["uri"]
+    body = {
+        "links": lambda: {"bpmnElementId": _step()["id"]},
+        "goal-links": lambda: {"teleologyRowId": _goal_row(client, eng, "o2c")},
+        "concept-mapping": lambda: {"conceptUri": APQC},
+    }[path]()
+    _post(client, eng, path, "o2c", classUri=uri, **body)
+    refused = _remove(client, eng, uri, "o2c")
+    assert refused.status_code == 409, refused.text
+    assert says in refused.json()["detail"]
+    _post(client, eng, undo, "o2c", classUri=uri, **body)
+    assert _remove(client, eng, uri, "o2c").status_code == 204
+
+
+def test_a_seed_whose_mapping_is_gone_says_how_to_get_rid_of_it(client, eng) -> None:
+    uri = _add(client, eng, "Claim").json()["uri"]
+    concept = {"classUri": uri, "conceptUri": SCHEMA_PRODUCT}
+    _post(client, eng, "concept-mapping", **concept)
+    _post(client, eng, "seeds/promote", **concept)
+    _post(client, eng, "concept-mapping/remove", **concept)
+    refused = _remove(client, eng, uri)
+    assert refused.status_code == 409, refused.text
+    assert refused.json()["detail"] == (
+        "“Claim” is in use. Engagement seeds: “Product” "
+        "(map its thesaurus concept again, then demote)."
+    )
+
+
+def test_another_concept_that_points_at_it_keeps_it(client, eng) -> None:
+    """No screen makes such a link; a kind nobody thought of must refuse too."""
+    uri = _add(client, eng, "Claim").json()["uri"]
+    seed = _concepts(client, eng)[SEED]["uri"]
+    graph = ontology_router.fuseki.graph_uri(eng, CUSTOM)
+    triples = [
+        f"<{seed}> <http://ots.local/ontology/precedes> <{uri}>",
+        f"<{uri}> <http://ots.local/ontology/somethingNew> <{seed}>",
+    ]
+    for triple in triples:
+        data = f"DATA {{ GRAPH <{graph}> {{ {triple} }} }}"
+        asyncio.run(ontology_router.fuseki.update(f"INSERT {data}"))
+        refused = _remove(client, eng, uri)
+        assert refused.status_code == 409, refused.text
+        assert f"Other links: “{seed.rsplit('/', 1)[-1]}”" in refused.json()["detail"]
+        asyncio.run(ontology_router.fuseki.update(f"DELETE {data}"))
+    assert _remove(client, eng, uri).status_code == 204
+
+
+def test_a_process_variable_of_this_type_keeps_it(client, eng) -> None:
+    uri = _add(client, eng, "Claim").json()["uri"]
+    base = f"/api/v1/process-model/{eng}/{CUSTOM}/globals"
+    added = client.post(
+        base, json={"name": "openClaim", "conceptUri": uri}, headers=HEADERS
+    )
+    assert added.status_code == 200, added.text
+    refused = _remove(client, eng, uri)
+    assert refused.status_code == 409, refused.text
+    assert "Process model: “openClaim”" in refused.json()["detail"]
+    global_id = added.json()["globals"][0]["id"]
+    assert client.delete(f"{base}/{global_id}", headers=HEADERS).status_code == 200
+    assert _remove(client, eng, uri).status_code == 204
+
+
+def test_a_method_parameter_of_this_type_keeps_it(client, eng) -> None:
+    uri = _add(client, eng, "Claim").json()["uri"]
+    with get_session() as session:
+        session.add(
+            ActorRow(
+                id=f"actor-{eng}",
+                engagement_id=eng,
+                name="Clerk",
+                function_unit="sales",
+                created_at=now_iso(),
+            )
+        )
+        session.flush()
+        session.add(
+            MethodRow(
+                id=f"method-{eng}",
+                actor_id=f"actor-{eng}",
+                engagement_id=eng,
+                name="Assess",
+                created_at=now_iso(),
+            )
+        )
+        session.flush()
+        session.add(
+            MethodParamRow(
+                id=f"param-{eng}",
+                method_id=f"method-{eng}",
+                direction="input",
+                name="claim",
+                concept_uri=uri,
+            )
+        )
+        session.commit()
+    refused = _remove(client, eng, uri)
+    assert refused.status_code == 409, refused.text
+    assert "Process model: “Assess: claim”" in refused.json()["detail"]
+
+
+@pytest.mark.parametrize("short", [False, True])
+def test_a_connector_field_mapped_to_it_keeps_it(client, eng, short) -> None:
+    uri = _add(client, eng, "Claim").json()["uri"]
+    mapping_id = f"map-{eng}-{short}"
+    with get_session() as session:
+        session.add(
+            ConnectorMappingRow(
+                id=mapping_id,
+                engagement_id=eng,
+                connector_type="jira",
+                source_field="Issue.claim",
+                target_field=f"ots:{uri.rsplit('/', 1)[-1]}" if short else uri,
+                target_type="owl_class",
+                target_label="Claim",
+                stream_type=CUSTOM,
+            )
+        )
+        session.commit()
+    refused = _remove(client, eng, uri)
+    assert refused.status_code == 409, refused.text
+    assert "Connector fields: “Issue.claim”" in refused.json()["detail"]
+    cleared = client.patch(
+        f"/api/v1/connectors/{eng}/mappings/{mapping_id}",
+        json={"targetField": ""},
+        headers=HEADERS,
+    )
+    assert cleared.status_code == 200, cleared.text
+    assert _remove(client, eng, uri).status_code == 204
+
+
+def test_a_link_to_something_that_is_gone_does_not_keep_it(client, eng) -> None:
+    """The Links tab offers no Unlink for these, so they would hold it for good."""
+    uri = _add(client, eng, "Claim", "o2c").json()["uri"]
+    graph = ontology_router.fuseki.graph_uri(eng, "o2c")
+    asyncio.run(ontology_router.fuseki.set_link(graph, uri, "Task_gone"))
+    other = _goal_row(client, eng, CUSTOM)
+    for row_id in ('tel-"gone', other):
+        asyncio.run(ontology_router.fuseki.set_goal_link(graph, uri, row_id))
+    assert len(_about(uri)) == 5
+    assert _remove(client, eng, uri, "o2c").status_code == 204
+    assert _about(uri) == []
+
+
+def test_a_step_of_another_kind_still_counts(client, eng) -> None:
+    """`extract_tasks` reads plain tasks only; a step can become a user task."""
+    uri = _add(client, eng, "Claim").json()["uri"]
+    graph = ontology_router.fuseki.graph_uri(eng, CUSTOM)
+    with get_session() as session:
+        row = session.get(ontology_router.ProcessStateRow, (eng, CUSTOM))
+        if row is None:
+            row = ontology_router.ProcessStateRow(
+                engagement_id=eng, stream_type=CUSTOM, bpmn_xml="", updated_at=""
+            )
+        row.bpmn_xml = (
+            '<bpmn:userTask id="Task_1" name="Decide" />'
+            '<bpmn:task id="Task_2" name="Check &amp; file" />'
+        )
+        row.updated_at = now_iso()
+        session.add(row)
+        session.commit()
+    for step_id in ("Task_1", "Task_2"):
+        asyncio.run(ontology_router.fuseki.set_link(graph, uri, step_id))
+    refused = _remove(client, eng, uri)
+    assert refused.status_code == 409, refused.text
+    assert "Process steps: “Task_1”, “Check & file” (" in refused.json()["detail"]
+
+
+def test_a_link_made_during_the_removal_keeps_the_concept(
+    client, eng, monkeypatch
+) -> None:
+    uri = _add(client, eng, "Claim").json()["uri"]
+    graph = ontology_router.fuseki.graph_uri(eng, CUSTOM)
+    real = ontology_router.fuseki.remove_class
+
+    async def _late(*args, **kwargs) -> None:
+        await ontology_router.fuseki.set_concept_mapping(graph, uri, APQC)
+        await real(*args, **kwargs)
+
+    monkeypatch.setattr(ontology_router.fuseki, "remove_class", _late)
+    reply = _remove(client, eng, uri)
+    assert reply.status_code == 409, reply.text
+    assert "linked to it just now" in reply.json()["detail"]
+    assert _concepts(client, eng)["Claim"]["mappedConcepts"] == [APQC]
+
+
+def test_a_link_made_after_the_removal_writes_nothing(client, eng) -> None:
+    fuseki = ontology_router.fuseki
+    graph = fuseki.graph_uri(eng, CUSTOM)
+    holder = _add(client, eng, "Rider").json()["uri"]
+    asyncio.run(fuseki.set_link(graph, holder, "Task_1"))
+    uri = _add(client, eng, "Claim").json()["uri"]
+    assert _remove(client, eng, uri).status_code == 204
+
+    asyncio.run(fuseki.set_link(graph, uri, "Task_1"))
+    asyncio.run(fuseki.set_goal_link(graph, uri, "tel-1"))
+    asyncio.run(fuseki.set_concept_mapping(graph, uri, SCHEMA_PRODUCT))
+    assert _about(uri) == []
+    # And the step stays with the concept that has it.
+    assert _concepts(client, eng)["Rider"]["linkedBpmnElements"] == ["Task_1"]
+
+
+def test_a_promote_that_arrives_late_leaves_no_seed(client, eng, monkeypatch) -> None:
+    fuseki = ontology_router.fuseki
+    uri = _add(client, eng, "Claim").json()["uri"]
+    assert _remove(client, eng, uri).status_code == 204
+
+    async def _was_mapped(*_args) -> bool:
+        return True
+
+    monkeypatch.setattr(fuseki, "_class_has_concept_mapping", _was_mapped)
+    asyncio.run(fuseki.promote_seed(eng, CUSTOM, uri, SCHEMA_PRODUCT))
+    assert _about(uri) == []
+    assert asyncio.run(fuseki.graph_triple_count(fuseki.seeds_graph_uri(eng))) == 0
+
+
+def test_removing_twice_says_it_is_already_gone(client, eng) -> None:
+    uri = _add(client, eng, "Claim").json()["uri"]
+    assert _remove(client, eng, uri).status_code == 204
+    again = _remove(client, eng, uri)
+    assert again.status_code == 404, again.text
+    assert again.json()["detail"] == "This concept was already removed."
+
+
+def test_a_concept_is_not_removed_through_another_process(client, eng) -> None:
+    uri = _add(client, eng, "Claim").json()["uri"]
+    assert _remove(client, eng, uri, "o2c").status_code == 404
+    assert "Claim" in _concepts(client, eng)
+
+
+def test_only_a_consultant_removes(client, eng, join) -> None:
+    uri = _add(client, eng, "Claim", functionUnit="sales").json()["uri"]
+    outsider = _remove(client, eng, uri, headers=STAKEHOLDER)
+    assert outsider.status_code == 404, outsider.text
+    join(client, eng, STAKEHOLDER, ["sales"])
+    reply = _remove(client, eng, uri, headers=STAKEHOLDER)
+    assert reply.status_code == 403, reply.text
+    assert "Claim" in _concepts(client, eng)
+
+
+def test_a_removal_checks_the_process_and_the_uri(client, eng) -> None:
+    uri = _add(client, eng, "Claim").json()["uri"]
+    assert _remove(client, eng, uri, "BAD!").status_code == 400
+    escaped = _remove(client, eng, f"{uri}> ?p ?o . <{uri}")
+    assert (escaped.status_code, escaped.json()["detail"]) == (400, "Invalid URI")
+    assert "Claim" in _concepts(client, eng)
+
+
+def test_a_removal_the_store_does_not_answer_is_503(client, eng, monkeypatch) -> None:
+    uri = _add(client, eng, "Claim").json()["uri"]
+
+    async def _fail(*_args, **_kwargs):
+        raise httpx.ConnectError("refused")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(httpx.AsyncClient, "post", _fail)
+        reply = _remove(client, eng, uri)
+    assert reply.status_code == 503, reply.text
+    assert "Claim" in _concepts(client, eng)

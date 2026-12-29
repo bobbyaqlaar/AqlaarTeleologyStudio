@@ -1,17 +1,32 @@
 from __future__ import annotations
 
 import asyncio
+import html
+import re
 import uuid
 from dataclasses import dataclass
 
 from audit import Actor, ActorDep
 from db import get_session
-from db_models import EngagementRow, ProcessStateRow
+from db_models import (
+    ConnectorMappingRow,
+    EngagementRow,
+    MethodParamRow,
+    MethodRow,
+    ProcessGlobalRow,
+    ProcessStateRow,
+    TeleologyRowDB,
+)
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from membership import gate_engagement_access
 from fastapi.responses import Response
-from fuseki_client import DEFAULT_INDUSTRY, FusekiClient, FusekiError
+from fuseki_client import (
+    ADDED_CONCEPT_PREFIX,
+    DEFAULT_INDUSTRY,
+    FusekiClient,
+    FusekiError,
+)
 from bpmn_utils import extract_tasks
 from process_targets import bpmn_step_status
 from models import (
@@ -25,12 +40,14 @@ from models import (
     OntologyGraphResponse,
     OntologyValidateResponse,
     OwlClassModel,
+    RemoveClassRequest,
     ShaclViolationModel,
     ThesaurusConceptModel,
     UnlinkRequest,
     UpdateClassRequest,
 )
 from rdflib import Graph
+from sqlmodel import col, or_, select
 from scope import ConsultantDep, require_consultant, require_edit_element
 from solutions_router import usable_streams
 from stream_ids import (
@@ -336,7 +353,7 @@ async def create_class(
     require_consultant(actor, "Only consultants may add business concepts")
     _validate_stream(stream_type)
     graph_uri = fuseki.graph_uri(engagement_id, stream_type)
-    class_uri = f"http://ots.local/ontology/Concept_{uuid.uuid4().hex}"
+    class_uri = f"{ADDED_CONCEPT_PREFIX}{uuid.uuid4().hex}"
     label = _one_line(payload.label)
     rules = await asyncio.to_thread(_engagement_rules, engagement_id, stream_type)
     _require_valid_class(rules, class_uri, label, payload.function_unit)
@@ -399,6 +416,161 @@ async def update_class(
         raise HTTPException(status_code=error.status_code, detail=str(error)) from error
 
 
+_OTS = "http://ots.local/ontology/"
+_STEP = f"{_OTS}linkedBpmnElement"
+_GOAL = f"{_OTS}supportsGoal"
+_THESAURUS = f"{_OTS}mapsToConcept"
+_SEED = "http://www.w3.org/2002/07/owl#equivalentClass"
+
+
+@dataclass(frozen=True)
+class _ConceptUse:
+    # What is linked, by kind: (heading, how to take it off, names).
+    kinds: list[tuple[str, str, list[str]]]
+    # Ends of links whose target is gone. They do not count as use.
+    dead_ends: list[str]
+
+
+def _concept_use(
+    engagement_id: str, stream_type: str, uri: str, links: list[tuple[str, str]]
+) -> _ConceptUse:
+    """What keeps a concept, by the names the screens use."""
+    ends: dict[str, list[str]] = {}
+    for predicate, end in links:
+        known = predicate in (_STEP, _GOAL, _THESAURUS, _SEED)
+        ends.setdefault(predicate if known else "", []).append(end)
+
+    xml = _process_xml(engagement_id, stream_type)
+    names = {task["id"]: html.unescape(task["name"]) for task in extract_tasks(xml)}
+    # Any element, not only a plain task: a step can become a user task.
+    ids = set(re.findall(r'\bid="([^"]*)"', xml))
+    steps = [end for end in ends.get(_STEP, []) if end in ids]
+
+    with get_session() as session:
+        goal_rows = session.exec(
+            select(TeleologyRowDB).where(
+                TeleologyRowDB.engagement_id == engagement_id,
+                TeleologyRowDB.stream_type == stream_type,
+                col(TeleologyRowDB.id).in_(ends.get(_GOAL, [])),
+            )
+        ).all()
+        goals = {
+            row.id: (row.goals or ["No goals captured yet"])[0] for row in goal_rows
+        }
+        variables = session.exec(
+            select(ProcessGlobalRow.name).where(
+                ProcessGlobalRow.engagement_id == engagement_id,
+                ProcessGlobalRow.concept_uri == uri,
+            )
+        ).all()
+        params = session.exec(
+            select(MethodRow.name, MethodParamRow.name)
+            .where(MethodParamRow.method_id == MethodRow.id)
+            .where(MethodParamRow.concept_uri == uri)
+            .where(
+                or_(
+                    MethodRow.engagement_id == engagement_id,
+                    col(MethodRow.engagement_id).is_(None),
+                )
+            )
+        ).all()
+        fields = session.exec(
+            select(ConnectorMappingRow.source_field).where(
+                ConnectorMappingRow.engagement_id == engagement_id,
+                ConnectorMappingRow.target_type == "owl_class",
+                # Typed by hand, and the concept list shows the short form.
+                col(ConnectorMappingRow.target_field).in_(
+                    [uri, uri.replace(_OTS, "ots:")]
+                ),
+            )
+        ).all()
+
+    mapped = ends.get(_THESAURUS, [])
+    kinds = [
+        ("Process steps", "unlink under Links", [names.get(s, s) for s in steps]),
+        ("Goals", "unlink under Links", list(goals.values())),
+        (
+            "Thesaurus concepts",
+            "remove the mapping",
+            [end.split("/thesaurus/")[-1] for end in mapped],
+        ),
+        (
+            "Engagement seeds",
+            "demote" if mapped else "map its thesaurus concept again, then demote",
+            [end.rsplit("/", 1)[-1] for end in ends.get(_SEED, [])],
+        ),
+        (
+            "Process model",
+            "remove it or change its type",
+            [*variables, *(f"{method}: {param}" for method, param in params)],
+        ),
+        ("Connector fields", "change the target", list(fields)),
+        (
+            "Other links",
+            "made outside these screens",
+            [end.rsplit("/", 1)[-1] for end in ends.get("", [])],
+        ),
+    ]
+    return _ConceptUse(
+        kinds=[kind for kind in kinds if kind[2]],
+        dead_ends=[
+            *(end for end in ends.get(_STEP, []) if end not in ids),
+            *(end for end in ends.get(_GOAL, []) if end not in goals),
+        ],
+    )
+
+
+@router.post("/{engagement_id}/{stream_type}/classes/remove", status_code=204)
+async def remove_class(
+    engagement_id: str,
+    stream_type: str,
+    payload: RemoveClassRequest,
+    actor: Actor = ActorDep,
+) -> None:
+    """Remove a concept a consultant added, while nothing links to it (PB-156)."""
+    require_consultant(actor, "Only consultants may remove business concepts")
+    _validate_stream(stream_type)
+    graph_uri = fuseki.graph_uri(engagement_id, stream_type)
+
+    try:
+        concept = await fuseki.fetch_class(graph_uri, payload.uri)
+        if not concept:
+            raise HTTPException(
+                status_code=404, detail="This concept was already removed."
+            )
+        label = concept["label"]
+        if not concept["addedByConsultant"]:
+            raise HTTPException(
+                status_code=409,
+                detail=f"“{label}” came with the process. Only a concept that a "
+                "consultant added can be removed.",
+            )
+        use = await asyncio.to_thread(
+            _concept_use,
+            engagement_id,
+            stream_type,
+            payload.uri,
+            await fuseki.class_links(graph_uri, payload.uri),
+        )
+        if use.kinds:
+            listed = " ".join(
+                f"{heading}: {', '.join(f'“{name}”' for name in names)} ({undo})."
+                for heading, undo, names in use.kinds
+            )
+            raise HTTPException(
+                status_code=409, detail=f"“{label}” is in use. {listed}"
+            )
+        await fuseki.remove_class(graph_uri, payload.uri, use.dead_ends)
+        if await fuseki.fetch_class(graph_uri, payload.uri):
+            raise HTTPException(
+                status_code=409,
+                detail=f"Someone linked to it just now, so “{label}” is in use. "
+                "Try again to see what links to it.",
+            )
+    except FusekiError as error:
+        raise HTTPException(status_code=error.status_code, detail=str(error)) from error
+
+
 @router.post(
     "/{engagement_id}/{stream_type}/validate",
     response_model=OntologyValidateResponse,
@@ -428,15 +600,15 @@ async def validate_ontology_stream(
         raise HTTPException(status_code=error.status_code, detail=str(error)) from error
 
 
-def _process_task_ids(engagement_id: str, stream_type: str) -> set[str]:
-    """Ids in the stored process, or in the baseline file when nothing is stored."""
+def _process_xml(engagement_id: str, stream_type: str) -> str:
+    """The stored process, or the baseline file when nothing is stored."""
     with get_session() as session:
         state = session.get(ProcessStateRow, (engagement_id, stream_type))
         if state and state.bpmn_xml:
-            return {task["id"] for task in extract_tasks(state.bpmn_xml)}
+            return state.bpmn_xml
         engagement = session.get(EngagementRow, engagement_id)
         if not engagement:
-            return set()
+            return ""
         stream_cfg = next(
             (
                 item
@@ -447,12 +619,17 @@ def _process_task_ids(engagement_id: str, stream_type: str) -> set[str]:
         )
         origin = stream_cfg.get("origin") if stream_cfg else None
         if origin == "custom" or is_custom_stream_type(stream_type):
-            return set()
+            return ""
         industry = (stream_cfg or {}).get("sourceIndustry") or engagement.industry
     bpmn_path = fuseki.baseline_path(stream_type, str(industry)).with_suffix(".bpmn")
     if not bpmn_path.exists():
-        return set()
-    return {task["id"] for task in extract_tasks(bpmn_path.read_text(encoding="utf-8"))}
+        return ""
+    return bpmn_path.read_text(encoding="utf-8")
+
+
+def _process_task_ids(engagement_id: str, stream_type: str) -> set[str]:
+    xml = _process_xml(engagement_id, stream_type)
+    return {task["id"] for task in extract_tasks(xml)}
 
 
 def _step_function_unit(

@@ -375,6 +375,8 @@ export interface OwlClass {
    * when the server could not read it, absent from an older API.
    */
   promotableConcepts?: string[] | null;
+  /** PB-156: false for a concept that came with the process, which stays. */
+  addedByConsultant?: boolean;
 }
 
 export type ThesaurusFramework =

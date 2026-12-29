@@ -9,7 +9,7 @@ shrinking. It summarises two sources and holds no detail of its own:
   [`superpowers/plans/2026-12-04-workshop-journey-remediation.md`](./superpowers/plans/2026-12-04-workshop-journey-remediation.md),
   16 slices, each heading marked with its landing commit.
 
-**As of 2026-12-29** (measured on `8f08b72` plus the commit that carries this
+**As of 2026-12-29** (measured on `47a641b` plus the commit that carries this
 file). The charts are Mermaid `xychart-beta`, which GitHub renders. In a viewer
 that does not, the History table holds the same numbers. Counts are **rows**, not effort: backlog rows carry no estimate, so a
 P3 research row and a one-line fix each count 1.
@@ -24,7 +24,7 @@ xychart-beta
     x-axis ["07-18", "08-16", "08-17", "08-18", "08-19", "08-20", "08-24", "08-25", "11-23", "11-25", "12-05", "12-09", "12-10", "12-12", "12-20", "12-25", "12-27", "12-28", "12-29"]
     y-axis "Rows" 0 --> 150
     bar [21, 16, 9, 8, 7, 6, 7, 5, 65, 47, 54, 59, 58, 61, 55, 57, 55, 59, 58]
-    line [21, 21, 21, 21, 21, 21, 23, 27, 88, 88, 98, 103, 107, 115, 121, 127, 135, 144, 144]
+    line [21, 21, 21, 21, 21, 21, 23, 27, 88, 88, 98, 103, 107, 115, 121, 127, 135, 144, 145]
 ```
 
 **Bars** = rows in the backlog (left to do). **Line** = backlog + archive (all
@@ -58,14 +58,14 @@ here; never edit it by hand.
 |------|--------|-----:|-----|
 | P0 | In progress | 1 | PB-082 |
 | P0 | Open | 2 | PB-111, PB-001 |
-| P1 | Decided | 4 | PB-108, PB-109, PB-156, PB-105 |
+| P1 | Decided | 3 | PB-108, PB-109, PB-105 |
 | P1 | Open | 13 | PB-052, PB-054, PB-056, PB-059, PB-080, PB-081, PB-083, PB-086, PB-087, PB-088, PB-089, PB-090, PB-091 |
 | P2 | Decided | 1 | PB-099 |
 | P2 | In progress | 2 | PB-104, PB-130 |
-| P2 | Open | 31 | PB-112, PB-113, PB-114, PB-061, PB-065, PB-066, PB-067, PB-068, PB-069, PB-077, PB-078, PB-079, PB-092, PB-093, PB-094, PB-095, PB-096, PB-097, PB-098, PB-102, PB-103, PB-106, PB-107, PB-121, PB-140, PB-145, PB-157, PB-158, PB-159, PB-161, PB-162 |
+| P2 | Open | 32 | PB-112, PB-113, PB-114, PB-061, PB-065, PB-066, PB-067, PB-068, PB-069, PB-077, PB-078, PB-079, PB-092, PB-093, PB-094, PB-095, PB-096, PB-097, PB-098, PB-102, PB-103, PB-106, PB-107, PB-121, PB-140, PB-145, PB-157, PB-158, PB-159, PB-161, PB-162, PB-164 |
 | P3 | Open | 4 | PB-040, PB-041, PB-042, PB-043 |
 | **All** | **in the backlog** | **58** | |
-| | archived | 86 | |
+| | archived | 87 | |
 | | plan slices landed | 16 of 16 | |
 <!-- burndown:status:end -->
 
@@ -90,11 +90,11 @@ here; never edit it by hand.
   at 1g, measured; the VM allotment is the owner's Docker Desktop setting.
 - **Decided by the owner on 2026-12-28:** PB-155 (the data model survives a Fuseki
   restart) and PB-139 (the participant screen) landed the same day. PB-160 (hide
-  people after 12 months) landed on 2026-12-29. PB-156 (a concept in use cannot be
-  removed) is ready to design.
+  people after 12 months) and PB-156 (remove a concept that nothing links to) landed on
+  2026-12-29.
 - **Ready without a decision:** PB-145 (the manual script's § 4 names screens
   that are gone), found by PB-142; PB-140 (carried out of an archived row on
-  2026-12-20); PB-157, PB-158, PB-159, PB-161 and PB-162, found by PB-139; and the review passes the owner asked for
+  2026-12-20); PB-157, PB-158, PB-159, PB-161 and PB-162, found by PB-139; PB-164, found by PB-156; and the review passes the owner asked for
   on the four older records the history log flags (PB-075, PB-118, PB-049,
   PB-050).
 ---
@@ -125,7 +125,7 @@ docs/PRODUCT_ARCHIVE.md`. Chart 1's arrays are this table's columns, in order.
 | 2026-12-25 | `0da9728` + the PB-143 commit | 57 | 70 | 127 | Archived PB-129 (the e2e stub model and one live ollama test); opened PB-141 (the draft-teleology route is bound to a helper) and PB-142 (four e2e specs that assert what the product no longer does), both found by it; archived PB-141 the same day; opened PB-143 (a draft over existing objectives) and PB-144 (the editor opens on another stream's row), both found by it; archived PB-142 (e2e `chromium` has no failure) and opened PB-145 (the manual script's § 4 names screens that are gone); the owner decided PB-143 (a draft goes beside existing objectives) and it was archived, opening PB-146 (gaps, ambitions and themes are still replaced) |
 | 2026-12-27 | `73db057` + the PB-154 commit | 55 | 80 | 135 | The owner decided PB-146 (gaps, ambitions and themes go beside too) and PB-147 (save the open edits first); both archived, with PB-144 (the editor on another stream's row). PB-148 (every other action saves first too) was opened, decided and archived; it opened PB-149 (leaving the page), and PB-150 (the banner is out of view), both decided and archived the same day. PB-151 (the sign-in tests) opened and archived; it opened PB-152 (a signed-out deep link), archived the same day. PB-153 (deploys attempted with nothing set up) and PB-154 (a deploy ignored the web CI) were opened and archived. PB-113 stays open with its type errors at 0 and the app building for production; 14 lint errors are left |
 | 2026-12-28 | `1ab3479` + the PB-163 commit | 59 | 85 | 144 | Archived PB-126 (the curated APQC to eTOM alignments can be promoted, on screen too) and PB-110 (a consultant writes and edits an initiative); plan S16 landed (a consultant adds a business concept), opening PB-155 (the data model is lost when Fuseki restarts; the owner decided it is next) and PB-156 (remove a concept); archived PB-155 and PB-139 (the participant screen), which opened PB-157 to PB-162; opened and archived PB-163 (the tests write to databases of their own); the owner decided PB-156 and PB-160 |
-| 2026-12-29 | `8f08b72` + the PB-160 commit | 58 | 86 | 144 | Archived PB-160 (the picker hides people who have not signed in for 12 months) |
+| 2026-12-29 | `47a641b` + the PB-156 commit | 58 | 87 | 145 | Archived PB-160 (the picker hides people who have not signed in for 12 months) and PB-156 (a consultant removes a concept that nothing links to), which opened PB-164 (two first visits at once) |
 
 ## Plan slices
 

@@ -128,6 +128,18 @@ export const ontologyService = {
     });
   },
 
+  /** Refused with 409 while anything links to the concept (PB-156). */
+  async removeClass(
+    engagementId: string,
+    streamType: string,
+    uri: string,
+  ): Promise<void> {
+    return apiFetch(
+      `/api/v1/ontology/${engagementId}/${streamType}/classes/remove`,
+      { method: "POST", body: JSON.stringify({ uri }) },
+    );
+  },
+
   async validateStream(
     engagementId: string,
     streamType: string,

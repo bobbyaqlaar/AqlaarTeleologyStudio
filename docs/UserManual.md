@@ -224,7 +224,9 @@ Sidebar **Ontology (OWL)** for the active stream.
 - **What the answers mean** — *Refused by the data model rules* (a name is missing or over 200 characters, or the function is not in the engagement's directory), *Not stored* with the reason (for example a taken name), and *Data service unavailable* (your change may not have been stored). In all three your text stays.
 - **Unsaved text is saved first** when you open another concept, add one, validate, or leave the page. If that is refused, nothing else happens and the screen says why.
 - **Validate data model** — checks every concept against the same rules and lists the issues; it changes nothing. Step, goal and thesaurus links are not checked.
-- **Limits** — there is no way to remove a concept yet (PB-156).
+- **Remove concept** (consultants) — on a concept that a consultant added. It asks first, because it cannot be undone. The concepts a process came with, *Business concept* included, have no such button: rename them.
+- **A concept in use is not removed.** The answer lists what links to it: process steps and goals (unlink them under **Links**), thesaurus concepts (remove the mapping), engagement seeds (**Demote**), process variables and method parameters, and connector fields. Take those off, then remove it. If a seed's mapping is already gone, map the same thesaurus concept again, and **Demote** appears.
+- AI solution options that mention a removed concept keep its name.
 
 ### 5.3 Thesaurus mapping
 

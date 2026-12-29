@@ -76,3 +76,30 @@ export function describeConceptFailure(
     violations: [],
   };
 }
+
+/** Why a concept was not removed. Without an answer, it may have been (PB-156). */
+export function describeRemovalFailure(
+  label: string,
+  error: unknown,
+): ConceptFailure {
+  if (
+    error instanceof BackendApiError &&
+    error.status >= 400 &&
+    error.status < 500
+  ) {
+    return {
+      variant: "warning",
+      title: "Nothing was removed",
+      message: error.message,
+      violations: [],
+    };
+  }
+  return {
+    variant: "error",
+    title: "Data service unavailable",
+    message:
+      `The data service did not answer, so “${label}” may or may not have ` +
+      "been removed. Reload the page in a moment to see.",
+    violations: [],
+  };
+}

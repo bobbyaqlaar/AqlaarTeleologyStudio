@@ -43,6 +43,7 @@ import {
   type ConceptFields,
   changedConceptFields,
   describeConceptFailure,
+  describeRemovalFailure,
 } from "@/lib/ontology/concept-form";
 import { resolveEnterpriseFunctions } from "@/lib/constants/function-units";
 import { useSaveOnLeave } from "@/lib/navigation/use-save-on-leave";
@@ -54,6 +55,7 @@ import {
   type ConceptAnswer,
   ConceptAnswerView,
 } from "@/components/ontology/concept-fields";
+import { RemoveConceptDialog } from "@/components/ontology/remove-concept-dialog";
 import { TechnicalDetails } from "@/components/ontology/technical-details";
 import { StatusBanner } from "@/components/shared/status-banner";
 import { Button } from "@/components/ui/button";
@@ -129,6 +131,8 @@ export function OntologyWorkspace({
   const [newConcept, setNewConcept] = useState<ConceptFields | null>(null);
   const [conceptAnswer, setConceptAnswer] = useState<ConceptAnswer | null>(null);
   const [savingConcept, setSavingConcept] = useState(false);
+  const [removing, setRemoving] = useState<OwlClass | null>(null);
+  const conceptAnswerBox = useRef<HTMLDivElement>(null);
   const [validatingStream, setValidatingStream] = useState(false);
   const [linking, setLinking] = useState(false);
   // PB-125: which concept's control is working, so a slow promote looks like a
@@ -658,6 +662,68 @@ export function OntologyWorkspace({
       });
     });
 
+  /** Takes a concept that is gone from the store off the screen too. */
+  const dropConcept = (uri: string): void => {
+    const rest = graph?.classes.filter((item) => item.uri !== uri) ?? [];
+    setGraph((current) =>
+      current
+        ? {
+            ...current,
+            classes: current.classes.filter((item) => item.uri !== uri),
+          }
+        : current,
+    );
+    setSelectedClass(rest[0] ?? null);
+    setBpmnLinkSuggestions((current) =>
+      current.filter((item) => item.classUri !== uri),
+    );
+    setConceptMappingSuggestions((current) =>
+      current.filter((item) => item.classUri !== uri),
+    );
+    setViolations([]);
+    notifyWizardProgressChanged();
+  };
+
+  const handleRemoveConcept = async (concept: OwlClass): Promise<void> => {
+    if (savingConcept) {
+      return;
+    }
+    setSavingConcept(true);
+    setConceptAnswer(null);
+    try {
+      await withSlowNotice(
+        "Removing the concept",
+        () => ontologyService.removeClass(engagementId, streamType, concept.uri),
+        (message) =>
+          setConceptAnswer({
+            place: "concept",
+            variant: "warning",
+            message,
+            violations: [],
+          }),
+      );
+      dropConcept(concept.uri);
+      showConceptAnswer({
+        place: "concept",
+        variant: "success",
+        message: `Removed “${concept.label}”.`,
+        violations: [],
+      });
+    } catch (error: unknown) {
+      if (error instanceof OntologyApiError && error.status === 404) {
+        // Someone else removed it. If the list cannot be read, the answer stays.
+        await refreshGraph().catch(() => undefined);
+      }
+      showConceptAnswer({
+        place: "concept",
+        ...describeRemovalFailure(concept.label, error),
+      });
+    } finally {
+      setSavingConcept(false);
+      setRemoving(null);
+    }
+  };
+
   const selectConcept = async (
     owlClass: OwlClass,
     taskId?: string,
@@ -1067,6 +1133,7 @@ export function OntologyWorkspace({
                 unsaved={conceptChanges !== null}
                 locked={savingConcept}
                 message={answerAt("concept")}
+                messageRef={conceptAnswerBox}
                 onChange={(fields) => {
                   if (selectedClass) {
                     setConceptDraft({ uri: selectedClass.uri, fields });
@@ -1077,7 +1144,22 @@ export function OntologyWorkspace({
                   setConceptAnswer(null);
                   setConceptDraft(null);
                 }}
+                onRemove={
+                  canEditAll && selectedClass?.addedByConsultant
+                    ? () => setRemoving(selectedClass)
+                    : null
+                }
               />
+              {removing ? (
+                <RemoveConceptDialog
+                  label={removing.label}
+                  unsaved={conceptChanges !== null}
+                  removing={savingConcept}
+                  answer={conceptAnswerBox}
+                  onRemove={() => void handleRemoveConcept(removing)}
+                  onClose={() => setRemoving(null)}
+                />
+              ) : null}
               <ThesaurusPanel
                 selectedClass={selectedClass}
                 canEdit={selectedClassEditable}

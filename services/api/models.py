@@ -36,6 +36,8 @@ class OwlClassModel(BaseModel):
     promotable_concepts: list[str] | None = Field(
         default=None, alias="promotableConcepts"
     )
+    # PB-156: False for a concept that came with the process, which stays.
+    added_by_consultant: bool = Field(default=False, alias="addedByConsultant")
 
 
 class OntologyEdgeModel(BaseModel):
@@ -86,6 +88,10 @@ class UpdateClassRequest(BaseModel):
     uri: str
     label: str | None = None
     function_unit: str | None = Field(default=None, alias="functionUnit")
+
+
+class RemoveClassRequest(BaseModel):
+    uri: str
 
 
 class LinkRequest(BaseModel):
