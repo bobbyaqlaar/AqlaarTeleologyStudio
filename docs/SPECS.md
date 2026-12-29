@@ -211,8 +211,8 @@ Host Postgres publishes **`5434`**. If another local stack already binds that po
 |-------|------------|---------|
 | `engagements` / `value_streams` | Engagement create, baseline load, approval | Stepper, review, workshop |
 | `people` | Opening the engagement list or an engagement | People screen (who can be added) |
-| `process_states` | BPMN save, element tag, connector apply, AI tag accept | Process UI, gaps, agents, alignment |
-| `teleology_rows` | Consultant edit, agent draft, option accept | Teleology, alignment, review |
+| `process_states` | First visit to a process, BPMN save, element tag, connector apply, AI tag accept | Process UI, gaps, agents, alignment |
+| `teleology_rows` | First visit to the goals, consultant edit, agent draft, option accept | Teleology, alignment, review |
 | `process_comments` | Workshop parking lot, process comments | Review queue |
 | `solution_options` / `initiatives` | Bridge-gaps / draft-initiatives agents; initiatives also by hand (`edited_by_person`) | Alignment, initiatives, review |
 | `connector_*` | Connect, mapping PATCH, apply | Connectors workspace |

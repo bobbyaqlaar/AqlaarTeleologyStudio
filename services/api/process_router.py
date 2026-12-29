@@ -16,6 +16,7 @@ from membership import gate_engagement_access
 from fuseki_client import FusekiClient
 from pydantic import BaseModel, ConfigDict, Field
 from scope import ConsultantDep, require_consultant, require_edit_element
+from sqlalchemy.dialects.postgresql import insert
 from stream_ids import is_custom_stream_type, validate_stream_or_custom
 
 router = APIRouter(
@@ -135,17 +136,21 @@ def _ensure_state(session, engagement_id: str, stream_type: str) -> ProcessState
             )
         bpmn_xml = bpmn_path.read_text(encoding="utf-8")
 
-    row = ProcessStateRow(
-        engagement_id=engagement_id,
-        stream_type=stream_type,
-        bpmn_xml=bpmn_xml,
-        element_meta={},
-        updated_at=now_iso(),
+    # Another first visit may be inserting the same row. Wait for it, keep what it
+    # stored, and answer with that: the caller quotes its stamp back (PB-164).
+    session.execute(
+        insert(ProcessStateRow)
+        .values(
+            engagement_id=engagement_id,
+            stream_type=stream_type,
+            bpmn_xml=bpmn_xml,
+            element_meta={},
+            updated_at=now_iso(),
+        )
+        .on_conflict_do_nothing(index_elements=["engagement_id", "stream_type"])
     )
-    session.add(row)
     session.commit()
-    session.refresh(row)
-    return row
+    return session.get_one(ProcessStateRow, (engagement_id, stream_type))
 
 
 def _validate(stream_type: str) -> None:

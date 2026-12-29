@@ -6378,6 +6378,11 @@
     },
     {
       "edge_type": "IMPORTS",
+      "source": "services/api/tests/test_first_visit_race.py",
+      "target": "main.py"
+    },
+    {
+      "edge_type": "IMPORTS",
       "source": "services/api/tests/test_fresh_database.py",
       "target": "services/api/tests/conftest.py"
     },
@@ -10586,6 +10591,13 @@
       "title": "PB-163 \u2014 the test suites write to databases of their own"
     },
     {
+      "id": "rfc:designs/pb-164-first-visit-race.md",
+      "node_type": "Guardrail",
+      "pillar": null,
+      "source_file": ".agent-rfc/designs/pb-164-first-visit-race.md",
+      "title": "PB-164 \u2014 two people open a new engagement at once, and both see it"
+    },
+    {
       "id": "rfc:designs/process-gates.md",
       "node_type": "Guardrail",
       "pillar": null,
@@ -11221,6 +11233,13 @@
       "pillar": null,
       "source_file": ".agent-rfc/reviews/pb-163-test-databases.md",
       "title": "Review \u2014 PB-163, the test suites write to databases of their own"
+    },
+    {
+      "id": "rfc:reviews/pb-164-first-visit-race.md",
+      "node_type": "Guardrail",
+      "pillar": null,
+      "source_file": ".agent-rfc/reviews/pb-164-first-visit-race.md",
+      "title": "Review \u2014 PB-164, two first visits at once"
     },
     {
       "id": "rfc:reviews/process-gates.md",
@@ -13160,6 +13179,24 @@
         "test_an_event_with_a_bad_timestamp_is_refused_by_position",
         "test_an_empty_file_is_refused",
         "test_a_refusal_carries_no_file_content"
+      ]
+    },
+    {
+      "id": "services/api/tests/test_first_visit_race.py",
+      "language": "python",
+      "node_type": "CodebaseFile",
+      "symbols": [
+        "client",
+        "engagement",
+        "_first_goal_row",
+        "_first_process",
+        "_wait_until_blocked",
+        "_second_visit",
+        "test_the_second_first_visit_to_the_goals_gets_the_first_ones_rows",
+        "test_two_first_visits_to_the_goals_never_wait_for_each_other",
+        "test_the_second_first_visit_to_a_process_gets_the_first_ones_diagram",
+        "test_a_first_save_that_loses_the_race_is_kept",
+        "test_a_first_visit_that_is_undone_leaves_the_second_one_whole"
       ]
     },
     {

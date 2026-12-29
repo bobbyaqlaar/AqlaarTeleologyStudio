@@ -21,6 +21,7 @@ from org_themes import EMPTY_ORG
 from profiles import FUNCTION_UNIT_LIBRARY
 from pydantic import BaseModel, ConfigDict, Field
 from scope import require_edit_unit
+from sqlalchemy.dialects.postgresql import insert
 from sqlmodel import select
 from stream_ids import validate_stream_or_custom
 
@@ -267,25 +268,35 @@ def get_matrix(engagement_id: str, actor: Actor = ActorDep) -> TeleologyMatrixMo
     with get_session() as session:
         loaded = _loaded_stream_types(session, engagement_id)
 
-        rows = session.exec(
-            select(TeleologyRowDB).where(TeleologyRowDB.engagement_id == engagement_id)
-        ).all()
+        in_engagement = select(TeleologyRowDB).where(
+            TeleologyRowDB.engagement_id == engagement_id
+        )
+        rows = session.exec(in_engagement).all()
 
         # Auto-create the stream-level row for loaded streams that lack one
         existing_stream_rows = {
             row.stream_type for row in rows if row.function_unit is None
         }
-        for stream_type in loaded:
-            if stream_type not in existing_stream_rows:
-                new_row = _blank_row(
-                    row_id=f"tel-{stream_type}-stream-{engagement_id[-8:]}",
-                    engagement_id=engagement_id,
-                    stream_type=stream_type,
-                    function_unit=None,
-                )
-                session.add(new_row)
-                rows = list(rows) + [new_row]
-        session.commit()
+        missing = [
+            _blank_row(
+                row_id=f"tel-{stream_type}-stream-{engagement_id[-8:]}",
+                engagement_id=engagement_id,
+                stream_type=stream_type,
+                function_unit=None,
+            ).model_dump()
+            # One order for everyone, so two first visits cannot deadlock.
+            for stream_type in sorted(set(loaded) - existing_stream_rows)
+        ]
+        if missing:
+            # Another first visit may be inserting the same rows. Wait for it,
+            # skip what it stored, and read what is there (PB-164).
+            session.execute(
+                insert(TeleologyRowDB)
+                .values(missing)
+                .on_conflict_do_nothing(index_elements=["id"])
+            )
+            session.commit()
+            rows = session.exec(in_engagement).all()
 
         visible = [row for row in rows if row.stream_type in set(loaded)]
         visible.sort(
