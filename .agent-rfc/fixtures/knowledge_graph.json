@@ -6503,6 +6503,11 @@
     },
     {
       "edge_type": "IMPORTS",
+      "source": "services/api/tests/test_process_model_ownership.py",
+      "target": "main.py"
+    },
+    {
+      "edge_type": "IMPORTS",
       "source": "services/api/tests/test_process_model_steps_editable.py",
       "target": "main.py"
     },
@@ -10605,6 +10610,13 @@
       "title": "PB-165 \u2014 two people write the same new thing at once, and nothing is lost"
     },
     {
+      "id": "rfc:designs/pb-166-child-of-its-engagement.md",
+      "node_type": "Guardrail",
+      "pillar": null,
+      "source_file": ".agent-rfc/designs/pb-166-child-of-its-engagement.md",
+      "title": "PB-166 \u2014 a process-model row is reached only through its own engagement"
+    },
+    {
       "id": "rfc:designs/process-gates.md",
       "node_type": "Guardrail",
       "pillar": null,
@@ -11254,6 +11266,13 @@
       "pillar": null,
       "source_file": ".agent-rfc/reviews/pb-165-write-race.md",
       "title": "Review \u2014 PB-165, two writes at once"
+    },
+    {
+      "id": "rfc:reviews/pb-166-child-of-its-engagement.md",
+      "node_type": "Guardrail",
+      "pillar": null,
+      "source_file": ".agent-rfc/reviews/pb-166-child-of-its-engagement.md",
+      "title": "Review \u2014 PB-166, a row is reached only through its own engagement"
     },
     {
       "id": "rfc:reviews/process-gates.md",
@@ -12383,6 +12402,8 @@
         "list_methods",
         "create_method",
         "delete_method",
+        "_in_process",
+        "_usable_in",
         "_steps_for",
         "_globals_for",
         "_LoadedModel",
@@ -13674,6 +13695,27 @@
         "test_unset_admin_url_is_local_compose",
         "test_unset_admin_url_with_no_credential_raises",
         "test_admin_url_honours_the_ci_override"
+      ]
+    },
+    {
+      "id": "services/api/tests/test_process_model_ownership.py",
+      "language": "python",
+      "node_type": "CodebaseFile",
+      "symbols": [
+        "Side",
+        "_side",
+        "client",
+        "mine",
+        "theirs",
+        "test_a_step_is_changed_only_from_its_own_process",
+        "test_a_row_is_deleted_only_from_its_own_process",
+        "test_a_step_cannot_use_another_engagements_method",
+        "test_a_method_cannot_use_another_engagements_actor",
+        "test_a_shared_actor_and_method_work_in_every_engagement",
+        "send",
+        "process",
+        "post",
+        "create"
       ]
     },
     {

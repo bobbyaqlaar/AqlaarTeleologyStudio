@@ -12,6 +12,7 @@ import asyncio
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import TypeVar
 
 from xml.etree import ElementTree as ET
 
@@ -46,6 +47,8 @@ router = APIRouter(
     dependencies=[Depends(gate_engagement_access)],
 )
 fuseki = FusekiClient()
+
+_Row = TypeVar("_Row", ProcessStepRow, ProcessGlobalRow)
 
 
 # --- schemas -------------------------------------------------------------
@@ -440,7 +443,9 @@ def list_methods(
 def create_method(payload: CreateMethodRequest, actor: Actor = ActorDep):
     require_consultant(actor, "Only consultants may manage process-model methods")
     with get_session() as session:
-        if not session.get(ActorRow, payload.actor_id):
+        if not _usable_in(
+            session.get(ActorRow, payload.actor_id), payload.engagement_id
+        ):
             raise HTTPException(status_code=404, detail="Actor not found")
         method_id = f"method-{uuid.uuid4().hex[:8]}"
         session.add(
@@ -491,6 +496,29 @@ def delete_method(method_id: str, actor: Actor = ActorDep):
 
 
 # --- process (steps + globals + validation) ------------------------------
+
+
+def _in_process(
+    session: Session,
+    kind: type[_Row],
+    row_id: str,
+    engagement_id: str,
+    stream_type: str,
+) -> _Row | None:
+    """The step or variable, or nothing when it is not in this process (PB-166).
+
+    The gate checked the engagement in the address, not this id. A row of another
+    engagement must look exactly like one that does not exist.
+    """
+    row = session.get(kind, row_id)
+    if row and (row.engagement_id, row.stream_type) == (engagement_id, stream_type):
+        return row
+    return None
+
+
+def _usable_in(row: ActorRow | MethodRow | None, engagement_id: str | None) -> bool:
+    """A shared actor or method, or this engagement's own (PB-166)."""
+    return row is not None and row.engagement_id in (None, engagement_id)
 
 
 def _steps_for(session, engagement_id: str, stream_type: str) -> list[ProcessStepRow]:
@@ -687,7 +715,7 @@ async def add_step(
 
     def _write(session: Session) -> None:
         _lock_steps(session, engagement_id)
-        if not session.get(MethodRow, payload.method_id):
+        if not _usable_in(session.get(MethodRow, payload.method_id), engagement_id):
             raise HTTPException(status_code=404, detail="Method not found")
         existing = _steps_for(session, engagement_id, stream_type)
         seq = (
@@ -730,7 +758,7 @@ async def update_step(
 
     def _write(session: Session) -> None:
         _lock_steps(session, engagement_id)
-        row = session.get(ProcessStepRow, step_id)
+        row = _in_process(session, ProcessStepRow, step_id, engagement_id, stream_type)
         if not row:
             raise HTTPException(status_code=404, detail="Step not found")
         if payload.seq is not None:
@@ -764,7 +792,7 @@ async def delete_step(
 
     def _write(session: Session) -> None:
         _lock_steps(session, engagement_id)
-        row = session.get(ProcessStepRow, step_id)
+        row = _in_process(session, ProcessStepRow, step_id, engagement_id, stream_type)
         if row:
             session.delete(row)
             session.flush()
@@ -817,7 +845,9 @@ async def delete_global(
     validate_stream_or_custom(stream_type)
 
     def _write(session: Session) -> None:
-        row = session.get(ProcessGlobalRow, global_id)
+        row = _in_process(
+            session, ProcessGlobalRow, global_id, engagement_id, stream_type
+        )
         if row:
             session.delete(row)
             session.commit()
