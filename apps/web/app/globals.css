@@ -39,6 +39,7 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  --color-diagram-canvas: var(--diagram-canvas);
   --color-status-info-surface: var(--status-info-surface);
   --color-status-info-border: var(--status-info-border);
   --color-status-info-foreground: var(--status-info-foreground);
@@ -94,6 +95,9 @@
   --background: var(--gui-paper);
   --foreground: var(--gui-ink);
   --card: oklch(0.995 0.006 95);
+  /* bpmn-js draws in near-black, and a file may bring colours of its own, so
+     the canvas is light in both themes: .dark does not change it (PB-173). */
+  --diagram-canvas: oklch(0.995 0.006 95);
   --card-foreground: var(--gui-ink);
   --popover: oklch(0.995 0.006 95);
   --popover-foreground: var(--gui-ink);

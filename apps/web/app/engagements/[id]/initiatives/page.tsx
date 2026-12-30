@@ -35,8 +35,6 @@ export default async function InitiativesPage({
       breadcrumbs={[
         { label: "Engagements", href: "/engagements" },
         { label: engagement.client, href: `/engagements/${id}` },
-        { label: "Scope & Directory", href: `/engagements/${id}/streams` },
-        { label: "Gap Analysis", href: `/engagements/${id}/alignment` },
         { label: "Initiatives" },
       ]}
       engagementId={engagement.id}

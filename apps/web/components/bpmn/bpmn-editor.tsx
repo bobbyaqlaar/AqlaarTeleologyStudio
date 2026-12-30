@@ -142,7 +142,7 @@ export const BpmnEditor = forwardRef<BpmnEditorHandle, BpmnEditorProps>(
     }, [readOnly]);
 
     return (
-      <div className="relative h-full min-h-[420px] overflow-hidden rounded-lg border border-border bg-card">
+      <div className="relative h-full min-h-[420px] overflow-hidden rounded-lg border border-border bg-diagram-canvas">
         <div ref={containerRef} className="h-full w-full [&_.bjs-powered-by]:hidden" />
         {readOnly ? (
           <div className="absolute right-3 top-3 rounded-md border border-border bg-background/90 px-2 py-1 text-xs text-muted-foreground">

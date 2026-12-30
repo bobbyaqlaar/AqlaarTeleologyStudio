@@ -67,5 +67,5 @@ Gates run:             2026-12-30 on dfdf477 + this change.
                          e2e     --workers=1, both projects: 66 passed in 7.8 min
                          production build: not run, no web file changed
                          burndown: MATCH
-                         Not checked by CI.
+                         CI on `9de006a`, after the push: AgentSmith gates, CI: Web and CI: Python/FastAPI green.
 ```

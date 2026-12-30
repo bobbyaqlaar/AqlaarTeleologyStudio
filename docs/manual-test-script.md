@@ -66,11 +66,16 @@ then discovers process, ontology, and teleology on that engagement
 - [ ] Fill *Engagement name* and *Client*; set *Industry baseline* to
       **Telecom (TM Forum eTOM)**; click **Create and open streams**.
 - [ ] You land on `/engagements/<id>/streams` with five value-stream cards.
+- [ ] In the industry table, the highlighted column starts where *Process family* ends and covers no
+      other column, in a narrow window too (PB-170).
+- [ ] Above the title, *Engagements* and the client name are both links, here and on Target State,
+      Gap Analysis and Initiatives; no other step is named there (PB-174).
 
 ### 4.2 Load the O2C baseline
 - [ ] In the *O2C · Order to Cash* card click **Load baseline**.
 - [ ] Badge flips to **Loaded**; buttons change to **Edit process** / **View stream**.
 - [ ] Click **Edit process** → BPMN editor renders ~20 eTOM tasks in lanes.
+- [ ] Switch to dark mode: the diagram keeps a light background and stays readable (PB-173).
 
 ### 4.3 Tag a task with function + system
 - [ ] In the *Process steps* list (right panel) click **Develop Sales Proposal**.

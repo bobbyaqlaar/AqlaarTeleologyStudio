@@ -148,6 +148,8 @@ Open an engagement, click **Config**. Consultants can edit function units (order
 
 **Exports & audit** card: download PDF, open audit trail.
 
+The path above the page title leads back up, to the engagement and to the list of engagements. The step bar moves between the steps.
+
 ### 3.4 People on an engagement
 
 Creating an engagement adds only you. Only consultants can create one.
@@ -185,6 +187,8 @@ Second tab is **BPMN diagram**: full editable map; `process_states.bpmn_xml` is 
 4. Step changes regenerate and **write** BPMN storage.
 
 ### 4.3 BPMN diagram — customize and tag
+
+The diagram has a light background in dark mode too, so that its lines and labels can be read.
 
 1. Open **BPMN diagram** tab (or `?view=bpmn`).
 2. Click a task on the canvas or **Process steps** list.

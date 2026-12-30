@@ -35,8 +35,6 @@ export default async function AlignmentPage({
       breadcrumbs={[
         { label: "Engagements", href: "/engagements" },
         { label: engagement.client, href: `/engagements/${id}` },
-        { label: "Scope & Directory", href: `/engagements/${id}/streams` },
-        { label: "Target State", href: `/engagements/${id}/teleology` },
         { label: "Gap Analysis" },
       ]}
       engagementId={engagement.id}

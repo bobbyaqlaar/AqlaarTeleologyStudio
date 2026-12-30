@@ -67,7 +67,10 @@ export function AppHeader({
             <div className="h-6 w-px shrink-0 bg-border" aria-hidden />
             <div className="min-w-0 space-y-0.5">
               {visibleCrumbs.length > 0 ? (
-                <AppBreadcrumbs items={visibleCrumbs} />
+                <AppBreadcrumbs
+                  items={visibleCrumbs}
+                  currentHidden={crumbDuplicatesTitle}
+                />
               ) : null}
               {title ? (
                 <h1 className="truncate font-heading text-2xl font-medium tracking-tight">

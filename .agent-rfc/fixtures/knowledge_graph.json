@@ -4033,6 +4033,26 @@
     },
     {
       "edge_type": "IMPORTS",
+      "source": "apps/web/e2e/readable-screens.spec.ts",
+      "target": "apps/web/e2e/lib/api.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/e2e/readable-screens.spec.ts",
+      "target": "apps/web/lib/auth/session.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/e2e/readable-screens.spec.ts",
+      "target": "apps/web/lib/config/endpoints.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/e2e/readable-screens.spec.ts",
+      "target": "apps/web/lib/testing/budgets.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
       "source": "apps/web/e2e/reality-scoped-edit.spec.ts",
       "target": "apps/web/e2e/lib/api.ts"
     },
@@ -4945,6 +4965,31 @@
       "edge_type": "IMPORTS",
       "source": "apps/web/lib/process/xml-save-coalesce.test.ts",
       "target": "apps/web/lib/process/xml-save-coalesce.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/lib/readable-screens.test.ts",
+      "target": "apps/web/components/shell/app-breadcrumbs.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/lib/readable-screens.test.ts",
+      "target": "apps/web/components/shell/app-header.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/lib/readable-screens.test.ts",
+      "target": "apps/web/lib/constants/navigation.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/lib/readable-screens.test.ts",
+      "target": "apps/web/lib/context/role-context.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/lib/readable-screens.test.ts",
+      "target": "apps/web/lib/types/index.ts"
     },
     {
       "edge_type": "IMPORTS",
@@ -6513,6 +6558,11 @@
     },
     {
       "edge_type": "IMPORTS",
+      "source": "services/api/tests/test_bpmn_step_names.py",
+      "target": "main.py"
+    },
+    {
+      "edge_type": "IMPORTS",
       "source": "services/api/tests/test_connector_write_gate.py",
       "target": "services/api/tests/postgres_url.py"
     },
@@ -6673,7 +6723,17 @@
     },
     {
       "edge_type": "IMPORTS",
+      "source": "services/api/tests/test_model_unavailable.py",
+      "target": "main.py"
+    },
+    {
+      "edge_type": "IMPORTS",
       "source": "services/api/tests/test_ontology_add_class.py",
+      "target": "main.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/tests/test_ontology_audit.py",
       "target": "main.py"
     },
     {
@@ -8743,6 +8803,12 @@
       "symbols": []
     },
     {
+      "id": "apps/web/e2e/readable-screens.spec.ts",
+      "language": "typescript",
+      "node_type": "CodebaseFile",
+      "symbols": []
+    },
+    {
       "id": "apps/web/e2e/reality-scoped-edit.spec.ts",
       "language": "typescript",
       "node_type": "CodebaseFile",
@@ -9775,6 +9841,12 @@
       ]
     },
     {
+      "id": "apps/web/lib/readable-screens.test.ts",
+      "language": "typescript",
+      "node_type": "CodebaseFile",
+      "symbols": []
+    },
+    {
       "id": "apps/web/lib/review/queue-status.test.ts",
       "language": "typescript",
       "node_type": "CodebaseFile",
@@ -10363,6 +10435,13 @@
       "pillar": null,
       "source_file": ".agent-rfc/designs/agentsmith-4-1-3-sync.md",
       "title": "AgentSmith 4.1.2 \u2192 4.1.3 (burn-down s71)"
+    },
+    {
+      "id": "rfc:designs/demo-findings.md",
+      "node_type": "Guardrail",
+      "pillar": null,
+      "source_file": ".agent-rfc/designs/demo-findings.md",
+      "title": "PB-170 to PB-176 \u2014 seven problems found while recording the demo"
     },
     {
       "id": "rfc:designs/evals-contract.md",
@@ -11056,6 +11135,13 @@
       "pillar": null,
       "source_file": ".agent-rfc/reviews/agentsmith-4-1-3-sync.md",
       "title": "Review \u2014 agentsmith-4-1-3-sync"
+    },
+    {
+      "id": "rfc:reviews/demo-findings.md",
+      "node_type": "Guardrail",
+      "pillar": null,
+      "source_file": ".agent-rfc/reviews/demo-findings.md",
+      "title": "Review \u2014 PB-170 to PB-176, seven problems found while recording the demo"
     },
     {
       "id": "rfc:reviews/evals-contract.md",
@@ -13215,6 +13301,21 @@
       ]
     },
     {
+      "id": "services/api/tests/test_bpmn_step_names.py",
+      "language": "python",
+      "node_type": "CodebaseFile",
+      "symbols": [
+        "_process",
+        "_parsed",
+        "test_any_name_is_read_as_a_parser_reads_it",
+        "test_other_ways_to_write_it",
+        "test_every_shipped_process_is_read_as_a_parser_reads_it",
+        "test_both_readings_of_a_process_give_the_same_names",
+        "test_the_pdf_export_prints_the_name_and_not_what_it_would_do",
+        "spy"
+      ]
+    },
+    {
       "id": "services/api/tests/test_ci_workflow_refs.py",
       "language": "python",
       "node_type": "CodebaseFile",
@@ -14006,6 +14107,31 @@
       ]
     },
     {
+      "id": "services/api/tests/test_model_unavailable.py",
+      "language": "python",
+      "node_type": "CodebaseFile",
+      "symbols": [
+        "client",
+        "eng",
+        "broken",
+        "graph",
+        "_logged",
+        "test_every_route_that_needs_a_model_is_tried_here",
+        "test_the_screen_gets_one_sentence_and_the_log_gets_both_causes",
+        "test_a_draft_that_goes_on_without_the_model_does_not_say_why_either",
+        "test_a_second_provider_that_answers_does_not_hide_the_first_one_s_failure",
+        "test_a_local_model_s_address_stays_in_the_log_too",
+        "test_a_scheduled_run_records_the_sentence",
+        "ok",
+        "get",
+        "refuse",
+        "_claude",
+        "_classes",
+        "_no_hits",
+        "_down"
+      ]
+    },
+    {
       "id": "services/api/tests/test_ontology_add_class.py",
       "language": "python",
       "node_type": "CodebaseFile",
@@ -14075,6 +14201,47 @@
         "_fail",
         "_late",
         "_was_mapped"
+      ]
+    },
+    {
+      "id": "services/api/tests/test_ontology_audit.py",
+      "language": "python",
+      "node_type": "CodebaseFile",
+      "symbols": [
+        "Graph",
+        "client",
+        "graph",
+        "_load",
+        "_create",
+        "_update",
+        "_remove",
+        "_step",
+        "_link",
+        "_unlink",
+        "_thesaurus",
+        "_map",
+        "_unmap",
+        "_promote",
+        "_demote",
+        "_goal",
+        "_link_goal",
+        "_unlink_goal",
+        "test_a_change_is_recorded_once_and_a_repeat_or_a_refusal_is_not",
+        "test_every_route_that_can_change_the_graph_has_a_case",
+        "test_checking_a_process_changes_and_records_nothing",
+        "test_opening_a_process_for_the_first_time_is_nobody_s_change",
+        "test_a_reload_replaces_the_concepts_and_is_recorded",
+        "test_a_step_taken_from_another_concept_names_that_concept",
+        "test_saving_only_the_function_says_only_that",
+        "test_a_change_that_cannot_be_recorded_says_so",
+        "raw",
+        "ok",
+        "add",
+        "triples",
+        "events",
+        "step",
+        "goal",
+        "_full"
       ]
     },
     {

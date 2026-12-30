@@ -36,7 +36,6 @@ export default async function TeleologyPage({
       breadcrumbs={[
         { label: "Engagements", href: "/engagements" },
         { label: engagement.client, href: `/engagements/${id}` },
-        { label: "Scope & Directory", href: `/engagements/${id}/streams` },
         { label: "Target State" },
       ]}
       engagementId={engagement.id}

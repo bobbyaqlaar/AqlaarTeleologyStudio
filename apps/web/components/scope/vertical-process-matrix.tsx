@@ -172,6 +172,8 @@ export function VerticalProcessMatrix({
       </CardHeader>
 
       <CardContent className="space-y-6">
+        {/* The first column's `min-w-64` is the second one's `left-64`: a table
+            may shrink a cell that has only a width (PB-170). */}
         <div
           className="overflow-x-auto rounded-lg border border-border"
           data-slot="vertical-process-matrix"
@@ -181,7 +183,7 @@ export function VerticalProcessMatrix({
               <tr className="border-b border-border bg-muted/30">
                 <th
                   scope="col"
-                  className="sticky left-0 z-20 w-64 border-r border-border bg-card px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+                  className="sticky left-0 z-20 w-64 min-w-64 border-r border-border bg-card px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground"
                 >
                   Process family
                 </th>
@@ -237,7 +239,7 @@ export function VerticalProcessMatrix({
                   >
                     <th
                       scope="row"
-                      className="sticky left-0 z-20 border-r border-border bg-card px-4 py-3 text-left align-top font-normal"
+                      className="sticky left-0 z-20 w-64 min-w-64 border-r border-border bg-card px-4 py-3 text-left align-top font-normal"
                     >
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between gap-2">

@@ -2,16 +2,16 @@
 
 **Date:** 2026-12-30
 **Branch:** `main`
-**HEAD:** the commit that carries this file (PB-140, a template pack is cloned into an engagement).
-Before it: `dfdf477` and `058783f` (AgentSmith 4.1.3), `ad4af1d` (PB-105, step 7 signs off and hands off), `52fce62` (PB-157, the demo users keep their ids), `ab1e20c` (PB-166, a row is reached only through its own engagement), `0415da8` (PB-165, two writes at once), `fefda49` (PB-164, two first visits at once), `9a986b8` (PB-156, removing a business concept), `47a641b` (PB-160, the picker hides people after 12 months), `8f08b72` (PB-163, test databases of their own), `1ab3479` (PB-139, the participants screen), `8faf320` (PB-155, the stored data model), `747bdb6` (plan S16, adding a business concept), `8e17820` (PB-110, initiatives by hand), `35a5bb0` (PB-126, the curated alignments), `adc346a` (PB-154, a deploy needs the web CI), `73db057` (PB-153, the deploy switch), `bfad28b` (PB-152, the signed-out deep link), `a3804e2` (PB-113, the type errors and the production build), `2c17ef7` (PB-151, the sign-in tests), `158a329` (PB-150, the message beside the buttons), `a8d17e4` (PB-149, leaving saves too), `ad3a716` (the sample client is Zenith Tech), `2ec1310` (PB-148, every action saves first), `965a042` (PB-147 and PB-144, the open editor), `b488af9` (PB-146, the rest of the row), `1052ebd` (PB-143, objectives), `0da9728` (PB-142, e2e), `36dc57e` (PB-141), `146cc00` (PB-129).
-**Remote:** `origin/main` is at `dfdf477` (read after `git fetch`, 2026-12-30);
+**HEAD:** the commit that carries this file (PB-170, PB-173 and PB-174, three screen defects found while recording the demo).
+Before it: `9de006a` (PB-140, a template pack is cloned into an engagement), `dfdf477` and `058783f` (AgentSmith 4.1.3), `ad4af1d` (PB-105, step 7 signs off and hands off), `52fce62` (PB-157, the demo users keep their ids), `ab1e20c` (PB-166, a row is reached only through its own engagement), `0415da8` (PB-165, two writes at once), `fefda49` (PB-164, two first visits at once), `9a986b8` (PB-156, removing a business concept), `47a641b` (PB-160, the picker hides people after 12 months), `8f08b72` (PB-163, test databases of their own), `1ab3479` (PB-139, the participants screen), `8faf320` (PB-155, the stored data model), `747bdb6` (plan S16, adding a business concept), `8e17820` (PB-110, initiatives by hand), `35a5bb0` (PB-126, the curated alignments), `adc346a` (PB-154, a deploy needs the web CI), `73db057` (PB-153, the deploy switch), `bfad28b` (PB-152, the signed-out deep link), `a3804e2` (PB-113, the type errors and the production build), `2c17ef7` (PB-151, the sign-in tests), `158a329` (PB-150, the message beside the buttons), `a8d17e4` (PB-149, leaving saves too), `ad3a716` (the sample client is Zenith Tech), `2ec1310` (PB-148, every action saves first), `965a042` (PB-147 and PB-144, the open editor), `b488af9` (PB-146, the rest of the row), `1052ebd` (PB-143, objectives), `0da9728` (PB-142, e2e), `36dc57e` (PB-141), `146cc00` (PB-129).
+**Remote:** `origin/main` is at `9de006a` (read after `git fetch`, 2026-12-30);
 the commit that carries this file is ahead of it. Measure it, never copy: `git rev-list --count origin/main..HEAD`.
 **Do not push unless asked.**
 
 **CI runs again** (since 2026-12-30). The repository is public for now, so GitHub's
 billing limit no longer stops it; the owner makes it private just before launch.
-`dfdf477` passed all three: AgentSmith gates, CI: Web and CI: Python/FastAPI (read
-with `gh run list`). Everything up to PB-105 is in it.
+`9de006a` passed all three: AgentSmith gates, CI: Web and CI: Python/FastAPI (read
+with `gh run list`). Everything up to PB-140 is in it.
 CI never runs the e2e suite.
 
 **CI is green on GitHub, first time ever (`791f4ed`, read with `gh run
@@ -74,8 +74,9 @@ nine sign-in tests pass (they fail with 401 on a Keycloak container older than t
 **PB-157** the same day: `alex` and `jordan` have fixed ids in the realm file, so recreating the Keycloak container no longer takes them off their engagements.
 **PB-105** the same day: step 7 is **Sign-Off & Handoff** at `/handoff`. It says whether the work is signed off and gives a document pack (PDF) and the accepted initiatives (CSV; `.xlsx` would need a new package).
 **PB-140** the same day: a consultant clones a published template pack into an engagement, through the API only (owner). No real pack can be cloned yet: all 13 are drafts whose licence nobody has verified.
+**PB-170, PB-173, PB-174** the same day: the Step 1 table no longer covers a column, diagrams can be read in dark mode, and the path above the title shows only what the page is inside.
 **Next:**
-PB-108 → PB-109; the four review passes fit anywhere. PB-130's remaining half is the owner's (size the Docker VM,
+PB-171, PB-172, PB-175 and PB-176, the second commit of `.agent-rfc/designs/demo-findings.md` (approved). Then PB-108 → PB-109; the four review passes fit anywhere. PB-130's remaining half is the owner's (size the Docker VM,
 OPERATIONS § 2.4a; it is still 4 GB).
 
 **Progress at a glance: [`docs/BURNDOWN.md`](docs/BURNDOWN.md)**, with charts, the
@@ -185,16 +186,16 @@ Fuseki's thesaurus searches, not drafting, and the journey does not wait for it
 ## 2. Tests and the gates
 
 `docs/review-levers.md` § Repo gates is the authoritative, current list. The
-figures, re-measured 2026-12-30 with PB-140:
+figures, re-measured 2026-12-30 with PB-170 (the API row with PB-140):
 
 | Gate | Reading |
 |------|---------|
-| Unit — `cd apps/web && npm test` | **304 passed** |
+| Unit — `cd apps/web && npm test` | **316 passed** |
 | API — `uv run --with-requirements services/api/requirements.txt --with pytest -- python -m pytest services/api/tests` | **788 passed, 2 skipped** (the opt-in live ollama and Fuseki restart tests) |
 | `npx tsc --noEmit` | **0 errors**, and the ratchet is 0 (PB-113) |
 | `npm run build` in `apps/web` | exit 0; a blocking CI step since PB-113 |
 | `npm run lint` | **14 errors, 8 warnings** against a committed baseline of **14** (PB-120); the residue is PB-113's |
-| `bash .githooks/process-gate kg check` | green — 512 files, 271 guardrails, 1,507 edges |
+| `bash .githooks/process-gate kg check` | green — 514 files, 273 guardrails, 1,516 edges |
 | ruff, as CI pins it — `uv run --with "ruff==0.15.20" -- ruff check .` and `ruff format --check .` | clean, 209 files formatted |
 
 **Two things that will give you a wrong reading if you skip them.**
@@ -220,7 +221,7 @@ figures, re-measured 2026-12-30 with PB-140:
 - The two specs calling `runDemoRecordingFlow` set
   `test.setTimeout(testTimeoutFor(MODEL_STEPS_IN_DEMO_FLOW))` = 360s, and the
   helper refuses to start without it.
-- **Reading, 2026-12-30, both projects, `--workers=1`: 66 passed in 7.8 min** (PB-140; 47 in 10.6 min with PB-155; 13.5 min with plan S16; 40 tests with PB-110).
+- **Reading, 2026-12-30, both projects, `--workers=1`: 69 passed in 8.3 min** (PB-170; 66 in 7.8 min with PB-140; 47 in 10.6 min with PB-155; 13.5 min with plan S16; 40 tests with PB-110).
 - **Reading, 2026-12-27, `--project=chromium --workers=1`: 22 passed in 4.1 min, and the 2 `sso-login` tests passed on their own**
   (PB-150; 21 passed, 2 skipped with PB-149). An earlier run the same day lost
   `seed-promote` to Fuseki being OOM-killed (PB-130), so restart that container
@@ -376,9 +377,8 @@ answer; each needs its own design record:
 16. **Two id-for-label nits** (S14 Pass 11): `#function-unit` shows `sales` where
     the option was picked by `Sales`, and the thesaurus trigger shows `apqc` not
     `APQC PCF`. Two e2e assertions match case-insensitively because of it.
-17. **Declared and unowned**, all from earlier passes: the breadcrumb defect, the
-    alignment heatmap's unreachable rows, gated stepper chips with no
-    `aria-disabled`, the presenter's rail toggles reporting PINNED not ON SCREEN,
+17. **Declared and unowned**, all from earlier passes: the alignment
+    heatmap's unreachable rows, gated stepper chips with no `aria-disabled`, the presenter's rail toggles reporting PINNED not ON SCREEN,
     `DraftActionCard`'s over-claim, an F7 residue in `initiative_draft.py:181`,
     and a private-name import of `bpmn_utils._BPMN_NS`.
 
