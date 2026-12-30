@@ -68,6 +68,8 @@ OTS_OIDC_ISSUER=http://localhost:8081/realms/ots
 
 Keycloak realm import (`infra/keycloak/ots-realm.json`) must set `ots-web` attribute `use.refresh.tokens=true` so refresh tokens are issued. Refresh cookies keep SSO past the access-token TTL until the Keycloak session ends.
 
+**Demo users keep their ids (PB-157).** The Keycloak container has no volume: a recreated one imports that file again. Each user there has a fixed `id`, which is the token's `sub`, so participant records and the audit trail still match the person. Add a person to the file, with an `id` of their own (`uuidgen | tr A-Z a-z`), and to `services/api/tests/test_realm_user_ids.py`; someone added only in the admin console is lost with the container. Do not change an id: that takes the person off their engagements. A container made before 2026-12-30 may hold other ids until it is recreated, so people signed in through it may need adding to their engagements once more.
+
 **Live connectors (PB-001 — operator action when accounts exist):**
 
 Until set, **Connect** on `/engagements/{id}/connectors` returns **503** with a server hint. Instance URL is entered in the UI; credentials stay in `.env`.

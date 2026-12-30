@@ -40,6 +40,7 @@
   ],
   "users": [
     {
+      "id": "e8a3d01e-1f80-46bc-bb33-75d8bb6ab1a2",
       "username": "alex",
       "enabled": true,
       "firstName": "Alex",
@@ -50,6 +51,7 @@
       "realmRoles": ["consultant"]
     },
     {
+      "id": "3dbfbfcb-2157-47ac-be3e-d0b87624afa1",
       "username": "jordan",
       "enabled": true,
       "firstName": "Jordan",

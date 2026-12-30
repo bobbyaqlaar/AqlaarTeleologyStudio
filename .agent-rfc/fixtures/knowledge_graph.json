@@ -10582,6 +10582,13 @@
       "title": "PB-156 \u2014 a consultant removes a business concept"
     },
     {
+      "id": "rfc:designs/pb-157-fixed-user-ids.md",
+      "node_type": "Guardrail",
+      "pillar": null,
+      "source_file": ".agent-rfc/designs/pb-157-fixed-user-ids.md",
+      "title": "PB-157 \u2014 the demo users keep their ids when the Keycloak container is recreated"
+    },
+    {
       "id": "rfc:designs/pb-160-picker-hides-long-absent.md",
       "node_type": "Guardrail",
       "pillar": null,
@@ -11238,6 +11245,13 @@
       "pillar": null,
       "source_file": ".agent-rfc/reviews/pb-156-remove-concept.md",
       "title": "Review \u2014 PB-156, removing a business concept"
+    },
+    {
+      "id": "rfc:reviews/pb-157-fixed-user-ids.md",
+      "node_type": "Guardrail",
+      "pillar": null,
+      "source_file": ".agent-rfc/reviews/pb-157-fixed-user-ids.md",
+      "title": "Review \u2014 PB-157, the demo users keep their ids"
     },
     {
       "id": "rfc:reviews/pb-160-picker-hides-long-absent.md",
@@ -13784,6 +13798,14 @@
         "test_stored_process_can_remove_a_baseline_step",
         "_objective",
         "test_empty_objectives_are_not_a_recorded_teleology"
+      ]
+    },
+    {
+      "id": "services/api/tests/test_realm_user_ids.py",
+      "language": "python",
+      "node_type": "CodebaseFile",
+      "symbols": [
+        "test_every_realm_user_keeps_a_fixed_id"
       ]
     },
     {
