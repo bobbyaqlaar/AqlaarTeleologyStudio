@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BackendApiError } from "@/lib/api/backend";
+import { apiFetch, BackendApiError } from "@/lib/api/backend";
 import {
   changedConceptFields,
   describeConceptFailure,
@@ -108,4 +108,27 @@ test("a removal that was refused and one without an answer differ", () => {
     // It may have been removed before the answer was lost.
     assert.match(down.message, /“Claim” may or may not have been removed/);
   }
+});
+
+test("a change that is saved but not in the audit trail is not called lost", async (t) => {
+  const message = "The change was saved, but it could not be written.";
+  const answer = { detail: { message, saved: true } };
+  // Signed out in a browser.
+  Object.defineProperty(globalThis, "window", {
+    configurable: true,
+    value: { sessionStorage: { getItem: () => null } },
+  });
+  t.after(() => Reflect.deleteProperty(globalThis, "window"));
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json(answer, { status: 500 }),
+  );
+  const error: unknown = await apiFetch("/x").catch((reason: unknown) => reason);
+  const said = {
+    variant: "error",
+    title: "Saved, but not recorded",
+    message,
+    violations: [],
+  };
+  assert.deepEqual(describeConceptFailure("Nothing was changed", error), said);
+  assert.deepEqual(describeRemovalFailure("Claim", error), said);
 });

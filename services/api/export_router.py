@@ -205,7 +205,7 @@ def export_pdf(
             entry = meta.get(task["id"], {})
             rows.append(
                 [
-                    _p(task["name"]),
+                    _p(escape(task["name"])),
                     _p(entry.get("functionUnit") or "—"),
                     _p(", ".join(entry.get("systems", [])) or "—"),
                 ]

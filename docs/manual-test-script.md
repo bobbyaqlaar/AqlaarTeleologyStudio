@@ -99,6 +99,8 @@ then discovers process, ontology, and teleology on that engagement
       *No gaps found.*
 - [ ] **Draft initiatives with AI** with the model down: a **warning** banner
       says *The AI model was unavailable*, even when nothing was drafted.
+- [ ] Any other **Draft with AI** button with the model down: *The AI model is unavailable, so nothing was
+      drafted…*, and no provider name, link or id on the screen. The API log has the reason (PB-172).
 - [ ] **New initiative** (PB-110): Save with no name says so under the buttons;
       with a name, the card reads *Written by hand*. **Edit** an AI draft, type,
       then click **Draft initiatives with AI**: both your initiatives are still
@@ -185,6 +187,8 @@ then discovers process, ontology, and teleology on that engagement
       from §4 is there (engagement.created, stream.baseline_loaded,
       process.element_tagged, teleology.*, stream.approval_changed,
       engagement.exported…), newest first, with actor + detail.
+- [ ] Rename a business concept: one `ontology.concept_changed` entry with the old and the new name. Save it
+      again unchanged: no second entry (PB-175).
 - [ ] CSV download: `.../api/v1/audit/<engagement-id>/export.csv`.
 
 ### 5.3 Gap analysis endpoint directly

@@ -82,7 +82,7 @@ def _exact_steps(block: str) -> list[str]:
         return []
     pieces = listed.group(1).split(", ")
     whole = [
-        bool(re.match(r"[A-Z]\S* ", p) and not re.search(r" (?:and|&|&amp;) ", p))
+        bool(re.match(r"[A-Z]\S* ", p) and not re.search(r" (?:and|&) ", p))
         for p in pieces
     ]
     return [p for i, p in enumerate(pieces) if all(whole[max(i - 1, 0) : i + 2])]

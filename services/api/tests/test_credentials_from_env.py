@@ -117,12 +117,14 @@ def test_fuseki_client_has_no_baked_in_password(
     import fuseki_client
 
     monkeypatch.delenv("FUSEKI_PASSWORD", raising=False)
+    # Put back object for object: a second reload would make a new FusekiError,
+    # which the routers that hold the old one no longer catch.
+    before = dict(vars(fuseki_client))
     try:
         with pytest.raises(RuntimeError, match="FUSEKI_PASSWORD"):
             importlib.reload(fuseki_client)
     finally:
-        monkeypatch.undo()
-        importlib.reload(fuseki_client)
+        vars(fuseki_client).update(before)
     assert fuseki_client.FUSEKI_PASSWORD
 
 

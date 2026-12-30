@@ -65,7 +65,7 @@ Agents need `OPENROUTER_API_KEY` in the repo-root `.env` (loaded by the API). Op
 | `OTS_LLM_PROVIDER` | unset (`hosted`) | `ollama` sends every drafting call to a local model and **disables the fallback**; the API suite sets it, and you may in dev (PB-124). `stub` uses no model: fixed answers that start with `[stub]` and show `(stub)` as their source, for the e2e suite; the API will not start with it unless `ENVIRONMENT` is a dev profile (PB-129). Any other value stops the API from starting |
 | `OTS_OLLAMA_MODEL` | `qwen3:4b` | Local model, when `OTS_LLM_PROVIDER=ollama` |
 
-Without a key, gap analysis still returns heuristic suggestions, and the **Gap suggestions** drawer says *AI unavailable* so they are not mistaken for the model's; drafting buttons show errors.
+Without a key, gap analysis still returns heuristic suggestions, and the **Gap suggestions** drawer says *AI unavailable* so they are not mistaken for the model's; drafting buttons say *The AI model is unavailable, so nothing was drafted. Try again later, or carry on by hand.* The reason is in the API log only (PB-172).
 
 ### 1.5 SSO (optional)
 
@@ -395,7 +395,7 @@ Without credentials, connect returns a clear error (no mock pretend-success).
 The **Handoff** card below the queue says whether the work is signed off: every process that is switched on and loaded is approved. Anyone on the engagement can take two files from it:
 
 - **Download document pack** (PDF): who approved each process and when, the approved target-state rows with their gaps, and the accepted initiatives. What is not approved is left out and counted. Until sign-off every page says *DRAFT - NOT SIGNED OFF*. Something changed after its approval says *Edited after approval*.
-- **Download initiatives** (CSV, opens in Excel): one line for each accepted initiative.
+- **Download initiatives** (CSV, opens in Excel): one line for each accepted initiative. The *Origin* column has the words of the initiative's card: *Written by hand*, *From alignment scores* or *AI draft*, the last two with *, edited* once a person changed it.
 
 ---
 
@@ -412,6 +412,8 @@ Or: `GET /api/v1/engagements/{id}/export.pdf?watermark=CUSTOM`
 `/engagements/{id}/audit` — chronological events with actor, action, detail. **Export CSV** for compliance.
 
 Every mutation (baseline load, tag, agent run, approval) is logged.
+
+Every change to a process's data model is logged too: a concept added, changed or removed, a step, goal or thesaurus concept linked or unlinked, a seed promoted or demoted, a reload. An action that changes nothing is not. If a change is saved but cannot be logged, the screen says so: reload to see the change, and tell the person who looks after the studio.
 
 ---
 

@@ -16,24 +16,35 @@ export const API_BASE = endpointOr(
 );
 
 interface ApiErrorBody {
-  detail?: string | { message?: string; violations?: ShaclViolation[] };
+  detail?:
+    | string
+    | { message?: string; violations?: ShaclViolation[]; saved?: boolean };
 }
 
 export class BackendApiError extends Error {
   readonly status: number;
   readonly violations?: ShaclViolation[];
+  /** The change is stored; what failed came after it (PB-175). */
+  readonly saved: boolean;
 
-  constructor(message: string, status = 0, violations?: ShaclViolation[]) {
+  constructor(
+    message: string,
+    status = 0,
+    violations?: ShaclViolation[],
+    saved = false,
+  ) {
     super(message);
     this.name = "BackendApiError";
     this.status = status;
     this.violations = violations;
+    this.saved = saved;
   }
 }
 
 function parseApiErrorBody(body: ApiErrorBody, fallback: string): {
   detail: string;
   violations?: ShaclViolation[];
+  saved?: boolean;
 } {
   if (typeof body.detail === "string") {
     return { detail: body.detail };
@@ -43,6 +54,7 @@ function parseApiErrorBody(body: ApiErrorBody, fallback: string): {
     return {
       detail: body.detail.message ?? fallback,
       violations: body.detail.violations,
+      saved: body.detail.saved,
     };
   }
 
@@ -101,13 +113,14 @@ async function throwForFailedResponse(response: Response): Promise<void> {
   }
   let detail = response.statusText;
   let violations: ShaclViolation[] | undefined;
+  let saved: boolean | undefined;
   try {
     const body = (await response.json()) as ApiErrorBody;
-    ({ detail, violations } = parseApiErrorBody(body, detail));
+    ({ detail, violations, saved } = parseApiErrorBody(body, detail));
   } catch {
     // ignore parse errors
   }
-  throw new BackendApiError(detail, response.status, violations);
+  throw new BackendApiError(detail, response.status, violations, saved);
 }
 
 async function withClientRefreshRetry<T>(sendOnce: () => Promise<T>): Promise<T> {

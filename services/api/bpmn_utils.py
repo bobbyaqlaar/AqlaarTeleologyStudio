@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+import html
 import re
 from xml.etree import ElementTree as ET
 
-TASK_TAG_RE = re.compile(r"<bpmn:task\s+([^>]*?)/?>")
+# A name may hold a ">", which does not end the tag. Stopping at a "<", and reading
+# a word from its start only, keeps the time linear when the text is broken.
+TASK_TAG_RE = re.compile(r"""<bpmn:task\s((?:[^<>"']|"[^"]*"|'[^']*')*)>""")
+_ATTRIBUTE_RE = re.compile(r"""(?<![\w:.-])([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')""")
 _BPMN_NS = "http://www.omg.org/spec/BPMN/20100524/MODEL"
 
 
@@ -23,17 +27,13 @@ def extract_tasks(
         return _extract_tasks_with_lanes(bpmn_xml)
     tasks: list[dict[str, str]] = []
     for match in TASK_TAG_RE.finditer(bpmn_xml):
-        attrs = match.group(1)
-        id_match = re.search(r'id="([^"]*)"', attrs)
-        name_match = re.search(r'name="([^"]*)"', attrs)
-        if id_match:
-            tid = id_match.group(1)
-            tasks.append(
-                {
-                    "id": tid,
-                    "name": name_match.group(1) if name_match else tid,
-                }
-            )
+        found = {
+            # XML reads a line break in an attribute as a space.
+            key: html.unescape(re.sub(r"[\t\r\n]", " ", double or single))
+            for key, double, single in _ATTRIBUTE_RE.findall(match.group(1))
+        }
+        if "id" in found:
+            tasks.append({"id": found["id"], "name": found.get("name", found["id"])})
     return tasks
 
 

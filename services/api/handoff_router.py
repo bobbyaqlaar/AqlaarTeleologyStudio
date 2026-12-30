@@ -393,6 +393,14 @@ def _safe_cell(value: str) -> str:
     return f"'{value}" if value.startswith(("=", "+", "-", "@", "\t", "\r")) else value
 
 
+def _origin(row: InitiativeRow) -> str:
+    """The words on the initiative card (`initiative-card.tsx`)."""
+    if row.source == "manual":
+        return "Written by hand"
+    drafted = "From alignment scores" if row.source == "heuristic" else "AI draft"
+    return f"{drafted}, edited" if row.edited_by_person else drafted
+
+
 @router.get("/{engagement_id}/initiatives.csv")
 def initiative_sheet(engagement_id: str, actor: Actor = Depends(get_actor)) -> Response:
     handoff = _read(engagement_id, "initiatives.csv", actor)
@@ -408,7 +416,7 @@ def initiative_sheet(engagement_id: str, actor: Actor = Depends(get_actor)) -> R
             "Functions",
             "Combines options",
             *(THEME_LABELS[theme] for theme in ORG_THEMES),
-            "Written by",
+            "Origin",
         ]
     )
     for row in handoff.accepted():
@@ -422,7 +430,7 @@ def initiative_sheet(engagement_id: str, actor: Actor = Depends(get_actor)) -> R
             "; ".join(handoff.function(u) for u in row.function_units or []),
             "; ".join(row.consolidates or []),
             *(str(impact.get(theme) or "") for theme in ORG_THEMES),
-            "Person" if row.edited_by_person else "AI draft",
+            _origin(row),
         ]
         writer.writerow([_safe_cell(cell) for cell in cells])
     # The byte-order mark is how Excel knows the file is UTF-8.

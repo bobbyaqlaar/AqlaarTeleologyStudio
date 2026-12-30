@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import csv
 import io
+import re
 from collections.abc import Iterator
+from pathlib import Path
 
 import httpx
 import pytest
@@ -335,9 +337,57 @@ def test_the_sheet_has_one_line_for_each_accepted_initiative(eng) -> None:
         "Cost": "",
         "Customer experience": "",
         "Time to market": "'-3 weeks",
-        "Written by": "Person",
+        "Origin": "Written by hand",
     }
     assert (second["Initiative"], second["Horizon"]) == ("Later one", "Later")
+
+
+CARD = (
+    Path(__file__).resolve().parents[3]
+    / "apps/web/components/initiatives/initiative-card.tsx"
+)
+SOURCES = ["manual", "heuristic", "openrouter", "claude", "ollama", "stub"]
+
+
+def _on_the_card(source: str, edited: bool) -> str:
+    """The card's own words, read from its code, so the two cannot drift."""
+    body = CARD.read_text().split("function sourceLabel(")[1].split("\n}")[0]
+    rule = re.search(
+        r'if \(source === "manual"\) \{\s*return "([^"]+)";\s*\}\s*'
+        r'const from = source === "heuristic" \? "([^"]+)" : "([^"]+)";\s*'
+        r"return editedByPerson \? `\$\{from\}([^`]+)` : from;",
+        body,
+    )
+    assert rule, "the card's rule changed: change `_origin` and this test with it"
+    by_hand, scores, model, changed = rule.groups()
+    if source == "manual":
+        return by_hand
+    return (scores if source == "heuristic" else model) + (changed if edited else "")
+
+
+def test_the_sheet_says_where_an_initiative_came_from_as_the_card_does(eng) -> None:
+    from db import get_session
+    from db_models import InitiativeRow
+    from sqlmodel import select
+
+    cases = {
+        f"{source} {edited}": (source, edited)
+        for source in SOURCES
+        for edited in (False, True)
+    }
+    for name in cases:
+        eng.initiative("accepted", name=name)
+    with get_session() as session:
+        rows = session.exec(
+            select(InitiativeRow).where(InitiativeRow.engagement_id == eng.id)
+        ).all()
+        for row in rows:
+            row.source, row.edited_by_person = cases[row.name]
+            session.add(row)
+        session.commit()
+    origins = {line["Initiative"]: line["Origin"] for line in eng.sheet()}
+    assert origins == {name: _on_the_card(*case) for name, case in cases.items()}
+    assert len(set(origins.values())) == 5
 
 
 def test_the_files_use_the_client_s_own_names(eng, monkeypatch) -> None:

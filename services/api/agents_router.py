@@ -74,6 +74,17 @@ router = APIRouter(
 fuseki = FusekiClient()
 logger = logging.getLogger(__name__)
 
+
+def _model_unavailable(step: str, cause: LlmUnavailable) -> HTTPException:
+    """No model answered. The cause can name our account, so only the log has it."""
+    logger.warning("%s: no model answered: %s", step, cause)
+    return HTTPException(
+        status_code=502,
+        detail="The AI model is unavailable, so nothing was drafted. "
+        "Try again later, or carry on by hand.",
+    )
+
+
 STRING_LIST = {"type": "array", "items": {"type": "string"}}
 
 DRAFT_SCHEMA = {
@@ -263,9 +274,7 @@ async def draft_teleology(
             SYSTEM_PROMPT, user_prompt, DRAFT_SCHEMA, max_tokens=8192
         )
     except LlmUnavailable as exc:
-        raise HTTPException(
-            status_code=502, detail=f"Drafting agent unavailable: {exc}"
-        ) from exc
+        raise _model_unavailable("Target-state draft", exc) from exc
 
     results: list[DraftedRowModel] = []
 
@@ -538,9 +547,7 @@ async def bridge_gaps(
             max_tokens=8192,
         )
     except LlmUnavailable as exc:
-        raise HTTPException(
-            status_code=502, detail=f"Gap-bridge agent unavailable: {exc}"
-        ) from exc
+        raise _model_unavailable("Gap options", exc) from exc
 
     models: list[SolutionOptionModel] = []
 
@@ -1073,9 +1080,7 @@ async def _run_draft_process_tags(
             TAGS_SYSTEM_PROMPT, user_prompt, TAGS_SCHEMA, max_tokens=8192
         )
     except LlmUnavailable as exc:
-        raise HTTPException(
-            status_code=502, detail=f"Tag-drafting agent unavailable: {exc}"
-        ) from exc
+        raise _model_unavailable("Process tags", exc) from exc
 
     names_by_id = {t["id"]: t["name"] for t in untagged}
     results: list[TagSuggestionModel] = []
@@ -1316,9 +1321,7 @@ async def _run_draft_ontology_links(
             LINKS_SYSTEM_PROMPT, "\n".join(lines), LINKS_SCHEMA, max_tokens=8192
         )
     except LlmUnavailable as exc:
-        raise HTTPException(
-            status_code=502, detail=f"Link-drafting agent unavailable: {exc}"
-        ) from exc
+        raise _model_unavailable("Data-model links", exc) from exc
 
     class_labels = {c["uri"]: c["label"] for c in classes}
     task_names = {t["id"]: t["name"] for t in unlinked_tasks}
@@ -1648,9 +1651,7 @@ async def draft_bpmn_edits(
             max_tokens=8192,
         )
     except LlmUnavailable as exc:
-        raise HTTPException(
-            status_code=502, detail=f"BPMN-edit drafting agent unavailable: {exc}"
-        ) from exc
+        raise _model_unavailable("Diagram edits", exc) from exc
 
     proposals = _normalize_bpmn_edit_proposals(
         payload.get("proposals", []),

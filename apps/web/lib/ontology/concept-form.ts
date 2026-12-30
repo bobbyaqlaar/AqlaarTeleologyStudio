@@ -36,6 +36,18 @@ export interface ConceptFailure {
   violations: ShaclViolation[];
 }
 
+/** The API's own words: only it knows that the change is stored (PB-175). */
+function savedButNotRecorded(error: unknown): ConceptFailure | null {
+  return error instanceof BackendApiError && error.saved
+    ? {
+        variant: "error",
+        title: "Saved, but not recorded",
+        message: error.message,
+        violations: [],
+      }
+    : null;
+}
+
 /**
  * Why a concept was not stored. `undone` says what did not happen, for example
  * "“Claim” was not added".
@@ -67,14 +79,16 @@ export function describeConceptFailure(
       violations: [],
     };
   }
-  return {
-    variant: "error",
-    title: "Data service unavailable",
-    message:
-      "The data service did not answer, so your change may not have been " +
-      "stored. Your text is still here: try again in a moment.",
-    violations: [],
-  };
+  return (
+    savedButNotRecorded(error) ?? {
+      variant: "error",
+      title: "Data service unavailable",
+      message:
+        "The data service did not answer, so your change may not have been " +
+        "stored. Your text is still here: try again in a moment.",
+      violations: [],
+    }
+  );
 }
 
 /** Why a concept was not removed. Without an answer, it may have been (PB-156). */
@@ -94,12 +108,14 @@ export function describeRemovalFailure(
       violations: [],
     };
   }
-  return {
-    variant: "error",
-    title: "Data service unavailable",
-    message:
-      `The data service did not answer, so “${label}” may or may not have ` +
-      "been removed. Reload the page in a moment to see.",
-    violations: [],
-  };
+  return (
+    savedButNotRecorded(error) ?? {
+      variant: "error",
+      title: "Data service unavailable",
+      message:
+        `The data service did not answer, so “${label}” may or may not have ` +
+        "been removed. Reload the page in a moment to see.",
+      violations: [],
+    }
+  );
 }

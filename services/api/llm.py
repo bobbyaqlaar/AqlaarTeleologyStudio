@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import importlib
 import json
+import logging
 import os
 from types import ModuleType
 
@@ -45,6 +46,9 @@ OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 # A model id is not an endpoint, so it is not in apps/web/config/endpoints.json
 # (that file says so itself). Same shape as OPENROUTER_MODEL above.
 OLLAMA_MODEL = os.getenv("OTS_OLLAMA_MODEL") or "qwen3:4b"
+
+
+logger = logging.getLogger(__name__)
 
 
 class LlmUnavailable(Exception):
@@ -256,8 +260,11 @@ async def generate_json(
 
     try:
         return await _openrouter_json(system, user, schema, max_tokens), "openrouter"
-    except Exception:
-        try:
-            return await _claude_json(system, user, schema, max_tokens), "claude"
-        except Exception as exc:
-            raise LlmUnavailable(str(exc)) from exc
+    except Exception as exc:
+        # Said even when Claude answers: a fallback nobody sees never gets fixed.
+        logger.warning("OpenRouter gave no result, so Claude is asked: %s", exc)
+        first = exc
+    try:
+        return await _claude_json(system, user, schema, max_tokens), "claude"
+    except Exception as exc:
+        raise LlmUnavailable(f"OpenRouter: {first}; Claude: {exc}") from exc

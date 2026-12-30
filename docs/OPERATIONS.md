@@ -500,7 +500,8 @@ docker compose down
 | Ontology unavailable | Fuseki/API down | `docker compose up -d fuseki`; restart API. Data models are stored and come back (§5.3a) |
 | Postgres port bind fails | Another stack published host `5434` | See §2.4 — stop other Postgres or remap OTS port + `OTS_DATABASE_URL` |
 | Changes vanish on reload | API offline → Couldn't load / write error | Start API from repo root |
-| Drafting buttons fail | Missing OpenRouter key | Set `.env`, restart API |
+| Drafting buttons fail: *The AI model is unavailable* | Missing key, no credit, or the provider is down. The API log says why for each provider: search for `no model answered` | Set `.env` or add credit, restart API |
+| *The change was saved, but it could not be written to the audit trail* | Postgres did not take the entry; Fuseki has the change (PB-175) | Search the API log for `Not in the audit trail`: the line has the whole entry. Fix Postgres first |
 | Drafting takes minutes, other pages crawl | `OTS_LLM_PROVIDER=ollama` — a local model, measured 206.2s for `draft-initiatives` and 79.0s for `gaps/analyze`, and an unrelated `GET …/progress` took 40.8s while one was in flight | Expected under that provider; it is set for the **API suite**, not dev. Unset it to use the hosted chain. The concurrency defect is **PB-130** |
 | API exits at startup: `OTS_LLM_PROVIDER='…' is not one of hosted, ollama, stub` | A misspelled provider. Until PB-129 this silently used the hosted, billed chain | Correct the value, or unset it for the hosted chain |
 | API exits at startup: `OTS_LLM_PROVIDER=stub is refused when ENVIRONMENT is …` | The e2e suite's stub is selected in staging or production, or `ENVIRONMENT` is unset (PB-129) | Unset `OTS_LLM_PROVIDER`. Do not set `ENVIRONMENT` to a dev profile to get past it: that also allows `OTS_AUTH_MODE=off` |

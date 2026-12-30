@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import asyncio
-import html
+import logging
 import re
 import uuid
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 
-from audit import Actor, ActorDep
+from audit import Actor, ActorDep, record_audit
 from db import get_session
 from db_models import (
     ConnectorMappingRow,
@@ -70,6 +72,7 @@ router = APIRouter(
     dependencies=[Depends(gate_engagement_access)],
 )
 fuseki = FusekiClient()
+logger = logging.getLogger(__name__)
 
 
 @router.get("/baselines", response_model=BaselineCatalogResponse)
@@ -128,28 +131,22 @@ async def initialize_graph(
     try:
         await fuseki.ensure_dataset()
         count = await fuseki.graph_triple_count(graph_uri)
-        initialized = False
+        initialized = force or count == 0
 
-        if force:
+        if initialized:
             require_consultant(
-                actor, "Only consultants may force-reload ontology baselines"
-            )
-            if origin == "custom":
-                await fuseki.seed_blank_ontology(graph_uri, stream_type)
-            else:
-                await fuseki.reload_baseline(graph_uri, stream_type, resolved_industry)
-            initialized = True
-            count = await fuseki.graph_triple_count(graph_uri)
-        elif count == 0:
-            require_consultant(
-                actor, "Only consultants may initialize ontology baselines"
+                actor,
+                "Only consultants may force-reload ontology baselines"
+                if force
+                else "Only consultants may initialize ontology baselines",
             )
             if origin == "custom":
                 await fuseki.seed_blank_ontology(graph_uri, stream_type)
             else:
                 await fuseki.load_baseline(graph_uri, stream_type, resolved_industry)
-            initialized = True
-            count = await fuseki.graph_triple_count(graph_uri)
+            change = "reloaded" if count else "loaded"
+            async with _recorded(actor, engagement_id, stream_type, change):
+                count = await fuseki.graph_triple_count(graph_uri)
 
         return InitializeResponse(
             graph_uri=graph_uri,
@@ -222,6 +219,75 @@ async def get_graph(
         )
     except FusekiError as error:
         raise HTTPException(status_code=error.status_code, detail=str(error)) from error
+
+
+async def _record_change(
+    actor: Actor,
+    engagement_id: str,
+    stream_type: str,
+    change: str,
+    uri: str | None = None,
+    detail: dict[str, str] | None = None,
+) -> None:
+    """Put a change that is already in the graph in the audit trail (PB-175).
+
+    The graph and the trail are two databases, so this can fail alone. The
+    change stays, and both the answer and the log say what is missing.
+    """
+    entry = {
+        "action": f"ontology.{change}",
+        "artefact_type": "concept" if uri else "ontology",
+        "artefact_id": uri or stream_type,
+        "engagement_id": engagement_id,
+        "detail": {**(detail or {}), "streamType": stream_type},
+    }
+
+    def _write() -> None:
+        with get_session() as session:
+            record_audit(session, actor, **entry)
+            session.commit()
+
+    try:
+        await asyncio.to_thread(_write)
+    except Exception as error:
+        logger.exception("Not in the audit trail: %s by %s", entry, actor)
+        raise HTTPException(
+            status_code=500,
+            detail={
+                "message": "The change was saved, but it could not be written to the "
+                "audit trail. Reload the page to see the change, and tell the "
+                "person who looks after the studio.",
+                "saved": True,
+            },
+        ) from error
+
+
+@asynccontextmanager
+async def _recorded(
+    actor: Actor,
+    engagement_id: str,
+    stream_type: str,
+    change: str | None,
+    uri: str | None = None,
+    detail: dict[str, str] | None = None,
+) -> AsyncIterator[None]:
+    """Reads a change back from the graph, then records it. None is no change.
+
+    A refusal inside means that nothing was written. A graph that cannot be read
+    back may have changed, so that is recorded: an entry too many is better than
+    a change nobody can trace.
+    """
+
+    async def _keep() -> None:
+        if change:
+            await _record_change(actor, engagement_id, stream_type, change, uri, detail)
+
+    try:
+        yield
+    except FusekiError:
+        await _keep()
+        raise
+    await _keep()
 
 
 async def _require_class_scope(actor: Actor, graph_uri: str, class_uri: str) -> dict:
@@ -364,11 +430,20 @@ async def create_class(
         await fuseki.create_class(
             graph_uri, class_uri, label, payload.function_unit, list(graphs)
         )
-        try:
-            return await _class_or_404(engagement_id, graph_uri, class_uri)
-        except HTTPException:
-            await _raise_if_name_taken(label, graphs, graph_uri)
-            raise
+        async with _recorded(
+            actor,
+            engagement_id,
+            stream_type,
+            "concept_added",
+            class_uri,
+            {"concept": label},
+        ):
+            try:
+                added = await _class_or_404(engagement_id, graph_uri, class_uri)
+            except HTTPException:
+                await _raise_if_name_taken(label, graphs, graph_uri)
+                raise
+        return added
     except FusekiError as error:
         raise HTTPException(status_code=error.status_code, detail=str(error)) from error
 
@@ -404,13 +479,29 @@ async def update_class(
         await fuseki.update_class(
             graph_uri, payload.uri, label, function_unit, list(graphs)
         )
-        saved = await _class_or_404(engagement_id, graph_uri, payload.uri)
-        if saved.label != label:
-            await _raise_if_name_taken(label, graphs, graph_uri)
-            raise HTTPException(
-                status_code=409,
-                detail="Someone else changed this concept just now. Try again.",
+        changes = "; ".join(
+            f"{what}: {old or 'none'} → {new or 'none'}"
+            for what, old, new in (
+                ("name", current["label"], label),
+                ("function", current.get("functionUnit"), function_unit),
             )
+            if (old or None) != (new or None)
+        )
+        async with _recorded(
+            actor,
+            engagement_id,
+            stream_type,
+            "concept_changed" if changes else None,
+            payload.uri,
+            {"concept": label, "change": changes},
+        ):
+            saved = await _class_or_404(engagement_id, graph_uri, payload.uri)
+            if saved.label != label:
+                await _raise_if_name_taken(label, graphs, graph_uri)
+                raise HTTPException(
+                    status_code=409,
+                    detail="Someone else changed this concept just now. Try again.",
+                )
         return saved
     except FusekiError as error:
         raise HTTPException(status_code=error.status_code, detail=str(error)) from error
@@ -431,6 +522,14 @@ class _ConceptUse:
     dead_ends: list[str]
 
 
+def _first_goal(row: TeleologyRowDB) -> str:
+    return (row.goals or ["No goals captured yet"])[0]
+
+
+def _thesaurus_name(concept_uri: str) -> str:
+    return concept_uri.split("/thesaurus/")[-1]
+
+
 def _concept_use(
     engagement_id: str, stream_type: str, uri: str, links: list[tuple[str, str]]
 ) -> _ConceptUse:
@@ -441,7 +540,7 @@ def _concept_use(
         ends.setdefault(predicate if known else "", []).append(end)
 
     xml = _process_xml(engagement_id, stream_type)
-    names = {task["id"]: html.unescape(task["name"]) for task in extract_tasks(xml)}
+    names = {task["id"]: task["name"] for task in extract_tasks(xml)}
     # Any element, not only a plain task: a step can become a user task.
     ids = set(re.findall(r'\bid="([^"]*)"', xml))
     steps = [end for end in ends.get(_STEP, []) if end in ids]
@@ -454,9 +553,7 @@ def _concept_use(
                 col(TeleologyRowDB.id).in_(ends.get(_GOAL, [])),
             )
         ).all()
-        goals = {
-            row.id: (row.goals or ["No goals captured yet"])[0] for row in goal_rows
-        }
+        goals = {row.id: _first_goal(row) for row in goal_rows}
         variables = session.exec(
             select(ProcessGlobalRow.name).where(
                 ProcessGlobalRow.engagement_id == engagement_id,
@@ -492,7 +589,7 @@ def _concept_use(
         (
             "Thesaurus concepts",
             "remove the mapping",
-            [end.split("/thesaurus/")[-1] for end in mapped],
+            [_thesaurus_name(end) for end in mapped],
         ),
         (
             "Engagement seeds",
@@ -561,12 +658,20 @@ async def remove_class(
                 status_code=409, detail=f"“{label}” is in use. {listed}"
             )
         await fuseki.remove_class(graph_uri, payload.uri, use.dead_ends)
-        if await fuseki.fetch_class(graph_uri, payload.uri):
-            raise HTTPException(
-                status_code=409,
-                detail=f"Someone linked to it just now, so “{label}” is in use. "
-                "Try again to see what links to it.",
-            )
+        async with _recorded(
+            actor,
+            engagement_id,
+            stream_type,
+            "concept_removed",
+            payload.uri,
+            {"concept": label},
+        ):
+            if await fuseki.fetch_class(graph_uri, payload.uri):
+                raise HTTPException(
+                    status_code=409,
+                    detail=f"Someone linked to it just now, so “{label}” is in use. "
+                    "Try again to see what links to it.",
+                )
     except FusekiError as error:
         raise HTTPException(status_code=error.status_code, detail=str(error)) from error
 
@@ -627,9 +732,18 @@ def _process_xml(engagement_id: str, stream_type: str) -> str:
     return bpmn_path.read_text(encoding="utf-8")
 
 
-def _process_task_ids(engagement_id: str, stream_type: str) -> set[str]:
+def _process_tasks(engagement_id: str, stream_type: str) -> dict[str, str]:
+    """Name by id of the steps."""
     xml = _process_xml(engagement_id, stream_type)
-    return {task["id"] for task in extract_tasks(xml)}
+    return {task["id"]: task["name"] for task in extract_tasks(xml)}
+
+
+def _goal_name(engagement_id: str, row_id: str) -> str:
+    with get_session() as session:
+        row = session.get(TeleologyRowDB, row_id)
+        if row is None or row.engagement_id != engagement_id:
+            return row_id
+        return _first_goal(row)
 
 
 def _step_function_unit(
@@ -656,11 +770,9 @@ async def create_link(
     graph_uri = fuseki.graph_uri(engagement_id, stream_type)
 
     try:
-        await _require_class_scope(actor, graph_uri, payload.class_uri)
-        task_ids = await asyncio.to_thread(
-            _process_task_ids, engagement_id, stream_type
-        )
-        if bpmn_step_status(payload.bpmn_element_id, task_ids) != "ready":
+        before = await _require_class_scope(actor, graph_uri, payload.class_uri)
+        steps = await asyncio.to_thread(_process_tasks, engagement_id, stream_type)
+        if bpmn_step_status(payload.bpmn_element_id, set(steps)) != "ready":
             raise HTTPException(
                 status_code=422,
                 detail="That step is not in this stream's process.",
@@ -670,8 +782,23 @@ async def create_link(
             _step_function_unit, engagement_id, stream_type, payload.bpmn_element_id
         )
         require_edit_element(actor, unit)
+        holders = await fuseki.step_holders(graph_uri, payload.bpmn_element_id)
+        taken_from = ", ".join(
+            name for uri, name in holders.items() if uri != payload.class_uri
+        )
         await fuseki.set_link(graph_uri, payload.class_uri, payload.bpmn_element_id)
-        return await _class_or_404(engagement_id, graph_uri, payload.class_uri)
+        return await _saved(
+            actor,
+            engagement_id,
+            stream_type,
+            "step_linked" if set(holders) != {payload.class_uri} else None,
+            payload.class_uri,
+            {
+                "concept": before["label"],
+                "step": steps[payload.bpmn_element_id],
+                **({"takenFrom": taken_from} if taken_from else {}),
+            },
+        )
     except FusekiError as error:
         raise HTTPException(status_code=error.status_code, detail=str(error)) from error
 
@@ -689,18 +816,31 @@ async def unlink(
     graph_uri = fuseki.graph_uri(engagement_id, stream_type)
 
     try:
-        await _require_class_scope(actor, graph_uri, payload.class_uri)
+        before = await _require_class_scope(actor, graph_uri, payload.class_uri)
         # PB-132: reads the process state, so it runs in a thread.
         unit = await asyncio.to_thread(
             _step_function_unit, engagement_id, stream_type, payload.bpmn_element_id
         )
         require_edit_element(actor, unit)
+        steps = await asyncio.to_thread(_process_tasks, engagement_id, stream_type)
         await fuseki.remove_class_link(
             graph_uri,
             payload.class_uri,
             payload.bpmn_element_id,
         )
-        return await _class_or_404(engagement_id, graph_uri, payload.class_uri)
+        return await _saved(
+            actor,
+            engagement_id,
+            stream_type,
+            "step_unlinked"
+            if payload.bpmn_element_id in before["linkedBpmnElements"]
+            else None,
+            payload.class_uri,
+            {
+                "concept": before["label"],
+                "step": steps.get(payload.bpmn_element_id, payload.bpmn_element_id),
+            },
+        )
     except FusekiError as error:
         raise HTTPException(status_code=error.status_code, detail=str(error)) from error
 
@@ -718,11 +858,23 @@ async def map_concept(
     graph_uri = fuseki.graph_uri(engagement_id, stream_type)
 
     try:
-        await _require_class_scope(actor, graph_uri, payload.class_uri)
+        before = await _require_class_scope(actor, graph_uri, payload.class_uri)
         await fuseki.set_concept_mapping(
             graph_uri, payload.class_uri, payload.concept_uri
         )
-        return await _class_or_404(engagement_id, graph_uri, payload.class_uri)
+        return await _saved(
+            actor,
+            engagement_id,
+            stream_type,
+            None
+            if payload.concept_uri in before["mappedConcepts"]
+            else "thesaurus_mapped",
+            payload.class_uri,
+            {
+                "concept": before["label"],
+                "thesaurus": _thesaurus_name(payload.concept_uri),
+            },
+        )
     except FusekiError as error:
         raise HTTPException(status_code=error.status_code, detail=str(error)) from error
 
@@ -741,11 +893,23 @@ async def unmap_concept(
     graph_uri = fuseki.graph_uri(engagement_id, stream_type)
 
     try:
-        await _require_class_scope(actor, graph_uri, payload.class_uri)
+        before = await _require_class_scope(actor, graph_uri, payload.class_uri)
         await fuseki.remove_concept_mapping(
             graph_uri, payload.class_uri, payload.concept_uri
         )
-        return await _class_or_404(engagement_id, graph_uri, payload.class_uri)
+        return await _saved(
+            actor,
+            engagement_id,
+            stream_type,
+            "thesaurus_unmapped"
+            if payload.concept_uri in before["mappedConcepts"]
+            else None,
+            payload.class_uri,
+            {
+                "concept": before["label"],
+                "thesaurus": _thesaurus_name(payload.concept_uri),
+            },
+        )
     except FusekiError as error:
         raise HTTPException(status_code=error.status_code, detail=str(error)) from error
 
@@ -764,14 +928,24 @@ async def promote_seed(
     graph_uri = fuseki.graph_uri(engagement_id, stream_type)
 
     try:
-        await _require_class_scope(actor, graph_uri, payload.class_uri)
-        await fuseki.promote_seed(
+        before = await _require_class_scope(actor, graph_uri, payload.class_uri)
+        seed = await fuseki.promote_seed(
             engagement_id,
             stream_type,
             payload.class_uri,
             payload.concept_uri,
         )
-        return await _class_or_404(engagement_id, graph_uri, payload.class_uri)
+        return await _saved(
+            actor,
+            engagement_id,
+            stream_type,
+            None if seed in before["equivalentSeeds"] else "seed_promoted",
+            payload.class_uri,
+            {
+                "concept": before["label"],
+                "thesaurus": _thesaurus_name(payload.concept_uri),
+            },
+        )
     except FusekiError as error:
         raise HTTPException(status_code=error.status_code, detail=str(error)) from error
 
@@ -790,14 +964,24 @@ async def demote_seed(
     graph_uri = fuseki.graph_uri(engagement_id, stream_type)
 
     try:
-        await _require_class_scope(actor, graph_uri, payload.class_uri)
-        await fuseki.demote_seed(
+        before = await _require_class_scope(actor, graph_uri, payload.class_uri)
+        seed = await fuseki.demote_seed(
             engagement_id,
             stream_type,
             payload.class_uri,
             payload.concept_uri,
         )
-        return await _class_or_404(engagement_id, graph_uri, payload.class_uri)
+        return await _saved(
+            actor,
+            engagement_id,
+            stream_type,
+            "seed_demoted" if seed in before["equivalentSeeds"] else None,
+            payload.class_uri,
+            {
+                "concept": before["label"],
+                "thesaurus": _thesaurus_name(payload.concept_uri),
+            },
+        )
     except FusekiError as error:
         raise HTTPException(status_code=error.status_code, detail=str(error)) from error
 
@@ -814,11 +998,23 @@ async def link_goal(
     graph_uri = fuseki.graph_uri(engagement_id, stream_type)
 
     try:
-        await _require_class_scope(actor, graph_uri, payload.class_uri)
+        before = await _require_class_scope(actor, graph_uri, payload.class_uri)
+        goal = await asyncio.to_thread(
+            _goal_name, engagement_id, payload.teleology_row_id
+        )
         await fuseki.set_goal_link(
             graph_uri, payload.class_uri, payload.teleology_row_id
         )
-        return await _class_or_404(engagement_id, graph_uri, payload.class_uri)
+        return await _saved(
+            actor,
+            engagement_id,
+            stream_type,
+            None
+            if payload.teleology_row_id in before["supportsGoals"]
+            else "goal_linked",
+            payload.class_uri,
+            {"concept": before["label"], "goal": goal},
+        )
     except FusekiError as error:
         raise HTTPException(status_code=error.status_code, detail=str(error)) from error
 
@@ -836,11 +1032,23 @@ async def unlink_goal(
     graph_uri = fuseki.graph_uri(engagement_id, stream_type)
 
     try:
-        await _require_class_scope(actor, graph_uri, payload.class_uri)
+        before = await _require_class_scope(actor, graph_uri, payload.class_uri)
+        goal = await asyncio.to_thread(
+            _goal_name, engagement_id, payload.teleology_row_id
+        )
         await fuseki.remove_goal_link(
             graph_uri, payload.class_uri, payload.teleology_row_id
         )
-        return await _class_or_404(engagement_id, graph_uri, payload.class_uri)
+        return await _saved(
+            actor,
+            engagement_id,
+            stream_type,
+            "goal_unlinked"
+            if payload.teleology_row_id in before["supportsGoals"]
+            else None,
+            payload.class_uri,
+            {"concept": before["label"], "goal": goal},
+        )
     except FusekiError as error:
         raise HTTPException(status_code=error.status_code, detail=str(error)) from error
 
@@ -853,6 +1061,21 @@ async def _class_or_404(
         raise HTTPException(status_code=404, detail="Class not found")
     enriched = await fuseki.enrich_equivalent_seeds(engagement_id, [match])
     return OwlClassModel(**enriched[0])
+
+
+async def _saved(
+    actor: Actor,
+    engagement_id: str,
+    stream_type: str,
+    change: str | None,
+    uri: str,
+    detail: dict[str, str],
+) -> OwlClassModel:
+    """The concept as it is stored now, with the change to it recorded."""
+    graph_uri = fuseki.graph_uri(engagement_id, stream_type)
+    async with _recorded(actor, engagement_id, stream_type, change, uri, detail):
+        saved = await _class_or_404(engagement_id, graph_uri, uri)
+    return saved
 
 
 def _validate_stream(stream_type: str) -> None:

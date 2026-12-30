@@ -213,6 +213,7 @@ class FusekiClient:
         return catalog
 
     async def _put_ttl(self, graph_uri: str, ttl: str, context: str) -> None:
+        """Replace the graph in one request: a load that fails leaves it as it was."""
         url = f"{self._dataset_base}/data"
         async with _fuseki_http(timeout=60.0) as client:
             response = await client.put(
@@ -259,17 +260,7 @@ class FusekiClient:
             f"ots:CustomRoot_{safe} a owl:Class ;\n"
             '  rdfs:label "Business concept" .\n'
         )
-        await self.clear_graph(graph_uri)
         await self._put_ttl(graph_uri, ttl, "blank custom ontology")
-
-    async def reload_baseline(
-        self,
-        graph_uri: str,
-        stream_type: str,
-        industry: str = DEFAULT_INDUSTRY,
-    ) -> None:
-        await self.clear_graph(graph_uri)
-        await self.load_baseline(graph_uri, stream_type, industry)
 
     # --- Thesaurus -----------------------------------------------------
 
@@ -795,6 +786,24 @@ class FusekiClient:
             """,
         )
 
+    async def step_holders(
+        self, graph_uri: str, bpmn_element_id: str
+    ) -> dict[str, str]:
+        """Name by URI of the classes a step is linked to."""
+        result = await self.query(
+            f"""
+            {self._CLASS_PREFIXES}
+            SELECT ?class ?label WHERE {{ GRAPH <{graph_uri}> {{
+              ?class ots:linkedBpmnElement "{self._escape(bpmn_element_id)}" .
+              OPTIONAL {{ ?class rdfs:label ?label }}
+            }} }}
+            """
+        )
+        return {
+            row["class"]["value"]: row.get("label", row["class"])["value"]
+            for row in result["results"]["bindings"]
+        }
+
     async def remove_class_link(
         self,
         graph_uri: str,
@@ -964,7 +973,8 @@ class FusekiClient:
         stream_type: str,
         class_uri: str,
         concept_uri: str,
-    ) -> None:
+    ) -> str:
+        """Returns the seed's URI."""
         stream_uri = self.graph_uri(engagement_id, stream_type)
         seeds_uri = self.seeds_graph_uri(engagement_id)
         if not await self._class_has_concept_mapping(
@@ -986,6 +996,7 @@ class FusekiClient:
             WHERE {{ GRAPH <{stream_uri}> {{ {self._iri(class_uri)} a owl:Class }} }} ;
             """,
         )
+        return seed_iri
 
     async def demote_seed(
         self,
@@ -993,7 +1004,8 @@ class FusekiClient:
         stream_type: str,
         class_uri: str,
         concept_uri: str,
-    ) -> None:
+    ) -> str:
+        """Returns the seed's URI."""
         stream_uri = self.graph_uri(engagement_id, stream_type)
         seeds_uri = self.seeds_graph_uri(engagement_id)
         seed_iri, _label = await self.resolve_concept_exact_match(concept_uri)
@@ -1004,38 +1016,18 @@ class FusekiClient:
               GRAPH <{stream_uri}> {{
                 {self._iri(class_uri)} owl:equivalentClass <{seed_iri}> .
               }}
-            }}
-            """
-        )
-        still_used = await self.query(
-            f"""
-            PREFIX owl: <http://www.w3.org/2002/07/owl#>
-            ASK {{
-              GRAPH ?g {{
-                ?c owl:equivalentClass <{seed_iri}> .
-              }}
-              FILTER(STRSTARTS(STR(?g), "urn:ots:engagement:{engagement_id}:stream:"))
-            }}
-            """
-        )
-        if still_used.get("boolean"):
-            return
-        await self.update(
-            f"""
-            PREFIX owl: <http://www.w3.org/2002/07/owl#>
-            PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
-            DELETE {{
-              GRAPH <{seeds_uri}> {{
-                <{seed_iri}> ?p ?o .
-              }}
-            }}
+            }} ;
+            DELETE {{ GRAPH <{seeds_uri}> {{ <{seed_iri}> ?p ?o . }} }}
             WHERE {{
-              GRAPH <{seeds_uri}> {{
-                <{seed_iri}> ?p ?o .
+              GRAPH <{seeds_uri}> {{ <{seed_iri}> ?p ?o . }}
+              FILTER NOT EXISTS {{
+                GRAPH ?g {{ ?c owl:equivalentClass <{seed_iri}> . }}
+                FILTER(STRSTARTS(STR(?g), "urn:ots:engagement:{engagement_id}:stream:"))
               }}
             }}
             """
         )
+        return seed_iri
 
     async def enrich_equivalent_seeds(
         self,

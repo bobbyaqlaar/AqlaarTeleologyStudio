@@ -13,6 +13,9 @@ scope:
   - apps/web/lib/nav-truth.test.ts
   - apps/web/lib/readable-screens.test.ts
   - apps/web/e2e/readable-screens.spec.ts
+  - apps/web/lib/api/backend.ts
+  - apps/web/lib/ontology/concept-form.ts
+  - apps/web/lib/ontology/concept-form.test.ts
   - services/api/bpmn_utils.py
   - services/api/export_router.py
   - services/api/llm.py
@@ -27,10 +30,12 @@ scope:
   - services/api/tests/test_handoff.py
   - services/api/tests/test_llm_provider.py
   - services/api/tests/test_llm_stub.py
+  - services/api/tests/test_credentials_from_env.py
   - docs/PRODUCT_BACKLOG.md
   - docs/PRODUCT_ARCHIVE.md
   - docs/BURNDOWN.md
   - docs/UserManual.md
+  - docs/OPERATIONS.md
   - docs/manual-test-script.md
   - docs/review-levers.md
   - handoff.md
@@ -103,6 +108,14 @@ page or break the export, so the export must escape step names in the same commi
    Linking a step takes it from the concept that had it, so that entry names the other concept too; this
    needs one small read in `fuseki_client.py`. Actions are `ontology.<what happened>`. The audit screen
    and its CSV show any action, so they need no change.
+   Added while building:
+   - The 500 answer of D4 carries `saved: true`. Without it the add, save and remove buttons of the Data
+     Model screen would say "your change may not have been stored" (`concept-form.ts`, `backend.ts`).
+   - A load and a demotion were each two or three requests to Fuseki, so a failure in the middle left a
+     change that nobody recorded. A failed reload even emptied the data model. Each is now one request.
+   - When the graph cannot be read back after a write, the change is recorded: a needless entry is better
+     than a change nobody can trace.
+   - A reload on request is recorded even when it puts back what was there: a person replaced the model.
 7. **PB-176.** One function in `handoff_router.py` gives the label from `source` and `edited_by_person`.
 
 **Order:** two commits. Screens first (PB-170, 173, 174), then the API (PB-171, 172, 175, 176).
