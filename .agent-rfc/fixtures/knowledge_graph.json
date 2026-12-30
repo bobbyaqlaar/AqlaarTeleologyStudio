@@ -10911,13 +10911,6 @@
       "title": "Scaffold OTS (no structural style yet)"
     },
     {
-      "id": "rfc:designs/agentsmith-2-0-upgrade.md",
-      "node_type": "Guardrail",
-      "pillar": null,
-      "source_file": ".agent-rfc/designs/agentsmith-2-0-upgrade.md",
-      "title": "Agentsmith 2 0 upgrade"
-    },
-    {
       "id": "rfc:designs/agentsmith-3.md",
       "node_type": "Guardrail",
       "pillar": null,
@@ -10930,6 +10923,13 @@
       "pillar": null,
       "source_file": ".agent-rfc/designs/agentsmith-4-1-3-sync.md",
       "title": "AgentSmith 4.1.2 \u2192 4.1.3 (burn-down s71)"
+    },
+    {
+      "id": "rfc:designs/agentsmith-4-1-4.md",
+      "node_type": "Guardrail",
+      "pillar": null,
+      "source_file": ".agent-rfc/designs/agentsmith-4-1-4.md",
+      "title": "AgentSmith 4.1.3 \u2192 4.1.4"
     },
     {
       "id": "rfc:designs/demo-findings.md",
@@ -11637,6 +11637,13 @@
       "pillar": null,
       "source_file": ".agent-rfc/reviews/agentsmith-4-1-3-sync.md",
       "title": "Review \u2014 agentsmith-4-1-3-sync"
+    },
+    {
+      "id": "rfc:reviews/agentsmith-4-1-4.md",
+      "node_type": "Guardrail",
+      "pillar": null,
+      "source_file": ".agent-rfc/reviews/agentsmith-4-1-4.md",
+      "title": "Review \u2014 AgentSmith 4.1.3 \u2192 4.1.4"
     },
     {
       "id": "rfc:reviews/demo-findings.md",
