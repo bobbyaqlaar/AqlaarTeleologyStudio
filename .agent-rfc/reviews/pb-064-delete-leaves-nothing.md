@@ -42,3 +42,11 @@ Group 7 · Auth & session integrity    [x] checked — ConsultantDep and the mem
 Gates run: `uv run --with-requirements services/api/requirements.txt --with pytest -- python -m pytest services/api/tests` (266 passed), `ruff check` / `ruff format --check` (clean). `cd apps/web && npm test` not affected by this slice and not re-run for it.
 
 Not run: Playwright E2E. Delete was **not** clicked and no live Fuseki was used: ports 3001 and 8000 did not answer, and the graph calls are exercised through a fake that records what was asked and can refuse it. What a real Fuseki does with `CLEAR SILENT` on a graph that does not exist is therefore not covered here. GitHub has not run this `main`.
+
+## Pass 3 — findings: 0
+
+Scope: PB-105 against this design, by reading the change in `engagements_router.py`. The sign-off above is for this design's own work and is not repeated.
+
+The change is one import and three lines in `get_progress`. The delete path is untouched. The handoff stores no file, graph or row of its own except the audit event, which is meant to outlive the engagement.
+
+Run for this pass on 2026-12-30: 16 API test files that guard these designs, 185 passed; ruff 0.15.20 check and format clean. Not checked by CI.

@@ -114,3 +114,11 @@ Gates run:             2026-12-25 on 36dc57e + this change.
                          burndown: MATCH
                          Not run: the full API suite (no Python changed; 549 passed on 36dc57e under PB-141); e2e sso-required; CI (nothing was pushed).
 ```
+
+## Pass 5 — findings: 0
+
+Scope: PB-105 against this design, by reading the change in `demo-recording-flow.ts`. The sign-off above is for this design's own work and is not repeated.
+
+The journey now asserts the product as it is: "Continue to Sign-Off" and `/handoff`. It still expects exactly Scope and Initiatives to be ticked, by name.
+
+Run for this pass on 2026-12-30: `npm test` 304 passed, `tsc --noEmit` 0. The browser suite was not rerun for this pass; PB-105's own run was 66 passed. Not checked by CI.

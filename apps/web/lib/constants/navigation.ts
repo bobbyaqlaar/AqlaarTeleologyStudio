@@ -80,26 +80,17 @@ export const WORKFLOW_STEPS: WizardStepMeta[] = [
     number: 6,
     label: "Initiatives",
     shortLabel: "Initiatives",
-    continueLabel: "Continue to Review",
+    continueLabel: "Continue to Sign-Off",
     progressKey: "initiatives",
     legacyProgressKey: "review",
   },
   {
-    // The step KEY stays "handoff": it is canonical (PB-105) and
-    // normalizeWizardStep maps the `review` alias onto it. Only the words on
-    // screen change. The route is /engagements/[id]/review and the screen is a
-    // review queue, so until PB-105 builds /handoff the stepper must not
-    // promise a sign-off and a handoff package that are not there (F13).
-    // WHEN PB-105 LANDS, this label, its shortLabel and step 6's
-    // continueLabel all go back to the sign-off wording. The exact strings to
-    // restore are on PB-105's row in docs/PRODUCT_BACKLOG.md, not spelled out
-    // here, so that S12's done-when grep for the old label over this file
-    // stays satisfiable. lib/nav-truth.test.ts pins this label against the
-    // review page's own title, so the two move together or the suite fails.
+    // The step KEY is canonical and normalizeWizardStep maps the `review` alias
+    // onto it. lib/nav-truth.test.ts pins this label against the page's title.
     step: "handoff",
     number: 7,
-    label: "Review & Approve",
-    shortLabel: "Review",
+    label: "Sign-Off & Handoff",
+    shortLabel: "Sign-Off",
     continueLabel: "Finish",
     progressKey: "handoff",
     legacyProgressKey: "review",
@@ -193,7 +184,7 @@ export function workflowStepHref(
     case "initiatives":
       return `/engagements/${engagementId}/initiatives`;
     case "handoff":
-      return `/engagements/${engagementId}/review`;
+      return `/engagements/${engagementId}/handoff`;
   }
 }
 

@@ -25,3 +25,11 @@ Group 7 · Auth & session integrity    [x] checked — no role change
 ```
 
 Gates run: `pytest services/api/tests/test_stream_scope.py` (6 passed). `cd apps/web && npm test` (137 passed). `ruff check` on the scope module, its test, and the engagements router passed. GitHub has not run this main.
+
+## Pass 2 — findings: 0
+
+Scope: PB-105 against this design, by reading the change in `stream_scope.py` and `get_progress`. The sign-off above is for this design's own work and is not repeated.
+
+`all_streams_covered` is unchanged: an empty set is still not complete. `loaded_in_scope` returns what the two list comprehensions it replaces returned, in the same order, so every tick and `firstLoadedStream` keep their meaning.
+
+Run for this pass on 2026-12-30: 16 API test files that guard these designs, 185 passed; ruff 0.15.20 check and format clean. Not checked by CI.

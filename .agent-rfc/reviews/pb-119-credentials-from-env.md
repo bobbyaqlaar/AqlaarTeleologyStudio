@@ -151,3 +151,11 @@ Mutation-checked:      yes — 21 mutations, each confirmed to have changed the 
 Fixtures re-pinned:    yes — .agent-rfc/fixtures/knowledge_graph.json. apps/web/ci-baseline.json unchanged: tsc 38, eslint 14 against a baseline of 543 (PB-120 owns that gap; nothing here lowered the source count)
 Gates run:             2026-12-09 on 9694019 + this change, with .next/dev/types and .next-sso-required cleared first. ci-web.yml's three steps extracted from the workflow, all exit 0: Unit 207 pass / 0 fail (204 before), tsc 38 / 38, eslint 14 / 543. API suite 432 passed (421 before). ruff 0.15.20: check clean, format --check 170 files. docker compose config resolves every interpolation from the local .env. Playwright: not re-run for this change beyond confirming chromium still collects — the SSO specs it touches need Keycloak on :8081, which an unrelated process holds (PB-121)
 ```
+
+## Pass 4 — findings: 0
+
+Scope: PB-105 against this design, by reading the change in `handoff.spec.ts`, `demo-recording-flow.ts`, `test_handoff.py`. The sign-off above is for this design's own work and is not repeated.
+
+None of them holds or reads a credential; they use the demo identity headers.
+
+Run for this pass on 2026-12-30: 16 API test files that guard these designs, 185 passed; ruff 0.15.20 check and format clean; `npm test` 304 passed, `tsc --noEmit` 0. Not checked by CI.

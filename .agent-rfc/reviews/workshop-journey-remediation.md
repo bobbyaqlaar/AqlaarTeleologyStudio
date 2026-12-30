@@ -2307,3 +2307,11 @@ Browser walk (S15):    next dev on 3100 + API on 8000, /health
 GitHub Actions:        still has executed nothing. Measure the lead with
                        `git rev-list --count origin/main..HEAD`; unpushed.
 ```
+
+## Pass 16 — findings: 0
+
+Scope: PB-105 against this design, by reading the change in the eleven files, against slice S12. The sign-off above is for this design's own work and is not repeated.
+
+S12 kept the sign-off name off step 7 until PB-105 built it. It is built, so the name returns, and `nav-truth.test.ts` still pins the stepper's label to the page's own title. Step 7 is still gated on a loaded process like its neighbours.
+
+Run for this pass on 2026-12-30: 16 API test files that guard these designs, 185 passed; ruff 0.15.20 check and format clean; `npm test` 304 passed, `tsc --noEmit` 0. The browser suite was not rerun for this pass; PB-105's own run was 66 passed. Not checked by CI.

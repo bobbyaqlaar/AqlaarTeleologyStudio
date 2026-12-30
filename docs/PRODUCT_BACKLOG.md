@@ -33,7 +33,7 @@ Landed on local `main` after `2a84204` (AgentSmith 3.0.0: no vendored `runtime/`
 
 Wizard steps 1–6 each have a design and a review whose last pass is findings 0. Step 6 pass 4 checked the two leftovers from pass 3: a new heuristic sentence uses the client label, and Accept sits in the scrolling main, clear of the footer. An accepted row keeps the sentence it was stored with. `test_tenant_id.py` reads `services.templates.tracing`. It does not import `runtime`. Missing `tenant.id` still returns None (PB-107). Delete logs a Fuseki clear failure and still does not clear seed or custom graphs (PB-064).
 
-**Wizard.** Steps 1–6 are implemented in this tree. Designs: `.agent-rfc/designs/wizard-step1-scope-directory.md` through `wizard-step6-initiatives.md`. The shell is a 7-step stepper plus `WizardFooter`. `app-sidebar.tsx` and `stream-grid.tsx` are deleted here. Step 7 is not built (`PB-105`). Continue on Step 6 opens `/engagements/[id]/review` ("Review and approve").
+**Wizard.** All seven steps are implemented. Designs: `.agent-rfc/designs/wizard-step1-scope-directory.md` through `wizard-step6-initiatives.md`. The shell is a 7-step stepper plus `WizardFooter`. `app-sidebar.tsx` and `stream-grid.tsx` are deleted here. Step 7 is `/engagements/[id]/handoff` (PB-105, 2026-12-30).
 
 **Step 6 browser, 2026-11-23.** Opened on `eng-66d8348d` (six processes, including custom Claims Intake) and `eng-494121e3` (one process). The first load crashed: `InitiativesWorkspace` read `visible` before that value existed. That order is fixed. Later the same day: a new draft's sentence says Claims Intake, and Accept is inside the scrolling main. Pass 4 findings 0. The accepted row from before that fix still shows the raw id. Web unit tests: 112 passed. Step API tests 1–6: 30 passed.
 
@@ -95,7 +95,6 @@ The 2026-09-15 "Historical order" below is not this plan.
 | PB-089 | Two vocabularies: business language on stakeholder-facing screens, technical terms only in consultant authoring | Open | Design review 2026-09-15 (D-03). Absorbs PB-079 jargon list |
 | PB-090 | Teleology as objectives → measures → targets, capturable in the workshop | Open | Design review 2026-09-15 (D-11). Today goals/gaps/ambitions are free-text lists; the workshop teleology slide is read-only |
 | PB-091 | Process authoring defaults: readable diagram/outline first, named lanes, Actor–Method as an advanced view | Open | Design review 2026-09-15 (D-09) |
-| PB-105 | Wizard Step 7: Sign-Off & Handoff | Decided 2026-12-20 — owner: step 7 hands off **both** a sign-off document pack (approved teleology, gaps, initiative portfolio) and a spreadsheet of initiatives. Ready to design (plan Q5) | Deferred in `.agent-rfc/designs/wizard-step1-scope-directory.md` as `wizard-step7-handoff`. Steps 1–6 are in the uncommitted tree. Step 6 browser pass 2026-11-23: Continue opens `/engagements/[id]/review` ("Review and approve"). Canonical id `handoff`, route not built. **2026-12-06, plan S12 landed the naming and the gate, NOT the route.** The stepper named step 7 for a sign-off and handoff package that does not exist, and it was the one step enabled unconditionally alongside step 1, so it was reachable from an engagement with no scope at all. Both are fixed: the chip now gates on `scopeReady` through `isWizardStepReachable` (`apps/web/lib/constants/navigation.ts`), and the words on screen match the screen — the route is still `/engagements/[id]/review` and the screen is still a review queue. **The `handoff` step key is unchanged and stays canonical.** WHEN THIS ROW IS BUILT, restore exactly three strings in `apps/web/lib/constants/navigation.ts`: step 7 `label` to `Sign-Off & Handoff`, step 7 `shortLabel` to `Sign-Off`, and step 6 `continueLabel` to `Continue to Sign-Off`; then set the review page's `title` to match whatever step 7's label becomes, because `apps/web/lib/nav-truth.test.ts` pins the two equal and the suite fails if they drift. The code comment at step 7's entry points here rather than spelling those strings out, so S12's done-when grep over that file stays satisfiable |
 
 ---
 
@@ -202,7 +201,7 @@ Superseded for planning. The owner sets the order from the working-tree note abo
 6. **PB-054 + PB-056 + PB-081** — two gates, per-stream attestations, and versioned approvals share one data model, and each step writes an audit event.
 7. **PB-001** — SF/Jira creds (ops only when accounts exist).
 
-Not in that list, and open since 2026-11-22: **PB-105** (wizard step 7), **PB-106** (config ladder), **PB-107** (template `tenant.id` raises).
+Not in that list, and open since 2026-11-22: **PB-106** (config ladder), **PB-107** (template `tenant.id` raises).
 
 ---
 

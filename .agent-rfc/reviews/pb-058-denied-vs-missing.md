@@ -23,3 +23,11 @@ Group 7 · Auth & session integrity    [x] checked — 401 stays sign-in; the me
 ```
 
 Gates run: `cd apps/web && npm test` (150 passed). The screens were not clicked. GitHub has not run this main.
+
+## Pass 2 — findings: 0
+
+Scope: PB-105 against this design, by reading the change in `review/page.tsx` and the page it now leads to. The sign-off above is for this design's own work and is not repeated.
+
+`/review` only redirects. `/handoff` calls `requireEngagement`, so 401, 403, 404 and an outage are sorted there as before. The redirect itself says nothing about whether the engagement exists.
+
+Run for this pass on 2026-12-30: `npm test` 304 passed, `tsc --noEmit` 0. Not checked by CI.

@@ -7,10 +7,14 @@ import { reviewService } from "@/lib/services/review-service";
 import { engagementService } from "@/lib/services/engagement-service";
 import { runWorkspaceLoad, workspaceKindForPayload, type WorkspaceLoadKind } from "@/lib/api/workspace-load";
 import { WorkspaceLoadSwitch } from "@/components/engagements/workspace-load-switch";
+import { notifyWizardProgressChanged } from "@/lib/constants/navigation";
 import { streamMetaFor } from "@/lib/constants/value-streams";
+import { resolveStreamDisplay } from "@/lib/process/current-flow-model";
+import { describeSignOff, handoffCounts } from "@/lib/review/sign-off";
 import { streamIsEnabled } from "@/lib/scope/stream-scope";
 import { useRole } from "@/lib/context/role-context";
 import type { Engagement, ReviewQueue, ReviewQueueItem } from "@/lib/types";
+import { HandoffCard } from "@/components/review/handoff-card";
 import { ReviewSummaryCards } from "@/components/review/review-summary-cards";
 import { ReviewQueueTable } from "@/components/review/review-queue-table";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -97,12 +101,23 @@ export function ReviewWorkspace({
     );
   };
 
+  /** The handoff card and the stepper's tick follow the approvals. */
+  const refreshSignOff = async (): Promise<void> => {
+    notifyWizardProgressChanged();
+    try {
+      setEngagement(await engagementService.get(engagementId));
+    } catch {
+      /* the change itself is already saved */
+    }
+  };
+
   const handleApprove = async (item: ReviewQueueItem): Promise<void> => {
     setBusyId(item.id);
     setStatusMessage(null);
     try {
       refreshQueue(await reviewService.approve(engagementId, item.id));
       setStatusMessage(`${item.title} approved.`);
+      await refreshSignOff();
     } catch (error: unknown) {
       setStatusMessage(
         error instanceof Error ? error.message : "Could not save.",
@@ -118,6 +133,7 @@ export function ReviewWorkspace({
     try {
       refreshQueue(await reviewService.reject(engagementId, item.id));
       setStatusMessage(`${item.title} rejected — consultant can revise.`);
+      await refreshSignOff();
     } catch (error: unknown) {
       setStatusMessage(
         error instanceof Error ? error.message : "Could not save.",
@@ -153,12 +169,7 @@ export function ReviewWorkspace({
       setStatusMessage(
         `${streamMetaFor(streamType).shortLabel} submitted for review.`,
       );
-      try {
-        const refreshedEngagement = await engagementService.get(engagementId);
-        setEngagement(refreshedEngagement);
-      } catch {
-        /* submit already succeeded */
-      }
+      await refreshSignOff();
     } catch (submitError: unknown) {
       setStatusMessage(
         submitError instanceof Error ? submitError.message : "Could not save.",
@@ -313,6 +324,23 @@ export function ReviewWorkspace({
             ))}
           </div>
         </div>
+      ) : null}
+
+      {engagement ? (
+        <HandoffCard
+          engagementId={engagementId}
+          signOff={describeSignOff(
+            engagement.valueStreams,
+            (stream) =>
+              resolveStreamDisplay(
+                stream.type,
+                engagement.industry,
+                engagement.valueStreams,
+                engagement.valueStreamConfig,
+              ).label,
+          )}
+          counts={handoffCounts(queue.items)}
+        />
       ) : null}
     </div>
   );

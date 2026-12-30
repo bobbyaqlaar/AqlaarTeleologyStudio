@@ -92,7 +92,15 @@ test("review mutations catch and do not claim success without await completing",
   }
   const submit = fnBody(body, "handleSubmitStream");
   assert.match(submit, /reviewService\.submitStream/);
-  assert.match(submit, /engagementService\.get/);
+  // PB-105: approve and reject refresh the sign-off card too, so the refresh is
+  // one helper. A refresh that fails must not read as a change that failed.
+  for (const name of ["handleApprove", "handleReject", "handleSubmitStream"]) {
+    assert.match(fnBody(body, name), /await refreshSignOff\(\);/, name);
+  }
+  const refresh = fnBody(body, "refreshSignOff");
+  assert.match(refresh, /notifyWizardProgressChanged\(\);/);
+  assert.match(refresh, /setEngagement\(await engagementService\.get/);
+  assert.match(refresh, /catch \{\s*\/\* the change itself is already saved \*\/\s*\}/);
   // PB-117 renamed the lookup: VALUE_STREAM_META[streamType] threw on a custom
   // stream, streamMetaFor(streamType) does not. What this line pins is
   // unchanged — the success message is set only AFTER the awaited call returns.
@@ -101,7 +109,6 @@ test("review mutations catch and do not claim success without await completing",
     /setStatusMessage\(\s*`\$\{streamMetaFor\(streamType\)\.shortLabel\} submitted for review\.`/,
   );
   assert.match(submit, /catch\s*\(submitError: unknown\)/);
-  assert.match(submit, /catch\s*(?:\(\s*\)|\{\s*\/\* submit already succeeded \*\/\s*\})?/);
   assert.doesNotMatch(submit, /catch\s*\(refreshError: unknown\)/);
   assert.doesNotMatch(body, HEX_OR_OKLCH);
 });

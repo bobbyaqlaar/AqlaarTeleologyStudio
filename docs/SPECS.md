@@ -100,7 +100,7 @@ Note: PB-030 implemented ingest SHACL + class-field runtime gate; Fuseki-native 
 
 | Area | Route | Key components | Backend dependency |
 |------|-------|----------------|-------------------|
-| Shell | All except workshop | `app-shell`, `wizard-footer`, `engagement-stepper`. No sidebar. Seven steps: Scope, Current Flow, Data Model, Target State, Gap Analysis, Initiatives, Sign-Off & Handoff. Step 7 is not built | `engagements/progress` |
+| Shell | All except workshop | `app-shell`, `wizard-footer`, `engagement-stepper`. No sidebar. Seven steps: Scope, Current Flow, Data Model, Target State, Gap Analysis, Initiatives, Sign-Off & Handoff. | `engagements/progress` |
 | Scope | `/engagements/[id]` | scope directory workspace | `engagements`, profiles |
 | Process | `…/streams/[stream]/process` | `process-unified-workspace` (Steps default + BPMN tab), `process-model-workspace`, `bpmn-editor`, `function-tag-panel` | `process`, `process-model`, `gaps` |
 | Ontology | `…/streams/[stream]/ontology` | `owl-graph-viewer`, `add-concept-panel`, `owl-class-panel`, `thesaurus-panel`, `ai-link-suggestions-panel` | `ontology` (Fuseki) |
@@ -111,7 +111,7 @@ Note: PB-030 implemented ingest SHACL + class-field runtime gate; Fuseki-native 
 | Workshop | `/engagements/[id]/workshop` | `workshop-workspace`, slides, parking lot | process + ontology + teleology + alignment |
 | People | `/engagements/[id]/people` | `people-workspace`, `person-dialog`, `remove-person-dialog` | `engagements/{id}/participants`, `engagements/{id}/people` |
 | Connectors | `/engagements/[id]/connectors` | `connectors-workspace` | `connectors` (API-only) |
-| Review | `/engagements/[id]/review` | `review-queue-table` | teleology + streams + comments |
+| Sign-Off & Handoff | `/engagements/[id]/handoff` (`/review` redirects) | `review-queue-table`, `handoff-card` | teleology + streams + comments + `handoff_router` |
 | Audit | `/engagements/[id]/audit` | `audit-trail-workspace` | `audit` |
 | Auth | `/auth/callback` | OIDC completion | `/api/auth/token` → Keycloak |
 
@@ -136,6 +136,7 @@ Note: PB-030 implemented ingest SHACL + class-field runtime gate; Fuseki-native 
 | `connectors_router` | `/api/v1/connectors` | Postgres + live Jira/Salesforce HTTP |
 | `audit` | `/api/v1/audit` | Read-only audit log |
 | `export_router` | `/api/v1/engagements/.../export.pdf` | Postgres snapshot + reportlab |
+| `handoff_router` | `…/engagements/{id}/handoff.pdf`, `…/initiatives.csv` | What is approved or accepted, and who approved it (from `audit_events`); signed off is `stream_scope.loaded_in_scope`, all approved, as in `progress` |
 
 ### 3.3 Ingestion (`services/ingest`)
 
@@ -368,7 +369,7 @@ Create engagement → Load baselines → [auto draft tags]
     → Alignment (heatmap, bridge gaps)
     → Initiatives (cross-stream draft)
     → Workshop (present, teleology chips, scoped co-edit, parking lot)
-    → Review (stakeholder approve)
+    → Sign-Off & Handoff (stakeholder approve; document pack, initiatives CSV)
     → PDF + audit export
 ```
 

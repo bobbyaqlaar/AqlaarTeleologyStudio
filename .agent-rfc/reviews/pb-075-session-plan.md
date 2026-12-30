@@ -27,3 +27,11 @@ Group 7 · Auth & session integrity    [x] checked — no role change
 ```
 
 Gates run: `cd apps/web && npm test` (145 passed). Playwright was not run. GitHub has not run this main.
+
+## Pass 2 — findings: 0
+
+Scope: PB-105 against this design, by reading the change in `demo-recording-flow.ts`. The sign-off above is for this design's own work and is not repeated.
+
+Two lines change, both in scene 6: the button's name and the address it leads to. The session plan steps before it are untouched.
+
+Run for this pass on 2026-12-30: `npm test` 304 passed, `tsc --noEmit` 0. The browser suite was not rerun for this pass; PB-105's own run was 66 passed. Not checked by CI.

@@ -27,3 +27,11 @@ Group 7 · Auth & session integrity    [x] checked — off is confined to named 
 ```
 
 Gates run: `pytest services/api/tests/test_auth_mode_profile.py` (4 passed). `ruff check` on `auth.py` and the new test passed. `ruff format --check` on those files and `main.py` passed after formatting the test. Full-repo ruff was not made green.
+
+## Pass 2 — findings: 0
+
+Scope: PB-105 against this design, by reading the change in `main.py`. The sign-off above is for this design's own work and is not repeated.
+
+One import and one `include_router`. The refusal of auth mode `off` outside dev still runs in the lifespan, before serving. No workflow changed.
+
+Run for this pass on 2026-12-30: 16 API test files that guard these designs, 185 passed; ruff 0.15.20 check and format clean. Not checked by CI.

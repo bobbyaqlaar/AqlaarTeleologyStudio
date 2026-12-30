@@ -126,3 +126,11 @@ Gates run:             2026-12-12 on 385856c + this change.
                          bash .githooks/process-gate kg check: ✅ 447 files, 192 guardrails, 128 edges
                          live lock probe: process-model loop stall 4.13s → 0.03s; 6 converted routes 200, no traceback
 ```
+
+## Pass 3 — findings: 0
+
+Scope: PB-105 against this design, by reading the change in `engagements_router.py`, and the new `handoff_router.py`. The sign-off above is for this design's own work and is not repeated.
+
+`get_progress` still reads inside `_load_db_state`, on a thread. The two new routes are plain `def`, as `export_pdf` already is, so FastAPI runs them off the loop; neither file has an `async def`.
+
+Run for this pass on 2026-12-30: 16 API test files that guard these designs, 185 passed; ruff 0.15.20 check and format clean. Not checked by CI.

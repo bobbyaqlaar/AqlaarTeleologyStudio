@@ -382,11 +382,16 @@ Without credentials, connect returns a clear error (no mock pretend-success).
 
 ## 10. Stakeholder — review and approval
 
-1. Go to **Review** (`/engagements/{id}/review`).
+1. Go to **Sign-Off & Handoff**, step 7 (`/engagements/{id}/handoff`; the old `/review` leads there).
 2. Switch header role to **Stakeholder** (or sign in as jordan).
 3. Queue shows: stream approvals, teleology rows, BPMN feedback, accepted options/initiatives.
 4. **Approve** or **Reject** scoped items.
 5. Consultant switches back to resolve feedback and resubmit.
+
+The **Handoff** card below the queue says whether the work is signed off: every process that is switched on and loaded is approved. Anyone on the engagement can take two files from it:
+
+- **Download document pack** (PDF): who approved each process and when, the approved target-state rows with their gaps, and the accepted initiatives. What is not approved is left out and counted. Until sign-off every page says *DRAFT - NOT SIGNED OFF*. Something changed after its approval says *Edited after approval*.
+- **Download initiatives** (CSV, opens in Excel): one line for each accepted initiative.
 
 ---
 
@@ -506,7 +511,7 @@ Those three artefacts are one discovery, not three sequential projects. The live
 | Workshop | Same three notebooks on a facilitator screen | Workshop, Reality ↔ Objectives |
 | Analysis | Alignment heatmap, bridge gaps | Alignment |
 | Roadmap | Draft initiatives across streams | Initiatives |
-| Close | Submit for review; export PDF | Teleology, Review, Dashboard |
+| Close | Submit for review; sign off; download the document pack and the initiatives | Teleology, Sign-Off & Handoff |
 
 ---
 

@@ -52,3 +52,11 @@ Group 7 · Auth & session integrity    [x] checked — consultant gate on the up
 Gates run: `uv run --with-requirements services/api/requirements.txt --with pytest -- python -m pytest services/api/tests` (308 passed), `ruff check` / `ruff format --check` (clean), and the migration upgraded, downgraded and upgraded again against a scratch database.
 
 Not run: `cd apps/web && npm test` — this slice touches no web file. Playwright E2E not run. Nothing was clicked: there is no screen to click, and 3001 and 8000 did not answer. GitHub has not run this `main`.
+
+## Pass 3 — findings: 0
+
+Scope: PB-105 against this design, by reading the change in `main.py`. The sign-off above is for this design's own work and is not repeated.
+
+One import and one `include_router`. `evidence_router` is still mounted; the new paths (`handoff.pdf`, `initiatives.csv`) do not overlap its own.
+
+Run for this pass on 2026-12-30: 16 API test files that guard these designs, 185 passed; ruff 0.15.20 check and format clean. The evidence tests were not in that selection. Not checked by CI.

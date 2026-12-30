@@ -60,7 +60,7 @@ from template_store import load_pack
 from models import AgentScheduleModel, AgentSchedulesPutRequest
 from profiles import FUNCTION_UNIT_LIBRARY, list_profiles, load_profile
 from scope import ConsultantDep, require_consultant, require_reviewer
-from stream_scope import all_streams_covered, stream_is_enabled
+from stream_scope import all_streams_covered, loaded_in_scope
 from stream_ids import (
     STREAM_LABELS,
     STREAM_TYPES,
@@ -1194,8 +1194,7 @@ async def get_progress(
             row = _get_or_404(session, engagement_id)
             streams = _streams_for(session, engagement_id)
             config = row.value_streams_config or []
-            active_streams = [s for s in streams if stream_is_enabled(config, s.type)]
-            loaded = [s for s in active_streams if s.baseline_loaded]
+            loaded = loaded_in_scope(config, streams)
             loaded_types = [s.type for s in loaded]
             required = set(loaded_types)
 

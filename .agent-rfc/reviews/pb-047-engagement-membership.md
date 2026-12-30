@@ -27,3 +27,11 @@ Group 7 · Auth & session integrity    [x] checked — membership is userId on t
 ```
 
 Gates run: `pytest services/api/tests` (206 passed). `ruff check` on the touched API files passed.
+
+## Pass 2 — findings: 0
+
+Scope: PB-105 against this design, by reading the change in `engagements_router.py`, `export_router.py`, and the new `handoff_router.py`. The sign-off above is for this design's own work and is not repeated.
+
+`handoff_router.py` carries `gate_engagement_access` on its router, as `export_router.py` does, so both files answer 404 to someone not on the engagement. The other two changes are a shared helper and two renames; no gate moved.
+
+Run for this pass on 2026-12-30: 16 API test files that guard these designs, 185 passed; ruff 0.15.20 check and format clean. Not checked by CI.

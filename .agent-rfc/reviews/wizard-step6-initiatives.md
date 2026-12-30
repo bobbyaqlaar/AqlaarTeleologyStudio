@@ -89,3 +89,11 @@ cannot walk. No pass's finding count is changed by this edit.
 - `keyboard-and-screen-reader-operable` — OK. `AppShell` is `h-dvh` and `main` is the scrollport (`min-h-0 flex-1 overflow-auto`). Footer top meets main bottom. Accept, scrolled into view, is inside main (bottom 377, footer 540) and is not covered.
 - `test-the-contract` — OK. The unit test asserts the label is in the narrative and the raw id is not. The draft integration test asserts the same on the response. `initiatives-step6.test.ts` asserts the shell scroll classes. Web suite: 112 pass. Step API tests: 30 pass.
 - `ambiguous-signals` — OK. An accepted row's old sentence is history. A new draft is the label. Those are different rows, not one field meaning both.
+
+## Pass 5 — findings: 0
+
+Scope: PB-105 against this design, by reading the change in the six files under `apps/web/lib`, and how the handoff reads initiatives. The sign-off above is for this design's own work and is not repeated.
+
+Only step 6's onward button changes, to "Continue to Sign-Off". The files hold accepted initiatives and count drafts as left out; the card counts queue items, and the queue holds only accepted ones.
+
+Run for this pass on 2026-12-30: `npm test` 304 passed, `tsc --noEmit` 0. Not checked by CI.

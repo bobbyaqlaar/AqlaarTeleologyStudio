@@ -26,3 +26,11 @@ Group 7 · Auth & session integrity    [x] checked — member consultant; a stak
 ```
 
 Gates run: `pytest services/api/tests` (213 passed). `ruff check` on the touched Python passed. No web files changed.
+
+## Pass 2 — findings: 0
+
+Scope: PB-105 against this design, by reading the change in `engagements_router.py`. The sign-off above is for this design's own work and is not repeated.
+
+The clone route and `publish_refusals` are untouched. The "document pack" of PB-105 is a PDF, not a template pack, and does not read or publish one.
+
+Run for this pass on 2026-12-30: 16 API test files that guard these designs, 185 passed; ruff 0.15.20 check and format clean. Not checked by CI.

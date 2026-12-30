@@ -83,3 +83,11 @@ Gates run:             2026-12-28 on 8faf320 + this change.
                                  past the 30 s wait. Run again, it passed. No budget was raised.
                          Not checked by CI.
 ```
+
+## Pass 4 — findings: 0
+
+Scope: PB-105 against this design, by reading the change in the five files. The sign-off above is for this design's own work and is not repeated.
+
+The participant writes and their row lock are untouched. The new spec adds its stakeholder through `addParticipant`, and the pack is refused to anyone not on the engagement. `people.spec.ts` still opens `/review` and is redirected.
+
+Run for this pass on 2026-12-30: 16 API test files that guard these designs, 185 passed; ruff 0.15.20 check and format clean; `npm test` 304 passed, `tsc --noEmit` 0. The browser suite was not rerun for this pass; PB-105's own run was 66 passed. Not checked by CI.

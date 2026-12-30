@@ -237,3 +237,11 @@ Mutation-checked:      yes — 29 mutations, each confirmed to have changed the 
 Fixtures re-pinned:    yes — .agent-rfc/fixtures/knowledge_graph.json, 423/173/104 -> 427/176/110, three new source files and the design record. apps/web/ci-baseline.json unchanged: tsc 38, eslint 543, neither fell
 Gates run:             2026-12-09 on afa4de8 + this change. ci-web.yml's three steps extracted from the workflow, all exit 0: Unit 204 pass / 0 fail (195 before), tsc 38 / 38, eslint 543 / 543, .next/dev/types cleared first. API suite 421 passed (412 before). ruff 0.15.20: check clean, format --check 168 files. kg check green. The lint figure is 14, not the familiar 543: see Pass 6 and PB-120 — the gates above were re-read with `.next-sso-required` cleared. Playwright: `--project=chromium e2e/p0-scope-gates.spec.ts` RAN — all four webServers came up on the configured ports, which is what this change was for and what Pass 4 found broken. One assertion fails (`:57`, 403 expected, 404 received) and Pass 5 names it as F11's, with the evidence that it is not the endpoint change. The full chromium project is NOT yet run: that is plan S14 step 1
 ```
+
+## Pass 8 — findings: 0
+
+Scope: PB-105 against this design, by reading the change in `handoff.spec.ts`, `demo-recording-flow.ts`, `test_handoff.py`. The sign-off above is for this design's own work and is not repeated.
+
+The spec takes its address from `endpoint("profiles.e2e.api")`. No host or port is written in any of the three.
+
+Run for this pass on 2026-12-30: 16 API test files that guard these designs, 185 passed; ruff 0.15.20 check and format clean; `npm test` 304 passed, `tsc --noEmit` 0. Not checked by CI.

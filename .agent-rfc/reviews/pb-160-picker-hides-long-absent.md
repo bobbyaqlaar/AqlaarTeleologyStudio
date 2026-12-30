@@ -46,3 +46,11 @@ Gates run:             2026-12-29 on 8f08b72 + this change.
                          burndown: MATCH
                          Not checked by CI.
 ```
+
+## Pass 3 — findings: 0
+
+Scope: PB-105 against this design, by reading the change in `engagements_router.py`. The sign-off above is for this design's own work and is not repeated.
+
+`list_people`, `PICKER_WINDOW` and the recording of `last_seen_at` are untouched.
+
+Run for this pass on 2026-12-30: 16 API test files that guard these designs, 185 passed; ruff 0.15.20 check and format clean. Not checked by CI.

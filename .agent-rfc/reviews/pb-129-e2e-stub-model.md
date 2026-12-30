@@ -149,3 +149,11 @@ Gates run:             2026-12-25 on 2cfef9e + this change.
                          e2e chromium, serial, on the stub: 4 passed, 4 failed (PB-142)
                          Not run: e2e sso-required; CI (nothing was pushed).
 ```
+
+## Pass 5 — findings: 0
+
+Scope: PB-105 against this design, by reading the change in `demo-recording-flow.ts`, `main.py`. The sign-off above is for this design's own work and is not repeated.
+
+Neither change reaches the model or its provider. The handoff makes no model call.
+
+Run for this pass on 2026-12-30: 16 API test files that guard these designs, 185 passed; ruff 0.15.20 check and format clean; `npm test` 304 passed, `tsc --noEmit` 0. The browser suite was not rerun for this pass; PB-105's own run was 66 passed. Not checked by CI.

@@ -50,3 +50,11 @@ cannot walk. No pass's finding count is changed by this edit.
   The trigger that would bring someone back to them is the first gate that
   drives a browser; today none does — `docs/review-levers.md` § Repo gates,
   E2E row.
+
+## Pass 2 — findings: 0
+
+Scope: PB-105 against this design, by reading the change in the six files under `apps/web/lib`. The sign-off above is for this design's own work and is not repeated.
+
+The Current Flow helpers are unchanged. PB-105 calls `resolveStreamDisplay` rather than writing a second label rule.
+
+Run for this pass on 2026-12-30: `npm test` 304 passed, `tsc --noEmit` 0. Not checked by CI.

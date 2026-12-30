@@ -455,7 +455,8 @@ The recording narrative stays local (`docs/DemoScript.md`, gitignored). Automate
 |----------|-----|
 | Audit JSON | `GET /api/v1/audit/{engagementId}` |
 | Audit CSV | UI `/audit` or `…/export.csv` |
-| PDF pack | UI **Download PDF** or `GET …/export.pdf` |
+| Summary PDF | UI **Download PDF** (Settings) or `GET …/export.pdf` |
+| Handoff | Step 7: `GET …/handoff.pdf` (document pack) and `GET …/initiatives.csv` |
 
 ---
 

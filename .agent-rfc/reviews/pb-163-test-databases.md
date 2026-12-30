@@ -54,3 +54,11 @@ Gates run:             2026-12-28 on 1ab3479 + this change.
                          With another program on :8000 the browser suite stops and names the address.
                          Not run: production build, ingest (nothing they read changed). Not checked by CI.
 ```
+
+## Pass 3 — findings: 0
+
+Scope: PB-105 against this design, by reading the change in `test_handoff.py`. The sign-off above is for this design's own work and is not repeated.
+
+It imports `main` and `db` inside its fixture and helpers, after `conftest.py` has set the test database, and names no database itself.
+
+Run for this pass on 2026-12-30: 16 API test files that guard these designs, 185 passed; ruff 0.15.20 check and format clean. Not checked by CI.

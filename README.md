@@ -18,8 +18,8 @@ Shipped and in use:
 - **Membership.** The list and every engagement route allow a participant only. A missing engagement and a non-member both answer 404. The creator is stored as the first participant. A consultant on that engagement can add or replace a consultant or stakeholder, and cannot remove the last person.
 - **Function-unit scope** from that participant record. The browser header `X-OTS-Function-Units` is ignored. There is no screen that edits the units. The participant API is the write. An engagement page loads the matching participant's units after paint, so the first paint is empty.
 - **Industry baselines** under `data/baselines/{industry}/`: generic APQC, telecom, and 11 APQC industry PCFs. The industry-standards agent refreshes them from local reference files. It does not crawl the web.
-- **Wizard steps 1–6**, below. The shell is the stepper and a footer. There is no sidebar.
-- **Review** at `/engagements/[id]/review`. Continue on step 6 opens this page.
+- **All seven wizard steps**, below. The shell is the stepper and a footer. There is no sidebar.
+- **Sign-off and handoff** at `/engagements/[id]/handoff`: the review queue, whether the work is signed off, a PDF document pack (who approved, the approved target state and gaps, the accepted initiatives) and a CSV of the initiatives. `/review` leads there.
 - **Workshop, connectors, audit, and PDF export** are separate pages, not extra wizard steps.
 - **SSO** through a dev Keycloak realm. Realm roles that count are administrator, then stakeholder, then consultant. A token with none of them is rejected. Audience defaults to `ots-web`. A realm imported before that audience mapper was added still issues `aud=account` until it is reimported.
 - **Unsigned demo.** With auth optional or off, the header switches consultant and stakeholder only. It does not offer administrator. A missing role on that path is consultant.
@@ -33,7 +33,7 @@ Shipped and in use:
 
 ## Workshop
 
-The stepper has seven labels. Six have a page. Step 7 does not: its link is Review, and the handoff page is [PB-105](docs/PRODUCT_BACKLOG.md).
+The stepper has seven steps, each with a page.
 
 | Step | Page | Route |
 |------|------|--------|
@@ -43,7 +43,7 @@ The stepper has seven labels. Six have a page. Step 7 does not: its link is Revi
 | 4 Target State | Goals, gaps, and ambitions | `/engagements/[id]/teleology` |
 | 5 Gap Analysis | Current state against teleology | `/engagements/[id]/alignment` |
 | 6 Initiatives | Cross-stream candidates a consultant can accept | `/engagements/[id]/initiatives` |
-| 7 Sign-Off & Handoff | Not a separate page. Opens Review | `/engagements/[id]/review` |
+| 7 Sign-Off & Handoff | Approvals, then the document pack and the initiatives file | `/engagements/[id]/handoff` |
 
 The engagement home is `/engagements/[id]`. Process and ontology follow the first loaded stream. If none is loaded, those steps return to Scope.
 
@@ -68,7 +68,7 @@ Generic streams are Order to Cash, Procure to Pay, Concept to Market, Hire to Re
 | Person | What the app allows |
 |--------|---------------------|
 | Consultant | Edit the engagement, run drafts, accept an initiative, add a participant |
-| Stakeholder | Approve in Review, and edit only inside the function units on their participant row |
+| Stakeholder | Approve in Sign-Off & Handoff, and edit only inside the function units on their participant row |
 | Administrator | Named when the token carries that role. Does not gain consultant edit or stakeholder approve. A platform super-user is [PB-080](docs/PRODUCT_BACKLOG.md) and is not built |
 | Anyone else | No access. A token with no OTS role is rejected. An outsider does not see the engagement |
 
@@ -110,7 +110,7 @@ The live path already has a review, comments, teleology text, a presenter, and S
 - Structured corrections, provenance on each element, a prepared presenter, business language on stakeholder screens, objectives with measures, and a diagram-first process view (**PB-086 through PB-091, PB-093**). **PB-079** is the same jargon work as **PB-089**.
 - An async review pack, which a September decision called v1 and which is not the live workshop (**PB-094**).
 - ServiceNow and SAP, after the evidence contract (**PB-095**). A consultant review of the telecom draft mapping before that pack can be published (**PB-099**).
-- Search on the engagement list (**PB-078**). Sign-off and handoff as its own page (**PB-105**).
+- Search on the engagement list (**PB-078**).
 - Docs, test style, unused lock extras, agent evals, remaining dataclass models, and API-wide tracing (**PB-066, PB-067, PB-068, PB-069, PB-077, PB-097, PB-102, PB-103**). Live Salesforce and Jira credentials when those accounts exist (**PB-001**).
 - Post-v1, and not this product: live crawl of standards bodies (**PB-040**), more frameworks (**PB-041**), unsupervised agents (**PB-042**), multi-tenant hosting (**PB-043**). This tree is one deployment per tenant.
 

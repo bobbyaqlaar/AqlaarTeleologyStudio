@@ -214,3 +214,11 @@ Known, declared:       a SERVER component's error is redacted by Next before the
                        PB-113 keeps the remaining 38 tsc errors and 543 lint errors.
 GitHub Actions:        still has executed nothing. 53 commits ahead of origin/main and unpushed.
 ```
+
+## Pass 2 — findings: 0
+
+Scope: PB-105 against this design, by reading the change in `review-workspace.tsx`, `nested-honesty.test.ts`. The sign-off above is for this design's own work and is not repeated.
+
+`streamMetaFor` is still what the submit message uses. The card's names come from `resolveStreamDisplay`, which falls back to the slug for a custom process. No closed `Record` is indexed. The test keeps its pin on the lookup; the assertion it lost could never fail.
+
+Run for this pass on 2026-12-30: `npm test` 304 passed, `tsc --noEmit` 0. Not checked by CI.

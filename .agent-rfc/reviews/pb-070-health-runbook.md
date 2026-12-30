@@ -26,3 +26,11 @@ Group 7 · Auth & session integrity    [x] checked — /health stays unauthentic
 ```
 
 Gates run: `pytest services/api/tests` (220 passed). `ruff check` on the touched Python passed. No web files changed. GitHub has not run this main.
+
+## Pass 2 — findings: 0
+
+Scope: PB-105 against this design, by reading the change in `main.py`. The sign-off above is for this design's own work and is not repeated.
+
+One import and one `include_router`. `/health`, its states and the startup order are untouched.
+
+Run for this pass on 2026-12-30: 16 API test files that guard these designs, 185 passed; ruff 0.15.20 check and format clean. Not checked by CI.

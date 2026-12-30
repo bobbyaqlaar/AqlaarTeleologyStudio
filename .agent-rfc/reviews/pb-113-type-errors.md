@@ -82,3 +82,11 @@ Gates run:             2026-12-27 on 2c17ef7 + this change.
                          kg check: green after the rebuild
                          Not run: Playwright (it runs with PB-152, the next commit); CI (nothing was pushed).
 ```
+
+## Pass 4 — findings: 0
+
+Scope: PB-105 against this design, by reading the change in the ten web files. The sign-off above is for this design's own work and is not repeated.
+
+Type errors stay at 0. No product code casts a value: the card takes `ValueStream` and `ReviewQueueItem` as they are. The one cast is in `sign-off.test.ts`, which builds partial queue items.
+
+Run for this pass on 2026-12-30: `npm test` 304 passed, `tsc --noEmit` 0. Not checked by CI.

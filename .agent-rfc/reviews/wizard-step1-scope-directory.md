@@ -53,3 +53,11 @@ cannot walk. No pass's finding count is changed by this edit.
   The trigger that would bring someone back to them is the first gate that
   drives a browser; today none does — `docs/review-levers.md` § Repo gates,
   E2E row.
+
+## Pass 2 — findings: 0
+
+Scope: PB-105 against this design, by reading the change in the twelve web files and `engagements_router.py`. The sign-off above is for this design's own work and is not repeated.
+
+`WORKFLOW_STEPS` is still the one source of the seven steps. Step 7 has the name this design gave it, "Sign-Off & Handoff". Its address is now `/handoff`; the `/review` in the design is history and redirects. The page keeps `AppShell`, the function directory and the footer.
+
+Run for this pass on 2026-12-30: 16 API test files that guard these designs, 185 passed; ruff 0.15.20 check and format clean; `npm test` 304 passed, `tsc --noEmit` 0. The browser suite was not rerun for this pass; PB-105's own run was 66 passed. Not checked by CI.

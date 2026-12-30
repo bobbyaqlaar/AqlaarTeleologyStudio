@@ -2,8 +2,8 @@
 
 **Date:** 2026-12-30
 **Branch:** `main`
-**HEAD:** the commit that carries this file (PB-157, the demo users keep their ids).
-Before it: `ab1e20c` (PB-166, a row is reached only through its own engagement), `0415da8` (PB-165, two writes at once), `fefda49` (PB-164, two first visits at once), `9a986b8` (PB-156, removing a business concept), `47a641b` (PB-160, the picker hides people after 12 months), `8f08b72` (PB-163, test databases of their own), `1ab3479` (PB-139, the participants screen), `8faf320` (PB-155, the stored data model), `747bdb6` (plan S16, adding a business concept), `8e17820` (PB-110, initiatives by hand), `35a5bb0` (PB-126, the curated alignments), `adc346a` (PB-154, a deploy needs the web CI), `73db057` (PB-153, the deploy switch), `bfad28b` (PB-152, the signed-out deep link), `a3804e2` (PB-113, the type errors and the production build), `2c17ef7` (PB-151, the sign-in tests), `158a329` (PB-150, the message beside the buttons), `a8d17e4` (PB-149, leaving saves too), `ad3a716` (the sample client is Zenith Tech), `2ec1310` (PB-148, every action saves first), `965a042` (PB-147 and PB-144, the open editor), `b488af9` (PB-146, the rest of the row), `1052ebd` (PB-143, objectives), `0da9728` (PB-142, e2e), `36dc57e` (PB-141), `146cc00` (PB-129).
+**HEAD:** the commit that carries this file (PB-105, step 7 signs off and hands off).
+Before it: `52fce62` (PB-157, the demo users keep their ids), `ab1e20c` (PB-166, a row is reached only through its own engagement), `0415da8` (PB-165, two writes at once), `fefda49` (PB-164, two first visits at once), `9a986b8` (PB-156, removing a business concept), `47a641b` (PB-160, the picker hides people after 12 months), `8f08b72` (PB-163, test databases of their own), `1ab3479` (PB-139, the participants screen), `8faf320` (PB-155, the stored data model), `747bdb6` (plan S16, adding a business concept), `8e17820` (PB-110, initiatives by hand), `35a5bb0` (PB-126, the curated alignments), `adc346a` (PB-154, a deploy needs the web CI), `73db057` (PB-153, the deploy switch), `bfad28b` (PB-152, the signed-out deep link), `a3804e2` (PB-113, the type errors and the production build), `2c17ef7` (PB-151, the sign-in tests), `158a329` (PB-150, the message beside the buttons), `a8d17e4` (PB-149, leaving saves too), `ad3a716` (the sample client is Zenith Tech), `2ec1310` (PB-148, every action saves first), `965a042` (PB-147 and PB-144, the open editor), `b488af9` (PB-146, the rest of the row), `1052ebd` (PB-143, objectives), `0da9728` (PB-142, e2e), `36dc57e` (PB-141), `146cc00` (PB-129).
 **Remote:** `origin/main` is at `8e17820` (PB-110, read with `git ls-remote`, 2026-12-28);
 everything after it is ahead. Measure it, never copy: `git rev-list --count origin/main..HEAD`.
 **Do not push unless asked.**
@@ -11,7 +11,7 @@ everything after it is ahead. Measure it, never copy: `git rev-list --count orig
 **CI is blocked by billing.** Since 2026-12-28 GitHub starts no job, because of an
 account billing or spending limit. The owner decided to rely on local checks until
 the counter resets: do not re-run workflows, and say "not checked by CI". The last
-commit CI passed is `adc346a`; PB-126, PB-110, S16, PB-155, PB-139, PB-163, PB-160, PB-156, PB-164, PB-165, PB-166 and PB-157 have run on this machine only.
+commit CI passed is `adc346a`; PB-126, PB-110, S16, PB-155, PB-139, PB-163, PB-160, PB-156, PB-164, PB-165, PB-166, PB-157 and PB-105 have run on this machine only.
 CI never runs the e2e suite.
 
 **CI is green on GitHub, first time ever (`791f4ed`, read with `gh run
@@ -72,8 +72,9 @@ nine sign-in tests pass (they fail with 401 on a Keycloak container older than t
 **PB-165** the same day: two people can add the same function, draft the goals or change the steps at the same moment; loading the baseline twice at once no longer doubles the steps.
 **PB-166** on 2026-12-30: a step, variable, method or actor of another engagement can no longer be changed, deleted or used by its id.
 **PB-157** the same day: `alex` and `jordan` have fixed ids in the realm file, so recreating the Keycloak container no longer takes them off their engagements.
+**PB-105** the same day: step 7 is **Sign-Off & Handoff** at `/handoff`. It says whether the work is signed off and gives a document pack (PDF) and the accepted initiatives (CSV; `.xlsx` would need a new package).
 **Next:**
-PB-105, PB-140, PB-108 → PB-109; the four review passes fit anywhere. PB-130's remaining half is the owner's (size the Docker VM,
+PB-140, PB-108 → PB-109; the four review passes fit anywhere. PB-130's remaining half is the owner's (size the Docker VM,
 OPERATIONS § 2.4a; it is still 4 GB).
 
 **Progress at a glance: [`docs/BURNDOWN.md`](docs/BURNDOWN.md)**, with charts, the
@@ -330,9 +331,7 @@ answer; each needs its own design record:
 2. **PB-108, then PB-109** — the application inventory and the asset-level
    teleology verdict are **in scope** (plan Q4); the README/SPECS claim stands.
    Both are sized L.
-3. **PB-105** — step 7 hands off **both** a sign-off document pack (approved
-   teleology, gaps, initiative portfolio) **and** a spreadsheet of initiatives
-   (plan Q5).
+3. **PB-105** — landed 2026-12-30.
 4. **PB-126** — landed 2026-12-28.
 5. **PB-129** — landed 2026-12-25.
 6. **PB-130** — **shrink the Docker VM allotment / Fuseki heap** (§ 4). Measure

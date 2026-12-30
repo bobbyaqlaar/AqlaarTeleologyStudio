@@ -172,3 +172,11 @@ Known red, declared:   e2e demo-script — fails, before and after, at different
                        e2e reality-scoped-edit — PB-127's review measured it failing with and without that change; PB-047 / PB-048 own it.
 GitHub Actions:        has still executed nothing on this main; unpushed, and nothing was pushed.
 ```
+
+## Pass 4 — findings: 0
+
+Scope: PB-105 against this design, by reading the change in `demo-recording-flow.ts`, and the new `handoff.spec.ts`. The sign-off above is for this design's own work and is not repeated.
+
+No budget changed. The new spec names its waits `API_WRITE` and `UI_SETTLE`; no number is written as a timeout.
+
+Run for this pass on 2026-12-30: `npm test` 304 passed, `tsc --noEmit` 0. The browser suite was not rerun for this pass; PB-105's own run was 66 passed. Not checked by CI.

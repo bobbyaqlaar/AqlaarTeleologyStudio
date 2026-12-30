@@ -101,3 +101,11 @@ Gates run:             2026-12-28 on 5157f57 + this change.
                          e2e     --workers=1, both projects: 47 passed in 10.6 min (47 before), Fuseki restarted first
                          Not checked by CI.
 ```
+
+## Pass 5 — findings: 0
+
+Scope: PB-105 against this design, by reading the change in `engagements_router.py`, `main.py`, `test_handoff.py`. The sign-off above is for this design's own work and is not repeated.
+
+No Fuseki call was added, changed or removed. The pack reads Postgres only.
+
+Run for this pass on 2026-12-30: 16 API test files that guard these designs, 185 passed; ruff 0.15.20 check and format clean. Not checked by CI.

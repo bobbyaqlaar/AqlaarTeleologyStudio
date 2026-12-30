@@ -25,6 +25,7 @@ from engagements_router import clear_graphs_left_behind
 from engagements_router import router as engagements_router
 from evidence_router import router as evidence_router
 from export_router import router as export_router
+from handoff_router import router as handoff_router
 from fuseki_client import FusekiClient
 from gaps_router import router as gaps_router
 from llm import provider as llm_provider
@@ -84,6 +85,7 @@ app.include_router(comments_router)
 app.include_router(teleology_router)
 app.include_router(audit_router)
 app.include_router(export_router)
+app.include_router(handoff_router)
 app.include_router(connectors_router)
 app.include_router(agents_router)
 app.include_router(alignment_router)

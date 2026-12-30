@@ -380,8 +380,8 @@ export async function runDemoRecordingFlow(
   ).toBeVisible({ timeout: MODEL_STEP });
 
   // Scene 6 — Stakeholder approval.
-  await continueTo(page, "Continue to Review");
-  await expect(page).toHaveURL(/\/review$/);
+  await continueTo(page, "Continue to Sign-Off");
+  await expect(page).toHaveURL(/\/handoff$/);
   // Exactly these two, by name (PB-142). Scope and Initiatives need no
   // per-stream coverage. Current Flow, Data Model, Target State and Gap
   // Analysis tick only when EVERY loaded stream is covered: creation loads five

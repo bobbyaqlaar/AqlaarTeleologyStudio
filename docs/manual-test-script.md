@@ -150,13 +150,16 @@ then discovers process, ontology, and teleology on that engagement
       Not in the list? Switch the role to **Stakeholder** on **Engagements** once.
 - [ ] Your own row says *The only consultant* and has no **Leave**.
 - [ ] **Remove** on the stakeholder asks first. Press Escape: they are still there.
-- [ ] Go to `/engagements/<id>/review`; the queue shows **O2C stream teleology**
+- [ ] Go to `/engagements/<id>/handoff`; the queue shows **O2C stream teleology**
       as *in_review*.
 - [ ] In the header, open the role switcher (says *consultant*) → pick
-      **Stakeholder**. (Role is client-side state — switch it *on* the review
+      **Stakeholder**. (Role is client-side state — switch it *on* this
       page; a full page reload resets it to consultant.)
 - [ ] Click **Approve** on the teleology row → *"O2C stream teleology approved."*
       and the badge turns *approved*.
+- [ ] The **Handoff** card says *Not signed off* and names what is still to approve.
+      **Download document pack** gives a PDF marked *DRAFT - NOT SIGNED OFF* with the
+      goal you just approved; **Download initiatives** gives a CSV.
 
 ---
 

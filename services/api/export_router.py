@@ -52,7 +52,7 @@ _body = _styles["BodyText"]
 _cell = ParagraphStyle("cell", parent=_body, fontSize=8, leading=10)
 _cell_bold = ParagraphStyle("cellBold", parent=_cell, fontName="Helvetica-Bold")
 
-_TABLE_STYLE = TableStyle(
+TABLE_STYLE = TableStyle(
     [
         ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1f2937")),
         ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
@@ -76,7 +76,7 @@ def _p(text: str, style: ParagraphStyle = _cell) -> Paragraph:
     return Paragraph(text or "—", style)
 
 
-def _watermark_and_footer(watermark_text: str, generated_at: str):
+def watermark_and_footer(watermark_text: str, generated_at: str):
     def draw(canvas, doc) -> None:
         canvas.saveState()
         # Diagonal watermark
@@ -175,7 +175,7 @@ def export_pdf(
             ]
         )
     table = Table(rows, colWidths=[45 * mm, 45 * mm, 25 * mm, 45 * mm], repeatRows=1)
-    table.setStyle(_TABLE_STYLE)
+    table.setStyle(TABLE_STYLE)
     story.append(table)
     story.append(Spacer(1, 10))
 
@@ -211,7 +211,7 @@ def export_pdf(
                 ]
             )
         table = Table(rows, colWidths=[85 * mm, 35 * mm, 40 * mm], repeatRows=1)
-        table.setStyle(_TABLE_STYLE)
+        table.setStyle(TABLE_STYLE)
         story.append(table)
         story.append(Spacer(1, 10))
 
@@ -243,7 +243,7 @@ def export_pdf(
         table = Table(
             rows, colWidths=[32 * mm, 42 * mm, 42 * mm, 42 * mm, 20 * mm], repeatRows=1
         )
-        table.setStyle(_TABLE_STYLE)
+        table.setStyle(TABLE_STYLE)
         story.append(table)
 
     buffer = io.BytesIO()
@@ -257,7 +257,7 @@ def export_pdf(
         title=f"Engagement summary — {engagement.name}",
         author="OTS",
     )
-    on_page = _watermark_and_footer(watermark, generated_at)
+    on_page = watermark_and_footer(watermark, generated_at)
     doc.build(story, onFirstPage=on_page, onLaterPages=on_page)
 
     return Response(

@@ -46,7 +46,7 @@ test("current-flow and data-model hrefs use loaded stream and fall back to Step 
   );
   assert.equal(
     workflowStepHref("eng-1", "handoff", "p2p"),
-    "/engagements/eng-1/review",
+    "/engagements/eng-1/handoff",
   );
 });
 
@@ -176,9 +176,9 @@ test("the stepper label matches the screen title", () => {
 
   // Read as text: `npm test` has no renderer, so the page's title prop is
   // pinned where it is written rather than where it is painted.
-  const page = src("app/engagements/[id]/review/page.tsx");
+  const page = src("app/engagements/[id]/handoff/page.tsx");
   const title = page.match(/title="([^"]+)"/);
-  assert.ok(title, "the review page no longer sets a title");
+  assert.ok(title, "the handoff page no longer sets a title");
   assert.equal(
     step7.label,
     title[1],

@@ -115,3 +115,11 @@ Gates run:             2026-12-27 on a3804e2 + this change.
                          kg check: green after the rebuild
                          Not run: CI (nothing was pushed).
 ```
+
+## Pass 5 — findings: 0
+
+Scope: PB-105 against this design, by reading the change in `handoff/page.tsx`, `review/page.tsx`. The sign-off above is for this design's own work and is not repeated.
+
+`/handoff` calls `requireEngagement` before it draws anything, so the four kinds of failure keep their screens and statuses. `/review` now answers a redirect first and the real status comes from `/handoff`.
+
+Run for this pass on 2026-12-30: `npm test` 304 passed, `tsc --noEmit` 0. The production-build tests were not rerun for this pass; PB-105's own run was 10 passed. Not checked by CI.

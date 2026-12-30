@@ -1,33 +1,13 @@
-import { AppShell } from "@/components/shell/app-shell";
-import { firstLoadedStream } from "@/lib/constants/navigation";
-import { ReviewWorkspace } from "@/components/review/review-workspace";
-import { requireEngagement } from "@/lib/engagement/require-engagement";
+import { redirect } from "next/navigation";
 
 interface ReviewPageProps {
   params: Promise<{ id: string }>;
 }
 
+/** Step 7 moved to /handoff (PB-105). Links people saved still work. */
 export default async function ReviewPage({
   params,
-}: ReviewPageProps): Promise<React.ReactNode> {
+}: ReviewPageProps): Promise<never> {
   const { id } = await params;
-  const engagement = await requireEngagement(id);
-
-  return (
-    <AppShell
-      breadcrumbs={[
-        { label: "Engagements", href: "/engagements" },
-        { label: engagement.client, href: `/engagements/${id}` },
-        { label: "Review" },
-      ]}
-      engagementId={engagement.id}
-      loadedStream={firstLoadedStream(engagement)}
-      currentStep="review"
-      enterpriseFunctions={engagement.enterpriseFunctions}
-      functionUnits={engagement.functionUnits}
-      title="Review & Approve"
-    >
-      <ReviewWorkspace engagementId={engagement.id} />
-    </AppShell>
-  );
+  redirect(`/engagements/${id}/handoff`);
 }
