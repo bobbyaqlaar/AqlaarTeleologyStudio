@@ -244,7 +244,7 @@ uv run ots-industry-agent sync-seeds          # refresh schema.ttl + dc.ttl + .s
 
 See `services/ingest/industry_agent/README.md`.
 
-**Template packs (template component model — not yet read by the running app; wiring lands in S7):**
+**Template packs (template component model — an engagement can clone one through the API; no screen reads it yet, PB-167):**
 
 The packs are re-parsed from committed `ReferenceDocs`, with no ingest cache: generic PCF Excel, 11 industry PCF PDFs, and the APQC Telecom PCF PDF.
 
@@ -255,6 +255,16 @@ uv run ots-templates import-apqc --all --load           # save to Postgres (sche
 uv run ots-templates import-apqc --industry retail --load --update   # replace a changed stored pack at its current version
 uv run ots-templates draft-streams --industry telecom   # (re)draft the telecom APQC mapping; never overwrites a curated file
 ```
+
+**Publishing a pack, and cloning it into an engagement (PB-140).** An imported pack is a draft, and a draft cannot be cloned. There is no screen or command for the decision; the person who has checked the licence records it in the pack file:
+
+```bash
+uv run ots-templates import-apqc --industry retail --out-dir /tmp/packs      # 1. write the pack file
+# 2. in /tmp/packs/apqc-retail.json set  "status": "published"  and  "licenceVerifiedAt": "<date of the check>"
+uv run ots-templates load /tmp/packs/apqc-retail.json                        # 3. store it; add --expected-version N if version N is stored
+```
+
+A consultant on the engagement then calls `POST /api/v1/engagements/{engagement}/packs/apqc-retail/clone`. A 409 lists every reason. `GET …/packs` shows what is cloned; `DELETE …/packs/{pack}` removes one, unless another cloned pack depends on it. Importing the pack again with `--load --update` makes it a draft again; clones already made stay as they are.
 
 **Tracing:** set `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:6006/v1/traces` (the local Phoenix) and `ENVIRONMENT=development`. Every `ots-templates` command then exports `agent.template.*` spans. Without an endpoint the CLI prints `tracing: no OTLP endpoint configured — spans are NOT exported`. An unset `ENVIRONMENT` is treated as production by the runtime, which applies the strictest redaction.
 

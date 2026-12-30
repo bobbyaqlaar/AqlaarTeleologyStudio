@@ -121,7 +121,7 @@ Note: PB-030 implemented ingest SHACL + class-field runtime gate; Fuseki-native 
 
 | Router | Prefix | Integrates with |
 |--------|--------|-----------------|
-| `engagements_router` | `/api/v1/engagements` | Postgres; per-engagement config from `profiles.py`; triggers Fuseki init on baseline load. `…/{id}/participants` adds, changes and removes people under a row lock and never leaves an engagement without a consultant; `…/{id}/people` finds those who signed in within 12 months |
+| `engagements_router` | `/api/v1/engagements` | Postgres; per-engagement config from `profiles.py`; triggers Fuseki init on baseline load. `…/{id}/participants` adds, changes and removes people under a row lock and never leaves an engagement without a consultant; `…/{id}/people` finds those who signed in within 12 months. `…/{id}/packs` lists, clones and removes template packs (§3.4) |
 | `profiles_router` | `/api/v1/profiles` | Industry profiles (function units + value streams) from `data/profiles/*.json` |
 | `process_router` | `/api/v1/process` | Postgres BPMN + element meta |
 | `process_model_router` | `/api/v1/process-model` | Actor–method model: actors, methods, typed params, steps, globals, dataflow validation; generated BPMN written to `process_states`; `seed-from-process` re-seeds Steps from stored BPMN; writes to the steps of one engagement take turns; the id of another engagement's row answers like an unknown id |
@@ -160,7 +160,7 @@ pinned to that industry's numbering), and also emits a per-industry SKOS thesaur
 **Industry-standards agent** (`services/ingest/industry_agent`, CLI `ots-industry-agent`)
 wraps this pipeline to keep the reference baselines current — see §5.1.
 
-### 3.4 Template component model (`services/templates`) — S1, not yet wired into the app
+### 3.4 Template component model (`services/templates`) — cloned through the API, not yet read by a screen
 
 Template packs are typed components stored in Postgres: capabilities, activities, roles, systems, entity types, KPIs and goals, plus attributes, edges and axioms. Every component is an instance of an OTTR pattern from the single catalog `services/templates/patterns/ots.stottr`. The projector expands a pack to RDF/OWL with maplib and checks the result with SHACL (`patterns/shapes.ttl`), naming the offending element ids on failure. OWL the tables don't model is stored as axioms, either as OTTR axiom-pattern instances or as opaque Turtle with `{{ref:<id>}}` placeholders. Component IRIs are `http://ots.local/c/<id>`.
 
@@ -170,7 +170,17 @@ Template packs are typed components stored in Postgres: capabilities, activities
 | `validate.py` | `validate_pack` — the one structural verdict (store, projector, CLI) |
 | `projector.py` | Pack → RDF graph (maplib) → SHACL |
 | `services/api/template_store.py` | The only writer of `template_*` tables (validated, versioned, audited) |
+| `publish_gate.py` | `publish_refusals`: why a pack may not be cloned (draft, licence not verified, draft stream mapping) |
+| `clone.py`, `services/api/engagement_pack_store.py` | A pack copied into an engagement; the only writer of `engagement_*` pack tables |
 | `ots-templates` CLI | `validate`, `project` (file or `--pack`), `load` |
+
+**Cloning with lineage (S7, first part; PB-140).** A clone is a copy, not a reference: the template can change afterwards and the clone does not.
+
+- An element's id is `<engagement id>.<template id>`; `derived_from` holds the template's id. The pack row holds the template version, licence, attribution, and who cloned it and when.
+- The packs it depends on are copied with it, in one transaction. One that is already there at the same version is used as it is.
+- 409 lists every reason: the gate's three, for the pack and for each dependency; already cloned (same or newer version); a dependency cloned at another version. Nothing is written.
+- The clone has its own tables. Processes, the data model, goals and approvals are not touched, and no screen reads the clone yet (PB-167).
+- A cloned pack can be removed unless another cloned pack depends on it.
 
 **S2 (APQC capability maps):**
 - `ots-templates import-apqc` re-parses `ReferenceDocs` (no ingest cache) into packs `apqc-{slug}`:
@@ -189,7 +199,7 @@ Template packs are typed components stored in Postgres: capabilities, activities
 - Export goes to `OTEL_EXPORTER_OTLP_ENDPOINT`; the CLI prints whether spans are exported.
 - `llm.model_name` is not stamped: these paths call no LLM.
 
-Not yet: MIT pattern packs (S3), entity/KPI/flow packs (S4–S6), engagement cloning **and Fuseki/app wiring** (S7), API/UI (S8) — see `docs/superpowers/specs/2026-09-15-template-component-model-design.md`.
+Not yet: MIT pattern packs (S3), entity/KPI/flow packs (S4–S6), screens, Fuseki and BPMN from cloned packs (PB-167), moving existing engagements over (PB-168), comparing a clone with a newer pack (PB-169), UI (S8) — see `docs/superpowers/specs/2026-09-15-template-component-model-design.md`.
 
 ### 3.5 Infrastructure (`docker-compose.yml`, `infra/`)
 
@@ -218,7 +228,8 @@ Host Postgres publishes **`5434`**. If another local stack already binds that po
 | `solution_options` / `initiatives` | Bridge-gaps / draft-initiatives agents; initiatives also by hand (`edited_by_person`) | Alignment, initiatives, review |
 | `connector_*` | Connect, mapping PATCH, apply | Connectors workspace |
 | `audit_events` | All mutating routers | Audit UI, compliance export |
-| `template_packs`, `template_pack_dependencies`, `template_components`, `template_attributes`, `template_edges`, `template_axioms`, `template_axiom_refs` | `template_store.save_pack` / `delete_component` (via `ots-templates load`) | `ots-templates project --pack`; later S2+ projections |
+| `template_packs`, `template_pack_dependencies`, `template_components`, `template_attributes`, `template_edges`, `template_axioms`, `template_axiom_refs` | `template_store.save_pack` / `delete_component` (via `ots-templates load`) | `ots-templates project --pack`; `engagement_pack_store.clone_pack` |
+| `engagement_packs`, `engagement_components`, `engagement_attributes`, `engagement_edges`, `engagement_axioms` | `engagement_pack_store.clone_pack` / `remove_pack` | `GET …/{id}/packs` and `…/packs/{pack_id}`; no screen yet (PB-167) |
 
 **People (PB-139).** `people` holds everyone who has opened the engagement list or an engagement they are on: id, name, username, sign-in role, last seen. The picker leaves out anyone not seen for 12 months (`engagements_router.PICKER_WINDOW`, PB-160) until they are seen again; the row stays, and nothing else reads that date. An engagement's participant records are in its own row and bind to that id. On an engagement the lower of the sign-in role and the recorded role applies (`membership.engagement_role`; `lib/auth/engagement-role.ts` mirrors it for the screen).
 

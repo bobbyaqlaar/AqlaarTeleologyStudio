@@ -1,4 +1,4 @@
-"""A pack clone refuses unpublished packs and does not copy a clear one."""
+"""A pack clone refuses unpublished packs, and copies a clear one (PB-100, PB-140)."""
 
 from __future__ import annotations
 
@@ -22,9 +22,6 @@ from services.templates.publish_gate import (
     DRAFT,
     LICENCE,
     MAPPING,
-    CloneNotBuilt,
-    PackNotPublishable,
-    clone_pack_into_engagement,
     publish_refusals,
 )
 
@@ -45,6 +42,7 @@ MODULE_NAMES = [
     "fuseki_safe",
     "bpmn_utils",
     "template_store",
+    "engagement_pack_store",
     "engagements_router",
 ]
 
@@ -110,23 +108,15 @@ def test_a_draft_pack_reports_every_reason() -> None:
         _pack(status="draft", licence_verified_at=None, mapping_draft=True)
     )
     assert reasons == [DRAFT, LICENCE, MAPPING]
-    with pytest.raises(PackNotPublishable) as refused:
-        clone_pack_into_engagement(
-            _pack(status="draft", licence_verified_at=None, mapping_draft=True)
-        )
-    assert refused.value.reasons == [DRAFT, LICENCE, MAPPING]
 
 
-def test_a_clear_pack_is_not_copied() -> None:
+def test_a_clear_pack_has_no_reason() -> None:
     pack = _pack(
         status="published",
         licence_verified_at="2026-11-24T00:00:00+00:00",
         mapping_draft=False,
     )
-    with pytest.raises(CloneNotBuilt) as pending:
-        clone_pack_into_engagement(pack)
-    assert pending.value.pack_id == pack.id
-    assert pack.status == "published"
+    assert publish_refusals(pack) == []
 
 
 def test_pack_file_round_trips_the_new_facts_and_rejects_a_string_bool() -> None:
@@ -246,7 +236,7 @@ def _pack_row(clone_api: SimpleNamespace, pack_id: str) -> object:
         return session.get(clone_api.models.TemplatePackRow, pack_id)
 
 
-def test_clone_refuses_a_draft_and_does_not_copy_a_clear_pack(
+def test_clone_refuses_a_draft_and_copies_a_clear_pack(
     clone_api: SimpleNamespace,
 ) -> None:
     client = clone_api.client
@@ -283,12 +273,12 @@ def test_clone_refuses_a_draft_and_does_not_copy_a_clear_pack(
         licence_verified_at="2026-11-24T00:00:00+00:00",
         mapping_draft=False,
     )
-    pending = client.post(
+    copied = client.post(
         f"/api/v1/engagements/{engagement_id}/packs/{clear_id}/clone",
         headers=owner,
     )
-    assert pending.status_code == 501
-    assert pending.json()["detail"] == "Pack clone is not built"
+    assert copied.status_code == 201
+    assert [pack["packId"] for pack in copied.json()] == [clear_id]
     clear_row = _pack_row(clone_api, clear_id)
     assert clear_row.status == "published"
     assert clear_row.licence_verified_at == "2026-11-24T00:00:00+00:00"

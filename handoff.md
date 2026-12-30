@@ -2,16 +2,16 @@
 
 **Date:** 2026-12-30
 **Branch:** `main`
-**HEAD:** the commit that carries this file (PB-105, step 7 signs off and hands off).
-Before it: `52fce62` (PB-157, the demo users keep their ids), `ab1e20c` (PB-166, a row is reached only through its own engagement), `0415da8` (PB-165, two writes at once), `fefda49` (PB-164, two first visits at once), `9a986b8` (PB-156, removing a business concept), `47a641b` (PB-160, the picker hides people after 12 months), `8f08b72` (PB-163, test databases of their own), `1ab3479` (PB-139, the participants screen), `8faf320` (PB-155, the stored data model), `747bdb6` (plan S16, adding a business concept), `8e17820` (PB-110, initiatives by hand), `35a5bb0` (PB-126, the curated alignments), `adc346a` (PB-154, a deploy needs the web CI), `73db057` (PB-153, the deploy switch), `bfad28b` (PB-152, the signed-out deep link), `a3804e2` (PB-113, the type errors and the production build), `2c17ef7` (PB-151, the sign-in tests), `158a329` (PB-150, the message beside the buttons), `a8d17e4` (PB-149, leaving saves too), `ad3a716` (the sample client is Zenith Tech), `2ec1310` (PB-148, every action saves first), `965a042` (PB-147 and PB-144, the open editor), `b488af9` (PB-146, the rest of the row), `1052ebd` (PB-143, objectives), `0da9728` (PB-142, e2e), `36dc57e` (PB-141), `146cc00` (PB-129).
-**Remote:** `origin/main` is at `8e17820` (PB-110, read with `git ls-remote`, 2026-12-28);
-everything after it is ahead. Measure it, never copy: `git rev-list --count origin/main..HEAD`.
+**HEAD:** the commit that carries this file (PB-140, a template pack is cloned into an engagement).
+Before it: `dfdf477` and `058783f` (AgentSmith 4.1.3), `ad4af1d` (PB-105, step 7 signs off and hands off), `52fce62` (PB-157, the demo users keep their ids), `ab1e20c` (PB-166, a row is reached only through its own engagement), `0415da8` (PB-165, two writes at once), `fefda49` (PB-164, two first visits at once), `9a986b8` (PB-156, removing a business concept), `47a641b` (PB-160, the picker hides people after 12 months), `8f08b72` (PB-163, test databases of their own), `1ab3479` (PB-139, the participants screen), `8faf320` (PB-155, the stored data model), `747bdb6` (plan S16, adding a business concept), `8e17820` (PB-110, initiatives by hand), `35a5bb0` (PB-126, the curated alignments), `adc346a` (PB-154, a deploy needs the web CI), `73db057` (PB-153, the deploy switch), `bfad28b` (PB-152, the signed-out deep link), `a3804e2` (PB-113, the type errors and the production build), `2c17ef7` (PB-151, the sign-in tests), `158a329` (PB-150, the message beside the buttons), `a8d17e4` (PB-149, leaving saves too), `ad3a716` (the sample client is Zenith Tech), `2ec1310` (PB-148, every action saves first), `965a042` (PB-147 and PB-144, the open editor), `b488af9` (PB-146, the rest of the row), `1052ebd` (PB-143, objectives), `0da9728` (PB-142, e2e), `36dc57e` (PB-141), `146cc00` (PB-129).
+**Remote:** `origin/main` is at `dfdf477` (read after `git fetch`, 2026-12-30);
+the commit that carries this file is ahead of it. Measure it, never copy: `git rev-list --count origin/main..HEAD`.
 **Do not push unless asked.**
 
-**CI is blocked by billing.** Since 2026-12-28 GitHub starts no job, because of an
-account billing or spending limit. The owner decided to rely on local checks until
-the counter resets: do not re-run workflows, and say "not checked by CI". The last
-commit CI passed is `adc346a`; PB-126, PB-110, S16, PB-155, PB-139, PB-163, PB-160, PB-156, PB-164, PB-165, PB-166, PB-157 and PB-105 have run on this machine only.
+**CI runs again** (since 2026-12-30). The repository is public for now, so GitHub's
+billing limit no longer stops it; the owner makes it private just before launch.
+`dfdf477` passed all three: AgentSmith gates, CI: Web and CI: Python/FastAPI (read
+with `gh run list`). Everything up to PB-105 is in it.
 CI never runs the e2e suite.
 
 **CI is green on GitHub, first time ever (`791f4ed`, read with `gh run
@@ -35,8 +35,8 @@ credential sweep that read this machine's working tree (PB-138).
 
 **Archived on that run:** PB-047, PB-048, PB-049, PB-050, PB-100 (built in
 November, open only because GitHub had never run them). What they left unbuilt
-was **PB-139** (a screen for participants, landed 2026-12-28) and is
-**PB-140** (pack clone, spec step S7).
+was **PB-139** (a screen for participants, landed 2026-12-28) and was
+**PB-140** (pack clone, spec step S7; landed 2026-12-30).
 
 **The owner answered eight open questions on 2026-12-20** (§ 5): seven rows are
 now **Decided** and ready to design, and review passes on four older records
@@ -73,8 +73,9 @@ nine sign-in tests pass (they fail with 401 on a Keycloak container older than t
 **PB-166** on 2026-12-30: a step, variable, method or actor of another engagement can no longer be changed, deleted or used by its id.
 **PB-157** the same day: `alex` and `jordan` have fixed ids in the realm file, so recreating the Keycloak container no longer takes them off their engagements.
 **PB-105** the same day: step 7 is **Sign-Off & Handoff** at `/handoff`. It says whether the work is signed off and gives a document pack (PDF) and the accepted initiatives (CSV; `.xlsx` would need a new package).
+**PB-140** the same day: a consultant clones a published template pack into an engagement, through the API only (owner). No real pack can be cloned yet: all 13 are drafts whose licence nobody has verified.
 **Next:**
-PB-140, PB-108 → PB-109; the four review passes fit anywhere. PB-130's remaining half is the owner's (size the Docker VM,
+PB-108 → PB-109; the four review passes fit anywhere. PB-130's remaining half is the owner's (size the Docker VM,
 OPERATIONS § 2.4a; it is still 4 GB).
 
 **Progress at a glance: [`docs/BURNDOWN.md`](docs/BURNDOWN.md)**, with charts, the
@@ -184,17 +185,17 @@ Fuseki's thesaurus searches, not drafting, and the journey does not wait for it
 ## 2. Tests and the gates
 
 `docs/review-levers.md` § Repo gates is the authoritative, current list. The
-figures, re-measured 2026-12-28 with PB-155:
+figures, re-measured 2026-12-30 with PB-140:
 
 | Gate | Reading |
 |------|---------|
-| Unit — `cd apps/web && npm test` | **295 passed** |
-| API — `uv run --with-requirements services/api/requirements.txt --with pytest -- python -m pytest services/api/tests` | **641 passed, 2 skipped** (the opt-in live ollama and Fuseki restart tests) |
+| Unit — `cd apps/web && npm test` | **304 passed** |
+| API — `uv run --with-requirements services/api/requirements.txt --with pytest -- python -m pytest services/api/tests` | **788 passed, 2 skipped** (the opt-in live ollama and Fuseki restart tests) |
 | `npx tsc --noEmit` | **0 errors**, and the ratchet is 0 (PB-113) |
 | `npm run build` in `apps/web` | exit 0; a blocking CI step since PB-113 |
-| `npm run lint` | **14 errors, 9 warnings** against a committed baseline of **14** (PB-120); the residue is PB-113's |
-| `bash .githooks/process-gate kg check` | green — 483 files, 249 guardrails, 1,403 edges |
-| ruff, as CI pins it — `uv run --with "ruff==0.15.20" -- ruff check .` and `ruff format --check .` | clean, 196 files formatted |
+| `npm run lint` | **14 errors, 8 warnings** against a committed baseline of **14** (PB-120); the residue is PB-113's |
+| `bash .githooks/process-gate kg check` | green — 512 files, 271 guardrails, 1,507 edges |
+| ruff, as CI pins it — `uv run --with "ruff==0.15.20" -- ruff check .` and `ruff format --check .` | clean, 209 files formatted |
 
 **Two things that will give you a wrong reading if you skip them.**
 
@@ -219,7 +220,7 @@ figures, re-measured 2026-12-28 with PB-155:
 - The two specs calling `runDemoRecordingFlow` set
   `test.setTimeout(testTimeoutFor(MODEL_STEPS_IN_DEMO_FLOW))` = 360s, and the
   helper refuses to start without it.
-- **Reading, 2026-12-28, both projects, `--workers=1`: 47 passed in 10.6 min** (PB-155; 13.5 min with plan S16; 40 tests with PB-110).
+- **Reading, 2026-12-30, both projects, `--workers=1`: 66 passed in 7.8 min** (PB-140; 47 in 10.6 min with PB-155; 13.5 min with plan S16; 40 tests with PB-110).
 - **Reading, 2026-12-27, `--project=chromium --workers=1`: 22 passed in 4.1 min, and the 2 `sso-login` tests passed on their own**
   (PB-150; 21 passed, 2 skipped with PB-149). An earlier run the same day lost
   `seed-promote` to Fuseki being OOM-killed (PB-130), so restart that container
@@ -346,6 +347,11 @@ answer; each needs its own design record:
 
 **Still the owner's:**
 
+- **Licences.** The APQC and TM Forum files in `ReferenceDocs/` are unchecked while
+  the repository is public. The same check decides whether a pack may be published
+  (PB-140, `docs/OPERATIONS.md` § 3.3).
+- **Make the repository private** just before launch.
+
 8. **PB-001** — live Salesforce / Jira credentials in `.env`, an operator action.
 9. **PB-121** — CI service credentials need repository secrets the owner must
    create first; `infra/keycloak/ots-realm.json`'s plaintext users need a
@@ -356,7 +362,7 @@ answer; each needs its own design record:
     approval id — the owner runs `agentsmith approve` at a terminal.
 11. Plan Q8 (adopt a `CHANGELOG.md` and the gate's changelog rule) — not asked
     on 2026-12-20. (Q9 was answered: repin to v4.1.2, PB-135.)
-    (This machine runs AgentSmith 4.1.2 since 2026-12-20, the owner's install.)
+    (The workflows run AgentSmith 4.1.3 since `dfdf477`.)
 
 **Open, not blocked:**
 

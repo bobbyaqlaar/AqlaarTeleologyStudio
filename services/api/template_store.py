@@ -73,8 +73,12 @@ def _hash(pack: Pack) -> str:
 # ── read ─────────────────────────────────────────────────────────────────────
 
 
-def load_pack(session: Session, pack_id: str) -> Pack | None:
-    row = session.get(TemplatePackRow, pack_id)
+def load_pack(session: Session, pack_id: str, *, lock: bool = False) -> Pack | None:
+    """The stored pack. With `lock`, a save of it waits until this transaction
+    ends, and one that is running is waited for, so no pack is read half saved."""
+    row = session.get(
+        TemplatePackRow, pack_id, with_for_update={"read": True} if lock else None
+    )
     if row is None:
         return None
     deps = session.exec(
@@ -170,23 +174,25 @@ def stored_version(session: Session, pack_id: str) -> int | None:
 
 
 def load_with_dependencies(
-    session: Session, pack_id: str
+    session: Session, pack_id: str, *, lock: bool = False
 ) -> tuple[Pack | None, list[Pack]]:
-    """The pack plus the transitive closure of its dependencies (projection input)."""
-    pack = load_pack(session, pack_id)
+    """The pack plus the transitive closure of its dependencies."""
+    pack = load_pack(session, pack_id, lock=lock)
     if pack is None:
         return None, []
-    return pack, _closure(session, pack.dependencies)
+    return pack, _closure(session, pack.dependencies, lock=lock)
 
 
-def _closure(session: Session, dependency_ids: Iterable[str]) -> list[Pack]:
+def _closure(
+    session: Session, dependency_ids: Iterable[str], *, lock: bool = False
+) -> list[Pack]:
     found: dict[str, Pack] = {}
     pending = list(dependency_ids)
     while pending:
         dep_id = pending.pop()
         if dep_id in found:
             continue
-        dep = load_pack(session, dep_id)
+        dep = load_pack(session, dep_id, lock=lock)
         if dep is None:
             continue  # validate_pack reports dependency_missing
         found[dep_id] = dep

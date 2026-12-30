@@ -37,6 +37,15 @@ from db_models import (
     TeleologyRowDB,
     ValueStreamRow,
 )
+from engagement_pack_store import (
+    ClonedPack,
+    ClonedPackContent,
+    PackRefused,
+    clone_pack,
+    cloned_pack,
+    cloned_packs,
+    remove_pack,
+)
 from fuseki_client import (
     FusekiClient,
     engagement_graph_prefix,
@@ -51,12 +60,6 @@ from membership import (
     record_function_units,
     record_sign_in,
 )
-from services.templates.publish_gate import (
-    CloneNotBuilt,
-    PackNotPublishable,
-    clone_pack_into_engagement,
-)
-from template_store import load_pack
 from models import AgentScheduleModel, AgentSchedulesPutRequest
 from profiles import FUNCTION_UNIT_LIBRARY, list_profiles, load_profile
 from scope import ConsultantDep, require_consultant, require_reviewer
@@ -849,9 +852,10 @@ PEOPLE_SHOWN = 50
 # else (PB-160). 366 days, so a leap year hides nobody a day early.
 PICKER_WINDOW = timedelta(days=366)
 PARTICIPANT_ROLES = ("consultant", "stakeholder")
+PACK_NOT_CLONED = "Pack is not cloned into this engagement"
 
 
-def _get_for_people_write(
+def _get_for_consultant_write(
     session: Session, engagement_id: str, actor: Actor
 ) -> EngagementRow:
     """The locked row, if the actor is still a consultant on it.
@@ -1031,7 +1035,7 @@ async def add_participant(
 
     def _add() -> EngagementModel:
         with get_session() as session:
-            row = _get_for_people_write(session, engagement_id, actor)
+            row = _get_for_consultant_write(session, engagement_id, actor)
             if participant_record(row.participants, payload.user_id):
                 raise HTTPException(
                     status_code=409,
@@ -1076,7 +1080,7 @@ async def change_participant(
 
     def _change() -> EngagementModel:
         with get_session() as session:
-            row = _get_for_people_write(session, engagement_id, actor)
+            row = _get_for_consultant_write(session, engagement_id, actor)
             stored = _stored_record(row, participant_id)
             if stored != payload.expected.model_dump(by_alias=True):
                 raise HTTPException(
@@ -1114,7 +1118,7 @@ async def remove_participant(
 
     def _remove() -> EngagementModel:
         with get_session() as session:
-            row = _get_for_people_write(session, engagement_id, actor)
+            row = _get_for_consultant_write(session, engagement_id, actor)
             stored = _stored_record(row, participant_id)
             return _save_participants(
                 session,
@@ -1129,36 +1133,76 @@ async def remove_participant(
     return await asyncio.to_thread(_remove)
 
 
-@router.post("/{engagement_id}/packs/{pack_id}/clone")
+@router.post(
+    "/{engagement_id}/packs/{pack_id}/clone",
+    response_model=list[ClonedPack],
+    status_code=201,
+)
 async def clone_template_pack(
     engagement_id: str,
     pack_id: str,
-    actor: Actor = ActorDep,
-) -> None:
-    """Refuse a pack that is not published. A clear pack is not copied.
+    actor: Actor = ConsultantDep,
+) -> list[ClonedPack]:
+    """Copy a published pack, and the packs it depends on, into the engagement."""
 
-    S7 has not built the copy. This route is the clone entry, and it does
-    not write the pack or the engagement.
-    """
-    del engagement_id
-    require_consultant(actor)
-
-    def _clone() -> None:
+    def _clone() -> list[ClonedPack]:
         with get_session() as session:
-            pack = load_pack(session, pack_id)
-            if pack is None:
-                raise HTTPException(status_code=404, detail="Template pack not found")
+            row = _get_for_consultant_write(session, engagement_id, actor)
             try:
-                clone_pack_into_engagement(pack)
-            except PackNotPublishable as exc:
+                copied = clone_pack(session, engagement_id, pack_id, actor)
+            except PackRefused as exc:
                 raise HTTPException(status_code=409, detail=exc.reasons) from exc
-            except CloneNotBuilt as exc:
-                raise HTTPException(
-                    status_code=501, detail="Pack clone is not built"
-                ) from exc
-            raise HTTPException(status_code=501, detail="Pack clone is not built")
+            if copied is None:
+                raise HTTPException(status_code=404, detail="Template pack not found")
+            row.updated_at = now_iso()
+            session.add(row)
+            session.commit()
+            return copied
 
-    await asyncio.to_thread(_clone)
+    return await asyncio.to_thread(_clone)
+
+
+@router.get("/{engagement_id}/packs", response_model=list[ClonedPack])
+async def list_cloned_packs(engagement_id: str) -> list[ClonedPack]:
+    def _load() -> list[ClonedPack]:
+        with get_session() as session:
+            return cloned_packs(session, engagement_id)
+
+    return await asyncio.to_thread(_load)
+
+
+@router.get("/{engagement_id}/packs/{pack_id}", response_model=ClonedPackContent)
+async def get_cloned_pack(engagement_id: str, pack_id: str) -> ClonedPackContent:
+    def _load() -> ClonedPackContent:
+        with get_session() as session:
+            content = cloned_pack(session, engagement_id, pack_id)
+            if content is None:
+                raise HTTPException(status_code=404, detail=PACK_NOT_CLONED)
+            return content
+
+    return await asyncio.to_thread(_load)
+
+
+@router.delete("/{engagement_id}/packs/{pack_id}", status_code=204)
+async def remove_cloned_pack(
+    engagement_id: str, pack_id: str, actor: Actor = ConsultantDep
+) -> None:
+    """Remove one cloned pack. The template and the packs it brought stay."""
+
+    def _remove() -> None:
+        with get_session() as session:
+            row = _get_for_consultant_write(session, engagement_id, actor)
+            try:
+                removed = remove_pack(session, engagement_id, pack_id, actor)
+            except PackRefused as exc:
+                raise HTTPException(status_code=409, detail=exc.reasons) from exc
+            if not removed:
+                raise HTTPException(status_code=404, detail=PACK_NOT_CLONED)
+            row.updated_at = now_iso()
+            session.add(row)
+            session.commit()
+
+    await asyncio.to_thread(_remove)
 
 
 class EngagementProgressModel(BaseModel):

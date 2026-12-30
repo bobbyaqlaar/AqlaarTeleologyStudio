@@ -231,7 +231,7 @@ The five cross-industry streams (O2C, P2P, C2M, H2R, T2R) come first.
 | S4 | Curated `core-entities` + `core-kpis` | Consultant-reviewed lists in packs; Fabric IQ RDF/XML export opens in Ontology Playground |
 | S5 | Matcher + triage ground (shared with PB-083) producing the `generic` binding pack | Activities in O2C/P2P scope have input/output entities and at least one KPI, each accepted in triage |
 | S6 | Reference flows for O2C/P2P/C2M/H2R/T2R | BPMN projection shows lanes + gateways; consultant-verified |
-| S7 | Engagement clone with lineage + migration of existing engagements + **Fuseki/app wiring of pack projections** (moved from S2) | New and migrated engagements render Process / Ontology / Teleology from components; old ids (`Task_<code>`) resolve via the component `code` |
+| S7 | Engagement clone with lineage (**built 2026-12-30, PB-140, API only**) + migration of existing engagements (PB-168) + **Fuseki/app wiring of pack projections** (moved from S2; PB-167) | New and migrated engagements render Process / Ontology / Teleology from components; old ids (`Task_<code>`) resolve via the component `code` |
 | S8 | UI on the new model: capability map → flow → step (D-04), entities view, KPIs/goals (PB-090) | Stakeholder walkthrough on a generic engagement is credible (demo script) |
 
 ---

@@ -491,6 +491,115 @@ class TemplateAxiomRefRow(SQLModel, table=True):
     ref_id: str = Field(primary_key=True, index=True)
 
 
+# ── Template packs cloned into engagements (PB-140) ──────────────────────────
+# Design: .agent-rfc/designs/pb-140-clone-pack.md. engagement_pack_store is the
+# only writer. pack_id and derived_from carry no FK: a pack that is saved again
+# deletes and re-inserts its rows, and a clone outlives that.
+
+
+class EngagementPackRow(SQLModel, table=True):
+    """One template pack as it was when it was copied into an engagement."""
+
+    __tablename__ = "engagement_packs"
+
+    id: str = Field(primary_key=True)  # <engagement id>.<pack id>: one copy each
+    engagement_id: str = Field(
+        sa_column=Column(
+            sa.String,
+            sa.ForeignKey("engagements.id", ondelete="CASCADE"),
+            nullable=False,
+            index=True,
+        )
+    )
+    pack_id: str
+    pack_version: int
+    name: str
+    layer: str
+    source: str | None = None
+    source_version: str | None = None
+    licence: str | None = None
+    licence_verified_at: str | None = None
+    attribution: str | None = Field(default=None, sa_column=Column(Text))
+    dependencies: list = Field(  # template pack ids
+        default_factory=list, sa_column=Column(JSONB, nullable=False)
+    )
+    cloned_by: str
+    cloned_by_name: str
+    cloned_at: str
+
+
+def _engagement_pack_fk() -> Column:
+    return Column(
+        sa.String,
+        sa.ForeignKey("engagement_packs.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+
+
+class EngagementComponentRow(SQLModel, table=True):
+    __tablename__ = "engagement_components"
+
+    id: str = Field(primary_key=True)
+    engagement_pack_id: str = Field(sa_column=_engagement_pack_fk())
+    derived_from: str
+    pattern: str
+    key: str
+    label: str
+    definition: str | None = Field(default=None, sa_column=Column(Text))
+    args: dict = Field(default_factory=dict, sa_column=Column(JSONB, nullable=False))
+    source_ref: str | None = None
+
+
+class EngagementAttributeRow(SQLModel, table=True):
+    __tablename__ = "engagement_attributes"
+
+    id: str = Field(primary_key=True)
+    engagement_pack_id: str = Field(sa_column=_engagement_pack_fk())
+    derived_from: str
+    component_id: str
+    key: str
+    label: str
+    datatype: str
+    definition: str | None = Field(default=None, sa_column=Column(Text))
+    unit: str | None = None
+    is_key: bool = False
+    min_cardinality: int | None = None
+    max_cardinality: int | None = None
+
+
+class EngagementEdgeRow(SQLModel, table=True):
+    """An end may be in another pack cloned into the same engagement."""
+
+    __tablename__ = "engagement_edges"
+
+    id: str = Field(primary_key=True)
+    engagement_pack_id: str = Field(sa_column=_engagement_pack_fk())
+    derived_from: str
+    pattern: str
+    from_id: str
+    to_id: str
+    label: str | None = None
+    args: dict = Field(default_factory=dict, sa_column=Column(JSONB, nullable=False))
+    source_ref: str | None = None
+
+
+class EngagementAxiomRow(SQLModel, table=True):
+    __tablename__ = "engagement_axioms"
+
+    id: str = Field(primary_key=True)
+    engagement_pack_id: str = Field(sa_column=_engagement_pack_fk())
+    derived_from: str
+    anchor_id: str | None = None
+    form: str
+    pattern: str | None = None
+    args: dict = Field(default_factory=dict, sa_column=Column(JSONB, nullable=False))
+    turtle: str | None = Field(default=None, sa_column=Column(Text))
+    plain_language: str | None = Field(default=None, sa_column=Column(Text))
+    status: str
+    source_ref: str | None = None
+
+
 class EvidenceSnapshotRow(SQLModel, table=True):
     """One extract from one source, with the provenance that makes it evidence.
 

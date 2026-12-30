@@ -5543,6 +5543,46 @@
     },
     {
       "edge_type": "IMPORTS",
+      "source": "services/api/engagement_pack_store.py",
+      "target": "services/api/audit.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/engagement_pack_store.py",
+      "target": "services/api/db.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/engagement_pack_store.py",
+      "target": "services/api/db_models.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/engagement_pack_store.py",
+      "target": "services/api/template_store.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/engagement_pack_store.py",
+      "target": "services/templates/clone.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/engagement_pack_store.py",
+      "target": "services/templates/model.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/engagement_pack_store.py",
+      "target": "services/templates/publish_gate.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/engagement_pack_store.py",
+      "target": "services/templates/tracing.py"
+    },
+    {
+      "edge_type": "IMPORTS",
       "source": "services/api/engagements_router.py",
       "target": "services/api/agent_schedule.py"
     },
@@ -5560,6 +5600,11 @@
       "edge_type": "IMPORTS",
       "source": "services/api/engagements_router.py",
       "target": "services/api/db_models.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/engagements_router.py",
+      "target": "services/api/engagement_pack_store.py"
     },
     {
       "edge_type": "IMPORTS",
@@ -5600,16 +5645,6 @@
       "edge_type": "IMPORTS",
       "source": "services/api/engagements_router.py",
       "target": "services/api/stream_scope.py"
-    },
-    {
-      "edge_type": "IMPORTS",
-      "source": "services/api/engagements_router.py",
-      "target": "services/api/template_store.py"
-    },
-    {
-      "edge_type": "IMPORTS",
-      "source": "services/api/engagements_router.py",
-      "target": "services/templates/publish_gate.py"
     },
     {
       "edge_type": "IMPORTS",
@@ -6508,6 +6543,51 @@
     },
     {
       "edge_type": "IMPORTS",
+      "source": "services/api/tests/test_engagement_packs.py",
+      "target": "main.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/tests/test_engagement_packs.py",
+      "target": "services/api/tests/template_fixtures.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/tests/test_engagement_packs.py",
+      "target": "services/api/tests/test_first_visit_race.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/tests/test_engagement_packs.py",
+      "target": "services/templates/importers/apqc.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/tests/test_engagement_packs.py",
+      "target": "services/templates/model.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/tests/test_engagement_packs.py",
+      "target": "services/templates/pack_file.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/tests/test_engagement_packs.py",
+      "target": "services/templates/projector.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/tests/test_engagement_packs.py",
+      "target": "services/templates/publish_gate.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/tests/test_engagement_packs.py",
+      "target": "services/templates/validate.py"
+    },
+    {
+      "edge_type": "IMPORTS",
       "source": "services/api/tests/test_event_loop_db.py",
       "target": "main.py"
     },
@@ -7275,6 +7355,16 @@
       "edge_type": "IMPORTS",
       "source": "services/templates/cli.py",
       "target": "services/templates/validate.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/templates/clone.py",
+      "target": "services/templates/axioms.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/templates/clone.py",
+      "target": "services/templates/model.py"
     },
     {
       "edge_type": "IMPORTS",
@@ -10254,6 +10344,13 @@
       "title": "Scaffold OTS (no structural style yet)"
     },
     {
+      "id": "rfc:designs/agentsmith-2-0-upgrade.md",
+      "node_type": "Guardrail",
+      "pillar": null,
+      "source_file": ".agent-rfc/designs/agentsmith-2-0-upgrade.md",
+      "title": "Agentsmith 2 0 upgrade"
+    },
+    {
       "id": "rfc:designs/agentsmith-3.md",
       "node_type": "Guardrail",
       "pillar": null,
@@ -10672,6 +10769,13 @@
       "pillar": null,
       "source_file": ".agent-rfc/designs/pb-139-participants-screen.md",
       "title": "PB-139 \u2014 a consultant manages an engagement's people on screen"
+    },
+    {
+      "id": "rfc:designs/pb-140-clone-pack.md",
+      "node_type": "Guardrail",
+      "pillar": null,
+      "source_file": ".agent-rfc/designs/pb-140-clone-pack.md",
+      "title": "PB-140 \u2014 clone a template pack into an engagement"
     },
     {
       "id": "rfc:designs/pb-141-draft-teleology-route.md",
@@ -11353,6 +11457,13 @@
       "title": "Review \u2014 pb-139-participants-screen"
     },
     {
+      "id": "rfc:reviews/pb-140-clone-pack.md",
+      "node_type": "Guardrail",
+      "pillar": null,
+      "source_file": ".agent-rfc/reviews/pb-140-clone-pack.md",
+      "title": "Review \u2014 PB-140, clone a template pack into an engagement"
+    },
+    {
       "id": "rfc:reviews/pb-141-draft-teleology-route.md",
       "node_type": "Guardrail",
       "pillar": null,
@@ -11892,6 +12003,12 @@
         "TemplateEdgeRow",
         "TemplateAxiomRow",
         "TemplateAxiomRefRow",
+        "EngagementPackRow",
+        "_engagement_pack_fk",
+        "EngagementComponentRow",
+        "EngagementAttributeRow",
+        "EngagementEdgeRow",
+        "EngagementAxiomRow",
         "EvidenceSnapshotRow",
         "EvidenceEventRow",
         "EvidenceMetricRow",
@@ -11908,6 +12025,29 @@
         "endpoint",
         "endpoint_from_env_or",
         "port_of"
+      ]
+    },
+    {
+      "id": "services/api/engagement_pack_store.py",
+      "language": "python",
+      "node_type": "CodebaseFile",
+      "symbols": [
+        "PackRefused",
+        "ClonedPack",
+        "ClonedComponent",
+        "ClonedAttribute",
+        "ClonedEdge",
+        "ClonedAxiom",
+        "ClonedPackContent",
+        "_pack_rows",
+        "_summaries",
+        "cloned_packs",
+        "cloned_pack",
+        "clone_pack",
+        "_refusals",
+        "_copy",
+        "remove_pack",
+        "__init__"
       ]
     },
     {
@@ -11944,7 +12084,7 @@
         "ParticipantChangeRequest",
         "PersonModel",
         "PeopleModel",
-        "_get_for_people_write",
+        "_get_for_consultant_write",
         "_stored_record",
         "_checked_record",
         "_require_a_consultant_left",
@@ -11954,6 +12094,9 @@
         "change_participant",
         "remove_participant",
         "clone_template_pack",
+        "list_cloned_packs",
+        "get_cloned_pack",
+        "remove_cloned_pack",
         "EngagementProgressModel",
         "get_progress",
         "get_engagement",
@@ -12530,6 +12673,19 @@
       "language": "python",
       "node_type": "CodebaseFile",
       "symbols": [
+        "upgrade",
+        "downgrade"
+      ]
+    },
+    {
+      "id": "services/api/migrations/versions/v160d6e7f8a9_engagement_packs.py",
+      "language": "python",
+      "node_type": "CodebaseFile",
+      "symbols": [
+        "_text",
+        "_json",
+        "_create_owned",
+        "_create_part",
         "upgrade",
         "downgrade"
       ]
@@ -13255,6 +13411,56 @@
       ]
     },
     {
+      "id": "services/api/tests/test_engagement_packs.py",
+      "language": "python",
+      "node_type": "CodebaseFile",
+      "symbols": [
+        "client",
+        "engagement",
+        "_engagement",
+        "_save",
+        "_mini",
+        "_split",
+        "_url",
+        "_clone",
+        "_cloned",
+        "_sql",
+        "_columns",
+        "_tables",
+        "_counts",
+        "_work",
+        "_own",
+        "_assert_faithful",
+        "_snake",
+        "_pack_from_answer",
+        "test_a_clone_is_the_pack_with_its_lineage",
+        "test_a_whole_apqc_pack_is_cloned",
+        "test_the_clone_stays_as_it_was_when_the_template_changes",
+        "test_a_pack_brings_the_packs_it_depends_on",
+        "test_a_dependency_already_cloned_is_used_as_it_is",
+        "test_a_dependency_cloned_at_another_version_refuses",
+        "test_a_refused_clone_names_every_reason_and_writes_nothing",
+        "test_a_second_clone_is_refused_and_says_what_is_there",
+        "test_an_unknown_pack_is_not_found",
+        "test_a_clones_own_id_is_not_a_template",
+        "test_who_may_clone_read_and_remove",
+        "_open_every_screen",
+        "_updated_at",
+        "test_cloning_and_removing_touch_no_other_work",
+        "_elements_of",
+        "test_a_pack_another_one_needs_is_not_removed",
+        "test_a_removed_pack_leaves_nothing_and_can_be_cloned_again",
+        "test_deleting_the_engagement_removes_its_clones",
+        "test_cloning_and_removing_leave_a_span_each",
+        "test_of_two_clones_at_the_same_moment_one_is_refused",
+        "test_a_pack_is_not_removed_while_a_clone_that_needs_it_is_written",
+        "test_a_pack_that_is_being_saved_is_copied_whole",
+        "_first",
+        "_cloning",
+        "_saving"
+      ]
+    },
+    {
       "id": "services/api/tests/test_event_loop_db.py",
       "language": "python",
       "node_type": "CodebaseFile",
@@ -13908,13 +14114,13 @@
         "test_a_licence_note_is_not_a_recorded_verification",
         "test_each_fact_refuses_on_its_own",
         "test_a_draft_pack_reports_every_reason",
-        "test_a_clear_pack_is_not_copied",
+        "test_a_clear_pack_has_no_reason",
         "test_pack_file_round_trips_the_new_facts_and_rejects_a_string_bool",
         "clone_api",
         "_headers",
         "_store_pack",
         "_pack_row",
-        "test_clone_refuses_a_draft_and_does_not_copy_a_clear_pack"
+        "test_clone_refuses_a_draft_and_copies_a_clear_pack"
       ]
     },
     {
@@ -14846,6 +15052,18 @@
       ]
     },
     {
+      "id": "services/templates/clone.py",
+      "language": "python",
+      "node_type": "CodebaseFile",
+      "symbols": [
+        "clone_id",
+        "clone_of",
+        "own",
+        "own_arg",
+        "own_axiom"
+      ]
+    },
+    {
       "id": "services/templates/importers/__init__.py",
       "language": "python",
       "node_type": "CodebaseFile",
@@ -14950,11 +15168,7 @@
       "language": "python",
       "node_type": "CodebaseFile",
       "symbols": [
-        "PackNotPublishable",
-        "CloneNotBuilt",
-        "publish_refusals",
-        "clone_pack_into_engagement",
-        "__init__"
+        "publish_refusals"
       ]
     },
     {
