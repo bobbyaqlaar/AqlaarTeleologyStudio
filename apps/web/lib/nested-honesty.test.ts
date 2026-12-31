@@ -118,7 +118,7 @@ test("process mutations catch; xml change restores previousXml", () => {
   for (const name of [
     "handleAcceptSuggestion",
     "handleDismissSuggestion",
-    "handleSetSystems",
+    "handleTag",
     "handleAssignFunction",
   ]) {
     const fn = fnBody(body, name);

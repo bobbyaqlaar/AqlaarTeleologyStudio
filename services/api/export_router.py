@@ -39,6 +39,7 @@ from db_models import (
     TeleologyRowDB,
     ValueStreamRow,
 )
+from inventory_store import with_names
 from stream_ids import STREAM_LABELS, STREAM_TYPES
 
 router = APIRouter(
@@ -124,6 +125,11 @@ def export_pdf(
             select(TeleologyRowDB).where(TeleologyRowDB.engagement_id == engagement_id)
         ).all()
 
+        meta_by_type = {
+            s.stream_type: with_names(session, engagement_id, s.element_meta)
+            for s in states
+        }
+
         # Materialize before the audit commit expires the ORM instances.
         for obj in [engagement, *streams, *states, *teleology]:
             session.expunge(obj)
@@ -185,7 +191,7 @@ def export_pdf(
         if not state:
             continue
         tasks = extract_tasks(state.bpmn_xml)
-        meta = state.element_meta or {}
+        meta = meta_by_type[stream.type]
         tagged = sum(1 for t in tasks if meta.get(t["id"], {}).get("functionUnit"))
         story.append(
             Paragraph(
@@ -200,14 +206,15 @@ def export_pdf(
                 _body,
             )
         )
-        rows = [["Step", "Function unit", "Systems"]]
+        rows = [["Step", "Function unit", "Applications"]]
         for task in tasks:
             entry = meta.get(task["id"], {})
             rows.append(
                 [
                     _p(escape(task["name"])),
                     _p(entry.get("functionUnit") or "—"),
-                    _p(", ".join(entry.get("systems", [])) or "—"),
+                    # A person types these names, and Paragraph reads markup.
+                    _p(escape(", ".join(entry.get("systems", []))) or "—"),
                 ]
             )
         table = Table(rows, colWidths=[85 * mm, 35 * mm, 40 * mm], repeatRows=1)

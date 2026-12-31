@@ -27,6 +27,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from membership import gate_engagement_access
 from fuseki_client import FusekiClient
 from fuseki_safe import fetch_graph_or_empty
+from inventory_store import with_names
 from llm import LlmUnavailable, generate_json
 from pydantic import BaseModel, ConfigDict, Field
 from scope import ConsultantDep
@@ -244,7 +245,8 @@ async def analyze(
                 and stream_cfg.get("sourceIndustry")
                 else engagement.industry
             )
-            return industry, state.bpmn_xml, state.element_meta or {}
+            element_meta = with_names(session, engagement_id, state.element_meta)
+            return industry, state.bpmn_xml, element_meta
 
     industry, bpmn_xml, element_meta = await asyncio.to_thread(_load)
 

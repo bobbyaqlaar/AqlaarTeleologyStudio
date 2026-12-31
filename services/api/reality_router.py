@@ -17,6 +17,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from membership import gate_engagement_access
 from fuseki_client import FusekiClient
 from fuseki_safe import fetch_graph_or_empty
+from inventory_store import with_names
 from pydantic import BaseModel, ConfigDict, Field
 from sqlmodel import select
 from stream_ids import is_custom_stream_type, validate_stream_or_custom
@@ -264,7 +265,9 @@ async def get_reality_report(
 
             customised = state is not None
             bpmn_xml = state.bpmn_xml if state else ""
-            element_meta = dict(state.element_meta or {}) if state else {}
+            element_meta = with_names(
+                session, engagement_id, state.element_meta if state else None
+            )
             return industry, customised, bpmn_xml, element_meta, teleology_rows
 
     (

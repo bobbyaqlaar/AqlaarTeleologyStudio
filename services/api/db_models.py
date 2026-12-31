@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 import sqlalchemy as sa
 from sqlalchemy import Column, Text
@@ -107,6 +107,35 @@ class ProcessStateRow(SQLModel, table=True):
     bpmn_xml: str = Field(sa_column=Column(Text))
     element_meta: dict = Field(default_factory=dict, sa_column=Column(JSONB))
     updated_at: str
+
+
+class InventoryEntry(SQLModel):
+    """What is known about something the client runs. None is "not known"."""
+
+    # The engagement is in the key, so another engagement's id finds nothing.
+    engagement_id: str = Field(
+        primary_key=True, foreign_key="engagements.id", ondelete="CASCADE"
+    )
+    id: str = Field(primary_key=True)
+    name: str
+    owner_function: str | None = None  # an id in the engagement's directory
+    owner_contact: str | None = None
+    origin: str | None = None  # bought | built
+    in_use_since: date | None = None
+    in_use_since_approximate: bool = False
+    created_at: str
+    updated_at: str
+
+
+class ApplicationRow(InventoryEntry, table=True):
+    """One of a client's applications (PB-108). A step's `systems` name its id."""
+
+    __tablename__ = "applications"
+    __table_args__ = (
+        sa.Index(
+            "uq_applications_name", "engagement_id", sa.text("lower(name)"), unique=True
+        ),
+    )
 
 
 class CommentRow(SQLModel, table=True):

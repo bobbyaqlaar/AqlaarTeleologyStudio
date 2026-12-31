@@ -54,7 +54,7 @@ const JOB_META: Record<
 > = {
   "process-tags": {
     label: "Process tags",
-    helper: "Draft function and system tags for process steps.",
+    helper: "Draft function and application tags for process steps.",
   },
   "ontology-links": {
     label: "Ontology links",

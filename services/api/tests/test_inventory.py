@@ -1,0 +1,1104 @@
+"""PB-108 slice A: a client's applications, and the steps that run on them.
+
+Requests go through the routes. What they stored is read with SQL, so a check
+shares no code with what it checks. The vendor names come from a copy of the
+list as it was before this change.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import random
+import re
+import uuid
+from collections.abc import Callable, Iterator
+from pathlib import Path
+from types import SimpleNamespace
+from urllib.parse import quote
+
+import httpx
+import pytest
+import sqlalchemy as sa
+from alembic import command
+from fastapi.testclient import TestClient
+from sqlalchemy import text
+from sqlmodel import Session
+
+import agents_router
+import alignment_router
+import bpmn_edit
+import connectors_router
+import db
+import db_models
+import evidence_contract
+import gaps_router
+import process_router
+from llm import LlmUnavailable
+from test_connector_write_gate import _use_extractor
+from test_first_visit_race import _second_visit
+
+VENDORS = {
+    item["id"]: item
+    for item in json.loads(
+        (Path(__file__).parent / "fixtures/vendor_list_12d7173.json").read_text()
+    )
+}
+BEFORE = "v160d6e7f8a9"
+STREAM = "o2c"
+NAMES = {"Task_1": "Capture order", "Task_2": "Approve & bill"}
+
+
+def _xml(*task_ids: str) -> str:
+    tasks = "".join(
+        f'<bpmn:task id="{i}" name="{NAMES[i].replace("&", "&amp;")}" />'
+        for i in task_ids
+    )
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>\n<bpmn:definitions '
+        'xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL">'
+        f'<bpmn:process id="P" isExecutable="false">{tasks}</bpmn:process>'
+        "</bpmn:definitions>"
+    )
+
+
+def _headers(user: str, role: str) -> dict[str, str]:
+    return {
+        "X-OTS-User-Id": user,
+        "X-OTS-User-Name": user,
+        "X-OTS-User-Role": role,
+    }
+
+
+CONSULTANT = _headers("inv-consultant", "consultant")
+SALES = _headers("inv-sales", "stakeholder")
+STRANGER = _headers("inv-stranger", "consultant")
+
+
+@pytest.fixture(scope="module")
+def client() -> Iterator[TestClient]:
+    from main import app
+
+    yield TestClient(app, raise_server_exceptions=False)
+
+
+def _sql(statement: str, **values: object) -> list[dict]:
+    with db.engine.connect() as connection:
+        return [dict(r) for r in connection.execute(text(statement), values).mappings()]
+
+
+def _write(statement: str, **values: object) -> None:
+    with db.engine.begin() as connection:
+        connection.execute(text(statement), values)
+
+
+def _digest(*skipped: str) -> dict[str, str]:
+    """Every row of every table, as one hash a table."""
+    tables = [
+        row["tablename"]
+        for row in _sql("SELECT tablename FROM pg_tables WHERE schemaname = 'public'")
+    ]
+    assert len(tables) > 20
+    return {
+        table: _sql(
+            "SELECT md5(coalesce(string_agg(r, '|' ORDER BY r), '')) AS d "
+            f'FROM (SELECT to_jsonb(t)::text AS r FROM "{table}" t) rows'
+        )[0]["d"]
+        for table in tables
+        if table not in {"people", *skipped}  # people: who was seen last
+    }
+
+
+class Engagement:
+    """Order to Cash and Procure to Pay, two steps each; Task_1 is in Sales."""
+
+    def __init__(self, client: TestClient) -> None:
+        self.client = client
+        self.id = f"eng-{uuid.uuid4().hex[:12]}"
+        stamp = db.now_iso()
+        with Session(db.engine) as session:
+            session.add(
+                db_models.EngagementRow(
+                    id=self.id,
+                    name="Inventory",
+                    client="Zeta",
+                    participants=[
+                        {"userId": "inv-consultant", "role": "consultant"},
+                        {
+                            "userId": "inv-sales",
+                            "role": "stakeholder",
+                            "functionUnits": ["sales"],
+                        },
+                    ],
+                    function_units=["sales", "finance", "it"],
+                    value_streams_config=[
+                        {"type": STREAM, "label": "Order to Cash", "enabled": True},
+                        {"type": "p2p", "label": "Buying", "enabled": True},
+                    ],
+                    created_at=stamp,
+                    updated_at=stamp,
+                )
+            )
+            session.flush()
+            for stream in (STREAM, "p2p"):
+                session.add(
+                    db_models.ValueStreamRow(
+                        id=f"stream-{uuid.uuid4().hex[:12]}",
+                        engagement_id=self.id,
+                        type=stream,
+                        baseline_id="b",
+                        baseline_loaded=True,
+                    )
+                )
+                session.add(
+                    db_models.ProcessStateRow(
+                        engagement_id=self.id,
+                        stream_type=stream,
+                        bpmn_xml=_xml("Task_1", "Task_2"),
+                        element_meta={"Task_1": {"functionUnit": "sales"}},
+                        updated_at=stamp,
+                    )
+                )
+            session.commit()
+
+    def call(
+        self, verb: str, path: str, body: object = None, by: dict = CONSULTANT
+    ) -> httpx.Response:
+        return self.client.request(verb, f"/api/v1{path}", json=body, headers=by)
+
+    def ok(self, verb: str, path: str, body: object = None, by: dict = CONSULTANT):
+        answer = self.call(verb, path, body, by)
+        assert answer.status_code < 300, answer.text
+        return answer.json() if answer.content else None
+
+    # The inventory
+    def add(self, name: str = "Policy Admin", **facts: object) -> dict:
+        return self.ok("POST", self.path(), {"name": name, **facts})
+
+    def path(self, app_id: str = "") -> str:
+        base = f"/inventory/{self.id}/applications"
+        return f"{base}/{app_id}" if app_id else base
+
+    def edit(self, app: dict, **changes: object) -> httpx.Response:
+        body = {"expectedUpdatedAt": app["updatedAt"], **changes}
+        return self.call("PATCH", self.path(app["id"]), body)
+
+    def listed(self, by: dict = CONSULTANT) -> dict:
+        return self.ok("GET", f"/inventory/{self.id}", by=by)
+
+    # The steps
+    def tag(
+        self,
+        *ids: str,
+        step: str = "Task_1",
+        stream: str = STREAM,
+        by=CONSULTANT,
+        **more,
+    ) -> httpx.Response:
+        return self.call(
+            "PATCH",
+            f"/process/{self.id}/{stream}/elements/{step}",
+            {"systems": list(ids), **more},
+            by,
+        )
+
+    def meta(self, stream: str = STREAM) -> dict:
+        return _sql(
+            "SELECT element_meta AS m FROM process_states "
+            "WHERE engagement_id = :e AND stream_type = :s",
+            e=self.id,
+            s=stream,
+        )[0]["m"]
+
+    def tags(self, step: str = "Task_1", stream: str = STREAM) -> list[str]:
+        return self.meta(stream).get(step, {}).get("systems", [])
+
+    def stored(self) -> dict[str, dict]:
+        rows = _sql("SELECT * FROM applications WHERE engagement_id = :e", e=self.id)
+        return {row["id"]: row for row in rows}
+
+    def audit(self, action: str) -> list[dict]:
+        return _sql(
+            "SELECT * FROM audit_events WHERE engagement_id = :e AND action = :a "
+            "ORDER BY id",
+            e=self.id,
+            a=action,
+        )
+
+
+@pytest.fixture
+def eng(client: TestClient) -> Engagement:
+    return Engagement(client)
+
+
+def _tags_without_an_application(*engagement_ids: str) -> list[dict]:
+    return _sql(
+        """
+        SELECT p.engagement_id, p.stream_type, m.key AS step, t.tag
+        FROM process_states p
+        CROSS JOIN LATERAL jsonb_each(p.element_meta) m
+        CROSS JOIN LATERAL jsonb_array_elements_text(
+          CASE WHEN jsonb_typeof(m.value -> 'systems') = 'array'
+               THEN m.value -> 'systems' ELSE '[]'::jsonb END) AS t(tag)
+        WHERE p.engagement_id = ANY(:ids) AND btrim(t.tag) <> ''
+          AND NOT EXISTS (SELECT 1 FROM applications a
+                          WHERE a.engagement_id = p.engagement_id AND a.id = t.tag)
+        """,
+        ids=list(engagement_ids),
+    )
+
+
+# --- What was there before -------------------------------------------------
+
+
+def test_the_vendor_list_is_the_one_the_screens_had(eng: Engagement) -> None:
+    offered = eng.listed()["suggestions"]
+    # The owner's choice: a client's own application has a name now.
+    assert offered == [v for v in VENDORS.values() if v["id"] != "custom"]
+
+
+# Random, because Postgres would compress a repeated letter.
+LONG = "".join(random.Random(1).choices("abcdefghijklmnopqrstuvwxyz0123456789", k=9000))
+
+
+def _old_tags(seed: int) -> list[object]:
+    """What a step could hold: the route took any text at all."""
+    rng = random.Random(seed)
+    odd = ["Salesforce", "SALESFORCE", "salesforce ", "My tool", "", "  ", "x" * 300]
+    pool = [*VENDORS, *odd]
+    return [rng.choice(pool) for _ in range(rng.randint(0, 6))]
+
+
+def test_old_tags_become_applications_and_no_step_changes(client: TestClient) -> None:
+    engagements = [Engagement(client) for _ in range(12)]
+    ids = [e.id for e in engagements]
+    config = db._alembic_config()
+    command.downgrade(config, BEFORE)
+    try:
+        assert not sa.inspect(db.engine).has_table("applications")
+        used: dict[str, set[str]] = {}
+        for index, one in enumerate(engagements):
+            tags = [_old_tags(index * 4 + n) for n in range(4)]
+            if index == 0:
+                tags[0] = list(VENDORS)  # every vendor at least once
+            used[one.id] = {str(t) for step in tags for t in step if str(t).strip()}
+            for n, stream in enumerate((STREAM, "p2p")):
+                _write(
+                    "UPDATE process_states SET element_meta = CAST(:m AS jsonb) "
+                    "WHERE engagement_id = :e AND stream_type = :s",
+                    e=one.id,
+                    s=stream,
+                    m=json.dumps(
+                        {
+                            "Task_1": {"systems": tags[2 * n]},
+                            "Task_2": {"systems": tags[2 * n + 1], "label": "L"},
+                            "Bare": {"systems": [LONG]} if (index, n) == (1, 1) else {},
+                            "Empty": {"systems": None},
+                        }
+                    ),
+                )
+        before = _digest("alembic_version")
+    finally:
+        command.upgrade(config, "head")
+
+    assert _digest("alembic_version", "applications") == before
+    # A tag too long for an index entry does not stop the upgrade.
+    left = _tags_without_an_application(*ids)
+    assert left == [
+        {"engagement_id": ids[1], "stream_type": "p2p", "step": "Bare", "tag": LONG}
+    ]
+    compared = 0
+    for one in engagements:
+        stored = one.stored()
+        assert set(stored) == used[one.id]
+        for app_id, row in stored.items():
+            if app_id in VENDORS:
+                assert row["name"] == VENDORS[app_id]["name"]
+            else:
+                assert app_id.strip() in row["name"]
+            # Nobody said any of this, so nothing is claimed.
+            for fact in ("owner_function", "owner_contact", "origin", "in_use_since"):
+                assert row[fact] is None, fact
+            assert row["in_use_since_approximate"] is False
+            compared += 1
+        # The screen reads them all.
+        assert {a["id"] for a in one.listed()["applications"]} == used[one.id]
+    assert compared > len(VENDORS)
+
+
+# --- Adding ------------------------------------------------------------------
+
+
+def test_a_consultant_records_an_application_with_its_facts(eng: Engagement) -> None:
+    made = eng.add(
+        "  Policy   Admin v3 ",
+        ownerFunction="finance",
+        ownerContact="Claims Ops, J. Smith",
+        origin="built",
+        inUseSince="2009-03-14",
+        inUseSinceApproximate=True,
+    )
+    assert re.fullmatch(r"app-[0-9a-f]{12}", made["id"])
+    row = eng.stored()[made["id"]]
+    facts = {
+        "name": ("name", "Policy Admin v3"),
+        "ownerFunction": ("owner_function", "finance"),
+        "ownerContact": ("owner_contact", "Claims Ops, J. Smith"),
+        "origin": ("origin", "built"),
+        "inUseSinceApproximate": ("in_use_since_approximate", True),
+    }
+    for field, (column, value) in facts.items():
+        assert made[field] == value, field
+        assert row[column] == value, column
+    assert made["inUseSince"] == "2009-03-14" == str(row["in_use_since"])
+    assert eng.listed()["applications"] == [made]
+    [event] = eng.audit("application.added")
+    assert (event["artefact_type"], event["artefact_id"]) == ("application", made["id"])
+    assert event["detail"] == {"name": "Policy Admin v3"}
+
+
+def test_what_nobody_said_is_not_known(eng: Engagement) -> None:
+    made = eng.add("Bare")
+    for fact in ("ownerFunction", "ownerContact", "origin", "inUseSince"):
+        assert made[fact] is None, fact
+    assert made["inUseSinceApproximate"] is False
+
+
+def test_a_vendor_typed_by_name_is_the_vendor(eng: Engagement) -> None:
+    assert eng.add("salesFORCE")["id"] == "salesforce"
+    assert "salesforce" not in {s["id"] for s in eng.listed()["suggestions"]}
+    # Renamed, its id is taken. The vendor's name then gets an id of its own.
+    assert eng.edit(eng.listed()["applications"][0], name="CRM North").is_success
+    assert "salesforce" not in {s["id"] for s in eng.listed()["suggestions"]}
+    again = eng.add("Salesforce")
+    assert again["id"].startswith("app-")
+    # A suggestion that would be the same name twice is not offered.
+    assert eng.edit(again, name="workday").is_success
+    assert "workday" not in {s["id"] for s in eng.listed()["suggestions"]}
+
+
+BAD_FACTS = [
+    {"name": ""},
+    {"name": "   "},
+    {"name": "x" * 121},
+    {"name": "a\x00b"},
+    {"name": "a\ud800b"},
+    {"ownerContact": "x" * 121},
+    {"ownerContact": "a\x07b"},
+    {"ownerFunction": "not-here"},
+    {"origin": "stolen"},
+    {"inUseSince": "someday"},
+    {"inUseSince": "9999-01-01"},
+    {"inUseSince": "0209-03-14"},
+    {"inUseSinceApproximate": True},
+    {"colour": "red"},
+]
+
+
+@pytest.mark.parametrize("bad", BAD_FACTS, ids=lambda bad: ascii(bad)[:40])
+def test_a_bad_fact_is_refused_and_nothing_is_stored(
+    eng: Engagement, bad: dict
+) -> None:
+    kept = eng.add("Kept")
+    before = _digest()
+    # As the browser sends it: a lone surrogate is legal in JSON.
+    for verb, path, body in (
+        ("POST", eng.path(), {"name": "New", **bad}),
+        (
+            "PATCH",
+            eng.path(kept["id"]),
+            {"expectedUpdatedAt": kept["updatedAt"], **bad},
+        ),
+    ):
+        answer = eng.client.request(
+            verb,
+            f"/api/v1{path}",
+            content=json.dumps(body),
+            headers={**CONSULTANT, "Content-Type": "application/json"},
+        )
+        assert answer.status_code == 422, (verb, answer.text)
+    assert _digest() == before
+
+
+def test_one_name_is_one_application(eng: Engagement) -> None:
+    eng.add("Policy Admin")
+    other = eng.add("Billing")
+    before = _digest()
+    for refused in (
+        eng.call("POST", eng.path(), {"name": "policy  ADMIN"}),
+        eng.edit(other, name="POLICY admin"),
+        eng.tag(newApplication={"name": "Policy admin"}),
+    ):
+        assert refused.status_code == 409, refused.text
+        assert "“Policy Admin”" in refused.json()["detail"]
+    assert _digest() == before
+    # Its own name in another case is a rename, not a second one.
+    assert eng.edit(other, name="BILLING").json()["name"] == "BILLING"
+
+
+def test_two_people_add_the_same_name_at_once(eng: Engagement) -> None:
+    def first(session: Session) -> None:
+        session.execute(
+            text(
+                "INSERT INTO applications (engagement_id, id, name, "
+                "in_use_since_approximate, created_at, updated_at) "
+                "VALUES (:e, 'app-first', 'Ledger', false, 'x', 'x')"
+            ),
+            {"e": eng.id},
+        )
+
+    answer = _second_visit(
+        first, lambda: eng.call("POST", eng.path(), {"name": "LEDGER"})
+    )
+    assert answer.status_code == 409, answer.text
+    assert set(eng.stored()) == {"app-first"}
+
+
+# --- Editing -----------------------------------------------------------------
+
+
+def test_an_edit_changes_what_was_sent_and_nothing_else(eng: Engagement) -> None:
+    opened = eng.add(
+        "Ledger",
+        ownerFunction="finance",
+        ownerContact="Pat Secret",
+        origin="bought",
+        inUseSince="2011-05-01",
+        inUseSinceApproximate=True,
+    )
+    changed = eng.edit(opened, name="General Ledger", origin=None)
+    assert changed.status_code == 200, changed.text
+    after = changed.json()
+    assert after["updatedAt"] != opened["updatedAt"]
+    assert after == {
+        **opened,
+        "name": "General Ledger",
+        "origin": None,
+        "updatedAt": after["updatedAt"],
+    }
+    assert eng.listed()["applications"] == [after]
+    cleared = eng.edit(after, ownerContact=None, inUseSince=None)
+    # The mark says something about a date, so it goes with it only when asked.
+    assert cleared.status_code == 422, cleared.text
+    cleared = eng.edit(
+        after, ownerContact=" ", inUseSince=None, inUseSinceApproximate=False
+    ).json()
+    assert cleared["ownerContact"] is None
+    assert cleared["inUseSince"] is None
+
+    events = eng.audit("application.edited")
+    assert [e["detail"] for e in events] == [
+        {
+            "name": "General Ledger",
+            "previousName": "Ledger",
+            "fields": ["name", "origin"],
+        },
+        {
+            "name": "General Ledger",
+            "fields": ["ownerContact", "inUseSince", "inUseSinceApproximate"],
+        },
+    ]
+    # A person's name stays out of a trail that outlives the engagement.
+    assert "Pat Secret" not in json.dumps(
+        _sql("SELECT detail FROM audit_events WHERE engagement_id = :e", e=eng.id)
+    )
+
+
+def test_an_edit_that_changes_nothing_writes_nothing(eng: Engagement) -> None:
+    opened = eng.add("Ledger", origin="built")
+    before = _digest()
+    assert eng.edit(opened, name="Ledger", origin="built").json() == opened
+    assert _digest() == before
+
+
+def test_an_edit_of_an_older_version_is_refused(eng: Engagement) -> None:
+    opened = eng.add("Ledger")
+    assert eng.edit(opened, origin="built").is_success
+    before = _digest()
+    late = eng.edit(opened, origin="bought")
+    assert late.status_code == 409, late.text
+    assert _digest() == before
+    unstamped = eng.call("PATCH", eng.path(opened["id"]), {"origin": "bought"})
+    assert unstamped.status_code == 422, unstamped.text
+
+
+# --- Who may -------------------------------------------------------------------
+
+
+def test_who_may_do_what(client: TestClient) -> None:
+    """Written by hand: the owner's answer of 2026-12-31, one line a case."""
+    table = [
+        # who, verb, on, answer
+        (CONSULTANT, "GET", "list", 200),
+        (SALES, "GET", "list", 200),
+        (STRANGER, "GET", "list", 404),
+        (CONSULTANT, "POST", "list", 200),
+        (SALES, "POST", "list", 403),
+        (STRANGER, "POST", "list", 404),
+        (CONSULTANT, "PATCH", "one", 200),
+        (SALES, "PATCH", "one", 403),
+        (STRANGER, "PATCH", "one", 404),
+        (CONSULTANT, "PATCH", "other", 404),
+        (CONSULTANT, "PATCH", "gone", 404),
+        (CONSULTANT, "DELETE", "one", 204),
+        (SALES, "DELETE", "one", 403),
+        (STRANGER, "DELETE", "one", 404),
+        (CONSULTANT, "DELETE", "other", 404),
+        (CONSULTANT, "DELETE", "gone", 404),
+    ]
+    for who, verb, on, expected in table:
+        eng, neighbour = Engagement(client), Engagement(client)
+        one, other = eng.add("Mine"), neighbour.add("Theirs")
+        path = {
+            "one": eng.path(one["id"]),
+            "other": eng.path(other["id"]),
+            "gone": eng.path("app-000000000000"),
+            "list": eng.path() if verb == "POST" else f"/inventory/{eng.id}",
+        }[on]
+        body = {
+            "POST": {"name": "New"},
+            "PATCH": {"name": "New", "expectedUpdatedAt": one["updatedAt"]},
+        }.get(verb)
+        before = _digest()
+        answer = eng.call(verb, path, body, who)
+        case = (who["X-OTS-User-Id"], verb, on)
+        assert answer.status_code == expected, (case, answer.text)
+        if verb == "GET" or expected >= 400:
+            assert _digest() == before, case
+        else:
+            assert _digest() != before, case
+        assert neighbour.listed()["applications"] == [other], case
+
+
+def test_a_stakeholder_adds_only_through_a_step_of_their_own(eng: Engagement) -> None:
+    before = _digest()
+    for refused in (
+        eng.tag("salesforce", step="Task_2", by=SALES),
+        eng.tag(step="Task_2", by=SALES, newApplication={"name": "Mine"}),
+    ):
+        assert refused.status_code == 403, refused.text
+    assert _digest() == before
+
+    assert eng.tag("salesforce", by=SALES).is_success
+    named = eng.tag("salesforce", by=SALES, newApplication={"name": "Quote Desk"})
+    assert named.status_code == 200, named.text
+    stored = eng.stored()
+    assert {row["name"] for row in stored.values()} == {"Salesforce", "Quote Desk"}
+    assert set(eng.tags()) == set(stored)
+    assert [e["actor_id"] for e in eng.audit("application.added")] == ["inv-sales"] * 2
+
+
+# --- Tagging a step ----------------------------------------------------------------
+
+
+def test_picking_a_vendor_puts_it_in_the_inventory_once(eng: Engagement) -> None:
+    assert eng.tag("sap-erp", "salesforce", "sap-erp").is_success
+    assert eng.tag("salesforce", step="Task_2").is_success
+    assert eng.tags() == ["sap-erp", "salesforce"]
+    assert {i: r["name"] for i, r in eng.stored().items()} == {
+        "sap-erp": "SAP S/4HANA",
+        "salesforce": "Salesforce",
+    }
+    assert len(eng.audit("application.added")) == 2
+    offered = {s["id"] for s in eng.listed()["suggestions"]}
+    assert not offered & {"sap-erp", "salesforce", "custom"}
+    # An older screen still sends it.
+    assert eng.tag("custom").is_success
+
+
+def test_a_new_application_joins_the_tags_that_are_there(eng: Engagement) -> None:
+    assert eng.tag("salesforce").is_success
+    # Without `systems`, what is on the step stays.
+    answer = eng.call(
+        "PATCH",
+        f"/process/{eng.id}/{STREAM}/elements/Task_1",
+        {"newApplication": {"name": "Policy Admin"}},
+    )
+    assert answer.status_code == 200, answer.text
+    [own] = [i for i in eng.stored() if i != "salesforce"]
+    assert eng.tags() == ["salesforce", own]
+    assert answer.json()["elementMeta"]["Task_1"]["systems"] == ["salesforce", own]
+    # The workshop replaces the main one, which is the first.
+    assert eng.tag(own, newApplication={"name": "Main", "primary": True}).is_success
+    assert [eng.stored()[i]["name"] for i in eng.tags()] == ["Main", "Policy Admin"]
+
+
+def test_a_tag_must_name_something(client: TestClient, eng: Engagement) -> None:
+    theirs = Engagement(client).add("Theirs")
+    before = _digest()
+    for wrong in ("no-such-thing", "", " ", theirs["id"], "SALESFORCE"):
+        # Beside one that is fine: nothing of it may be stored either.
+        answer = eng.tag("workday", wrong)
+        assert answer.status_code == 422, (wrong, answer.text)
+    for name in ("", " ", "x" * 121, "a\x00b"):
+        assert eng.tag(newApplication={"name": name}).status_code == 422, ascii(name)
+    assert _digest() == before
+
+
+def test_the_audit_trail_names_what_a_step_runs_on(eng: Engagement) -> None:
+    own = eng.add("Policy Admin")
+    assert eng.tag(own["id"], "salesforce").is_success
+    detail = eng.audit("process.element_tagged")[-1]["detail"]
+    assert detail["applications"] == ["Policy Admin", "Salesforce"]
+
+
+# --- Removing ------------------------------------------------------------------------
+
+
+def test_what_is_in_use_stays_and_the_answer_says_where(eng: Engagement) -> None:
+    own = eng.add("Policy Admin")
+    assert eng.tag(own["id"]).is_success
+    assert eng.tag(own["id"], step="Task_2", stream="p2p").is_success
+    # A process that is switched off can be switched on again.
+    _write(
+        "UPDATE engagements SET value_streams_config = CAST(:c AS jsonb) WHERE id = :e",
+        c=json.dumps(
+            [
+                {"type": STREAM, "label": "Order to Cash", "enabled": True},
+                {"type": "p2p", "label": "Buying", "enabled": False},
+            ]
+        ),
+        e=eng.id,
+    )
+    before = _digest()
+    refused = eng.call("DELETE", eng.path(own["id"]))
+    assert refused.status_code == 409, refused.text
+    said = refused.json()["detail"]
+    assert "“Policy Admin” is in use" in said
+    assert "Order to Cash: “Capture order”" in said
+    assert "Buying: “Approve & bill”" in said
+    assert _digest() == before
+
+    assert eng.tag().is_success
+    assert eng.call("DELETE", eng.path(own["id"])).status_code == 409
+    assert eng.tag(step="Task_2", stream="p2p").is_success
+    assert eng.call("DELETE", eng.path(own["id"])).status_code == 204
+    assert eng.stored() == {}
+    [event] = eng.audit("application.removed")
+    assert event["artefact_id"] == own["id"]
+    assert event["detail"] == {"name": "Policy Admin"}
+
+
+def test_a_step_that_is_gone_does_not_hold_an_application(eng: Engagement) -> None:
+    own = eng.add("Policy Admin")
+    assert eng.tag(own["id"], step="Task_2").is_success
+    _write(
+        "UPDATE process_states SET bpmn_xml = :x WHERE engagement_id = :e",
+        x=_xml("Task_1"),
+        e=eng.id,
+    )
+    assert eng.call("DELETE", eng.path(own["id"])).status_code == 204
+    # Undo brings the step back, and its tag can still be read and taken off.
+    _write(
+        "UPDATE process_states SET bpmn_xml = :x WHERE engagement_id = :e",
+        x=_xml("Task_1", "Task_2"),
+        e=eng.id,
+    )
+    assert _reality(eng)["Task_2"] == ["Removed application"]
+    assert eng.tag(own["id"], "salesforce", step="Task_2").is_success
+    assert eng.tag("salesforce", step="Task_2").is_success
+    assert eng.tag(own["id"], step="Task_2").status_code == 422
+
+
+def test_a_removed_vendor_typed_again_is_on_the_step_once(eng: Engagement) -> None:
+    """Its tag came back with the step, and the name gives the same id."""
+    assert eng.tag("salesforce").is_success
+    _write("DELETE FROM applications WHERE engagement_id = :e", e=eng.id)
+    typed = eng.tag("salesforce", newApplication={"name": "Salesforce"})
+    assert typed.status_code == 200, typed.text
+    assert eng.tags() == ["salesforce"]
+
+
+def test_a_step_of_another_type_holds_an_application(eng: Engagement) -> None:
+    """The map's own menu turns a task into a user task. It is still a step."""
+    own = eng.add("Policy Admin")
+    assert eng.tag(own["id"]).is_success
+    _write(
+        "UPDATE process_states SET bpmn_xml = :x WHERE engagement_id = :e",
+        x=_xml("Task_1").replace("bpmn:task", "bpmn:userTask"),
+        e=eng.id,
+    )
+    refused = eng.call("DELETE", eng.path(own["id"]))
+    assert refused.status_code == 409, refused.text
+    assert "“Capture order”" in refused.json()["detail"]
+
+
+def test_an_application_from_an_odd_old_tag_can_be_edited_and_removed(
+    eng: Engagement,
+) -> None:
+    """Its id is the tag, and a tag could be any text."""
+    odd = "CRM/ERP mix?"
+    _write(
+        "INSERT INTO applications VALUES (:e, :i, 'Mix', NULL, NULL, NULL, NULL, "
+        "false, 'then', 'then')",
+        e=eng.id,
+        i=odd,
+    )
+    [app] = eng.listed()["applications"]
+    path = eng.path(quote(odd, safe=""))
+    changed = eng.call("PATCH", path, {"name": "CRM", "expectedUpdatedAt": "then"})
+    assert changed.status_code == 200, changed.text
+    assert (app["id"], changed.json()["id"]) == (odd, odd)
+    assert eng.call("DELETE", path).status_code == 204
+    assert eng.stored() == {}
+
+
+def test_a_long_list_of_uses_is_cut(eng: Engagement) -> None:
+    own = eng.add("Policy Admin")
+    steps = {f"S{n}": f"Step {n}" for n in range(1, 9)}
+    xml = "".join(f'<bpmn:task id="{i}" name="{name}" />' for i, name in steps.items())
+    _write(
+        "UPDATE process_states SET bpmn_xml = :x, element_meta = CAST(:m AS jsonb) "
+        "WHERE engagement_id = :e AND stream_type = :s",
+        x=xml,
+        m=json.dumps({i: {"systems": [own["id"]]} for i in steps}),
+        e=eng.id,
+        s=STREAM,
+    )
+    said = eng.call("DELETE", eng.path(own["id"])).json()["detail"]
+    assert "“Step 5” and 3 more." in said
+    assert "Step 6" not in said
+
+
+def test_a_removed_vendor_is_a_suggestion_again(eng: Engagement) -> None:
+    assert eng.tag("salesforce").is_success
+    assert eng.tag().is_success
+    assert eng.call("DELETE", eng.path("salesforce")).status_code == 204
+    assert "salesforce" in {s["id"] for s in eng.listed()["suggestions"]}
+    assert eng.tag("salesforce").is_success
+
+
+# --- At the same moment ----------------------------------------------------------------
+
+
+def _holding_a_tag(eng: Engagement, app_id: str) -> Callable[[Session], None]:
+    """Someone is putting this on Task_2, as the route does it."""
+
+    def first(session: Session) -> None:
+        where = {"e": eng.id, "s": STREAM}
+        session.execute(
+            text(
+                "SELECT 1 FROM process_states WHERE engagement_id = :e "
+                "AND stream_type = :s FOR UPDATE"
+            ),
+            where,
+        )
+        session.execute(
+            text(
+                "SELECT 1 FROM applications WHERE engagement_id = :e "
+                "AND id = :a FOR KEY SHARE"
+            ),
+            {"e": eng.id, "a": app_id},
+        )
+        session.execute(
+            text(
+                "UPDATE process_states SET element_meta = element_meta || "
+                "CAST(:m AS jsonb) WHERE engagement_id = :e AND stream_type = :s"
+            ),
+            {**where, "m": json.dumps({"Task_2": {"systems": [app_id]}})},
+        )
+
+    return first
+
+
+def _connector_ready(eng: Engagement, monkeypatch: pytest.MonkeyPatch) -> dict:
+    """An extract that is ready to import into Task_1; the body that does it."""
+    with Session(db.engine) as session:
+        connectors_router._ensure_state(session, eng.id)
+    _write(
+        "UPDATE connector_connections SET connected = true WHERE engagement_id = :e",
+        e=eng.id,
+    )
+    _write("DELETE FROM connector_field_mappings WHERE engagement_id = :e", e=eng.id)
+    with Session(db.engine) as session:
+        session.add(
+            db_models.ConnectorMappingRow(
+                id=f"map-{uuid.uuid4().hex[:8]}",
+                engagement_id=eng.id,
+                connector_type="salesforce",
+                source_field="Opportunity.StageName",
+                target_field="Task_1",
+                target_type="bpmn_task",
+                target_label="Capture order",
+                stream_type=STREAM,
+            )
+        )
+        session.commit()
+    api = SimpleNamespace(router=connectors_router, contract=evidence_contract)
+    _use_extractor(api, monkeypatch, "Won")
+    preview = eng.ok(
+        "POST", f"/connectors/{eng.id}/salesforce/preview", {"streamType": STREAM}
+    )
+    return {"streamType": STREAM, "snapshotId": preview["snapshotId"]}
+
+
+@pytest.mark.parametrize("writer", ["tag", "ai tags", "ai map edit", "connector"])
+def test_two_writes_to_the_tags_both_stay(
+    eng: Engagement, monkeypatch: pytest.MonkeyPatch, writer: str
+) -> None:
+    own = eng.add("Policy Admin")
+    if writer == "tag":
+        call = lambda: eng.tag("salesforce")  # noqa: E731
+        kept = lambda entry: entry["systems"] == ["salesforce"]  # noqa: E731
+    elif writer == "ai tags":
+        _write(
+            "UPDATE process_states SET element_meta = '{}' WHERE engagement_id = :e",
+            e=eng.id,
+        )
+        _answers(
+            monkeypatch,
+            {
+                "suggestions": [
+                    {"taskId": "Task_1", "functionUnit": "it", "systems": []}
+                ]
+            },
+        )
+        call = lambda: eng.call(  # noqa: E731
+            "POST", f"/agents/{eng.id}/{STREAM}/draft-process-tags"
+        )
+        kept = lambda entry: entry["aiSuggestion"]["functionUnit"] == "it"  # noqa: E731
+    elif writer == "ai map edit":
+        _write(
+            "UPDATE process_states SET bpmn_xml = :x WHERE engagement_id = :e",
+            x=bpmn_edit.render_linear_bpmn_xml(
+                STREAM, [(i, NAMES[i], "sales") for i in ("Task_1", "Task_2")]
+            ),
+            e=eng.id,
+        )
+        call = lambda: eng.call(  # noqa: E731
+            "POST",
+            f"/agents/{eng.id}/{STREAM}/apply-bpmn-edit",
+            {"op": "remove", "taskId": "Task_1", "rationale": "r"},
+        )
+        kept = lambda entry: entry is None  # noqa: E731
+    else:
+        body = _connector_ready(eng, monkeypatch)
+        call = lambda: eng.call(  # noqa: E731
+            "POST", f"/connectors/{eng.id}/salesforce/apply", body
+        )
+        kept = lambda entry: "Won" in json.dumps(entry)  # noqa: E731
+
+    answer = _second_visit(_holding_a_tag(eng, own["id"]), call)
+    assert answer.status_code == 200, answer.text
+    assert eng.tags("Task_2") == [own["id"]], "the first one's tag is lost"
+    assert kept(eng.meta().get("Task_1")), eng.meta()
+    assert _tags_without_an_application(eng.id) == []
+
+
+def test_the_locked_row_is_the_one_stored_now(eng: Engagement) -> None:
+    """Also for a caller that read the row before, and still holds it."""
+    with Session(db.engine) as session:
+        early = session.get(db_models.ProcessStateRow, (eng.id, STREAM))
+        assert eng.tag("salesforce").is_success
+        locked = process_router.locked_state(session, eng.id, STREAM)
+        assert locked is early
+        assert locked.element_meta["Task_1"]["systems"] == ["salesforce"]
+
+
+def test_a_tag_that_is_first_stops_the_removal(eng: Engagement) -> None:
+    own = eng.add("Policy Admin")
+    answer = _second_visit(
+        _holding_a_tag(eng, own["id"]),
+        lambda: eng.call("DELETE", eng.path(own["id"])),
+    )
+    assert answer.status_code == 409, answer.text
+    assert _tags_without_an_application(eng.id) == []
+
+
+@pytest.mark.parametrize("app_id", ["own", "salesforce"])
+def test_a_removal_that_is_first_stops_the_tag(eng: Engagement, app_id: str) -> None:
+    if app_id == "own":
+        app_id = eng.add("Policy Admin")["id"]
+    else:
+        eng.add("Salesforce")
+
+    def removing(session: Session) -> None:
+        named = {"e": eng.id, "a": app_id}
+        where = "FROM applications WHERE engagement_id = :e AND id = :a"
+        session.execute(text(f"SELECT 1 {where} FOR UPDATE"), named)
+        session.execute(text(f"DELETE {where}"), named)
+
+    answer = _second_visit(removing, lambda: eng.tag(app_id))
+    if app_id == "salesforce":
+        # A vendor can be picked again at any time.
+        assert answer.status_code == 200, answer.text
+        assert set(eng.stored()) == {"salesforce"}
+    else:
+        assert answer.status_code == 422, answer.text
+        assert eng.tags() == []
+    assert _tags_without_an_application(eng.id) == []
+
+
+# --- Names, not ids ---------------------------------------------------------------------
+
+MARKUP = "Ledger <b>& Co"
+RENAMED = "Books <i>& Sons"
+
+
+def _answers(monkeypatch: pytest.MonkeyPatch, payload: dict | None) -> list[str]:
+    """Replaces the model. Returns the list each prompt is put in."""
+    prompts: list[str] = []
+
+    async def answer(system: str, user: str, schema: dict, **_: object):
+        prompts.append(f"{system}\n{user}\n{json.dumps(schema)}")
+        if payload is None:
+            raise LlmUnavailable("down")
+        return payload, "stub"
+
+    monkeypatch.setattr(agents_router, "generate_json", answer)
+    monkeypatch.setattr(gaps_router, "generate_json", answer)
+    return prompts
+
+
+def _reality(eng: Engagement) -> dict[str, list[str]]:
+    report = eng.ok("GET", f"/reality/{eng.id}/{STREAM}")
+    return {step["id"]: step["systems"] for step in report["reality"]}
+
+
+def _pdf(eng: Engagement, monkeypatch: pytest.MonkeyPatch) -> str:
+    import export_router
+
+    texts: list[str] = []
+    paragraph = export_router.Paragraph
+
+    def spy(content: str, style: object):
+        texts.append(content)
+        return paragraph(content, style)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(export_router, "Paragraph", spy)
+        answer = eng.call("GET", f"/engagements/{eng.id}/export.pdf")
+    assert answer.status_code == 200, answer.text
+    assert answer.content.startswith(b"%PDF-")
+    return "\n".join(texts)
+
+
+def test_every_reader_says_the_name_it_has_now(
+    eng: Engagement, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    own = eng.add(MARKUP, ownerContact="Pat Secret")
+    assert eng.tag(own["id"], "sap-erp").is_success
+    rows = eng.ok("GET", f"/teleology/{eng.id}")["rows"]
+    row_id = next(r["id"] for r in rows if r["streamType"] == STREAM)
+    eng.ok("PATCH", f"/teleology/{eng.id}/rows/{row_id}", {"goals": ["Faster"]})
+
+    def everywhere() -> dict[str, str]:
+        found = {
+            "reality": json.dumps(_reality(eng), ensure_ascii=False),
+            # What Reality takes its scores from.
+            "one stream": asyncio.run(
+                alignment_router.build_alignment_stream_slice(eng.id, STREAM)
+            ).model_dump_json(),
+            "alignment": json.dumps(
+                eng.ok("GET", f"/alignment/{eng.id}"), ensure_ascii=False
+            ),
+            "pdf": _pdf(eng, monkeypatch),
+        }
+        prompts = _answers(monkeypatch, None)
+        for path in (
+            f"/agents/{eng.id}/{STREAM}/draft-teleology",
+            f"/agents/{eng.id}/{STREAM}/bridge-gaps",
+            f"/agents/{eng.id}/{STREAM}/draft-bpmn-edits",
+            f"/agents/{eng.id}/draft-initiatives",
+            f"/gaps/{eng.id}/{STREAM}/analyze",
+        ):
+            asked = len(prompts)
+            eng.call("POST", path)
+            assert len(prompts) == asked + 1, path
+            found[path.rsplit("/", 1)[1]] = prompts[-1]
+        return found
+
+    for name in (MARKUP, RENAMED):
+        for where, said in everywhere().items():
+            shown = name if where != "pdf" else name.replace("&", "&amp;")
+            shown = shown if where != "pdf" else shown.replace("<", "&lt;")
+            shown = shown if where != "pdf" else shown.replace(">", "&gt;")
+            assert shown in said, where
+            assert "SAP S/4HANA" in said, where
+            assert own["id"] not in said, where
+            assert "sap-erp" not in said, where
+            assert "Pat Secret" not in said, where
+        eng.ok(
+            "PATCH",
+            eng.path(own["id"]),
+            {
+                "name": RENAMED,
+                "expectedUpdatedAt": eng.listed()["applications"][0]["updatedAt"],
+            },
+        )
+
+
+def test_the_model_chooses_from_this_clients_applications(
+    eng: Engagement, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    own = eng.add("Policy Admin", ownerContact="Pat Secret")
+    assert eng.tag("salesforce").is_success
+    prompts = _answers(
+        monkeypatch,
+        {
+            "suggestions": [
+                {
+                    "taskId": "Task_2",
+                    "functionUnit": "finance",
+                    "systems": ["made-up", own["id"], "workday", "netsuite"],
+                    "rationale": "r",
+                }
+            ]
+        },
+    )
+    drafted = eng.ok("POST", f"/agents/{eng.id}/{STREAM}/draft-process-tags")
+    [proposal] = drafted["suggestions"]
+    assert proposal["systems"] == [own["id"], "workday"]
+    [prompt] = prompts
+    assert f"{own['id']} · Policy Admin" in prompt
+    assert "workday · Workday" in prompt
+    assert "custom · " not in prompt
+    assert "Pat Secret" not in prompt
+    schema = json.loads(prompt.splitlines()[-1])
+    choices = schema["properties"]["suggestions"]["items"]["properties"]["systems"]
+    assert set(choices["items"]["enum"]) == {own["id"], *VENDORS} - {"custom"}
+    # A proposal is not a use: nothing is added until a person accepts it.
+    assert set(eng.stored()) == {own["id"], "salesforce"}
+    assert eng.call("DELETE", eng.path(own["id"])).status_code == 204
+
+
+# --- What hangs together -----------------------------------------------------------------
+
+
+def test_a_function_that_owns_an_application_cannot_go(eng: Engagement) -> None:
+    eng.add("Ledger", ownerFunction="finance")
+    functions = eng.ok("GET", f"/engagements/{eng.id}")["enterpriseFunctions"]
+    counted = {fn["id"]: fn["usageCount"] for fn in functions}
+    assert counted["finance"] == 1
+    assert counted["it"] == 0
+
+
+def test_a_deleted_engagement_leaves_only_its_audit_trail(eng: Engagement) -> None:
+    neighbour = Engagement(eng.client)
+    neighbour.add("Theirs")
+    eng.add("By hand")
+    assert eng.tag("salesforce").is_success
+    named = [
+        row["table_name"]
+        for row in _sql(
+            "SELECT table_name FROM information_schema.columns "
+            "WHERE table_schema = 'public' AND column_name = 'engagement_id'"
+        )
+    ]
+    assert "applications" in named and len(named) > 10
+
+    def left(engagement_id: str) -> dict[str, int]:
+        counts = {
+            table: _sql(
+                f'SELECT count(*) AS n FROM "{table}" WHERE engagement_id = :e',
+                e=engagement_id,
+            )[0]["n"]
+            for table in named
+        }
+        return {table: n for table, n in counts.items() if n}
+
+    assert left(eng.id)["applications"] == 2
+    others = left(neighbour.id)
+    assert eng.call("DELETE", f"/engagements/{eng.id}").status_code == 204
+    assert set(left(eng.id)) == {"audit_events"}
+    assert left(neighbour.id) == others

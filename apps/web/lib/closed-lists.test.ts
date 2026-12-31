@@ -6,7 +6,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { AskAnswerControls } from "@/components/ask/ask-answer-controls";
 import { FieldMapTable } from "@/components/connectors/field-map-table";
 import { StreamIntroSlide } from "@/components/workshop/workshop-slides";
-import { SYSTEM_CATALOG } from "@/lib/constants/systems";
 import type { AskPrompt } from "@/lib/ask/types";
 
 // PB-113. Step 1 makes `custom-*` processes and functions, and the API takes
@@ -54,7 +53,8 @@ test("a field mapping on a custom process shows the process's name", () => {
   assert.match(html, /Claims Intake/);
 });
 
-test("every system an Ask question offers has its name on the button", () => {
+test("every application an Ask question offers has its name on the button", () => {
+  const suggestions = [{ id: "salesforce", name: "Salesforce", category: "CRM" }];
   const prompt: AskPrompt = {
     id: "p1",
     kind: "gap",
@@ -62,17 +62,16 @@ test("every system an Ask question offers has its name on the button", () => {
     artefactId: "t1",
     artefactLabel: "Open claim",
     streamType: "o2c",
-    question: "Which systems?",
+    question: "Which applications?",
     answerKind: "systems",
   };
   const html = renderToStaticMarkup(
     createElement(AskAnswerControls, {
       prompt,
+      inventory: { kind: "ok", applications: [], suggestions },
       busy: false,
       onAnswer: () => undefined,
     }),
   );
-  for (const system of SYSTEM_CATALOG.slice(0, 8)) {
-    assert.ok(html.includes(`>${system.name}<`), `no button reads ${system.name}`);
-  }
+  assert.match(html, />Salesforce</);
 });

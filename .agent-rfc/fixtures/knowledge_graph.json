@@ -63,6 +63,26 @@
     },
     {
       "edge_type": "IMPORTS",
+      "source": "apps/web/app/engagements/[id]/applications/page.tsx",
+      "target": "apps/web/components/inventory/applications-workspace.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/app/engagements/[id]/applications/page.tsx",
+      "target": "apps/web/components/shell/app-shell.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/app/engagements/[id]/applications/page.tsx",
+      "target": "apps/web/lib/constants/navigation.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/app/engagements/[id]/applications/page.tsx",
+      "target": "apps/web/lib/engagement/require-engagement.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
       "source": "apps/web/app/engagements/[id]/audit/page.tsx",
       "target": "apps/web/components/audit/audit-trail-workspace.tsx"
     },
@@ -729,7 +749,7 @@
     {
       "edge_type": "IMPORTS",
       "source": "apps/web/components/ask/ask-answer-controls.tsx",
-      "target": "apps/web/lib/constants/systems.ts"
+      "target": "apps/web/lib/inventory/inventory.ts"
     },
     {
       "edge_type": "IMPORTS",
@@ -755,6 +775,11 @@
       "edge_type": "IMPORTS",
       "source": "apps/web/components/ask/ask-panel.tsx",
       "target": "apps/web/lib/ask/types.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/ask/ask-panel.tsx",
+      "target": "apps/web/lib/inventory/inventory.ts"
     },
     {
       "edge_type": "IMPORTS",
@@ -839,11 +864,6 @@
     {
       "edge_type": "IMPORTS",
       "source": "apps/web/components/bpmn/function-tag-panel.tsx",
-      "target": "apps/web/lib/constants/systems.ts"
-    },
-    {
-      "edge_type": "IMPORTS",
-      "source": "apps/web/components/bpmn/function-tag-panel.tsx",
       "target": "apps/web/lib/process/current-flow-model.ts"
     },
     {
@@ -855,31 +875,6 @@
       "edge_type": "IMPORTS",
       "source": "apps/web/components/bpmn/function-tag-panel.tsx",
       "target": "apps/web/lib/utils.ts"
-    },
-    {
-      "edge_type": "IMPORTS",
-      "source": "apps/web/components/bpmn/system-tag-panel.tsx",
-      "target": "apps/web/components/ui/badge.tsx"
-    },
-    {
-      "edge_type": "IMPORTS",
-      "source": "apps/web/components/bpmn/system-tag-panel.tsx",
-      "target": "apps/web/components/ui/button.tsx"
-    },
-    {
-      "edge_type": "IMPORTS",
-      "source": "apps/web/components/bpmn/system-tag-panel.tsx",
-      "target": "apps/web/components/ui/label.tsx"
-    },
-    {
-      "edge_type": "IMPORTS",
-      "source": "apps/web/components/bpmn/system-tag-panel.tsx",
-      "target": "apps/web/components/ui/select.tsx"
-    },
-    {
-      "edge_type": "IMPORTS",
-      "source": "apps/web/components/bpmn/system-tag-panel.tsx",
-      "target": "apps/web/lib/constants/systems.ts"
     },
     {
       "edge_type": "IMPORTS",
@@ -1658,6 +1653,176 @@
     },
     {
       "edge_type": "IMPORTS",
+      "source": "apps/web/components/inventory/application-dialog.tsx",
+      "target": "apps/web/components/shared/status-banner.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/inventory/application-dialog.tsx",
+      "target": "apps/web/components/ui/button.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/inventory/application-dialog.tsx",
+      "target": "apps/web/components/ui/dialog.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/inventory/application-dialog.tsx",
+      "target": "apps/web/components/ui/input.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/inventory/application-dialog.tsx",
+      "target": "apps/web/components/ui/label.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/inventory/application-dialog.tsx",
+      "target": "apps/web/components/ui/select.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/inventory/application-dialog.tsx",
+      "target": "apps/web/lib/inventory/inventory.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/inventory/application-dialog.tsx",
+      "target": "apps/web/lib/types/index.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/inventory/application-picker.tsx",
+      "target": "apps/web/components/shared/status-banner.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/inventory/application-picker.tsx",
+      "target": "apps/web/components/ui/button.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/inventory/application-picker.tsx",
+      "target": "apps/web/components/ui/input.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/inventory/application-picker.tsx",
+      "target": "apps/web/components/ui/select.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/inventory/application-picker.tsx",
+      "target": "apps/web/lib/inventory/inventory.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/inventory/application-picker.tsx",
+      "target": "apps/web/lib/types/index.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/inventory/application-tag-panel.tsx",
+      "target": "apps/web/components/inventory/application-picker.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/inventory/application-tag-panel.tsx",
+      "target": "apps/web/components/shared/status-banner.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/inventory/application-tag-panel.tsx",
+      "target": "apps/web/components/ui/badge.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/inventory/application-tag-panel.tsx",
+      "target": "apps/web/lib/inventory/inventory.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/inventory/applications-workspace.tsx",
+      "target": "apps/web/components/engagements/named-state-frame.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/inventory/applications-workspace.tsx",
+      "target": "apps/web/components/engagements/workspace-load-switch.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/inventory/applications-workspace.tsx",
+      "target": "apps/web/components/inventory/application-dialog.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/inventory/applications-workspace.tsx",
+      "target": "apps/web/components/shared/remove-dialog.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/inventory/applications-workspace.tsx",
+      "target": "apps/web/components/shared/status-banner.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/inventory/applications-workspace.tsx",
+      "target": "apps/web/components/ui/button.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/inventory/applications-workspace.tsx",
+      "target": "apps/web/lib/constants/function-units.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/inventory/applications-workspace.tsx",
+      "target": "apps/web/lib/context/role-context.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/inventory/applications-workspace.tsx",
+      "target": "apps/web/lib/inventory/inventory.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/inventory/applications-workspace.tsx",
+      "target": "apps/web/lib/inventory/use-inventory.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/inventory/applications-workspace.tsx",
+      "target": "apps/web/lib/people/write-failure.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/inventory/applications-workspace.tsx",
+      "target": "apps/web/lib/services/inventory-service.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/inventory/applications-workspace.tsx",
+      "target": "apps/web/lib/types/index.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/inventory/primary-application.tsx",
+      "target": "apps/web/components/inventory/application-picker.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/inventory/primary-application.tsx",
+      "target": "apps/web/components/shared/status-banner.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/inventory/primary-application.tsx",
+      "target": "apps/web/lib/inventory/inventory.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
       "source": "apps/web/components/ontology/add-concept-panel.tsx",
       "target": "apps/web/components/ontology/concept-fields.tsx"
     },
@@ -2194,17 +2359,7 @@
     {
       "edge_type": "IMPORTS",
       "source": "apps/web/components/people/remove-person-dialog.tsx",
-      "target": "apps/web/components/shared/status-banner.tsx"
-    },
-    {
-      "edge_type": "IMPORTS",
-      "source": "apps/web/components/people/remove-person-dialog.tsx",
-      "target": "apps/web/components/ui/button.tsx"
-    },
-    {
-      "edge_type": "IMPORTS",
-      "source": "apps/web/components/people/remove-person-dialog.tsx",
-      "target": "apps/web/components/ui/dialog.tsx"
+      "target": "apps/web/components/shared/remove-dialog.tsx"
     },
     {
       "edge_type": "IMPORTS",
@@ -2449,17 +2604,17 @@
     {
       "edge_type": "IMPORTS",
       "source": "apps/web/components/process/process-workspace.tsx",
-      "target": "apps/web/components/bpmn/system-tag-panel.tsx"
-    },
-    {
-      "edge_type": "IMPORTS",
-      "source": "apps/web/components/process/process-workspace.tsx",
       "target": "apps/web/components/comments/comment-thread.tsx"
     },
     {
       "edge_type": "IMPORTS",
       "source": "apps/web/components/process/process-workspace.tsx",
       "target": "apps/web/components/engagements/workspace-load-switch.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/process/process-workspace.tsx",
+      "target": "apps/web/components/inventory/application-tag-panel.tsx"
     },
     {
       "edge_type": "IMPORTS",
@@ -2539,6 +2694,16 @@
     {
       "edge_type": "IMPORTS",
       "source": "apps/web/components/process/process-workspace.tsx",
+      "target": "apps/web/lib/inventory/inventory.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/process/process-workspace.tsx",
+      "target": "apps/web/lib/inventory/use-inventory.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/process/process-workspace.tsx",
       "target": "apps/web/lib/primary-before-draft.ts"
     },
     {
@@ -2574,7 +2739,7 @@
     {
       "edge_type": "IMPORTS",
       "source": "apps/web/components/process/system-coverage-matrix.tsx",
-      "target": "apps/web/lib/constants/systems.ts"
+      "target": "apps/web/lib/inventory/inventory.ts"
     },
     {
       "edge_type": "IMPORTS",
@@ -2655,6 +2820,11 @@
       "edge_type": "IMPORTS",
       "source": "apps/web/components/reality/reality-workspace.tsx",
       "target": "apps/web/lib/ask/use-ask-session.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/reality/reality-workspace.tsx",
+      "target": "apps/web/lib/inventory/use-inventory.ts"
     },
     {
       "edge_type": "IMPORTS",
@@ -3070,6 +3240,21 @@
       "edge_type": "IMPORTS",
       "source": "apps/web/components/shared/draft-action-card.tsx",
       "target": "apps/web/lib/utils.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/shared/remove-dialog.tsx",
+      "target": "apps/web/components/shared/status-banner.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/shared/remove-dialog.tsx",
+      "target": "apps/web/components/ui/button.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/shared/remove-dialog.tsx",
+      "target": "apps/web/components/ui/dialog.tsx"
     },
     {
       "edge_type": "IMPORTS",
@@ -3664,6 +3849,11 @@
     {
       "edge_type": "IMPORTS",
       "source": "apps/web/components/workshop/workshop-slides.tsx",
+      "target": "apps/web/components/inventory/primary-application.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/workshop/workshop-slides.tsx",
       "target": "apps/web/components/ui/button.tsx"
     },
     {
@@ -3689,12 +3879,12 @@
     {
       "edge_type": "IMPORTS",
       "source": "apps/web/components/workshop/workshop-slides.tsx",
-      "target": "apps/web/lib/constants/systems.ts"
+      "target": "apps/web/lib/constants/value-streams.ts"
     },
     {
       "edge_type": "IMPORTS",
       "source": "apps/web/components/workshop/workshop-slides.tsx",
-      "target": "apps/web/lib/constants/value-streams.ts"
+      "target": "apps/web/lib/inventory/inventory.ts"
     },
     {
       "edge_type": "IMPORTS",
@@ -3790,6 +3980,16 @@
       "edge_type": "IMPORTS",
       "source": "apps/web/components/workshop/workshop-workspace.tsx",
       "target": "apps/web/lib/context/role-context.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/workshop/workshop-workspace.tsx",
+      "target": "apps/web/lib/inventory/inventory.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/workshop/workshop-workspace.tsx",
+      "target": "apps/web/lib/inventory/use-inventory.ts"
     },
     {
       "edge_type": "IMPORTS",
@@ -3915,6 +4115,26 @@
       "edge_type": "IMPORTS",
       "source": "apps/web/e2e/initiative-authoring.spec.ts",
       "target": "apps/web/lib/types/index.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/e2e/inventory.spec.ts",
+      "target": "apps/web/e2e/lib/api.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/e2e/inventory.spec.ts",
+      "target": "apps/web/e2e/lib/demo-recording-flow.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/e2e/inventory.spec.ts",
+      "target": "apps/web/lib/config/endpoints.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/e2e/inventory.spec.ts",
+      "target": "apps/web/lib/testing/budgets.ts"
     },
     {
       "edge_type": "IMPORTS",
@@ -4608,11 +4828,6 @@
     },
     {
       "edge_type": "IMPORTS",
-      "source": "apps/web/lib/closed-lists.test.ts",
-      "target": "apps/web/lib/constants/systems.ts"
-    },
-    {
-      "edge_type": "IMPORTS",
       "source": "apps/web/lib/config/credentials.test.ts",
       "target": "apps/web/lib/config/credentials.ts"
     },
@@ -4649,11 +4864,6 @@
     {
       "edge_type": "IMPORTS",
       "source": "apps/web/lib/constants/org-themes.ts",
-      "target": "apps/web/lib/types/index.ts"
-    },
-    {
-      "edge_type": "IMPORTS",
-      "source": "apps/web/lib/constants/systems.ts",
       "target": "apps/web/lib/types/index.ts"
     },
     {
@@ -4780,6 +4990,61 @@
       "edge_type": "IMPORTS",
       "source": "apps/web/lib/initiatives/initiative-form.ts",
       "target": "apps/web/lib/types/index.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/lib/inventory/inventory.test.ts",
+      "target": "apps/web/components/inventory/application-picker.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/lib/inventory/inventory.test.ts",
+      "target": "apps/web/components/inventory/application-tag-panel.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/lib/inventory/inventory.test.ts",
+      "target": "apps/web/lib/api/backend.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/lib/inventory/inventory.test.ts",
+      "target": "apps/web/lib/inventory/inventory.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/lib/inventory/inventory.test.ts",
+      "target": "apps/web/lib/types/index.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/lib/inventory/inventory.ts",
+      "target": "apps/web/lib/api/backend.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/lib/inventory/inventory.ts",
+      "target": "apps/web/lib/api/workspace-load.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/lib/inventory/inventory.ts",
+      "target": "apps/web/lib/people/write-failure.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/lib/inventory/inventory.ts",
+      "target": "apps/web/lib/types/index.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/lib/inventory/use-inventory.ts",
+      "target": "apps/web/lib/inventory/inventory.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/lib/inventory/use-inventory.ts",
+      "target": "apps/web/lib/services/inventory-service.ts"
     },
     {
       "edge_type": "IMPORTS",
@@ -5088,6 +5353,16 @@
     },
     {
       "edge_type": "IMPORTS",
+      "source": "apps/web/lib/services/inventory-service.ts",
+      "target": "apps/web/lib/api/backend.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/lib/services/inventory-service.ts",
+      "target": "apps/web/lib/types/index.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
       "source": "apps/web/lib/services/primary-read-5xx.test.ts",
       "target": "apps/web/lib/api/backend.ts"
     },
@@ -5364,6 +5639,11 @@
     {
       "edge_type": "IMPORTS",
       "source": "services/api/agents_router.py",
+      "target": "services/api/inventory_store.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/agents_router.py",
       "target": "services/api/llm.py"
     },
     {
@@ -5430,6 +5710,11 @@
       "edge_type": "IMPORTS",
       "source": "services/api/alignment_router.py",
       "target": "services/api/fuseki_safe.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/alignment_router.py",
+      "target": "services/api/inventory_store.py"
     },
     {
       "edge_type": "IMPORTS",
@@ -5550,6 +5835,11 @@
       "edge_type": "IMPORTS",
       "source": "services/api/connectors_router.py",
       "target": "services/api/membership.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/connectors_router.py",
+      "target": "services/api/process_router.py"
     },
     {
       "edge_type": "IMPORTS",
@@ -5919,6 +6209,11 @@
     {
       "edge_type": "IMPORTS",
       "source": "services/api/export_router.py",
+      "target": "services/api/inventory_store.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/export_router.py",
       "target": "services/api/membership.py"
     },
     {
@@ -5970,6 +6265,11 @@
       "edge_type": "IMPORTS",
       "source": "services/api/gaps_router.py",
       "target": "services/api/fuseki_safe.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/gaps_router.py",
+      "target": "services/api/inventory_store.py"
     },
     {
       "edge_type": "IMPORTS",
@@ -6058,6 +6358,76 @@
     },
     {
       "edge_type": "IMPORTS",
+      "source": "services/api/inventory_router.py",
+      "target": "services/api/audit.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/inventory_router.py",
+      "target": "services/api/db.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/inventory_router.py",
+      "target": "services/api/db_models.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/inventory_router.py",
+      "target": "services/api/engagements_router.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/inventory_router.py",
+      "target": "services/api/inventory_store.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/inventory_router.py",
+      "target": "services/api/membership.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/inventory_router.py",
+      "target": "services/api/profiles.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/inventory_router.py",
+      "target": "services/api/scope.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/inventory_store.py",
+      "target": "services/api/audit.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/inventory_store.py",
+      "target": "services/api/bpmn_utils.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/inventory_store.py",
+      "target": "services/api/db.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/inventory_store.py",
+      "target": "services/api/db_models.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/inventory_store.py",
+      "target": "services/api/stream_ids.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/inventory_store.py",
+      "target": "services/api/system_catalog.py"
+    },
+    {
+      "edge_type": "IMPORTS",
       "source": "services/api/main.py",
       "target": "services/api/agents_router.py"
     },
@@ -6120,6 +6490,11 @@
       "edge_type": "IMPORTS",
       "source": "services/api/main.py",
       "target": "services/api/handoff_router.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/main.py",
+      "target": "services/api/inventory_router.py"
     },
     {
       "edge_type": "IMPORTS",
@@ -6329,6 +6704,11 @@
     {
       "edge_type": "IMPORTS",
       "source": "services/api/process_router.py",
+      "target": "services/api/inventory_store.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/process_router.py",
       "target": "services/api/membership.py"
     },
     {
@@ -6390,6 +6770,11 @@
       "edge_type": "IMPORTS",
       "source": "services/api/reality_router.py",
       "target": "services/api/fuseki_safe.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/reality_router.py",
+      "target": "services/api/inventory_store.py"
     },
     {
       "edge_type": "IMPORTS",
@@ -6685,6 +7070,21 @@
       "edge_type": "IMPORTS",
       "source": "services/api/tests/test_initiative_status.py",
       "target": "main.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/tests/test_inventory.py",
+      "target": "main.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/tests/test_inventory.py",
+      "target": "services/api/tests/test_connector_write_gate.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/tests/test_inventory.py",
+      "target": "services/api/tests/test_first_visit_race.py"
     },
     {
       "edge_type": "IMPORTS",
@@ -7658,6 +8058,14 @@
       ]
     },
     {
+      "id": "apps/web/app/engagements/[id]/applications/page.tsx",
+      "language": "typescript",
+      "node_type": "CodebaseFile",
+      "symbols": [
+        "EngagementApplicationsPage"
+      ]
+    },
+    {
       "id": "apps/web/app/engagements/[id]/audit/page.tsx",
       "language": "typescript",
       "node_type": "CodebaseFile",
@@ -7959,14 +8367,6 @@
       ]
     },
     {
-      "id": "apps/web/components/bpmn/system-tag-panel.tsx",
-      "language": "typescript",
-      "node_type": "CodebaseFile",
-      "symbols": [
-        "SystemTagPanel"
-      ]
-    },
-    {
       "id": "apps/web/components/comments/comment-thread.tsx",
       "language": "typescript",
       "node_type": "CodebaseFile",
@@ -8135,6 +8535,48 @@
       "node_type": "CodebaseFile",
       "symbols": [
         "InitiativesWorkspace"
+      ]
+    },
+    {
+      "id": "apps/web/components/inventory/application-dialog.tsx",
+      "language": "typescript",
+      "node_type": "CodebaseFile",
+      "symbols": [
+        "ApplicationDialog"
+      ]
+    },
+    {
+      "id": "apps/web/components/inventory/application-picker.tsx",
+      "language": "typescript",
+      "node_type": "CodebaseFile",
+      "symbols": [
+        "TagApplications",
+        "useTagging",
+        "ApplicationPicker"
+      ]
+    },
+    {
+      "id": "apps/web/components/inventory/application-tag-panel.tsx",
+      "language": "typescript",
+      "node_type": "CodebaseFile",
+      "symbols": [
+        "ApplicationTagPanel"
+      ]
+    },
+    {
+      "id": "apps/web/components/inventory/applications-workspace.tsx",
+      "language": "typescript",
+      "node_type": "CodebaseFile",
+      "symbols": [
+        "ApplicationsWorkspace"
+      ]
+    },
+    {
+      "id": "apps/web/components/inventory/primary-application.tsx",
+      "language": "typescript",
+      "node_type": "CodebaseFile",
+      "symbols": [
+        "PrimaryApplication"
       ]
     },
     {
@@ -8420,6 +8862,14 @@
         "DraftStatus",
         "DraftActionCardProps",
         "DraftActionCard"
+      ]
+    },
+    {
+      "id": "apps/web/components/shared/remove-dialog.tsx",
+      "language": "typescript",
+      "node_type": "CodebaseFile",
+      "symbols": [
+        "RemoveDialog"
       ]
     },
     {
@@ -8715,6 +9165,12 @@
     },
     {
       "id": "apps/web/e2e/initiative-authoring.spec.ts",
+      "language": "typescript",
+      "node_type": "CodebaseFile",
+      "symbols": []
+    },
+    {
+      "id": "apps/web/e2e/inventory.spec.ts",
       "language": "typescript",
       "node_type": "CodebaseFile",
       "symbols": []
@@ -9374,15 +9830,6 @@
       ]
     },
     {
-      "id": "apps/web/lib/constants/systems.ts",
-      "language": "typescript",
-      "node_type": "CodebaseFile",
-      "symbols": [
-        "SYSTEM_CATALOG",
-        "SYSTEM_MAP"
-      ]
-    },
-    {
       "id": "apps/web/lib/constants/thesauri.ts",
       "language": "typescript",
       "node_type": "CodebaseFile",
@@ -9532,6 +9979,42 @@
       "language": "typescript",
       "node_type": "CodebaseFile",
       "symbols": []
+    },
+    {
+      "id": "apps/web/lib/inventory/inventory.test.ts",
+      "language": "typescript",
+      "node_type": "CodebaseFile",
+      "symbols": []
+    },
+    {
+      "id": "apps/web/lib/inventory/inventory.ts",
+      "language": "typescript",
+      "node_type": "CodebaseFile",
+      "symbols": [
+        "InventoryView",
+        "EARLIEST_DATE",
+        "NAME_LENGTH",
+        "afterFailedRead",
+        "tagFailure",
+        "applicationName",
+        "stillOffered",
+        "askChoices",
+        "withPrimary",
+        "localDay",
+        "ageText",
+        "ownerText",
+        "originText",
+        "NOTHING_KNOWN",
+        "changedFacts"
+      ]
+    },
+    {
+      "id": "apps/web/lib/inventory/use-inventory.ts",
+      "language": "typescript",
+      "node_type": "CodebaseFile",
+      "symbols": [
+        "useInventory"
+      ]
     },
     {
       "id": "apps/web/lib/list-queue.test.ts",
@@ -9955,6 +10438,14 @@
       ]
     },
     {
+      "id": "apps/web/lib/services/inventory-service.ts",
+      "language": "typescript",
+      "node_type": "CodebaseFile",
+      "symbols": [
+        "inventoryService"
+      ]
+    },
+    {
       "id": "apps/web/lib/services/primary-read-5xx.test.ts",
       "language": "typescript",
       "node_type": "CodebaseFile",
@@ -10092,7 +10583,11 @@
         "BaselineTemplate",
         "AiTagSuggestion",
         "BpmnElementMeta",
-        "SystemDef",
+        "ApplicationFacts",
+        "Application",
+        "ApplicationSuggestion",
+        "Inventory",
+        "ApplicationTagChange",
         "ProcessComment",
         "ProcessState",
         "AiGapSuggestion",
@@ -10666,6 +11161,13 @@
       "pillar": null,
       "source_file": ".agent-rfc/designs/pb-105-sign-off-handoff.md",
       "title": "PB-105 \u2014 step 7 signs off the work and hands it off"
+    },
+    {
+      "id": "rfc:designs/pb-108-application-inventory.md",
+      "node_type": "Guardrail",
+      "pillar": null,
+      "source_file": ".agent-rfc/designs/pb-108-application-inventory.md",
+      "title": "PB-108 \u2014 a client's applications and platforms, and what an initiative does to them"
     },
     {
       "id": "rfc:designs/pb-110-initiative-authoring.md",
@@ -11361,6 +11863,13 @@
       "title": "Review \u2014 PB-105, step 7 signs off the work and hands it off"
     },
     {
+      "id": "rfc:reviews/pb-108-application-inventory.md",
+      "node_type": "Guardrail",
+      "pillar": null,
+      "source_file": ".agent-rfc/reviews/pb-108-application-inventory.md",
+      "title": "Review \u2014 PB-108, a client's applications"
+    },
+    {
       "id": "rfc:reviews/pb-110-initiative-authoring.md",
       "node_type": "Guardrail",
       "pillar": null,
@@ -11852,9 +12361,11 @@
         "bridge_gaps",
         "InitiativesResultModel",
         "draft_initiatives",
+        "_tags_schema",
         "TagSuggestionModel",
         "TagsResultModel",
         "draft_process_tags",
+        "_application_lines",
         "_run_draft_process_tags",
         "LinkProposalModel",
         "ConceptProposalModel",
@@ -11969,6 +12480,8 @@
       "node_type": "CodebaseFile",
       "symbols": [
         "extract_tasks",
+        "element_names",
+        "_named",
         "extract_baseline_task_units",
         "_extract_tasks_with_lanes"
       ]
@@ -12071,6 +12584,8 @@
         "ValueStreamRow",
         "AgentScheduleRow",
         "ProcessStateRow",
+        "InventoryEntry",
+        "ApplicationRow",
         "CommentRow",
         "ConnectorConnectionRow",
         "ConnectorMappingRow",
@@ -12527,6 +13042,46 @@
       ]
     },
     {
+      "id": "services/api/inventory_router.py",
+      "language": "python",
+      "node_type": "CodebaseFile",
+      "symbols": [
+        "_past_date",
+        "_Camel",
+        "ApplicationFacts",
+        "NewApplication",
+        "ApplicationEdit",
+        "ApplicationModel",
+        "SuggestionModel",
+        "InventoryModel",
+        "_checked",
+        "_locked",
+        "get_inventory",
+        "create_application",
+        "edit_application",
+        "remove_application",
+        "_run"
+      ]
+    },
+    {
+      "id": "services/api/inventory_store.py",
+      "language": "python",
+      "node_type": "CodebaseFile",
+      "symbols": [
+        "_one_line",
+        "_filled",
+        "applications",
+        "suggestions",
+        "with_names",
+        "_insert",
+        "add_application",
+        "name_taken",
+        "tag_step",
+        "uses",
+        "record"
+      ]
+    },
+    {
       "id": "services/api/linear_bpmn.py",
       "language": "python",
       "node_type": "CodebaseFile",
@@ -12580,6 +13135,7 @@
       "node_type": "CodebaseFile",
       "symbols": [
         "lifespan",
+        "refused",
         "health_verdict",
         "health"
       ]
@@ -12779,6 +13335,16 @@
       ]
     },
     {
+      "id": "services/api/migrations/versions/w170e7f8a9b0_applications.py",
+      "language": "python",
+      "node_type": "CodebaseFile",
+      "symbols": [
+        "upgrade",
+        "_add_used",
+        "downgrade"
+      ]
+    },
+    {
       "id": "services/api/models.py",
       "language": "python",
       "node_type": "CodebaseFile",
@@ -12938,8 +13504,10 @@
         "_blank_bpmn_xml",
         "ProcessStateModel",
         "SaveXmlRequest",
+        "NewApplicationName",
         "ElementMetaRequest",
         "_ensure_state",
+        "locked_state",
         "_validate",
         "get_state",
         "save_xml",
@@ -13070,6 +13638,14 @@
         "enabled_stream_types",
         "loaded_in_scope",
         "all_streams_covered"
+      ]
+    },
+    {
+      "id": "services/api/system_catalog.py",
+      "language": "python",
+      "node_type": "CodebaseFile",
+      "symbols": [
+        "Vendor"
       ]
     },
     {
@@ -13992,6 +14568,78 @@
         "test_initiative_status_returns_an_accepted_row_to_draft",
         "test_initiative_status_still_refuses_a_status_off_the_list",
         "_down"
+      ]
+    },
+    {
+      "id": "services/api/tests/test_inventory.py",
+      "language": "python",
+      "node_type": "CodebaseFile",
+      "symbols": [
+        "_xml",
+        "_headers",
+        "client",
+        "_sql",
+        "_write",
+        "_digest",
+        "Engagement",
+        "eng",
+        "_tags_without_an_application",
+        "test_the_vendor_list_is_the_one_the_screens_had",
+        "_old_tags",
+        "test_old_tags_become_applications_and_no_step_changes",
+        "test_a_consultant_records_an_application_with_its_facts",
+        "test_what_nobody_said_is_not_known",
+        "test_a_vendor_typed_by_name_is_the_vendor",
+        "test_a_bad_fact_is_refused_and_nothing_is_stored",
+        "test_one_name_is_one_application",
+        "test_two_people_add_the_same_name_at_once",
+        "test_an_edit_changes_what_was_sent_and_nothing_else",
+        "test_an_edit_that_changes_nothing_writes_nothing",
+        "test_an_edit_of_an_older_version_is_refused",
+        "test_who_may_do_what",
+        "test_a_stakeholder_adds_only_through_a_step_of_their_own",
+        "test_picking_a_vendor_puts_it_in_the_inventory_once",
+        "test_a_new_application_joins_the_tags_that_are_there",
+        "test_a_tag_must_name_something",
+        "test_the_audit_trail_names_what_a_step_runs_on",
+        "test_what_is_in_use_stays_and_the_answer_says_where",
+        "test_a_step_that_is_gone_does_not_hold_an_application",
+        "test_a_removed_vendor_typed_again_is_on_the_step_once",
+        "test_a_step_of_another_type_holds_an_application",
+        "test_an_application_from_an_odd_old_tag_can_be_edited_and_removed",
+        "test_a_long_list_of_uses_is_cut",
+        "test_a_removed_vendor_is_a_suggestion_again",
+        "_holding_a_tag",
+        "_connector_ready",
+        "test_two_writes_to_the_tags_both_stay",
+        "test_the_locked_row_is_the_one_stored_now",
+        "test_a_tag_that_is_first_stops_the_removal",
+        "test_a_removal_that_is_first_stops_the_tag",
+        "_answers",
+        "_reality",
+        "_pdf",
+        "test_every_reader_says_the_name_it_has_now",
+        "test_the_model_chooses_from_this_clients_applications",
+        "test_a_function_that_owns_an_application_cannot_go",
+        "test_a_deleted_engagement_leaves_only_its_audit_trail",
+        "__init__",
+        "call",
+        "ok",
+        "add",
+        "path",
+        "edit",
+        "listed",
+        "tag",
+        "meta",
+        "tags",
+        "stored",
+        "audit",
+        "first",
+        "removing",
+        "answer",
+        "spy",
+        "everywhere",
+        "left"
       ]
     },
     {

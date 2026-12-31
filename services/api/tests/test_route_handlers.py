@@ -54,7 +54,10 @@ def _served_routes() -> list[APIRoute]:
 def test_the_sweep_reads_every_operation_the_api_serves() -> None:
     import main
 
-    swept = {(verb.lower(), r.path) for r in _served_routes() for verb in r.methods}
+    # `path_format` is the path as OpenAPI writes it: `{id}` for `{id:path}`.
+    swept = {
+        (verb.lower(), r.path_format) for r in _served_routes() for verb in r.methods
+    }
     served = {
         (verb, path)
         for path, operations in main.app.openapi()["paths"].items()

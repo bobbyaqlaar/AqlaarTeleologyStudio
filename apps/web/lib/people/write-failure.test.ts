@@ -29,3 +29,10 @@ test("a refusal carries the API's reason, and an outage claims nothing", () => {
   assert.match(lost.message, /may not have been saved/);
   assert.doesNotMatch(lost.message, /Failed to fetch|^Not saved/);
 });
+
+test("a caller names what is missing, and no reason ends in two full stops", () => {
+  const gone = writeFailure(new BackendApiError("x", 404), "it was removed");
+  assert.equal(gone.message, "Not saved: it was removed.");
+  const taken = writeFailure(new BackendApiError("Choose another.", 409));
+  assert.equal(taken.message, "Not saved: Choose another.");
+});

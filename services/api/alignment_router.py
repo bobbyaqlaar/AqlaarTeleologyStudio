@@ -30,6 +30,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from membership import gate_engagement_access
 from fuseki_client import FusekiClient
 from fuseki_safe import fetch_graph_or_empty
+from inventory_store import with_names
 from org_themes import EMPTY_ORG
 from pydantic import BaseModel, ConfigDict, Field
 from sqlmodel import select
@@ -311,7 +312,9 @@ async def build_alignment_stream_slice(
 
             state = session.get(ProcessStateRow, (engagement_id, stream_type))
             tasks = extract_tasks(state.bpmn_xml) if state else []
-            element_meta = dict(state.element_meta or {}) if state else {}
+            element_meta = with_names(
+                session, engagement_id, state.element_meta if state else None
+            )
 
             comments = session.exec(
                 select(CommentRow).where(
@@ -377,7 +380,7 @@ async def build_alignment_report(engagement_id: str) -> AlignmentReportModel:
                 if state:
                     process_states[stream_type] = (
                         extract_tasks(state.bpmn_xml),
-                        dict(state.element_meta or {}),
+                        with_names(session, engagement_id, state.element_meta),
                     )
                 stream_comments = session.exec(
                     select(CommentRow).where(

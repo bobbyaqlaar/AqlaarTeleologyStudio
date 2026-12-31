@@ -146,7 +146,8 @@ Gates run:             2026-12-30 on 93f4733 + this change.
                          API     three shards: 877 passed, 2 skipped, in 9.8 min; ingest agent: 4 passed
                          ruff    check and format: clean
                          web     npm test: 317 passed   tsc --noEmit: 0   lint: 14 errors, 8 warnings (ratchet 14)
-                         e2e     --workers=1, both projects: 69 passed in 11.5 min, before pass 5 changed two patterns in bpmn_utils.py
+                         e2e     --workers=1, both projects: 69 passed in 11.5 min, before pass 5 changed two patterns in bpmn_utils.py;
+                                 run again on the commit itself, 12d7173: 69 passed in 13.8 min
                          production build and its suite: 10 passed
                          burndown: MATCH
                          Not checked by CI.

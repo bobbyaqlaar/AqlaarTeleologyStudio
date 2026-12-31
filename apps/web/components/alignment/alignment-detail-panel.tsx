@@ -30,7 +30,7 @@ const BREAKDOWN_ROWS: {
 }[] = [
   { key: "goalsDefined", label: "Outcomes defined", max: 20 },
   { key: "processEvidence", label: "Process steps mapped", max: 20 },
-  { key: "systemCoverage", label: "Systems on steps", max: 20 },
+  { key: "systemCoverage", label: "Applications on steps", max: 20 },
   { key: "ontologyCoverage", label: "Data model coverage", max: 20 },
   { key: "goalTraceability", label: "Concept → outcome links", max: 10 },
   { key: "feedbackClear", label: "Feedback resolved", max: 10 },
@@ -171,7 +171,7 @@ export function AlignmentDetailPanel({
             Reality (current)
           </div>
           <p className="text-xs text-muted-foreground">
-            {ev.stepCount} process steps · {ev.stepsWithSystems} with systems ·{" "}
+            {ev.stepCount} process steps · {ev.stepsWithSystems} with applications ·{" "}
             {ev.ontologyClasses} concepts ({ev.bpmnLinkedClasses} step-linked,{" "}
             {ev.goalLinkedClasses} outcome-linked) ·{" "}
             {ev.commentCount === 0
@@ -180,7 +180,7 @@ export function AlignmentDetailPanel({
           </p>
           {ev.systems.length > 0 ? (
             <p className="text-xs text-muted-foreground">
-              Systems: {ev.systems.join(", ")}
+              Applications: {ev.systems.join(", ")}
             </p>
           ) : null}
           {ev.stepNames.length > 0 ? (

@@ -14,6 +14,7 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from membership import gate_engagement_access
 from fuseki_client import FusekiClient
+from inventory_store import Name, add_application, tag_step, with_names
 from pydantic import BaseModel, ConfigDict, Field
 from scope import ConsultantDep, require_consultant, require_edit_element
 from sqlalchemy.dialects.postgresql import insert
@@ -89,11 +90,23 @@ class SaveXmlRequest(BaseModel):
     expected_updated_at: str | None = Field(default=None, alias="expectedUpdatedAt")
 
 
+class NewApplicationName(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: Name
+    # First on the step, which the workshop shows as the main one.
+    primary: bool = False
+
+
 class ElementMetaRequest(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
     function_unit: str | None = Field(default=None, alias="functionUnit")
-    systems: list[str] | None = None
+    systems: list[str] | None = None  # ids of applications
+    # Added to the inventory and to this step, in one transaction (PB-108).
+    new_application: NewApplicationName | None = Field(
+        default=None, alias="newApplication"
+    )
     # Optional display label override (stakeholder-safe; avoids full XML edit)
     label: str | None = None
     # AI tag proposal (draft-then-verify): send null to clear on accept/dismiss
@@ -151,6 +164,20 @@ def _ensure_state(session, engagement_id: str, stream_type: str) -> ProcessState
     )
     session.commit()
     return session.get_one(ProcessStateRow, (engagement_id, stream_type))
+
+
+def locked_state(session, engagement_id: str, stream_type: str):
+    """The row, or None, locked until the commit and read after the lock.
+
+    For every writer of `element_meta`: it holds all the steps, so two writers
+    that read it at the same time lose one's change (PB-108).
+    """
+    return session.get(
+        ProcessStateRow,
+        (engagement_id, stream_type),
+        with_for_update=True,
+        populate_existing=True,
+    )
 
 
 def _validate(stream_type: str) -> None:
@@ -235,7 +262,8 @@ async def set_element_meta(
 
     def _run() -> ProcessStateModel:
         with get_session() as session:
-            row = _ensure_state(session, engagement_id, stream_type)
+            _ensure_state(session, engagement_id, stream_type)
+            row = locked_state(session, engagement_id, stream_type)
             meta = dict(row.element_meta or {})
             entry = dict(meta.get(element_id, {}))
             current_unit = entry.get("functionUnit")
@@ -249,9 +277,29 @@ async def set_element_meta(
                     entry["functionUnit"] = payload.function_unit
                 else:
                     entry.pop("functionUnit", None)
-            if "systems" in fields:
-                if payload.systems:
-                    entry["systems"] = payload.systems
+            tagged = payload.new_application is not None or "systems" in fields
+            if tagged:
+                current = entry.get("systems") or []
+                applications = tag_step(
+                    session,
+                    engagement_id,
+                    actor,
+                    wanted=(payload.systems or []) if "systems" in fields else current,
+                    current=current,
+                )
+                if payload.new_application is not None:
+                    own = add_application(
+                        session,
+                        engagement_id,
+                        actor,
+                        {"name": payload.new_application.name},
+                    )
+                    # On the step already when a vendor was removed since.
+                    others = [i for i in applications if i != own]
+                    first = payload.new_application.primary
+                    applications = [own, *others] if first else [*others, own]
+                if applications:
+                    entry["systems"] = applications
                 else:
                     entry.pop("systems", None)
             if "label" in fields:
@@ -269,6 +317,11 @@ async def set_element_meta(
             row.element_meta = meta
             row.updated_at = now_iso()
             session.add(row)
+            detail = {"streamType": stream_type, **entry}
+            if tagged:
+                # The names as they are now: an id says nothing to a reader.
+                named = with_names(session, engagement_id, {element_id: entry})
+                detail["applications"] = named[element_id]["systems"]
             record_audit(
                 session,
                 actor,
@@ -276,7 +329,7 @@ async def set_element_meta(
                 artefact_type="bpmn_element",
                 artefact_id=element_id,
                 engagement_id=engagement_id,
-                detail={"streamType": stream_type, **entry},
+                detail=detail,
             )
             session.commit()
             session.refresh(row)

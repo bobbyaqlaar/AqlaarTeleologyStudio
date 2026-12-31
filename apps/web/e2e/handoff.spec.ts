@@ -151,6 +151,10 @@ test("a download that fails says so beside its button and can be tried again", a
     }),
   );
   await page.goto(`/engagements/${engagementId}/handoff`);
+  // It arrives by itself and pushes the page down, also after a click.
+  await expect(page.getByRole("list", { name: "Engagement progress" })).toBeVisible({
+    timeout: UI_SETTLE,
+  });
   const card = page.getByRole("region", { name: "Handoff" });
   await card.getByRole("button", { name: "Download initiatives" }).click();
   await expect(card.getByRole("status")).toHaveText(/could not be made/);

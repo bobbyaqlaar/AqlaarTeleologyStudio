@@ -6,15 +6,17 @@ import {
   FUNCTION_UNITS,
   functionUnitMeta,
 } from "@/lib/constants/function-units";
-import { SYSTEM_CATALOG, SYSTEM_MAP } from "@/lib/constants/systems";
 import { streamMetaFor, titleFromCustomSlug } from "@/lib/constants/value-streams";
 import type {
   AlignmentReport,
+  ApplicationTagChange,
   Engagement,
   TeleologyRow,
 } from "@/lib/types";
+import type { InventoryView } from "@/lib/inventory/inventory";
 import type { WorkshopStreamData, WorkshopTask } from "@/lib/workshop/types";
 import { ScoreBadge } from "@/components/alignment/score-badge";
+import { PrimaryApplication } from "@/components/inventory/primary-application";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -116,8 +118,14 @@ interface StepSlideProps {
   canEditAll: boolean;
   busy: boolean;
   objectiveChips: ObjectiveChip[];
+  inventory: InventoryView;
   onRetag: (taskId: string, unit: string | undefined) => void;
-  onSetSystems: (taskId: string, systems: string[]) => void;
+  /** Resolves to why it failed, or null. */
+  onTag: (
+    taskId: string,
+    change: ApplicationTagChange,
+  ) => Promise<string | null>;
+  onReloadInventory: () => void;
   onSetLabel: (taskId: string, label: string) => void;
   onComment: (taskId: string, taskName: string, body: string) => void;
 }
@@ -130,8 +138,10 @@ export function StepSlide({
   canEditAll,
   busy,
   objectiveChips,
+  inventory,
   onRetag,
-  onSetSystems,
+  onTag,
+  onReloadInventory,
   onSetLabel,
   onComment,
 }: StepSlideProps): React.ReactNode {
@@ -262,41 +272,15 @@ export function StepSlide({
           ) : (
             <span className="text-sm text-amber-500">No function unit yet</span>
           )}
-          {canEdit ? (
-            <Select
-              value={task.systems[0] ?? "none"}
-              onValueChange={(value) => {
-                const next = value ?? "none";
-                onSetSystems(task.id, next === "none" ? [] : [next]);
-              }}
-              disabled={busy}
-            >
-              <SelectTrigger size="sm" className="w-[220px]">
-                <SelectValue placeholder="Primary system" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="none">No system — manual</SelectItem>
-                {SYSTEM_CATALOG.map((system) => (
-                  <SelectItem key={system.id} value={system.id}>
-                    {system.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          ) : task.systems.length > 0 ? (
-            task.systems.map((systemId) => (
-              <span
-                key={systemId}
-                className="rounded-full border border-border px-3 py-1 text-sm text-muted-foreground"
-              >
-                {SYSTEM_MAP[systemId]?.name ?? systemId}
-              </span>
-            ))
-          ) : (
-            <span className="rounded-full border border-amber-500/40 bg-amber-500/5 px-3 py-1 text-sm text-amber-500">
-              No system — manual today
-            </span>
-          )}
+          <PrimaryApplication
+            key={task.id}
+            inventory={inventory}
+            applicationIds={task.systems}
+            canEdit={canEdit}
+            busy={busy}
+            onTag={(change) => onTag(task.id, change)}
+            onRetry={onReloadInventory}
+          />
         </div>
       </div>
 

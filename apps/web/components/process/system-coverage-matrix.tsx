@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { ChevronDown, ChevronRight, Grid3x3 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { SYSTEM_MAP } from "@/lib/constants/systems";
+import { applicationName, type InventoryView } from "@/lib/inventory/inventory";
 import { resolveFunctionDisplay } from "@/lib/process/current-flow-model";
 import type { EnterpriseFunction } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -17,17 +17,19 @@ interface CoverageTask {
 
 interface SystemCoverageMatrixProps {
   tasks: CoverageTask[];
+  inventory: InventoryView;
   enterpriseFunctions?: EnterpriseFunction[];
   onSelectTask: (taskId: string) => void;
 }
 
 /**
- * Workshop view: which enterprise system runs each process step. Columns are
- * the systems mapped so far; steps with no system are flagged — those are
+ * Workshop view: which application runs each process step. Columns are
+ * the applications mapped so far; steps with none are flagged — those are
  * the manual/spreadsheet gaps stakeholders should confirm.
  */
 export function SystemCoverageMatrix({
   tasks,
+  inventory,
   enterpriseFunctions,
   onSelectTask,
 }: SystemCoverageMatrixProps): React.ReactNode {
@@ -41,9 +43,9 @@ export function SystemCoverageMatrix({
       }
     }
     return [...used].sort((a, b) =>
-      (SYSTEM_MAP[a]?.name ?? a).localeCompare(SYSTEM_MAP[b]?.name ?? b),
+      applicationName(inventory, a).localeCompare(applicationName(inventory, b)),
     );
-  }, [tasks]);
+  }, [tasks, inventory]);
 
   const unmappedCount = tasks.filter((task) => !(task.systems?.length)).length;
 
@@ -61,9 +63,9 @@ export function SystemCoverageMatrix({
           <ChevronRight className="size-4 text-muted-foreground" />
         )}
         <Grid3x3 className="size-4 text-muted-foreground" />
-        <span className="text-sm font-medium">System coverage</span>
+        <span className="text-sm font-medium">Application coverage</span>
         <span className="ml-auto flex items-center gap-2 text-xs text-muted-foreground">
-          {systems.length} system{systems.length === 1 ? "" : "s"}
+          {systems.length} application{systems.length === 1 ? "" : "s"}
           <Badge
             variant={unmappedCount > 0 ? "outline" : "default"}
             className={cn(
@@ -82,8 +84,8 @@ export function SystemCoverageMatrix({
         <div className="overflow-x-auto border-t border-border p-3">
           {systems.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              No systems mapped yet. Select a step on the canvas and add the
-              systems that run it today.
+              No applications mapped yet. Select a step on the canvas and add the
+              applications it runs on today.
             </p>
           ) : (
             <table className="w-full min-w-[480px] text-sm">
@@ -95,7 +97,7 @@ export function SystemCoverageMatrix({
                       key={systemId}
                       className="px-2 py-1.5 text-center font-medium"
                     >
-                      {SYSTEM_MAP[systemId]?.name ?? systemId}
+                      {applicationName(inventory, systemId)}
                     </th>
                   ))}
                 </tr>
@@ -128,7 +130,7 @@ export function SystemCoverageMatrix({
                           <span className="truncate">{task.name}</span>
                           {unmapped ? (
                             <span className="shrink-0 text-xs text-status-warning-foreground">
-                              · no system
+                              · no application
                             </span>
                           ) : null}
                         </span>
@@ -138,7 +140,7 @@ export function SystemCoverageMatrix({
                           {taskSystems.includes(systemId) ? (
                             <span
                               className="inline-block size-2.5 rounded-full bg-primary"
-                              aria-label={`${task.name} runs on ${SYSTEM_MAP[systemId]?.name ?? systemId}`}
+                              aria-label={`${task.name} runs on ${applicationName(inventory, systemId)}`}
                             />
                           ) : (
                             <span className="text-muted-foreground/30">·</span>

@@ -77,11 +77,14 @@ then discovers process, ontology, and teleology on that engagement
 - [ ] Click **Edit process** → BPMN editor renders ~20 eTOM tasks in lanes.
 - [ ] Switch to dark mode: the diagram keeps a light background and stays readable (PB-173).
 
-### 4.3 Tag a task with function + system
+### 4.3 Tag a task with function + application
 - [ ] In the *Process steps* list (right panel) click **Develop Sales Proposal**.
 - [ ] *Selected step* panel appears; set *Function unit* → **Sales**.
 - [ ] The task list entry now shows a **Sales** tag (colored dot).
-- [ ] In *Systems*, use "Add system…" → pick **Salesforce**; a Salesforce badge appears.
+- [ ] In *Applications*, use "Add application…" → pick **Salesforce**; a Salesforce badge appears.
+- [ ] Use it again → **Another application…** → type **Quote Desk** → **Add**; a second badge appears.
+- [ ] Gear icon → **Open applications**: both are listed, with *not known* for every other fact. Remove Quote Desk:
+      it is refused and names the step (PB-108).
 - [ ] **Reload the page** — tags survive (persisted in Postgres, not client state).
 
 ### 4.4 AI gap analysis (OpenRouter primary; `ollama` in tests)
@@ -146,7 +149,7 @@ then discovers process, ontology, and teleology on that engagement
 - [ ] Top strip shows **Alignment score** and weak-link count; objectives pane lists the goal from §4.6.
 - [ ] Click a reality step → navigates toward Process editor.
 - [ ] Switch role to **Stakeholder** (function units include Sales if testing the tagged task).
-- [ ] On Process, select the Sales-tagged step → Systems editable; untagged / out-of-scope steps not editable.
+- [ ] On Process, select the Sales-tagged step → Applications editable; untagged / out-of-scope steps not editable.
 - [ ] Workshop mode step slide shows **Differs from baseline** / teleology chips when applicable.
 
 ### 4.7 Review & approve as stakeholder
@@ -180,7 +183,7 @@ then discovers process, ontology, and teleology on that engagement
       timestamp + page number.
 - [ ] Custom watermark: append `?watermark=ZENITH%20TECH%20CONFIDENTIAL`.
 - [ ] Try your engagement from §4: `/api/v1/engagements/<id>/export.pdf` —
-      the tagged task shows its function unit + system in the snapshot.
+      the tagged task shows its function unit + applications in the snapshot.
 
 ### 5.2 Audit trail
 - [ ] `http://localhost:8000/api/v1/audit/<engagement-id>` — every mutation

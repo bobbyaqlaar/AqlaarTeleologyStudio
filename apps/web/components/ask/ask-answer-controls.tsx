@@ -1,7 +1,7 @@
 "use client";
 
 import { FUNCTION_UNITS } from "@/lib/constants/function-units";
-import { SYSTEM_CATALOG } from "@/lib/constants/systems";
+import { askChoices, type InventoryView } from "@/lib/inventory/inventory";
 import type { AskAnswer, AskPrompt } from "@/lib/ask/types";
 import type { FunctionalUnit } from "@/lib/types";
 import { Button } from "@/components/ui/button";
@@ -10,12 +10,14 @@ import { useState } from "react";
 
 interface AskAnswerControlsProps {
   prompt: AskPrompt;
+  inventory: InventoryView;
   busy: boolean;
   onAnswer: (answer: AskAnswer) => void;
 }
 
 export function AskAnswerControls({
   prompt,
+  inventory,
   busy,
   onAnswer,
 }: AskAnswerControlsProps): React.ReactNode {
@@ -48,17 +50,26 @@ export function AskAnswerControls({
   }
 
   if (prompt.answerKind === "systems") {
+    if (inventory.kind !== "ok") {
+      return (
+        <p className="text-sm text-muted-foreground" role="status">
+          {inventory.kind === "loading"
+            ? "Loading applications…"
+            : "The list of applications is unavailable. Reload the page, or skip this question."}
+        </p>
+      );
+    }
     return (
       <div className="flex flex-wrap gap-1.5">
-        {SYSTEM_CATALOG.slice(0, 8).map((system) => (
+        {askChoices(inventory).map((application) => (
           <Button
-            key={system.id}
+            key={application.id}
             size="sm"
             variant="outline"
             disabled={busy}
-            onClick={() => onAnswer({ systems: [system.id] })}
+            onClick={() => onAnswer({ systems: [application.id] })}
           >
-            {system.name}
+            {application.name}
           </Button>
         ))}
       </div>

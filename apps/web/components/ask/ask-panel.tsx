@@ -4,9 +4,11 @@ import { AskAnswerControls } from "@/components/ask/ask-answer-controls";
 import type { AskAnswer, AskMode, AskPrompt } from "@/lib/ask/types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import type { InventoryView } from "@/lib/inventory/inventory";
 import { cn } from "@/lib/utils";
 
 export interface AskPanelProps {
+  inventory: InventoryView;
   mode: AskMode;
   setMode: (mode: AskMode) => void;
   current: AskPrompt | null;
@@ -23,6 +25,7 @@ export interface AskPanelProps {
 
 /** Unified Ask chrome: rail (default), focus wizard, or discuss thread. */
 export function AskPanel({
+  inventory,
   mode,
   setMode,
   current,
@@ -63,6 +66,7 @@ export function AskPanel({
               </div>
               <AskAnswerControls
                 prompt={current}
+                inventory={inventory}
                 busy={busy}
                 onAnswer={onAnswer}
               />
@@ -116,6 +120,7 @@ export function AskPanel({
               </div>
               <AskAnswerControls
                 prompt={current}
+                inventory={inventory}
                 busy={busy}
                 onAnswer={onAnswer}
               />
@@ -178,7 +183,12 @@ export function AskPanel({
             </p>
             <p className="text-sm font-medium leading-snug">{current.question}</p>
           </div>
-          <AskAnswerControls prompt={current} busy={busy} onAnswer={onAnswer} />
+          <AskAnswerControls
+            prompt={current}
+            inventory={inventory}
+            busy={busy}
+            onAnswer={onAnswer}
+          />
           <div className="flex gap-2">
             <Button size="sm" variant="outline" disabled={busy} onClick={onSkip}>
               Skip

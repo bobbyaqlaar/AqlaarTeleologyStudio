@@ -1,12 +1,15 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, Response
+from fastapi import FastAPI, Request, Response
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 
 logger = logging.getLogger(__name__)
@@ -28,6 +31,7 @@ from export_router import router as export_router
 from handoff_router import router as handoff_router
 from fuseki_client import FusekiClient
 from gaps_router import router as gaps_router
+from inventory_router import router as inventory_router
 from llm import provider as llm_provider
 from models import HealthResponse
 from ontology_router import router as ontology_router
@@ -77,9 +81,24 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
+@app.exception_handler(RequestValidationError)
+async def refused(_: Request, error: RequestValidationError) -> Response:
+    """FastAPI's own answer, in ASCII.
+
+    It quotes what was sent, and half of a surrogate pair, which JSON allows,
+    cannot be written as UTF-8: the refusal itself became a 500.
+    """
+    detail = jsonable_encoder(error.errors())
+    return Response(
+        json.dumps({"detail": detail}), status_code=422, media_type="application/json"
+    )
+
+
 app.include_router(ontology_router)
 app.include_router(engagements_router)
 app.include_router(process_router)
+app.include_router(inventory_router)
 app.include_router(gaps_router)
 app.include_router(comments_router)
 app.include_router(teleology_router)

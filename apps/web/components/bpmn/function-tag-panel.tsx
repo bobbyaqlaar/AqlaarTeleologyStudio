@@ -4,7 +4,6 @@ import { Sparkles } from "lucide-react";
 import {
   resolveEnterpriseFunctions,
 } from "@/lib/constants/function-units";
-import { SYSTEM_MAP } from "@/lib/constants/systems";
 import { resolveFunctionDisplay } from "@/lib/process/current-flow-model";
 import type {
   AiTagSuggestion,
@@ -31,6 +30,8 @@ interface FunctionTagPanelProps {
   availableUnits?: FunctionalUnit[];
   enterpriseFunctions?: EnterpriseFunction[];
   aiSuggestion?: AiTagSuggestion | null;
+  /** The names of the applications the suggestion still has. */
+  suggestedApplications?: string[];
   canEdit: boolean;
   onAssign: (functionUnit: string | undefined) => void;
   onAcceptSuggestion?: () => void;
@@ -45,6 +46,7 @@ export function FunctionTagPanel({
   availableUnits,
   enterpriseFunctions,
   aiSuggestion,
+  suggestedApplications = [],
   canEdit,
   onAssign,
   onAcceptSuggestion,
@@ -90,12 +92,10 @@ export function FunctionTagPanel({
               <span className="text-muted-foreground">Function: </span>
               {suggestedUnit?.label ?? aiSuggestion.functionUnit}
             </p>
-            {aiSuggestion.systems.length > 0 ? (
+            {suggestedApplications.length > 0 ? (
               <p>
-                <span className="text-muted-foreground">Systems: </span>
-                {aiSuggestion.systems
-                  .map((id) => SYSTEM_MAP[id]?.name ?? id)
-                  .join(", ")}
+                <span className="text-muted-foreground">Applications: </span>
+                {suggestedApplications.join(", ")}
               </p>
             ) : null}
             {aiSuggestion.rationale ? (

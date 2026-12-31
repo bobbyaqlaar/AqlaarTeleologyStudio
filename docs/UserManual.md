@@ -105,7 +105,7 @@ agent instead — see §12.5. Both paths share the same deterministic, validated
 | Role | Can do | Cannot do |
 |------|--------|-----------|
 | **Consultant** | Full edit of BPMN XML, OWL, teleology; load baselines; run agents and connectors; submit for review; resolve feedback | Approve own submissions |
-| **Stakeholder** | Edit in-scope artefacts (function/system tags, labels, ontology classes, teleology rows for assigned function units or stream-level rows); comment; approve/reject in Review | Load baselines; save full BPMN XML; run agents; edit connectors; edit **untagged** steps/classes or out-of-scope units |
+| **Stakeholder** | Edit in-scope artefacts (function and application tags, labels, ontology classes, teleology rows for assigned function units or stream-level rows); comment; approve/reject in Review | Load baselines; save full BPMN XML; run agents; edit connectors; edit **untagged** steps/classes or out-of-scope units |
 | **Admin** | Operate stack, env, Keycloak, ingest; no separate UI — uses consultant + infrastructure tools | — |
 
 **Scope:** When unsigned, the header **Role** radio sets the role the app sends; its function units only decide what the screen offers. After SSO, role comes from the session. The API takes function units from the engagement's participant record, and answers *Engagement not found* to anyone not on it. A consultant manages that record under **Settings & Governance → People** (§ 3.4). If the record says stakeholder, a consultant is a stakeholder on that engagement. Untagged elements are consultant-only until tagged.
@@ -167,6 +167,22 @@ Creating an engagement adds only you. Only consultants can create one.
 - If someone else changed the same person meanwhile, your save is refused and shows what is stored now.
 - A change reaches someone with the app open on their next page, or when they return to the window.
 
+### 3.5 The client's applications
+
+What the client runs today. Process steps choose from this list.
+
+1. Gear icon in the header → **Applications** → **Open applications**.
+2. **Add application** → only the name is needed. Add the owner (a function, a contact, or both), whether it was bought
+   or built, and the date it came into use when you know them. What you leave empty shows as *not known*.
+3. Nobody sure of the date? Tick **This date is approximate**: the list then shows the year only.
+4. **Edit** changes these facts. A new name shows on every step at once. **Remove** asks first and cannot be undone.
+
+- An application that a process step names cannot be removed. The answer lists the steps: take it off them first.
+- Two applications of one client cannot have the same name.
+- A stakeholder reads the list, and can add to it only while tagging a step of their own function.
+- Vendors that were on steps before this list existed are in it already, with nothing known about them.
+- Platforms, and what an initiative replaces, are not in the app yet.
+
 ---
 
 ## 4. Consultant — process discovery
@@ -193,7 +209,7 @@ The diagram has a light background in dark mode too, so that its lines and label
 1. Open **BPMN diagram** tab (or `?view=bpmn`).
 2. Click a task on the canvas or **Process steps** list.
 3. **Function unit** — pick one of 11 enterprise functions (Sales, Finance, Operations, …).
-4. **Systems** — add systems from the catalog (e.g. Salesforce).
+4. **Applications** — add what the step runs on: one of the client's applications, a suggestion (e.g. Salesforce), or **Another application…** to type a name. A new one also joins the client's list (§ 3.5).
 5. **Save process**; use **Refresh steps from diagram** when Steps should match an edited diagram.
 
 ### 4.4 AI assistance
@@ -333,7 +349,7 @@ Primary compare surface for interviews:
 | Pane | Content |
 |------|---------|
 | Baseline | Industry template steps from disk |
-| Enterprise reality | Current customized process (tags, systems, labels) |
+| Enterprise reality | Current customized process (tags, applications, labels) |
 | Objectives | Teleology goals/gaps/ambitions; click to highlight implementing steps |
 
 **Ask** (right rail by default): hybrid prompt queue (fixed script + gap-driven). Switch **Focus** for one-question wizard or **Discuss** for chat-style. Micro-edits **Apply** immediately; **Skip** defers in-session; **Park** sends to the parking lot / Review.
@@ -344,7 +360,7 @@ Top strip shows alignment score and count of steps weakly linked to teleology. U
 
 1. Load baselines (consultant).
 2. Open **Reality ↔ Objectives** — walk baseline vs reality vs goals; use **Ask** to drive the interview.
-3. Switch role to **Stakeholder** (dev switcher) with their function units — they edit in-scope tags/systems/labels; consultant keeps full BPMN edit + agents.
+3. Switch role to **Stakeholder** (dev switcher) with their function units — they edit in-scope tags/applications/labels; consultant keeps full BPMN edit + agents.
 4. Open **Workshop mode** for step-by-step presentation (Ask rail, objective chips, baseline-diff badge).
 5. Finish in **Review** for approvals.
 
@@ -358,7 +374,7 @@ Full-screen presenter (no app sidebar). Same **Ask** modes as Reality (rail / fo
 |------------|---------|
 | Welcome | Client + loaded streams |
 | Stream intro | Per-stream overview |
-| Step spotlight | Function/systems/label (scoped edit), teleology chips, baseline-diff badge, ontology, comments |
+| Step spotlight | Function/main application/label (scoped edit), teleology chips, baseline-diff badge, ontology, comments |
 | Ontology | Class summary for stream |
 | Teleology | Goals and gaps |
 | Wrap-up | Alignment scores |

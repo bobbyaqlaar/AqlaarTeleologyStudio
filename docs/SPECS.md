@@ -70,7 +70,7 @@ Note: PB-030 implemented ingest SHACL + class-field runtime gate; Fuseki-native 
 |-------|----------------|-------------------|
 | **Engagement** | Client project shell, progress, participants | `engagements`, `value_streams` |
 | **Streams** | Which journeys apply; baseline load per stream | Baseline TTL/BPMN from `data/baselines/{industry}/` |
-| **Process** | BPMN customization, function tags, systems | `process_states.bpmn_xml`, `element_meta` |
+| **Process** | BPMN customization, function tags, the applications a step runs on | `process_states.bpmn_xml`, `element_meta` |
 | **Ontology** | OWL graph per stream, adding, editing and removing business concepts, BPMN links, thesaurus map, seed promote | Fuseki stream graph + `urn:ots:engagement:{id}:seeds` |
 | **Teleology** | Goals, gaps, ambitions vs org themes | `teleology_rows` |
 | **Discovery** | Current vs desired alignment, evidence join | `GET /alignment/{eng}` |
@@ -110,6 +110,7 @@ Note: PB-030 implemented ingest SHACL + class-field runtime gate; Fuseki-native 
 | Initiatives | `/engagements/[id]/initiatives` | `initiative-card`, `initiative-form`, `initiative-linkage` | `agents/draft-initiatives`, `solutions` |
 | Workshop | `/engagements/[id]/workshop` | `workshop-workspace`, slides, parking lot | process + ontology + teleology + alignment |
 | People | `/engagements/[id]/people` | `people-workspace`, `person-dialog`, `remove-person-dialog` | `engagements/{id}/participants`, `engagements/{id}/people` |
+| Applications | `/engagements/[id]/applications` | `applications-workspace`, `application-dialog`; on steps: `application-picker` | `inventory` |
 | Connectors | `/engagements/[id]/connectors` | `connectors-workspace` | `connectors` (API-only) |
 | Sign-Off & Handoff | `/engagements/[id]/handoff` (`/review` redirects) | `review-queue-table`, `handoff-card` | teleology + streams + comments + `handoff_router` |
 | Audit | `/engagements/[id]/audit` | `audit-trail-workspace` | `audit` |
@@ -125,6 +126,7 @@ Note: PB-030 implemented ingest SHACL + class-field runtime gate; Fuseki-native 
 | `profiles_router` | `/api/v1/profiles` | Industry profiles (function units + value streams) from `data/profiles/*.json` |
 | `process_router` | `/api/v1/process` | Postgres BPMN + element meta |
 | `process_model_router` | `/api/v1/process-model` | Actor–method model: actors, methods, typed params, steps, globals, dataflow validation; generated BPMN written to `process_states`; `seed-from-process` re-seeds Steps from stored BPMN; writes to the steps of one engagement take turns; the id of another engagement's row answers like an unknown id |
+| `inventory_router` | `/api/v1/inventory` | Postgres `applications`; every member reads, consultants add, edit and remove; also sends the vendor suggestions a client does not have yet |
 | `ontology_router` | `/api/v1/ontology` | Fuseki SPARQL; baseline TTL from disk; `POST` / `PATCH …/classes` add and edit a business concept, `POST …/classes/remove` removes one |
 | `teleology_router` | `/api/v1/teleology` | Postgres matrix |
 | `comments_router` | `/api/v1/comments` | Postgres threads |
@@ -223,6 +225,7 @@ Host Postgres publishes **`5434`**. If another local stack already binds that po
 | `engagements` / `value_streams` | Engagement create, baseline load, approval | Stepper, review, workshop |
 | `people` | Opening the engagement list or an engagement | People screen (who can be added) |
 | `process_states` | First visit to a process, BPMN save, element tag, connector apply, AI tag accept | Process UI, gaps, agents, alignment |
+| `applications` | Applications screen, tagging a step, the migration that made the table | Applications screen, every reader of step tags (`inventory_store.with_names`) |
 | `teleology_rows` | First visit to the goals, consultant edit, agent draft, option accept | Teleology, alignment, review |
 | `process_comments` | Workshop parking lot, process comments | Review queue |
 | `solution_options` / `initiatives` | Bridge-gaps / draft-initiatives agents; initiatives also by hand (`edited_by_person`) | Alignment, initiatives, review |
@@ -232,6 +235,8 @@ Host Postgres publishes **`5434`**. If another local stack already binds that po
 | `engagement_packs`, `engagement_components`, `engagement_attributes`, `engagement_edges`, `engagement_axioms` | `engagement_pack_store.clone_pack` / `remove_pack` | `GET …/{id}/packs` and `…/packs/{pack_id}`; no screen yet (PB-167) |
 
 **People (PB-139).** `people` holds everyone who has opened the engagement list or an engagement they are on: id, name, username, sign-in role, last seen. The picker leaves out anyone not seen for 12 months (`engagements_router.PICKER_WINDOW`, PB-160) until they are seen again; the row stays, and nothing else reads that date. An engagement's participant records are in its own row and bind to that id. On an engagement the lower of the sign-in role and the recorded role applies (`membership.engagement_role`; `lib/auth/engagement-role.ts` mirrors it for the screen).
+
+**Applications (PB-108, slice A).** `applications` holds what one client runs: name, owner (a function of the directory, a contact, or both), bought or built, and the day it came into use, which can be marked approximate. An empty column means *not known*. `element_meta[step].systems` holds ids of this table. A vendor from `services/api/system_catalog.py`, the only vendor list, keeps the vendor's id and joins the table when it is first put on a step; one that a person types gets `app-<random>`. Names are unique in an engagement, ignoring case. A stakeholder can add one only while tagging a step they may edit (`newApplication`). An application that a step on a map names cannot be removed: 409 lists the steps. Every writer of `element_meta` takes `process_router.locked_state` first; a removal locks only the application. Readers show names, never ids. A tag left on a step that was deleted and brought back reads "Removed application". What an initiative replaces (slice B) and platforms (slice C) are not built.
 
 ### 4.2 Fuseki (semantic truth)
 
@@ -272,7 +277,7 @@ Initialized from `data/thesaurus/*.ttl` on first search or mapping (`schema.ttl`
 `GET /api/v1/alignment/{eng}` deterministically scores each function unit 0–100 by joining:
 
 - Teleology ambitions/goals (Postgres)
-- Tagged steps and systems (Postgres `element_meta`)
+- Tagged steps and their applications (Postgres `element_meta`)
 - Ontology class labels and thesaurus mappings (Fuseki)
 - Goal traceability links `ots:supportsGoal` (Fuseki)
 
@@ -386,7 +391,7 @@ Create engagement → Load baselines → [auto draft tags]
 
 ### 6.2 Stakeholder verification / co-edit
 
-Stakeholders (SSO role `stakeholder` or dev switcher) edit artefacts within assigned function units (tags, systems, labels, in-scope OWL/teleology), comment on BPMN steps, and approve items in **Review**. Untagged elements and consultant-only actions (baselines, agents, full BPMN XML) stay blocked. Consultants resolve feedback and iterate.
+Stakeholders (SSO role `stakeholder` or dev switcher) edit artefacts within assigned function units (tags, applications, labels, in-scope OWL/teleology), comment on BPMN steps, and approve items in **Review**. Untagged elements and consultant-only actions (baselines, agents, full BPMN XML) stay blocked. Consultants resolve feedback and iterate.
 
 ### 6.3 Admin / operator journey
 

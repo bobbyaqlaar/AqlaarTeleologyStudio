@@ -8,7 +8,9 @@ from xml.etree import ElementTree as ET
 
 # A name may hold a ">", which does not end the tag. Stopping at a "<", and reading
 # a word from its start only, keeps the time linear when the text is broken.
-TASK_TAG_RE = re.compile(r"""<bpmn:task\s((?:[^<>"']|"[^"]*"|'[^']*')*)>""")
+_ATTRIBUTES = r"""\s((?:[^<>"']|"[^"]*"|'[^']*')*)>"""
+TASK_TAG_RE = re.compile("<bpmn:task" + _ATTRIBUTES)
+_ELEMENT_TAG_RE = re.compile(r"<bpmn:\w+" + _ATTRIBUTES)
 _ATTRIBUTE_RE = re.compile(r"""(?<![\w:.-])([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')""")
 _BPMN_NS = "http://www.omg.org/spec/BPMN/20100524/MODEL"
 
@@ -25,16 +27,29 @@ def extract_tasks(
     """
     if include_lanes:
         return _extract_tasks_with_lanes(bpmn_xml)
-    tasks: list[dict[str, str]] = []
-    for match in TASK_TAG_RE.finditer(bpmn_xml):
+    return _named(TASK_TAG_RE, bpmn_xml)
+
+
+def element_names(bpmn_xml: str) -> dict[str, str]:
+    """The name of every element by id, whatever its type.
+
+    `extract_tasks` lists plain tasks. A step changed to, say, a user task is
+    still on the map, and still has its tags.
+    """
+    return {item["id"]: item["name"] for item in _named(_ELEMENT_TAG_RE, bpmn_xml)}
+
+
+def _named(tag: re.Pattern[str], bpmn_xml: str) -> list[dict[str, str]]:
+    named: list[dict[str, str]] = []
+    for match in tag.finditer(bpmn_xml):
         found = {
             # XML reads a line break in an attribute as a space.
             key: html.unescape(re.sub(r"[\t\r\n]", " ", double or single))
             for key, double, single in _ATTRIBUTE_RE.findall(match.group(1))
         }
         if "id" in found:
-            tasks.append({"id": found["id"], "name": found.get("name", found["id"])})
-    return tasks
+            named.append({"id": found["id"], "name": found.get("name", found["id"])})
+    return named
 
 
 def extract_baseline_task_units(bpmn_xml: str) -> list[tuple[str, str]]:

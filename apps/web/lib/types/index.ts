@@ -290,7 +290,7 @@ export interface AiTagSuggestion {
 
 export interface BpmnElementMeta {
   functionUnit?: string;
-  /** Enterprise systems realizing this step (system catalog ids). */
+  /** Ids of the applications this step runs on, from the inventory. */
   systems?: string[];
   /** Display label override (stakeholder-safe; does not rewrite BPMN XML). */
   label?: string;
@@ -298,10 +298,40 @@ export interface BpmnElementMeta {
   aiSuggestion?: AiTagSuggestion | null;
 }
 
-export interface SystemDef {
+/** What is known about an application. `null` is "not known" (PB-108). */
+export interface ApplicationFacts {
+  name: string;
+  /** An id in the engagement's directory of functions. */
+  ownerFunction: string | null;
+  ownerContact: string | null;
+  origin: "bought" | "built" | null;
+  /** `YYYY-MM-DD` */
+  inUseSince: string | null;
+  inUseSinceApproximate: boolean;
+}
+
+export interface Application extends ApplicationFacts {
+  id: string;
+  updatedAt: string;
+}
+
+/** A vendor's product that this client has not recorded. */
+export interface ApplicationSuggestion {
   id: string;
   name: string;
   category: string;
+}
+
+export interface Inventory {
+  applications: Application[];
+  suggestions: ApplicationSuggestion[];
+}
+
+/** What to change on a step. Without `systems`, what is there stays. */
+export interface ApplicationTagChange {
+  systems?: string[];
+  /** Added to the inventory too. `primary` puts it first on the step. */
+  newApplication?: { name: string; primary?: boolean };
 }
 
 export interface ProcessComment {

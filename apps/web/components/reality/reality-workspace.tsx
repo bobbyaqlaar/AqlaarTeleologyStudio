@@ -12,6 +12,7 @@ import { runWorkspaceLoad, type WorkspaceLoadKind } from "@/lib/api/workspace-lo
 import type { AskPrompt } from "@/lib/ask/types";
 import { useAskProcessMutations } from "@/lib/ask/use-ask-process-mutations";
 import { useAskSession } from "@/lib/ask/use-ask-session";
+import { useInventory } from "@/lib/inventory/use-inventory";
 import { commentService } from "@/lib/services/process-service";
 import type { StreamDisplayInfo } from "@/lib/process/current-flow-model";
 import type {
@@ -44,6 +45,7 @@ export function RealityWorkspace({
   const [loading, setLoading] = useState(true);
   const [loadKind, setLoadKind] = useState<WorkspaceLoadKind>("ok");
   const [flash, setFlash] = useState<string | null>(null);
+  const { inventory, reloadInventory } = useInventory(engagementId);
   const [highlightStepIds, setHighlightStepIds] = useState<string[]>([]);
   const [selectedObjectiveId, setSelectedObjectiveId] = useState<string | null>(
     null,
@@ -135,7 +137,7 @@ export function RealityWorkspace({
     },
     onAfterMutation: async () => {
       setFlash("Saved — reality updated");
-      await load();
+      await Promise.all([load(), reloadInventory()]);
     },
   });
 
@@ -374,6 +376,7 @@ export function RealityWorkspace({
           </Pane>
           </div>
           <AskPanel
+            inventory={inventory}
             mode={ask.mode}
             setMode={ask.setMode}
             current={ask.current}

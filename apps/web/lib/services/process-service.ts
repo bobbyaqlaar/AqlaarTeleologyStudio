@@ -3,6 +3,7 @@ import { saveProcessState } from "@/lib/mock/process-store";
 import { tasksFromStoredProcess } from "@/lib/process/stored-tasks";
 import type {
   AiTagSuggestion,
+  ApplicationTagChange,
   GapAnalysis,
   ProcessComment,
   ProcessState,
@@ -62,15 +63,15 @@ export const processService = {
     return saveProcessState(state);
   },
 
-  async setSystems(
+  async tagApplications(
     engagementId: string,
     streamType: string,
     elementId: string,
-    systems: string[],
+    change: ApplicationTagChange,
   ): Promise<ProcessState> {
     const state = await apiFetch<ProcessState>(
       `/api/v1/process/${engagementId}/${streamType}/elements/${elementId}`,
-      { method: "PATCH", body: JSON.stringify({ systems }) },
+      { method: "PATCH", body: JSON.stringify(change) },
     );
     return saveProcessState(state);
   },

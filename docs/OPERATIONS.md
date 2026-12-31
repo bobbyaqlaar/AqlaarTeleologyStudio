@@ -353,6 +353,10 @@ OTS_DATABASE_URL=postgresql+psycopg://<user>:<password>@localhost:5434/ots \
 # review, then restart API (runs upgrade head)
 ```
 
+**Going back before `w170e7f8a9b0` (PB-108).** `alembic downgrade v160d6e7f8a9` drops the table `applications`:
+owners, origins and dates are lost, so back up the database first. Steps keep their tags. The older app shows a
+client's own application by its id (`app-…`). Upgrading again makes a new entry for each tag, named by that id.
+
 ### 5.3a Data models: storage, backup, restore (PB-155)
 
 Data models are in Fuseki's dataset `ots-tdb2`, on the volume `ots_fuseki-data`

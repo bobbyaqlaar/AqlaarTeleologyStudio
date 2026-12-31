@@ -12,13 +12,16 @@ export interface WriteFailure {
 }
 
 /**
- * Why a change to an engagement's people did not go through.
+ * Why a change to one of an engagement's lists did not go through.
  *
- * `missing` is a 404: the person, or whoever is asking, is no longer on the
- * engagement. The caller finds out which by reading the engagement again.
+ * `missing` is a 404: the item, or whoever is asking, is no longer there. The
+ * caller finds out which by reading the engagement again.
  * `unavailable` covers a lost reply, so it does not claim nothing was saved.
  */
-export function writeFailure(error: unknown): WriteFailure {
+export function writeFailure(
+  error: unknown,
+  missing = "this person is no longer on the engagement",
+): WriteFailure {
   const status = error instanceof BackendApiError ? error.status : 0;
   if (status === 401) {
     return {
@@ -29,11 +32,12 @@ export function writeFailure(error: unknown): WriteFailure {
   if (status === 404) {
     return {
       kind: "missing",
-      message: "Not saved: this person is no longer on the engagement.",
+      message: `Not saved: ${missing}.`,
     };
   }
   if (status >= 400 && status < 500 && error instanceof Error) {
-    return { kind: "refused", message: `Not saved: ${error.message}.` };
+    const reason = error.message.replace(/\.$/, "");
+    return { kind: "refused", message: `Not saved: ${reason}.` };
   }
   return {
     kind: "unavailable",

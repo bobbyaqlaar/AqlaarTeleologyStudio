@@ -9,7 +9,7 @@ import {
   getProposalKey,
 } from "@/components/process/bpmn-edit-proposals-panel";
 import { FunctionTagPanel } from "@/components/bpmn/function-tag-panel";
-import { SystemTagPanel } from "@/components/bpmn/system-tag-panel";
+import { ApplicationTagPanel } from "@/components/inventory/application-tag-panel";
 import { BpmnTaskList } from "@/components/bpmn/bpmn-task-list";
 import { CommentThread } from "@/components/comments/comment-thread";
 import { GapSuggestionsDrawer } from "@/components/ai/gap-suggestions-drawer";
@@ -36,6 +36,12 @@ import {
 import { notifyWizardProgressChanged } from "@/lib/constants/navigation";
 import { resolveEnterpriseFunctions } from "@/lib/constants/function-units";
 import { useRole } from "@/lib/context/role-context";
+import {
+  applicationName,
+  stillOffered,
+  tagFailure,
+} from "@/lib/inventory/inventory";
+import { useInventory } from "@/lib/inventory/use-inventory";
 import type { BpmnEditProposal } from "@/lib/api/agent-service";
 import { agentService } from "@/lib/api/agent-service";
 import {
@@ -63,6 +69,7 @@ import type {
 import { deriveParticipatingFunctions } from "@/lib/process/current-flow-model";
 import type {
   AiGapSuggestion,
+  ApplicationTagChange,
   EnterpriseFunction,
   FunctionalUnit,
   ProcessState,
@@ -120,6 +127,7 @@ export function ProcessWorkspace({
 }: ProcessWorkspaceProps): React.ReactNode {
   void hideProcessModelLink;
   const { canEdit, canEditAll, canEditElement } = useRole();
+  const { inventory, reloadInventory } = useInventory(engagementId);
   const editorRef = useRef<BpmnEditorHandle>(null);
   const [processState, setProcessState] = useState<ProcessState | null>(null);
   const [tasks, setTasks] = useState<
@@ -262,12 +270,16 @@ export function ProcessWorkspace({
   const selectedFunctionUnit = selectedId
     ? processState?.elementMeta[selectedId]?.functionUnit
     : undefined;
-  const selectedSystems = selectedId
+  const selectedApplications = selectedId
     ? (processState?.elementMeta[selectedId]?.systems ?? [])
     : [];
   const selectedAiSuggestion = selectedId
     ? processState?.elementMeta[selectedId]?.aiSuggestion
     : undefined;
+  const suggestedApplications = stillOffered(
+    inventory,
+    selectedAiSuggestion?.systems ?? [],
+  );
 
   const handleDraftTagsWithAi = async (): Promise<void> => {
     if (!canEdit) {
@@ -407,8 +419,9 @@ export function ProcessWorkspace({
         engagementId,
         streamType,
         selectedId,
-        selectedAiSuggestion,
+        { ...selectedAiSuggestion, systems: suggestedApplications },
       );
+      await reloadInventory();
       setProcessState(next);
       await refreshTasks();
       await runGapAnalysis();
@@ -441,27 +454,31 @@ export function ProcessWorkspace({
     }
   };
 
-  const handleSetSystems = async (systems: string[]): Promise<void> => {
+  /** Resolves to why the step's applications were not changed, or null. */
+  const handleTag = async (
+    change: ApplicationTagChange,
+  ): Promise<string | null> => {
     if (!selectedId || !selectedEditable) {
-      return;
+      return "Not saved: you cannot edit this step.";
     }
 
     try {
       setSaveMessage(null);
-      const next = await processService.setSystems(
+      const next = await processService.tagApplications(
         engagementId,
         streamType,
         selectedId,
-        systems,
+        change,
       );
+      // First, so a new application's name is there when its id is.
+      await reloadInventory();
       setProcessState(next);
       await refreshTasks();
       notifyWizardProgressChanged();
+      return null;
     } catch (error: unknown) {
-      const message =
-        error instanceof Error ? error.message : "Could not save.";
-      setSaveMessage(message);
-      setBanner({ variant: "error", message });
+      void reloadInventory();
+      return tagFailure(error);
     }
   };
 
@@ -834,6 +851,7 @@ export function ProcessWorkspace({
 
           <SystemCoverageMatrix
             tasks={tasks}
+            inventory={inventory}
             enterpriseFunctions={enterpriseFunctions}
             onSelectTask={handleSelectTask}
           />
@@ -885,19 +903,25 @@ export function ProcessWorkspace({
                 functionUnit={selectedFunctionUnit}
                 enterpriseFunctions={directory}
                 aiSuggestion={selectedAiSuggestion}
+                suggestedApplications={suggestedApplications.map((id) =>
+                  applicationName(inventory, id),
+                )}
                 canEdit={selectedEditable}
                 onAssign={(unit) => void handleAssignFunction(unit)}
                 onAcceptSuggestion={() => void handleAcceptSuggestion()}
                 onDismissSuggestion={() => void handleDismissSuggestion()}
               />
 
-              <SystemTagPanel
-                elementId={selectedId}
-                elementType={selectedType}
-                systems={selectedSystems}
-                canEdit={selectedEditable}
-                onChange={(systems) => void handleSetSystems(systems)}
-              />
+              {selectedId && selectedType?.includes("Task") ? (
+                <ApplicationTagPanel
+                  key={selectedId}
+                  inventory={inventory}
+                  applicationIds={selectedApplications}
+                  canEdit={selectedEditable}
+                  onTag={handleTag}
+                  onRetry={() => void reloadInventory()}
+                />
+              ) : null}
             </div>
           ) : null}
 

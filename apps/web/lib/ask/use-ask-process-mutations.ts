@@ -58,11 +58,11 @@ export function useAskProcessMutations(input: {
         );
       }
       if (answer.systems) {
-        await processService.setSystems(
+        await processService.tagApplications(
           engagementId,
           streamType,
           prompt.artefactId,
-          answer.systems,
+          { systems: answer.systems },
         );
       }
       if (answer.label !== undefined && answer.label) {

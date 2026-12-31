@@ -49,7 +49,7 @@ export function buildAskPrompts(input: {
         artefactId: selected.id,
         artefactLabel: selected.labelOverride || selected.name,
         streamType,
-        question: `Which system runs “${selected.labelOverride || selected.name}”?`,
+        question: `Which application runs “${selected.labelOverride || selected.name}”?`,
         answerKind: "systems",
       });
     }
@@ -79,7 +79,7 @@ export function buildAskPrompts(input: {
         artefactId: step.id,
         artefactLabel: step.labelOverride || step.name,
         streamType,
-        question: `Which system runs “${step.labelOverride || step.name}”?`,
+        question: `Which application runs “${step.labelOverride || step.name}”?`,
         answerKind: "systems",
       });
     }

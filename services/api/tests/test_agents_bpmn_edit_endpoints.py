@@ -71,7 +71,7 @@ class _FakeSession:
     def __exit__(self, exc_type, exc, tb) -> None:
         return None
 
-    def get(self, model: type[object], key: object) -> object | None:
+    def get(self, model: type[object], key: object, **_lock: object) -> object | None:
         if model.__name__ == "EngagementRow" and key == self.engagement.id:
             return self.engagement
         if model.__name__ == "ProcessStateRow" and key == (
@@ -87,6 +87,8 @@ class _FakeSession:
             return _FakeResult(self.comments)
         if entity.__name__ == "TeleologyRowDB":
             return _FakeResult(self.teleology_rows)
+        if entity.__name__ == "ApplicationRow":
+            return _FakeResult([SimpleNamespace(id="sap-erp", name="SAP S/4HANA")])
         raise AssertionError(f"Unexpected query entity: {entity}")
 
     def add(self, row: object) -> None:

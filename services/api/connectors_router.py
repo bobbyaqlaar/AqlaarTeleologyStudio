@@ -30,6 +30,7 @@ import evidence_salesforce
 import evidence_store
 from audit import Actor, ActorDep, record_audit
 from bpmn_utils import extract_tasks
+from process_router import locked_state
 from process_targets import apply_message, bpmn_step_status
 from db import get_session, now_iso
 from db_models import (
@@ -775,7 +776,7 @@ def apply_preview(
 
     with get_session() as session:
         connection = _connection_or_404(session, engagement_id, connector_type)
-        state = session.get(ProcessStateRow, (engagement_id, payload.stream_type))
+        state = locked_state(session, engagement_id, payload.stream_type)
         applied = 0
         if not state:
             skipped += len(ready)

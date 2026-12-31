@@ -21,6 +21,7 @@ from db import get_session, now_iso
 from db_models import (
     ActorRow,
     AgentScheduleRow,
+    ApplicationRow,
     AuditEventRow,
     CommentRow,
     ConnectorConnectionRow,
@@ -237,6 +238,13 @@ def _compute_function_usage(
         select(ActorRow).where(ActorRow.engagement_id == engagement_id)
     ).all():
         _bump(actor_row.function_unit)
+
+    for owner in session.exec(
+        select(ApplicationRow.owner_function).where(
+            ApplicationRow.engagement_id == engagement_id
+        )
+    ).all():
+        _bump(owner)
 
     for participant in row.participants or []:
         if isinstance(participant, dict):

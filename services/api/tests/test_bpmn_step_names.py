@@ -11,7 +11,7 @@ from xml.sax.saxutils import quoteattr
 import pytest
 from fastapi.testclient import TestClient
 
-from bpmn_utils import extract_tasks
+from bpmn_utils import element_names, extract_tasks
 
 BPMN = "http://www.omg.org/spec/BPMN/20100524/MODEL"
 TASK = f"{{{BPMN}}}task"
@@ -111,6 +111,7 @@ def test_a_broken_diagram_does_not_keep_the_api_busy(broken: str) -> None:
     """
     start = time.process_time()
     assert extract_tasks(broken) == []
+    assert element_names(broken) == {}
     assert time.process_time() - start < 2
 
 

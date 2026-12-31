@@ -158,7 +158,7 @@ export function AlignmentHeatmap({
                     ) : null}
                   </td>
                   <td className="px-3 py-2.5 text-xs text-muted-foreground">
-                    {ev.stepCount} steps · {ev.stepsWithSystems} systemized ·{" "}
+                    {ev.stepCount} steps · {ev.stepsWithSystems} with applications ·{" "}
                     {ev.ontologyClasses} concepts
                     {ev.openComments > 0 ? (
                       <span className="ml-1 text-status-warning-foreground">

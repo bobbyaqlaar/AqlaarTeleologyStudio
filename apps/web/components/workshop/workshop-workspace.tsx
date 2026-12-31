@@ -22,6 +22,8 @@ import { streamMetaFor } from "@/lib/constants/value-streams";
 import { streamIsEnabled } from "@/lib/scope/stream-scope";
 import { actorIdentityFromSession } from "@/lib/auth/session";
 import { useRole } from "@/lib/context/role-context";
+import { tagFailure } from "@/lib/inventory/inventory";
+import { useInventory } from "@/lib/inventory/use-inventory";
 import {
   commentService,
   processService,
@@ -29,6 +31,7 @@ import {
 import { teleologyService } from "@/lib/services/teleology-service";
 import { extractTasksFromXml } from "@/lib/mock/process-store";
 import type {
+  ApplicationTagChange,
   AlignmentReport,
   Engagement,
   ProcessComment,
@@ -96,6 +99,7 @@ export function WorkshopWorkspace({
   const [openRail, setOpenRail] = useState<WorkshopRail | null>(null);
   const [busy, setBusy] = useState(false);
   const [persistError, setPersistError] = useState<string | null>(null);
+  const { inventory, reloadInventory } = useInventory(engagement.id);
 
   const toggleRail = useCallback((rail: WorkshopRail): void => {
     setOpenRail((opened) => nextOpenRail(opened, rail));
@@ -351,28 +355,28 @@ export function WorkshopWorkspace({
     setBusy(false);
   };
 
-  const handleSetSystems = async (
+  /** Resolves to why the step's applications were not changed, or null. */
+  const handleTag = async (
     taskId: string,
-    systems: string[],
-  ): Promise<void> => {
-    if (!activeStreamType) {
-      return;
-    }
+    change: ApplicationTagChange,
+  ): Promise<string | null> => {
     const currentTask = streams
       .find((s) => s.streamType === activeStreamType)
       ?.tasks.find((t) => t.id === taskId);
-    if (!canEditElement(currentTask?.functionUnit)) {
-      return;
+    if (!activeStreamType || !canEditElement(currentTask?.functionUnit)) {
+      return "Not saved: you cannot edit this step.";
     }
     setBusy(true);
-    setPersistError(null);
     try {
-      await processService.setSystems(
+      const next = await processService.tagApplications(
         engagement.id,
         activeStreamType,
         taskId,
-        systems,
+        change,
       );
+      // First, so a new application's name is there when its id is.
+      await reloadInventory();
+      const systems = next.elementMeta[taskId]?.systems ?? [];
       setStreams((current) =>
         current.map((stream) =>
           stream.streamType === activeStreamType
@@ -387,12 +391,13 @@ export function WorkshopWorkspace({
             : stream,
         ),
       );
+      return null;
     } catch (error: unknown) {
-      setPersistError(
-        error instanceof Error ? error.message : "Could not save.",
-      );
+      void reloadInventory();
+      return tagFailure(error);
+    } finally {
+      setBusy(false);
     }
-    setBusy(false);
   };
 
   const handleSetLabel = async (
@@ -504,7 +509,12 @@ export function WorkshopWorkspace({
           await handleRetag(prompt.artefactId, answer.functionUnit ?? undefined);
         }
         if (answer.systems) {
-          await handleSetSystems(prompt.artefactId, answer.systems);
+          const failure = await handleTag(prompt.artefactId, {
+            systems: answer.systems,
+          });
+          if (failure) {
+            throw new Error(failure);
+          }
         }
         if (answer.label !== undefined && answer.label) {
           await handleSetLabel(prompt.artefactId, answer.label);
@@ -804,9 +814,9 @@ export function WorkshopWorkspace({
                     ])
                     .slice(0, 6)}
                   onRetag={(taskId, unit) => void handleRetag(taskId, unit)}
-                  onSetSystems={(taskId, systems) =>
-                    void handleSetSystems(taskId, systems)
-                  }
+                  inventory={inventory}
+                  onTag={handleTag}
+                  onReloadInventory={() => void reloadInventory()}
                   onSetLabel={(taskId, label) =>
                     void handleSetLabel(taskId, label)
                   }
@@ -835,6 +845,7 @@ export function WorkshopWorkspace({
           )}
         >
           <AskPanel
+            inventory={inventory}
             mode={ask.mode}
             setMode={ask.setMode}
             current={ask.current}

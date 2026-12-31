@@ -131,7 +131,7 @@ export async function confirmO2cAndP2pScope(page: Page): Promise<void> {
   }
 }
 
-/** Track A — value stream: tag a process step with function + system. */
+/** Track A — value stream: tag a process step with function + application. */
 export async function discoverValueStream(page: Page): Promise<void> {
   await page.getByRole("button", { name: "BPMN diagram" }).click();
   await expect(page.locator(".djs-container")).toBeVisible({ timeout: UI_SETTLE });
@@ -163,14 +163,12 @@ export async function discoverValueStream(page: Page): Promise<void> {
   // rather than hidden behind a loose matcher.
   await expect(page.locator("#function-unit")).toContainText(/sales/i);
 
-  const systemsPanel = page
-    .locator("div")
-    .filter({ hasText: /^Systems/ })
-    .filter({ has: page.getByText("Add system…") })
-    .last();
-  await page.getByText("Add system…").click();
+  const applications = page.getByRole("region", { name: "Applications" });
+  await applications.getByRole("combobox").click();
   await pickOption(page, /^Salesforce/);
-  await expect(systemsPanel.getByText("Salesforce")).toBeVisible();
+  await expect(
+    applications.getByRole("button", { name: "Remove Salesforce" }),
+  ).toBeVisible({ timeout: API_WRITE });
 }
 
 /** Track B — ontology: live SPARQL graph + thesaurus map. */

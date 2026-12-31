@@ -400,7 +400,7 @@ SCHEMAS = {
     "teleology": agents_router.DRAFT_SCHEMA,
     "options": agents_router.OPTIONS_SCHEMA,
     "initiatives": agents_router.INITIATIVES_SCHEMA,
-    "tags": agents_router.TAGS_SCHEMA,
+    "tags": agents_router._tags_schema(["spreadsheet"]),
     "links": agents_router.LINKS_SCHEMA,
     "edits": agents_router.BPMN_EDITS_SCHEMA,
     "gaps": gaps_router.GAP_SCHEMA,

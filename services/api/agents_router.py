@@ -50,10 +50,11 @@ from fastapi import APIRouter, Depends, Header, HTTPException
 from membership import gate_engagement_access
 from fuseki_client import FusekiClient
 from fuseki_safe import fetch_graph_or_empty
+from inventory_store import applications, suggestions, with_names
 from initiative_draft import deterministic_initiatives, normalize_initiative_item
 from llm import LlmUnavailable, generate_json
 from models import RunDueResponseModel, RunDueResultModel
-from process_router import ProcessStateModel
+from process_router import ProcessStateModel, locked_state
 from pydantic import BaseModel, ConfigDict, Field
 from scope import ConsultantDep
 from solutions_router import (
@@ -236,7 +237,7 @@ async def draft_teleology(
                     detail="Load the stream baseline and open the process map first.",
                 )
             tasks = extract_tasks(state.bpmn_xml)
-            element_meta = dict(state.element_meta or {})
+            element_meta = with_names(session, engagement_id, state.element_meta)
             comments = session.exec(
                 select(CommentRow).where(
                     CommentRow.engagement_id == engagement_id,
@@ -930,63 +931,45 @@ FUNCTION_UNIT_IDS = [
     "networks",
 ]
 
-# Mirror of apps/web/lib/constants/systems.ts SYSTEM_CATALOG ids
-SYSTEM_IDS = [
-    "sap-erp",
-    "oracle-erp",
-    "netsuite",
-    "salesforce",
-    "dynamics",
-    "hubspot",
-    "workday",
-    "successfactors",
-    "servicenow",
-    "jira",
-    "coupa",
-    "ariba",
-    "zuora",
-    "stripe",
-    "amdocs",
-    "netcracker",
-    "custom",
-    "spreadsheet",
-]
 
-TAGS_SCHEMA = {
-    "type": "object",
-    "properties": {
-        "suggestions": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "taskId": {"type": "string"},
-                    "functionUnit": {"type": "string", "enum": FUNCTION_UNIT_IDS},
-                    "systems": {
-                        "type": "array",
-                        "items": {"type": "string", "enum": SYSTEM_IDS},
+def _tags_schema(application_ids: list[str]) -> dict:
+    return {
+        "type": "object",
+        "properties": {
+            "suggestions": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "taskId": {"type": "string"},
+                        "functionUnit": {"type": "string", "enum": FUNCTION_UNIT_IDS},
+                        "systems": {
+                            "type": "array",
+                            "items": {"type": "string", "enum": application_ids},
+                        },
+                        "rationale": {"type": "string"},
                     },
-                    "rationale": {"type": "string"},
+                    "required": ["taskId", "functionUnit", "systems", "rationale"],
+                    "additionalProperties": False,
                 },
-                "required": ["taskId", "functionUnit", "systems", "rationale"],
-                "additionalProperties": False,
-            },
-        }
-    },
-    "required": ["suggestions"],
-    "additionalProperties": False,
-}
+            }
+        },
+        "required": ["suggestions"],
+        "additionalProperties": False,
+    }
+
 
 TAGS_SYSTEM_PROMPT = """You are a transformation consultant's drafting agent. \
 For each UNTAGGED step of a value-stream process map, propose which \
-enterprise function unit owns it and which enterprise systems (0-2, from \
-the given catalog) most likely run it today for this industry.
+enterprise function unit owns it and which applications (0-2, from \
+the given list) most likely run it today for this client.
 
 Rules:
 - Only propose for the task ids listed as untagged; use those ids verbatim.
-- functionUnit must be one of the given ids; systems only from the catalog \
-(prefer industry-typical choices, e.g. amdocs/netcracker for telecom BSS/OSS; \
-use "spreadsheet" when a step is usually manual).
+- functionUnit must be one of the given ids; systems only ids from the list. \
+Prefer the client's own applications, then industry-typical ones \
+(e.g. amdocs/netcracker for telecom BSS/OSS; "spreadsheet" when a step is \
+usually manual).
 - rationale: one short sentence a consultant can verify in a workshop.
 - These are DRAFTS for human verification — the consultant accepts or \
 dismisses each one."""
@@ -1024,6 +1007,13 @@ async def draft_process_tags(
     return await _run_draft_process_tags(engagement_id, stream_type, actor)
 
 
+def _application_lines(heading: str, names: dict[str, str]) -> str:
+    if not names:
+        return ""
+    listed = "\n".join(f"- {app_id} · {name}" for app_id, name in names.items())
+    return f"{heading} (id · name):\n{listed}\n\n"
+
+
 async def _run_draft_process_tags(
     engagement_id: str, stream_type: str, actor: Actor
 ) -> TagsResultModel:
@@ -1044,9 +1034,15 @@ async def _run_draft_process_tags(
                 )
             tasks = extract_tasks(state.bpmn_xml)
             element_meta = dict(state.element_meta or {})
-            return industry, tasks, element_meta
+            owned = applications(session, engagement_id)
+            # Ids and names only: an owner can be a person.
+            own = {row.id: row.name for row in owned}
+            suggested = {vendor.id: vendor.name for vendor in suggestions(owned)}
+            return industry, tasks, element_meta, own, suggested
 
-    industry, tasks, element_meta = await asyncio.to_thread(_load_tags_context)
+    industry, tasks, element_meta, own, suggested = await asyncio.to_thread(
+        _load_tags_context
+    )
 
     untagged = [
         t for t in tasks if not element_meta.get(t["id"], {}).get("functionUnit")
@@ -1066,7 +1062,9 @@ async def _run_draft_process_tags(
     ]
     user_prompt = (
         f"Industry: {industry} · Value stream: {stream_type.upper()}\n\n"
-        "Untagged steps (propose for each):\n"
+        + _application_lines("The client's applications", own)
+        + _application_lines("Other applications it may run", suggested)
+        + "Untagged steps (propose for each):\n"
         + "\n".join(f"- id={t['id']} · {t['name']}" for t in untagged)
         + (
             "\n\nAlready-tagged steps (for consistency):\n" + "\n".join(tagged_lines)
@@ -1077,18 +1075,22 @@ async def _run_draft_process_tags(
 
     try:
         payload, source = await generate_json(
-            TAGS_SYSTEM_PROMPT, user_prompt, TAGS_SCHEMA, max_tokens=8192
+            TAGS_SYSTEM_PROMPT,
+            user_prompt,
+            _tags_schema([*own, *suggested]),
+            max_tokens=8192,
         )
     except LlmUnavailable as exc:
         raise _model_unavailable("Process tags", exc) from exc
 
     names_by_id = {t["id"]: t["name"] for t in untagged}
+    choices = own.keys() | suggested.keys()
     results: list[TagSuggestionModel] = []
 
     def _persist_suggestions():
         # PB-132: in a thread, so a slow DB call cannot stop the whole API.
         with get_session() as session:
-            state = session.get(ProcessStateRow, (engagement_id, stream_type))
+            state = locked_state(session, engagement_id, stream_type)
             meta = dict(state.element_meta or {})
             for item in payload.get("suggestions", []):
                 task_id = item.get("taskId")
@@ -1096,9 +1098,7 @@ async def _run_draft_process_tags(
                     continue  # hallucinated or already-tagged id — drop
                 suggestion = {
                     "functionUnit": item["functionUnit"],
-                    "systems": [s for s in item.get("systems", []) if s in SYSTEM_IDS][
-                        :2
-                    ],
+                    "systems": [s for s in item.get("systems", []) if s in choices][:2],
                     "rationale": item.get("rationale", ""),
                     "source": source,
                 }
@@ -1607,7 +1607,7 @@ async def draft_bpmn_edits(
                     detail="Load the stream baseline and open the process map first.",
                 )
             tasks = extract_tasks(state.bpmn_xml)
-            element_meta = dict(state.element_meta or {})
+            element_meta = with_names(session, engagement_id, state.element_meta)
             comments = session.exec(
                 select(CommentRow).where(
                     CommentRow.engagement_id == engagement_id,
@@ -1704,7 +1704,7 @@ def apply_bpmn_edit(
         engagement = session.get(EngagementRow, engagement_id)
         if not engagement:
             raise HTTPException(status_code=404, detail="Engagement not found")
-        state = session.get(ProcessStateRow, (engagement_id, stream_type))
+        state = locked_state(session, engagement_id, stream_type)
         if not state:
             raise HTTPException(
                 status_code=409,
