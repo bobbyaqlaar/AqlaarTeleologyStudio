@@ -14,7 +14,7 @@ import re
 import uuid
 from collections.abc import Callable, Iterator
 from pathlib import Path
-from types import SimpleNamespace
+from types import ModuleType, SimpleNamespace
 from urllib.parse import quote
 
 import httpx
@@ -25,16 +25,10 @@ from fastapi.testclient import TestClient
 from sqlalchemy import text
 from sqlmodel import Session
 
-import agents_router
-import alignment_router
 import bpmn_edit
-import connectors_router
 import db
 import db_models
-import evidence_contract
-import gaps_router
 import process_router
-from llm import LlmUnavailable
 from test_connector_write_gate import _use_extractor
 from test_first_visit_race import _second_visit
 
@@ -803,6 +797,9 @@ def _holding_a_tag(eng: Engagement, app_id: str) -> Callable[[Session], None]:
 
 def _connector_ready(eng: Engagement, monkeypatch: pytest.MonkeyPatch) -> dict:
     """An extract that is ready to import into Task_1; the body that does it."""
+    import connectors_router
+    import evidence_contract
+
     with Session(db.engine) as session:
         connectors_router._ensure_state(session, eng.id)
     _write(
@@ -936,17 +933,27 @@ RENAMED = "Books <i>& Sons"
 
 
 def _answers(monkeypatch: pytest.MonkeyPatch, payload: dict | None) -> list[str]:
-    """Replaces the model. Returns the list each prompt is put in."""
+    """Replaces the model. Returns the list each prompt is put in.
+
+    The routers are looked up here, not at the top of the file: other files load
+    the API again, and the app then runs the new copies.
+    """
+    import agents_router
+    import gaps_router
+
     prompts: list[str] = []
 
-    async def answer(system: str, user: str, schema: dict, **_: object):
-        prompts.append(f"{system}\n{user}\n{json.dumps(schema)}")
-        if payload is None:
-            raise LlmUnavailable("down")
-        return payload, "stub"
+    def replace(router: ModuleType) -> None:
+        async def answer(system: str, user: str, schema: dict, **_: object):
+            prompts.append(f"{system}\n{user}\n{json.dumps(schema)}")
+            if payload is None:
+                raise router.LlmUnavailable("down")
+            return payload, "stub"
 
-    monkeypatch.setattr(agents_router, "generate_json", answer)
-    monkeypatch.setattr(gaps_router, "generate_json", answer)
+        monkeypatch.setattr(router, "generate_json", answer)
+
+    replace(agents_router)
+    replace(gaps_router)
     return prompts
 
 
@@ -976,6 +983,8 @@ def _pdf(eng: Engagement, monkeypatch: pytest.MonkeyPatch) -> str:
 def test_every_reader_says_the_name_it_has_now(
     eng: Engagement, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    import alignment_router
+
     own = eng.add(MARKUP, ownerContact="Pat Secret")
     assert eng.tag(own["id"], "sap-erp").is_success
     rows = eng.ok("GET", f"/teleology/{eng.id}")["rows"]

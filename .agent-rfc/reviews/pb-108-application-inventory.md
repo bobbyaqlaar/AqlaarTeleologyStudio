@@ -113,3 +113,44 @@ Gates run:             2027-01-01 on 12d7173 + this change.
                          burndown: MATCH
                          Not checked by CI.
 ```
+
+## Pass 6 — findings: 1
+
+Scope: CI on `8ebd28a`, 2027-01-02. AgentSmith gates and CI: Web passed; CI: Python/FastAPI failed: 4 failed, 922 passed.
+
+1. **`environment-parity`: four of the new tests passed only in the shards.** `test_connector_write_gate.py` and others load
+   the API modules again. `test_inventory.py` had imported the routers at the top of the file, so it replaced the model and
+   the connector in copies the app no longer ran. CI runs every file in one process; the three shards never had such a
+   file before this one. Reproduced here with two files: the same 4 failed. The routers are looked up when a test runs
+   now. No assertion and no product code changed.
+
+## Pass 7 — findings: 0
+
+Scope: the repaired test file, and its siblings.
+
+- It passes after `test_connector_write_gate.py` (65 passed) and alone (49 passed).
+- `grep-for-siblings`: no other place in the file replaces something in a router imported at the top.
+
+## Sign-off
+
+The repair after slice A.
+
+```
+Group 1 · DRY & shared code           [x] checked — one helper still replaces the model for both routers.
+Group 2 · Quality / safety            [x] checked — n/a, no product code changed.
+Group 3 · Architecture / hygiene      [x] checked — no package; three imports moved into the tests that need them.
+Group 4 · Process                     [x] checked — reproduced red first, in the order CI uses.
+Group 5 · Intuitive UI                [x] checked — n/a, no screen changed.
+Group 6 · Signal integrity            [x] checked — the gate notes say what three shards cannot show.
+Group 7 · Auth & session integrity    [x] checked — n/a, no request or role check changed.
+
+Tests added:           none; 4 repaired in test_inventory.py
+Mutation-checked:      no new assertion. The 4 tests failed when the replacement did not reach the app, and pass now.
+Fixtures re-pinned:    KG fixture rebuilt with the change staged.
+KG query:              kg:dd8556a46334 (5 files listed; the changed ones read)
+Gates run:             2027-01-02 on 8ebd28a + this change.
+                         API     one process, as CI runs it: 926 passed, 2 skipped, in 8.8 min
+                         ruff    0.15.20, check and format: clean
+                         web, e2e, production build: not run, no file of theirs changed
+                         burndown: MATCH
+```

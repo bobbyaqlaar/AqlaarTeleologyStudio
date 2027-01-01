@@ -1,17 +1,19 @@
 # Handoff — aqlaar-teleology-studio
 
-**Date:** 2027-01-01
+**Date:** 2027-01-02
 **Branch:** `main`
-**HEAD:** the commit that carries this file (PB-108 slice A, a client's applications).
-Before it: `12d7173` (PB-171, PB-172, PB-175 and PB-176, four API defects found while recording the demo), `93f4733` (PB-170, PB-173 and PB-174, three screen defects), `9de006a` (PB-140, a template pack is cloned into an engagement), `dfdf477` and `058783f` (AgentSmith 4.1.3), `ad4af1d` (PB-105, step 7 signs off and hands off), `52fce62` (PB-157, the demo users keep their ids), `ab1e20c` (PB-166, a row is reached only through its own engagement), `0415da8` (PB-165, two writes at once), `fefda49` (PB-164, two first visits at once), `9a986b8` (PB-156, removing a business concept), `47a641b` (PB-160, the picker hides people after 12 months), `8f08b72` (PB-163, test databases of their own), `1ab3479` (PB-139, the participants screen), `8faf320` (PB-155, the stored data model), `747bdb6` (plan S16, adding a business concept), `8e17820` (PB-110, initiatives by hand), `35a5bb0` (PB-126, the curated alignments), `adc346a` (PB-154, a deploy needs the web CI), `73db057` (PB-153, the deploy switch), `bfad28b` (PB-152, the signed-out deep link), `a3804e2` (PB-113, the type errors and the production build), `2c17ef7` (PB-151, the sign-in tests), `158a329` (PB-150, the message beside the buttons), `a8d17e4` (PB-149, leaving saves too), `ad3a716` (the sample client is Zenith Tech), `2ec1310` (PB-148, every action saves first), `965a042` (PB-147 and PB-144, the open editor), `b488af9` (PB-146, the rest of the row), `1052ebd` (PB-143, objectives), `0da9728` (PB-142, e2e), `36dc57e` (PB-141), `146cc00` (PB-129).
-**Remote:** `origin/main` is at `12d7173` (read after `git fetch`, 2027-01-01);
+**HEAD:** the commit that carries this file (four of slice A's tests, repaired for CI).
+Before it: `8ebd28a` (PB-108 slice A, a client's applications), `12d7173` (PB-171, PB-172, PB-175 and PB-176, four API defects found while recording the demo), `93f4733` (PB-170, PB-173 and PB-174, three screen defects), `9de006a` (PB-140, a template pack is cloned into an engagement), `dfdf477` and `058783f` (AgentSmith 4.1.3), `ad4af1d` (PB-105, step 7 signs off and hands off), `52fce62` (PB-157, the demo users keep their ids), `ab1e20c` (PB-166, a row is reached only through its own engagement), `0415da8` (PB-165, two writes at once), `fefda49` (PB-164, two first visits at once), `9a986b8` (PB-156, removing a business concept), `47a641b` (PB-160, the picker hides people after 12 months), `8f08b72` (PB-163, test databases of their own), `1ab3479` (PB-139, the participants screen), `8faf320` (PB-155, the stored data model), `747bdb6` (plan S16, adding a business concept), `8e17820` (PB-110, initiatives by hand), `35a5bb0` (PB-126, the curated alignments), `adc346a` (PB-154, a deploy needs the web CI), `73db057` (PB-153, the deploy switch), `bfad28b` (PB-152, the signed-out deep link), `a3804e2` (PB-113, the type errors and the production build), `2c17ef7` (PB-151, the sign-in tests), `158a329` (PB-150, the message beside the buttons), `a8d17e4` (PB-149, leaving saves too), `ad3a716` (the sample client is Zenith Tech), `2ec1310` (PB-148, every action saves first), `965a042` (PB-147 and PB-144, the open editor), `b488af9` (PB-146, the rest of the row), `1052ebd` (PB-143, objectives), `0da9728` (PB-142, e2e), `36dc57e` (PB-141), `146cc00` (PB-129).
+**Remote:** `origin/main` is at `8ebd28a` (read after `git fetch`, 2027-01-02);
 the commit that carries this file is ahead of it. Measure it, never copy: `git rev-list --count origin/main..HEAD`.
 **Do not push unless asked.**
 
 **CI runs again** (since 2026-12-30). The repository is public for now, so GitHub's
 billing limit no longer stops it; the owner makes it private just before launch.
 `12d7173` passed all three: AgentSmith gates, CI: Web and CI: Python/FastAPI (read
-with `gh run list`). Everything up to PB-176 is in it.
+with `gh run list`). `8ebd28a` passed the first two and **failed the third**: four new tests
+passed in three shards and not in one process, as CI runs them. The commit that carries
+this file repairs the tests; the product code is unchanged. Read its CI result before building on it.
 CI never runs the e2e suite.
 
 **CI is green on GitHub, first time ever (`791f4ed`, read with `gh run
