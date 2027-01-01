@@ -107,7 +107,7 @@ Note: PB-030 implemented ingest SHACL + class-field runtime gate; Fuseki-native 
 | Teleology | `/engagements/[id]/teleology` | `teleology-workspace`, matrix + drill-down | `teleology` |
 | Reality | `/engagements/[id]/reality` | `reality-workspace` three-pane compare | `reality`, `alignment` |
 | Alignment | `/engagements/[id]/alignment` | `alignment-heatmap`, `solution-option-card` | `alignment`, `agents/bridge-gaps` |
-| Initiatives | `/engagements/[id]/initiatives` | `initiative-card`, `initiative-form`, `initiative-linkage` | `agents/draft-initiatives`, `solutions` |
+| Initiatives | `/engagements/[id]/initiatives` | `initiative-card`, `initiative-form`, `initiative-applications`, `initiative-linkage` | `agents/draft-initiatives`, `solutions`, `inventory` |
 | Workshop | `/engagements/[id]/workshop` | `workshop-workspace`, slides, parking lot | process + ontology + teleology + alignment |
 | People | `/engagements/[id]/people` | `people-workspace`, `person-dialog`, `remove-person-dialog` | `engagements/{id}/participants`, `engagements/{id}/people` |
 | Applications | `/engagements/[id]/applications` | `applications-workspace`, `application-dialog`; on steps: `application-picker` | `inventory` |
@@ -225,7 +225,7 @@ Host Postgres publishes **`5434`**. If another local stack already binds that po
 | `engagements` / `value_streams` | Engagement create, baseline load, approval | Stepper, review, workshop |
 | `people` | Opening the engagement list or an engagement | People screen (who can be added) |
 | `process_states` | First visit to a process, BPMN save, element tag, connector apply, AI tag accept | Process UI, gaps, agents, alignment |
-| `applications` | Applications screen, tagging a step, the migration that made the table | Applications screen, every reader of step tags (`inventory_store.with_names`) |
+| `applications` | Applications screen, tagging a step, the initiative form, the migration that made the table | Applications screen, every reader of step tags (`inventory_store.with_names`), initiatives and both handoff files (`inventory_store.names`) |
 | `teleology_rows` | First visit to the goals, consultant edit, agent draft, option accept | Teleology, alignment, review |
 | `process_comments` | Workshop parking lot, process comments | Review queue |
 | `solution_options` / `initiatives` | Bridge-gaps / draft-initiatives agents; initiatives also by hand (`edited_by_person`) | Alignment, initiatives, review |
@@ -236,7 +236,9 @@ Host Postgres publishes **`5434`**. If another local stack already binds that po
 
 **People (PB-139).** `people` holds everyone who has opened the engagement list or an engagement they are on: id, name, username, sign-in role, last seen. The picker leaves out anyone not seen for 12 months (`engagements_router.PICKER_WINDOW`, PB-160) until they are seen again; the row stays, and nothing else reads that date. An engagement's participant records are in its own row and bind to that id. On an engagement the lower of the sign-in role and the recorded role applies (`membership.engagement_role`; `lib/auth/engagement-role.ts` mirrors it for the screen).
 
-**Applications (PB-108, slice A).** `applications` holds what one client runs: name, owner (a function of the directory, a contact, or both), bought or built, and the day it came into use, which can be marked approximate. An empty column means *not known*. `element_meta[step].systems` holds ids of this table. A vendor from `services/api/system_catalog.py`, the only vendor list, keeps the vendor's id and joins the table when it is first put on a step; one that a person types gets `app-<random>`. Names are unique in an engagement, ignoring case. A stakeholder can add one only while tagging a step they may edit (`newApplication`). An application that a step on a map names cannot be removed: 409 lists the steps. Every writer of `element_meta` takes `process_router.locked_state` first; a removal locks only the application. Readers show names, never ids. A tag left on a step that was deleted and brought back reads "Removed application". What an initiative replaces (slice B) and platforms (slice C) are not built.
+**Applications (PB-108, slices A and B).** `applications` holds what one client runs: name, owner (a function of the directory, a contact, or both), bought or built, and the day it came into use, which can be marked approximate. An empty column means *not known*. `element_meta[step].systems` holds ids of this table. A vendor from `services/api/system_catalog.py`, the only vendor list, keeps the vendor's id and joins the table when it is first put on a step; one that a person types gets `app-<random>`. Names are unique in an engagement, ignoring case. A stakeholder can add one only while tagging a step they may edit (`newApplication`). An application that a step on a map names cannot be removed: 409 lists the steps. Every writer of `element_meta` takes `process_router.locked_state` first; a removal locks only the application. Readers show names, never ids. A tag left on a step that was deleted and brought back reads "Removed application".
+
+`initiatives.applications` is a list of `{applicationId, effect, note}`: what the initiative `replaces` or `changes`, and which features when it is not all of it. An application is in it once. Only people write it, in the create and edit routes; a model's draft never does. The ids go through the same check and share lock as a step's (`inventory_store.named_ids`). Replies add the name it has now. An application that an initiative names, whatever its status, cannot be removed. Platforms (slice C) are not built.
 
 ### 4.2 Fuseki (semantic truth)
 

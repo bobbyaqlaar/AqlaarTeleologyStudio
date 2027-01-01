@@ -1,5 +1,23 @@
 import { ORG_THEMES } from "@/lib/constants/org-themes";
-import type { Initiative, InitiativeHorizon } from "@/lib/types";
+import type {
+  ApplicationEffect,
+  Initiative,
+  InitiativeApplication,
+  InitiativeHorizon,
+} from "@/lib/types";
+
+/** What an initiative does to an application, in the order it is shown. */
+export const EFFECTS: { id: ApplicationEffect; label: string }[] = [
+  { id: "replaces", label: "Replaces" },
+  { id: "changes", label: "Changes" },
+];
+export const NOTE_LENGTH = 500; // inventory_store.NOTE_LENGTH
+
+/** One that was picked. `effect` is null until the person has said which. */
+export interface PickedApplication
+  extends Pick<InitiativeApplication, "applicationId" | "note"> {
+  effect: ApplicationEffect | null;
+}
 
 /** What a consultant writes on an initiative (PB-110). */
 export interface InitiativeFields {
@@ -11,6 +29,7 @@ export interface InitiativeFields {
   /** One gap per line in the form. */
   consolidates: string[];
   orgImpact: Initiative["orgImpact"];
+  applications: PickedApplication[];
 }
 
 export function blankFields(activeStream: string): InitiativeFields {
@@ -22,6 +41,7 @@ export function blankFields(activeStream: string): InitiativeFields {
     functionUnits: [],
     consolidates: [],
     orgImpact: {},
+    applications: [],
   };
 }
 
@@ -36,6 +56,11 @@ export function fieldsFromInitiative(item: Initiative): InitiativeFields {
     functionUnits,
     consolidates,
     orgImpact,
+    applications: item.applications.map(({ applicationId, effect, note }) => ({
+      applicationId,
+      effect,
+      note,
+    })),
   };
 }
 
@@ -53,6 +78,10 @@ export function fieldsToSave(fields: InitiativeFields): InitiativeFields {
         ([, text]) => text,
       ),
     ),
+    applications: fields.applications.map((item) => ({
+      ...item,
+      note: item.note.trim(),
+    })),
   };
 }
 
@@ -62,11 +91,14 @@ export function changedFields(
   fields: InitiativeFields,
 ): Partial<InitiativeFields> | null {
   const toSave = fieldsToSave(fields);
-  // The order in which boxes were ticked is not a change.
+  // The order in which things were picked is not a change.
   const compared = (value: InitiativeFields): InitiativeFields => ({
     ...value,
     streams: [...value.streams].sort(),
     functionUnits: [...value.functionUnits].sort(),
+    applications: [...value.applications].sort((a, b) =>
+      a.applicationId < b.applicationId ? -1 : 1,
+    ),
   });
   const before = compared(fieldsToSave(opened));
   const after = compared(toSave);
@@ -85,6 +117,9 @@ export function missingFrom(fields: InitiativeFields): string | null {
   }
   if (fields.streams.length === 0) {
     return "Pick at least one process.";
+  }
+  if (fields.applications.some((item) => item.effect === null)) {
+    return "Say whether it replaces or changes each application.";
   }
   return null;
 }

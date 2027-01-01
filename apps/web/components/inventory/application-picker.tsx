@@ -49,10 +49,10 @@ export function useTagging(onTag: TagApplications): {
 
 interface ApplicationPickerProps {
   inventory: InventoryView;
-  /** What the closed control shows: an application on the step, or nothing. */
+  /** What the closed control shows: an application that is named, or nothing. */
   value: string | null;
   placeholder: string;
-  /** Already on the step, so not offered. */
+  /** Named already, so not offered. */
   exclude: string[];
   /** The text of the choice that means "none of these". Left out, there is none. */
   noneLabel?: string;
@@ -100,20 +100,18 @@ export function ApplicationPicker({
 
   if (name !== null) {
     const close = (): void => setName(null);
+    const add = async (): Promise<void> => {
+      if (name.trim() && (await onAdd(name.trim()))) {
+        close();
+      }
+    };
     return (
-      <form
-        className="flex flex-wrap items-center gap-2"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void onAdd(name.trim()).then((added) => {
-            if (added) {
-              close();
-            }
-          });
-        }}
-      >
+      // Not a form: the picker can stand in one.
+      <div className="flex flex-wrap items-center gap-2">
         <Input
           autoFocus
+          // A form around the picker is not sent without the name typed here.
+          ref={(input) => input?.setCustomValidity("Choose Add or Cancel first.")}
           className="min-w-40 flex-1"
           aria-label="Name of the application"
           placeholder="Name of the application"
@@ -125,10 +123,18 @@ export function ApplicationPicker({
             if (event.key === "Escape") {
               event.stopPropagation();
               close();
+            } else if (event.key === "Enter") {
+              event.preventDefault();
+              void add();
             }
           }}
         />
-        <Button size="sm" type="submit" disabled={disabled || !name.trim()}>
+        <Button
+          size="sm"
+          type="button"
+          disabled={disabled || !name.trim()}
+          onClick={() => void add()}
+        >
           Add
         </Button>
         <Button
@@ -140,7 +146,7 @@ export function ApplicationPicker({
         >
           Cancel
         </Button>
-      </form>
+      </div>
     );
   }
 

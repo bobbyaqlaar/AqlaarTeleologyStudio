@@ -21,7 +21,11 @@ import {
   missingFrom,
   type InitiativeFields,
 } from "@/lib/initiatives/initiative-form";
+import { applicationName, NOTHING_KNOWN } from "@/lib/inventory/inventory";
+import { useInventory } from "@/lib/inventory/use-inventory";
 import { useSaveOnLeave } from "@/lib/navigation/use-save-on-leave";
+import { writeFailure } from "@/lib/people/write-failure";
+import { inventoryService } from "@/lib/services/inventory-service";
 import { resolveEnterpriseFunctions } from "@/lib/constants/function-units";
 import { resolveFunctionDisplay } from "@/lib/process/current-flow-model";
 import type { StreamDisplayInfo } from "@/lib/process/current-flow-model";
@@ -32,6 +36,7 @@ import type {
   InitiativeHorizon,
   SolutionStatus,
 } from "@/lib/types";
+import { InitiativeApplications } from "@/components/initiatives/initiative-applications";
 import { InitiativeCard } from "@/components/initiatives/initiative-card";
 import { InitiativeForm } from "@/components/initiatives/initiative-form";
 import { InitiativeLinkage } from "@/components/initiatives/initiative-linkage";
@@ -126,6 +131,7 @@ export function InitiativesWorkspace({
   loadedStreamIds = [],
 }: InitiativesWorkspaceProps): React.ReactNode {
   const { canEdit } = useRole();
+  const { inventory, reloadInventory } = useInventory(engagementId);
   const [initiatives, setInitiatives] = useState<Initiative[]>([]);
   const [selected, setSelected] = useState<Initiative | null>(null);
   const [activeStream, setActiveStream] = useState(loadedStreamIds[0] ?? "");
@@ -213,6 +219,8 @@ export function InitiativesWorkspace({
           );
     } catch (error: unknown) {
       setListIsOld(true);
+      // Perhaps because an application it names was removed: show that.
+      void reloadInventory();
       throw error;
     }
     setInitiatives((current) =>
@@ -331,6 +339,41 @@ export function InitiativesWorkspace({
     setSaving(false);
   };
 
+  /** Puts a new one in the client's list and in the form, or says why not. */
+  const addApplication = async (name: string): Promise<string | null> => {
+    // Locked like a save, so the form that asked is still the open one.
+    setSaving(true);
+    let reason: string | null = null;
+    try {
+      const { id } = await inventoryService.add(engagementId, {
+        ...NOTHING_KNOWN,
+        name,
+      });
+      await reloadInventory();
+      setForm(
+        (current) =>
+          current && {
+            ...current,
+            fields: {
+              ...current.fields,
+              applications: [
+                ...current.fields.applications,
+                { applicationId: id, effect: null, note: "" },
+              ],
+            },
+          },
+      );
+    } catch (error: unknown) {
+      reason = writeFailure(
+        error,
+        "you no longer have access to this engagement",
+      ).message;
+      await reloadInventory();
+    }
+    setSaving(false);
+    return reason;
+  };
+
   const handleDiscard = (): void => {
     setForm(null);
     setBanner(null);
@@ -444,12 +487,32 @@ export function InitiativesWorkspace({
       resolveFunctionDisplay(id, enterpriseFunctions, functionUnits)?.label ??
       id,
   }));
+  // The stored name is still right when the list cannot be read.
+  const nameOf = (id: string): string =>
+    (inventory.kind === "ok"
+      ? undefined
+      : form?.initiative?.applications.find((item) => item.applicationId === id)
+          ?.name) ?? applicationName(inventory, id);
   const formElement = form ? (
     <InitiativeForm
       title={form.initiative ? "Edit initiative" : "New initiative"}
       fields={form.fields}
       processes={processChoices}
       functions={functionChoices}
+      applications={
+        <InitiativeApplications
+          key={form.initiative?.id ?? "new"}
+          picked={form.fields.applications}
+          inventory={inventory}
+          nameOf={nameOf}
+          locked={locked}
+          onChange={(applications) =>
+            setForm({ ...form, fields: { ...form.fields, applications } })
+          }
+          onAdd={addApplication}
+          onRetry={() => void reloadInventory()}
+        />
+      }
       unsaved={unsaved != null}
       locked={locked}
       message={messageAt("form")}
@@ -538,7 +601,7 @@ export function InitiativesWorkspace({
           candidates.
         </div>
       ) : (
-        <div className="grid gap-4 xl:grid-cols-[420px_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-[420px_minmax(0,1fr)]">
           <div className="space-y-3">
             {visible.map((initiative) =>
               form?.initiative?.id === initiative.id ? (

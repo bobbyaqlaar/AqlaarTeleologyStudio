@@ -236,8 +236,7 @@ async def remove_application(
             if used:
                 raise HTTPException(
                     status_code=409,
-                    detail=f"“{row.name}” is in use. {' '.join(used)} "
-                    "Take it off these steps first.",
+                    detail=f"“{row.name}” is in use. {' '.join(used)}",
                 )
             session.delete(row)
             record(session, engagement_id, actor, "removed", app_id, {"name": row.name})

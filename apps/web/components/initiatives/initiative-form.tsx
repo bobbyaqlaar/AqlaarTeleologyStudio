@@ -24,6 +24,8 @@ interface InitiativeFormProps {
   fields: InitiativeFields;
   processes: Choice[];
   functions: Choice[];
+  /** The part that says which applications it replaces or changes. */
+  applications: React.ReactNode;
   unsaved: boolean;
   /** Read-only for now: a save or a draft is running. */
   locked: boolean;
@@ -77,6 +79,7 @@ export function InitiativeForm({
   fields,
   processes,
   functions,
+  applications,
   unsaved,
   locked,
   message,
@@ -97,7 +100,7 @@ export function InitiativeForm({
       }}
     >
       <h3 className="font-medium">{title}</h3>
-      <fieldset disabled={locked} className="space-y-4">
+      <fieldset disabled={locked} className="min-w-0 space-y-4">
         <div className="space-y-1.5">
           <Label htmlFor="initiative-name">Name</Label>
           <Input
@@ -144,6 +147,7 @@ export function InitiativeForm({
           picked={fields.functionUnits}
           onChange={(functionUnits) => set({ functionUnits })}
         />
+        {applications}
         <fieldset className="space-y-2">
           <legend className="text-sm font-medium">Expected effect</legend>
           {ORG_THEMES.map((theme) => (

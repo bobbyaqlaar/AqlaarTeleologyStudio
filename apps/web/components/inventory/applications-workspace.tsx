@@ -104,7 +104,7 @@ export function ApplicationsWorkspace({
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-muted-foreground">
             {canEditAll
-              ? "What the client runs today. Process steps choose from this list."
+              ? "What the client runs today. Process steps and initiatives choose from this list."
               : "What the client runs today. A consultant can change this list. You can add to it while you tag a step of your function."}
           </p>
           {canEditAll ? (
@@ -213,7 +213,8 @@ export function ApplicationsWorkspace({
             onClose={() => setDialog(null)}
           >
             Its owner, origin and age go with it, and this cannot be undone. An
-            application that a process step names cannot be removed.
+            application that a process step or an initiative names cannot be
+            removed.
           </RemoveDialog>
         ) : null}
       </div>

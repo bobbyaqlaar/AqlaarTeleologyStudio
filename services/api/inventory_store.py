@@ -1,14 +1,16 @@
-"""A client's applications, and the step tags that name them (PB-108).
+"""A client's applications, and the steps and initiatives that name them (PB-108).
 
-Locks, always in this order: the process row, then the application. A tag takes
-both, a removal only the application. So a removal that comes second sees the
-tag, and a tag that comes second finds the application gone.
+Locks, always in this order: the process row or the initiative, then the
+application. Naming one takes both, a removal only the application. So a removal
+that comes second sees the name, and a name that comes second finds the
+application gone.
 """
 
 from __future__ import annotations
 
 import unicodedata
 import uuid
+from collections.abc import Callable
 from typing import Annotated, Any
 
 from fastapi import HTTPException
@@ -20,7 +22,7 @@ from sqlmodel import Session, col, select
 from audit import Actor, record_audit
 from bpmn_utils import element_names
 from db import now_iso
-from db_models import ApplicationRow, EngagementRow, ProcessStateRow
+from db_models import ApplicationRow, EngagementRow, InitiativeRow, ProcessStateRow
 from stream_ids import STREAM_LABELS
 from system_catalog import SUGGESTED, VENDOR_ID_BY_NAME, VENDORS, Vendor
 
@@ -28,16 +30,24 @@ from system_catalog import SUGGESTED, VENDOR_ID_BY_NAME, VENDORS, Vendor
 #: was deleted when the application was removed, and undo brought the step back.
 REMOVED = "Removed application"
 NAME_LENGTH = 120
-_STEPS_LISTED = 5  # of each process, when a removal is refused
+NOTE_LENGTH = 500
+_LISTED = 5  # of each process, and of the initiatives, when a removal is refused
 
 
 def _one_line(value: str) -> str:
     text = " ".join(value.split())
     if any(unicodedata.category(ch) == "Cc" for ch in text):
         raise ValueError("must not contain control characters")
-    if len(text) > NAME_LENGTH:
-        raise ValueError(f"must be at most {NAME_LENGTH} characters")
     return text
+
+
+def _at_most(length: int) -> Callable[[str], str]:
+    def check(value: str) -> str:
+        if len(value) > length:
+            raise ValueError(f"must be at most {length} characters")
+        return value
+
+    return check
 
 
 def _filled(value: str) -> str:
@@ -46,7 +56,9 @@ def _filled(value: str) -> str:
     return value
 
 
-OneLine = Annotated[str, Field(max_length=1000), AfterValidator(_one_line)]
+_Line = Annotated[str, Field(max_length=1000), AfterValidator(_one_line)]
+OneLine = Annotated[_Line, AfterValidator(_at_most(NAME_LENGTH))]
+Note = Annotated[_Line, AfterValidator(_at_most(NOTE_LENGTH))]
 Name = Annotated[OneLine, AfterValidator(_filled)]
 
 
@@ -58,6 +70,10 @@ def applications(session: Session, engagement_id: str) -> list[ApplicationRow]:
             .order_by(func.lower(ApplicationRow.name), col(ApplicationRow.id))
         ).all()
     )
+
+
+def names(session: Session, engagement_id: str) -> dict[str, str]:
+    return {row.id: row.name for row in applications(session, engagement_id)}
 
 
 def suggestions(owned: list[ApplicationRow]) -> list[Vendor]:
@@ -75,11 +91,11 @@ def with_names(
     session: Session, engagement_id: str, element_meta: dict | None
 ) -> dict[str, dict]:
     """A copy of the step tags for a reader: names where the ids were."""
-    names = {row.id: row.name for row in applications(session, engagement_id)}
+    called = names(session, engagement_id)
     return {
         step: {
             **entry,
-            "systems": [names.get(i, REMOVED) for i in entry.get("systems") or []],
+            "systems": [called.get(i, REMOVED) for i in entry.get("systems") or []],
         }
         for step, entry in (element_meta or {}).items()
     }
@@ -135,17 +151,17 @@ def name_taken(session: Session, engagement_id: str, name: str) -> HTTPException
     )
 
 
-def tag_step(
+def named_ids(
     session: Session,
     engagement_id: str,
     actor: Actor,
     wanted: list[str],
     current: list[str],
 ) -> list[str]:
-    """The ids to store on a step. The caller holds the process row's lock.
+    """The ids to store on a step or an initiative, which the caller has locked.
 
-    An id must be in the inventory, on this step already, or a vendor's; a
-    vendor's is added.
+    An id must be in the inventory, in `current`, or a vendor's; a vendor's is
+    added.
     """
     ids = list(dict.fromkeys(wanted))
     asked = set(ids) - set(current)
@@ -174,13 +190,45 @@ def tag_step(
         raise HTTPException(
             status_code=422,
             detail="An application you chose is no longer in the inventory. "
-            "Reload to see the current list.",
+            "Choose another one.",
         )
     return ids
 
 
+def _list(items: list[str]) -> str:
+    more = len(items) - _LISTED
+    return ", ".join(items[:_LISTED]) + (f" and {more} more." if more > 0 else ".")
+
+
 def uses(session: Session, engagement_id: str, app_id: str) -> list[str]:
-    """Where steps name this application: one sentence for each process.
+    """What names this application, and what to do first. Empty when nothing does."""
+    steps = _steps_naming(session, engagement_id, app_id)
+    initiatives = session.exec(
+        select(InitiativeRow.name, InitiativeRow.status)
+        .where(
+            InitiativeRow.engagement_id == engagement_id,
+            col(InitiativeRow.applications).contains([{"applicationId": app_id}]),
+        )
+        .order_by(InitiativeRow.created_at, InitiativeRow.id)
+    ).all()
+    found = list(steps)
+    if initiatives:
+        named = [f"“{name}” ({status})" for name, status in initiatives]
+        found.append(f"Initiatives: {_list(named)}")
+    if found:
+        where = [
+            word
+            for word, there in (("steps", steps), ("initiatives", initiatives))
+            if there
+        ]
+        found.append(f"Take it off these {' and '.join(where)} first.")
+    if any(status != "draft" for _, status in initiatives):
+        found.append("An accepted or dismissed initiative must go back to draft first.")
+    return found
+
+
+def _steps_naming(session: Session, engagement_id: str, app_id: str) -> list[str]:
+    """One sentence for each process.
 
     Only steps on the map now, also in a process that is switched off.
     """
@@ -205,13 +253,8 @@ def uses(session: Session, engagement_id: str, app_id: str) -> list[str]:
         if not steps:
             continue
         kind = state.stream_type
-        more = len(steps) - _STEPS_LISTED
-        listed = ", ".join(steps[:_STEPS_LISTED])
-        found.append(
-            f"{labels.get(kind) or STREAM_LABELS.get(kind, kind)}: {listed}"
-            + (f" and {more} more" if more > 0 else "")
-            + "."
-        )
+        label = labels.get(kind) or STREAM_LABELS.get(kind, kind)
+        found.append(f"{label}: {_list(steps)}")
     return found
 
 

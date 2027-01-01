@@ -169,19 +169,19 @@ Creating an engagement adds only you. Only consultants can create one.
 
 ### 3.5 The client's applications
 
-What the client runs today. Process steps choose from this list.
+What the client runs today. Process steps and initiatives choose from this list.
 
 1. Gear icon in the header → **Applications** → **Open applications**.
 2. **Add application** → only the name is needed. Add the owner (a function, a contact, or both), whether it was bought
    or built, and the date it came into use when you know them. What you leave empty shows as *not known*.
 3. Nobody sure of the date? Tick **This date is approximate**: the list then shows the year only.
-4. **Edit** changes these facts. A new name shows on every step at once. **Remove** asks first and cannot be undone.
+4. **Edit** changes these facts. A new name shows on every step and initiative at once. **Remove** asks first and cannot be undone.
 
-- An application that a process step names cannot be removed. The answer lists the steps: take it off them first.
+- An application that a process step or an initiative names cannot be removed. The answer lists them: take it off them first. An accepted or dismissed initiative must go back to draft before you can change it.
 - Two applications of one client cannot have the same name.
 - A stakeholder reads the list, and can add to it only while tagging a step of their own function.
 - Vendors that were on steps before this list existed are in it already, with nothing known about them.
-- Platforms, and what an initiative replaces, are not in the app yet.
+- Platforms are not in the app yet.
 
 ---
 
@@ -318,8 +318,12 @@ Accepted options surface in **Review**.
 **Write one by hand** (one loaded process is enough):
 
 1. Click **New initiative**. A name and at least one process are required; the
-   summary, timing, functions, expected effect and the gaps it covers are optional.
-2. Click **Save initiative**. The card reads *Written by hand*.
+   summary, timing, functions, applications, expected effect and the gaps it covers are optional.
+2. To say "build this instead of that", use **Add application…**: one of the client's applications, a suggestion, or
+   **Another application…** to type a name. Then choose **Replaces** or **Changes**, and under **What changes** write
+   which features, if it is not all of it. A name you type joins the client's list (§ 3.5) at once, also if you
+   discard the form.
+3. Click **Save initiative**. The card reads *Written by hand*.
 
 **Edit a draft** with **Edit** on its card. An accepted or dismissed initiative has
 no Edit: click **Return to draft** or **Restore** first. If someone else changed it
@@ -335,7 +339,7 @@ another process or follow a link. If it cannot be saved, the page stays and says
    - If the model did not answer, a **warning** banner says *The AI model was unavailable* — with the candidates drafted from alignment scores, or *Nothing new was drafted* when there were none.
    - If the model answered with nothing new, an info banner names the model and says nothing new was drafted.
    - A new draft replaces only the drafts nobody touched. What a person wrote or edited stays, and a candidate with the same name is left out; the banner counts those.
-2. Review cards — each shows how it links its processes.
+2. Review cards — each shows how it links its processes. AI does not say what an initiative replaces: **Edit** a draft to add that.
 3. **Accept** or **Dismiss** per initiative.
 
 Use initiatives for the “bigger picture” beyond single-stream solution options.
@@ -410,8 +414,8 @@ Without credentials, connect returns a clear error (no mock pretend-success).
 
 The **Handoff** card below the queue says whether the work is signed off: every process that is switched on and loaded is approved. Anyone on the engagement can take two files from it:
 
-- **Download document pack** (PDF): who approved each process and when, the approved target-state rows with their gaps, and the accepted initiatives. What is not approved is left out and counted. Until sign-off every page says *DRAFT - NOT SIGNED OFF*. Something changed after its approval says *Edited after approval*.
-- **Download initiatives** (CSV, opens in Excel): one line for each accepted initiative. The *Origin* column has the words of the initiative's card: *Written by hand*, *From alignment scores* or *AI draft*, the last two with *, edited* once a person changed it.
+- **Download document pack** (PDF): who approved each process and when, the approved target-state rows with their gaps, and the accepted initiatives with the applications they replace or change. What is not approved is left out and counted. Until sign-off every page says *DRAFT - NOT SIGNED OFF*. Something changed after its approval says *Edited after approval*.
+- **Download initiatives** (CSV, opens in Excel): one line for each accepted initiative. *Replaces* and *Changes* name the applications, with the note in brackets. The *Origin* column has the words of the initiative's card: *Written by hand*, *From alignment scores* or *AI draft*, the last two with *, edited* once a person changed it.
 
 ---
 

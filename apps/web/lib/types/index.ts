@@ -724,6 +724,18 @@ export interface InitiativeStreamLink {
   classLabels: string[];
 }
 
+/** What an initiative does to one of the client's applications (PB-108). */
+export type ApplicationEffect = "replaces" | "changes";
+
+export interface InitiativeApplication {
+  applicationId: string;
+  /** What it is called now. */
+  name: string;
+  effect: ApplicationEffect;
+  /** Which features, when it is not all of it. */
+  note: string;
+}
+
 export interface Initiative {
   id: string;
   engagementId: string;
@@ -734,6 +746,7 @@ export interface Initiative {
   streamLinks: InitiativeStreamLink[];
   consolidates: string[];
   orgImpact: Partial<Record<OrgTheme, string>>;
+  applications: InitiativeApplication[];
   horizon: InitiativeHorizon;
   status: SolutionStatus;
   /** Where the row came from; `manual` is written by hand. */

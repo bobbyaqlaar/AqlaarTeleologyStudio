@@ -2,6 +2,7 @@ import {
   expect,
   test,
   type APIRequestContext,
+  type Locator,
   type Page,
 } from "@playwright/test";
 import {
@@ -9,9 +10,10 @@ import {
   deleteEngagement,
   demoIdentityHeaders,
 } from "./lib/api";
+import { pickOption } from "./lib/demo-recording-flow";
 import { endpoint } from "../lib/config/endpoints";
-import { MODEL_STEP } from "../lib/testing/budgets";
-import type { Engagement, Initiative } from "../lib/types";
+import { API_WRITE, MODEL_STEP } from "../lib/testing/budgets";
+import type { Engagement, Initiative, Inventory } from "../lib/types";
 
 /**
  * PB-110: a consultant writes an initiative by hand and edits a draft one, and
@@ -121,6 +123,238 @@ test("a consultant writes an initiative by hand", async ({ page, request }) => {
     status: "draft",
     source: "manual",
   });
+});
+
+test("an initiative says which applications it replaces and changes", async ({
+  page,
+  request,
+}) => {
+  const inventory = async (): Promise<string[]> => {
+    const reply = await request.get(`${API}/api/v1/inventory/${engagementId}`, {
+      headers,
+    });
+    expect(reply.status()).toBe(200);
+    const { applications } = (await reply.json()) as Inventory;
+    return applications.map((item) => item.name);
+  };
+  const picker = page.getByRole("combobox", { name: "Add application…" });
+  const typed = page.getByLabel("Name of the application");
+  const part = (name: string) =>
+    newForm(page).getByRole("group", { name, exact: true });
+
+  await open(page);
+  await button(page, "New initiative").click();
+  await nameField(page).fill("One claims desk");
+  await picker.click();
+  await pickOption(page, /^Salesforce/);
+  await expect(part("Salesforce")).toBeVisible();
+  // A suggestion joins the client's list with the save, not before it.
+  expect(await inventory()).toEqual([]);
+
+  // One that is in no list. Enter adds it, and does not save the initiative.
+  await picker.click();
+  await pickOption(page, "Another application…");
+  await typed.fill("Claims Ledger");
+  await button(page, "Save initiative").click();
+  await expect(typed).toBeVisible();
+  expect(
+    await typed.evaluate((input: HTMLInputElement) => input.validationMessage),
+  ).toBe("Choose Add or Cancel first.");
+  await typed.press("Enter");
+  await expect(part("Claims Ledger")).toBeVisible({ timeout: API_WRITE });
+  // The next thing to answer, for someone who uses the keys.
+  await expect(
+    part("Claims Ledger").getByLabel("Replaces", { exact: true }),
+  ).toBeFocused();
+  await expect(nameField(page)).toHaveValue("One claims desk");
+  expect(await inventory()).toEqual(["Claims Ledger"]);
+
+  // A name that is taken is refused beside the field, and nothing is lost.
+  await picker.click();
+  await pickOption(page, "Another application…");
+  await typed.fill("claims ledger");
+  await button(page, "Add").click();
+  await expect(
+    newForm(page).getByText(/“Claims Ledger” is already in the inventory/),
+  ).toBeInViewport({ timeout: API_WRITE });
+  await expect(typed).toHaveValue("claims ledger");
+  await button(page, "Cancel").click();
+
+  // Neither effect is assumed.
+  await part("Salesforce").getByLabel("Replaces", { exact: true }).check();
+  await button(page, "Save initiative").click();
+  await expect(
+    newForm(page).getByText(
+      "Say whether it replaces or changes each application.",
+    ),
+  ).toBeInViewport({ ratio: 1 });
+  expect(await stored(request)).toEqual([]);
+  await part("Claims Ledger").getByLabel("Changes", { exact: true }).check();
+  await part("Claims Ledger")
+    .getByLabel("What changes (optional)")
+    .fill("Payment runs");
+  await button(page, "Save initiative").click();
+  await expect(page.getByText("Saved “One claims desk”.")).toBeVisible({
+    timeout: API_WRITE,
+  });
+  await expect(page.getByText("Replaces: Salesforce")).toBeVisible();
+  await expect(page.getByText("Changes: Claims Ledger")).toBeVisible();
+  await expect(page.getByRole("list", { name: "Changes" })).toHaveText(
+    "Claims Ledger: Payment runs",
+  );
+  const [item] = await stored(request);
+  expect(
+    item.applications.map(({ name, effect, note }) => [name, effect, note]),
+  ).toEqual([
+    ["Salesforce", "replaces", ""],
+    ["Claims Ledger", "changes", "Payment runs"],
+  ]);
+  expect(await inventory()).toEqual(["Claims Ledger", "Salesforce"]);
+
+  // While the initiative names it, it stays; once taken off, it can go.
+  await button(page, "Accept").click();
+  await expect(page.getByText("Accepted “One claims desk”.")).toBeVisible();
+  const remove = async (name: string) => {
+    await page.goto(`/engagements/${engagementId}/applications`);
+    await button(page, `Remove ${name}`).click();
+    await button(page, "Remove application").click();
+  };
+  await remove("Salesforce");
+  await expect(page.getByRole("dialog").getByRole("alert")).toContainText(
+    "Initiatives: “One claims desk” (accepted). Take it off these initiatives " +
+      "first. An accepted or dismissed initiative must go back to draft first.",
+    { timeout: API_WRITE },
+  );
+  await open(page);
+  await button(page, "Return to draft").click();
+  await button(page, "Edit One claims desk").click();
+  await button(page, "Remove Salesforce").click();
+  await button(page, "Save initiative").click();
+  await expect(page.getByText("Saved “One claims desk”.")).toBeVisible({
+    timeout: API_WRITE,
+  });
+  await expect(page.getByText("Replaces: Salesforce")).toBeHidden();
+  await remove("Salesforce");
+  await expect(page.getByText("Salesforce was removed.")).toBeVisible({
+    timeout: API_WRITE,
+  });
+});
+
+test("the form still names an application when the list cannot be read", async ({
+  page,
+  request,
+}) => {
+  const added = await request.post(
+    `${API}/api/v1/inventory/${engagementId}/applications`,
+    { headers, data: { name: "Claims Ledger" } },
+  );
+  const { id } = (await added.json()) as { id: string };
+  const named = { applicationId: id, effect: "changes" };
+  const made = await request.post(listUrl(), {
+    headers,
+    data: { name: "Shared record", streams: ["o2c"], applications: [named] },
+  });
+  expect(made.status()).toBe(200);
+  await page.route(`**/api/v1/inventory/${engagementId}`, (route) =>
+    route.fulfill({ status: 503, json: { detail: "down" } }),
+  );
+  await open(page);
+  await button(page, "Edit Shared record").click();
+  const ledger = editForm(page).getByRole("group", { name: "Claims Ledger" });
+  await expect(ledger).toBeVisible();
+  await expect(
+    editForm(page).getByText(/The list of applications is unavailable/),
+  ).toBeVisible();
+  // What is there can still be changed.
+  await ledger.getByLabel("Replaces", { exact: true }).check();
+  await button(page, "Save initiative").click();
+  await expect(page.getByText("Replaces: Claims Ledger")).toBeVisible({
+    timeout: API_WRITE,
+  });
+});
+
+test("an application that was removed meanwhile is refused, and can be taken off", async ({
+  page,
+  request,
+}) => {
+  const list = `${API}/api/v1/inventory/${engagementId}/applications`;
+  const added = await request.post(list, {
+    headers,
+    data: { name: "Claims Ledger" },
+  });
+  const { id } = (await added.json()) as { id: string };
+  await open(page);
+  await button(page, "New initiative").click();
+  await nameField(page).fill("One claims desk");
+  await page.getByRole("combobox", { name: "Add application…" }).click();
+  await pickOption(page, "Claims Ledger");
+  await newForm(page).getByLabel("Replaces", { exact: true }).check();
+  expect((await request.delete(`${list}/${id}`, { headers })).status()).toBe(204);
+  await button(page, "Save initiative").click();
+  await expect(
+    newForm(page).getByText(
+      "An application you chose is no longer in the inventory. Choose another one.",
+    ),
+  ).toBeInViewport({ ratio: 1, timeout: API_WRITE });
+  await expect(nameField(page)).toHaveValue("One claims desk");
+  const gone = button(page, "Remove Removed application");
+  await expect(gone).toBeVisible();
+  await gone.click();
+  await expect(
+    page.getByRole("group", { name: "Applications it replaces or changes" }),
+  ).toBeFocused();
+  await button(page, "Save initiative").click();
+  await expect(page.getByText("Saved “One claims desk”.")).toBeVisible({
+    timeout: API_WRITE,
+  });
+  expect((await stored(request))[0].applications).toEqual([]);
+});
+
+test("a long name stays inside the card and the form", async ({
+  page,
+  request,
+}) => {
+  // One word, as long as the API takes: it has nowhere to break by itself.
+  const name = "Policyadministration".repeat(6);
+  const added = await request.post(
+    `${API}/api/v1/inventory/${engagementId}/applications`,
+    { headers, data: { name } },
+  );
+  const { id } = (await added.json()) as { id: string };
+  const made = await request.post(listUrl(), {
+    headers,
+    data: {
+      name: "Shared record",
+      streams: ["o2c"],
+      applications: [{ applicationId: id, effect: "replaces" }],
+    },
+  });
+  expect(made.status()).toBe(200);
+  const right = async (shown: Locator): Promise<number> => {
+    const box = await shown.boundingBox();
+    return (box?.x ?? Infinity) + (box?.width ?? 0);
+  };
+  await open(page);
+  const detail = page.getByRole("list", { name: "Replaces" });
+  for (const width of [375, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    expect(await right(page.getByText(`Replaces: ${name}`))).toBeLessThan(width);
+    expect(await right(detail)).toBeLessThan(width);
+  }
+  // Beside the detail, the form keeps to its own column.
+  await button(page, "Edit Shared record").click();
+  const form = editForm(page);
+  await expect(form).toBeVisible();
+  const edge = await right(form);
+  for (const inside of [
+    form.getByRole("group", { name, exact: true }),
+    page.getByRole("combobox", { name: "Add application…" }),
+  ]) {
+    await expect(inside).toBeVisible();
+    expect(await right(inside)).toBeLessThan(edge);
+  }
+  await page.setViewportSize({ width: 375, height: 800 });
+  expect(await right(form)).toBeLessThan(375);
 });
 
 test("a saved initiative is shown, also when it left the picked process", async ({

@@ -1,4 +1,4 @@
-"""PB-108 slice A: a client's applications, and the steps that run on them.
+"""PB-108: a client's applications, and the steps and initiatives that name them.
 
 Requests go through the routes. What they stored is read with SQL, so a check
 shares no code with what it checks. The vendor names come from a copy of the
@@ -39,6 +39,7 @@ VENDORS = {
     )
 }
 BEFORE = "v160d6e7f8a9"
+TABLE_MADE = "w170e7f8a9b0"  # slice A; the next one adds them to initiatives
 STREAM = "o2c"
 NAMES = {"Task_1": "Capture order", "Task_2": "Approve & bill"}
 
@@ -207,6 +208,29 @@ class Engagement:
     def tags(self, step: str = "Task_1", stream: str = STREAM) -> list[str]:
         return self.meta(stream).get(step, {}).get("systems", [])
 
+    # The initiatives
+    def initiatives(self, initiative_id: str = "") -> str:
+        base = f"/solutions/{self.id}/initiatives"
+        return f"{base}/{initiative_id}" if initiative_id else base
+
+    def initiative(self, app: str, effect: str, name: str = "Claims desk") -> dict:
+        """One that names this application, which is added when it is a new name."""
+        there = {row["name"]: app_id for app_id, row in self.stored().items()}
+        app_id = there.get(app) or self.add(app)["id"]
+        return self.ok(
+            "POST",
+            self.initiatives(),
+            {
+                "name": name,
+                "streams": [STREAM],
+                "applications": [{"applicationId": app_id, "effect": effect}],
+            },
+        )
+
+    def decide(self, item: dict, status: str) -> dict:
+        path = self.initiatives(item["id"]) + "/status"
+        return self.ok("POST", path, {"status": status})
+
     def stored(self) -> dict[str, dict]:
         rows = _sql("SELECT * FROM applications WHERE engagement_id = :e", e=self.id)
         return {row["id"]: row for row in rows}
@@ -237,6 +261,23 @@ def _tags_without_an_application(*engagement_ids: str) -> list[dict]:
         WHERE p.engagement_id = ANY(:ids) AND btrim(t.tag) <> ''
           AND NOT EXISTS (SELECT 1 FROM applications a
                           WHERE a.engagement_id = p.engagement_id AND a.id = t.tag)
+        """,
+        ids=list(engagement_ids),
+    )
+
+
+def _named_without_an_application(*engagement_ids: str) -> list[dict]:
+    """By an initiative. Also one that is named twice."""
+    return _sql(
+        """
+        SELECT i.id, n.item ->> 'applicationId' AS application
+        FROM initiatives i
+        CROSS JOIN LATERAL jsonb_array_elements(i.applications) AS n(item)
+        LEFT JOIN applications a ON a.engagement_id = i.engagement_id
+                                AND a.id = n.item ->> 'applicationId'
+        WHERE i.engagement_id = ANY(:ids)
+        GROUP BY i.id, n.item ->> 'applicationId'
+        HAVING count(a.id) <> 1
         """,
         ids=list(engagement_ids),
     )
@@ -292,10 +333,12 @@ def test_old_tags_become_applications_and_no_step_changes(client: TestClient) ->
                     ),
                 )
         before = _digest("alembic_version")
+        command.upgrade(config, TABLE_MADE)
+        after = _digest("alembic_version", "applications")
     finally:
         command.upgrade(config, "head")
 
-    assert _digest("alembic_version", "applications") == before
+    assert after == before
     # A tag too long for an index entry does not stop the upgrade.
     left = _tags_without_an_application(*ids)
     assert left == [
@@ -318,6 +361,25 @@ def test_old_tags_become_applications_and_no_step_changes(client: TestClient) ->
         # The screen reads them all.
         assert {a["id"] for a in one.listed()["applications"]} == used[one.id]
     assert compared > len(VENDORS)
+
+
+def test_an_initiative_there_already_names_no_application(eng: Engagement) -> None:
+    item = eng.initiative("Ledger", "replaces")
+    config = db._alembic_config()
+    command.downgrade(config, TABLE_MADE)
+    try:
+        columns = sa.inspect(db.engine).get_columns("initiatives")
+        assert "applications" not in {column["name"] for column in columns}
+        before = _digest("alembic_version")
+    finally:
+        command.upgrade(config, "head")
+    assert _digest("alembic_version", "initiatives") == {
+        table: d for table, d in before.items() if table != "initiatives"
+    }
+    stored = _sql("SELECT applications FROM initiatives")
+    assert stored and all(row["applications"] == [] for row in stored)
+    [listed] = eng.ok("GET", eng.initiatives())
+    assert listed == {**item, "applications": []}
 
 
 # --- Adding ------------------------------------------------------------------
@@ -754,6 +816,46 @@ def test_a_long_list_of_uses_is_cut(eng: Engagement) -> None:
     assert "Step 6" not in said
 
 
+@pytest.mark.parametrize("status", ["draft", "accepted", "dismissed"])
+def test_an_initiative_holds_an_application(eng: Engagement, status: str) -> None:
+    item = eng.decide(eng.initiative("Ledger", "changes"), status)
+    [app_id] = eng.stored()
+    before = _digest()
+    refused = eng.call("DELETE", eng.path(app_id))
+    assert refused.status_code == 409, refused.text
+    said = f"“Ledger” is in use. Initiatives: “Claims desk” ({status}). "
+    said += "Take it off these initiatives first."
+    if status != "draft":
+        said += " An accepted or dismissed initiative must go back to draft first."
+    assert refused.json()["detail"] == said
+    assert _digest() == before
+
+    back = eng.decide(item, "draft")
+    body = {"expectedUpdatedAt": back["updatedAt"], "applications": []}
+    eng.ok("PATCH", eng.initiatives(item["id"]), body)
+    assert eng.call("DELETE", eng.path(app_id)).status_code == 204
+
+
+def test_steps_and_initiatives_are_listed_together(eng: Engagement) -> None:
+    for n in range(1, 8):
+        # The last one is accepted, and is not among the five that are shown.
+        made = eng.initiative("Salesforce", "replaces", f"Idea {n}")
+        eng.decide(made, "accepted" if n == 7 else "draft")
+    # Neither of these holds it: another application, and the same vendor in
+    # another engagement, where it has the same id.
+    eng.initiative("Other", "replaces", "Elsewhere")
+    Engagement(eng.client).initiative("Salesforce", "replaces", "Theirs")
+    assert eng.tag("salesforce").is_success
+    said = eng.call("DELETE", eng.path("salesforce")).json()["detail"]
+    assert said == (
+        "“Salesforce” is in use. Order to Cash: “Capture order”. "
+        "Initiatives: “Idea 1” (draft), “Idea 2” (draft), “Idea 3” (draft), "
+        "“Idea 4” (draft), “Idea 5” (draft) and 2 more. "
+        "Take it off these steps and initiatives first. "
+        "An accepted or dismissed initiative must go back to draft first."
+    )
+
+
 def test_a_removed_vendor_is_a_suggestion_again(eng: Engagement) -> None:
     assert eng.tag("salesforce").is_success
     assert eng.tag().is_success
@@ -926,6 +1028,75 @@ def test_a_removal_that_is_first_stops_the_tag(eng: Engagement, app_id: str) -> 
     assert _tags_without_an_application(eng.id) == []
 
 
+@pytest.mark.parametrize("status", ["new", "draft"])
+def test_an_initiative_that_is_first_stops_the_removal(
+    eng: Engagement, status: str
+) -> None:
+    own = eng.add("Policy Admin")
+    draft = None if status == "new" else eng.initiative("Other", "changes")
+
+    def naming(session: Session) -> None:
+        """As the route does it, by hand."""
+        named = {"e": eng.id, "a": own["id"]}
+        session.execute(
+            text(
+                "SELECT 1 FROM applications WHERE engagement_id = :e "
+                "AND id = :a FOR KEY SHARE"
+            ),
+            named,
+        )
+        listed = json.dumps([{"applicationId": own["id"], "effect": "changes"}])
+        if draft:
+            statement = "UPDATE initiatives SET applications = CAST(:l AS jsonb) "
+            statement += "WHERE id = :i"
+        else:
+            statement = (
+                "INSERT INTO initiatives (id, engagement_id, name, narrative, "
+                "horizon, status, source, created_at, updated_at, applications) "
+                "VALUES (:i, :e, 'New', '', 'next', 'draft', 'manual', '1', '1', "
+                "CAST(:l AS jsonb))"
+            )
+        row_id = draft["id"] if draft else f"init-{uuid.uuid4().hex[:12]}"
+        values = {"l": listed, "i": row_id} | ({} if draft else {"e": eng.id})
+        session.execute(text(statement), values)
+
+    answer = _second_visit(naming, lambda: eng.call("DELETE", eng.path(own["id"])))
+    assert answer.status_code == 409, answer.text
+    assert _named_without_an_application(eng.id) == []
+
+
+@pytest.mark.parametrize("status", ["new", "draft"])
+@pytest.mark.parametrize("app_id", ["own", "salesforce"])
+def test_a_removal_that_is_first_stops_the_initiative(
+    eng: Engagement, app_id: str, status: str
+) -> None:
+    if app_id == "own":
+        app_id = eng.add("Policy Admin")["id"]
+    else:
+        eng.add("Salesforce")
+    draft = None if status == "new" else eng.initiative("Other", "changes")
+    body: dict = {"applications": [{"applicationId": app_id, "effect": "replaces"}]}
+
+    def removing(session: Session) -> None:
+        named = {"e": eng.id, "a": app_id}
+        where = "FROM applications WHERE engagement_id = :e AND id = :a"
+        session.execute(text(f"SELECT 1 {where} FOR UPDATE"), named)
+        session.execute(text(f"DELETE {where}"), named)
+
+    def writing() -> httpx.Response:
+        if draft:
+            stamp = {"expectedUpdatedAt": draft["updatedAt"]}
+            return eng.call("PATCH", eng.initiatives(draft["id"]), {**body, **stamp})
+        new = {"name": "New", "streams": [STREAM], **body}
+        return eng.call("POST", eng.initiatives(), new)
+
+    answer = _second_visit(removing, writing)
+    # A vendor can be picked again at any time.
+    expected = 200 if app_id == "salesforce" else 422
+    assert answer.status_code == expected, answer.text
+    assert _named_without_an_application(eng.id) == []
+
+
 # --- Names, not ids ---------------------------------------------------------------------
 
 MARKUP = "Ledger <b>& Co"
@@ -1087,6 +1258,7 @@ def test_a_deleted_engagement_leaves_only_its_audit_trail(eng: Engagement) -> No
     neighbour.add("Theirs")
     eng.add("By hand")
     assert eng.tag("salesforce").is_success
+    eng.initiative("By hand", "replaces")
     named = [
         row["table_name"]
         for row in _sql(
@@ -1107,6 +1279,7 @@ def test_a_deleted_engagement_leaves_only_its_audit_trail(eng: Engagement) -> No
         return {table: n for table, n in counts.items() if n}
 
     assert left(eng.id)["applications"] == 2
+    assert left(eng.id)["initiatives"] == 1
     others = left(neighbour.id)
     assert eng.call("DELETE", f"/engagements/{eng.id}").status_code == 204
     assert set(left(eng.id)) == {"audit_events"}

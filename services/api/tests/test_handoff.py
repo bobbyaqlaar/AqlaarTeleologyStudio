@@ -82,6 +82,14 @@ class Engagement:
         made = self.send("POST", base, {"streams": ["o2c"], **content})
         self.send("POST", f"{base}/{made['id']}/status", {"status": status})
 
+    def edited(self, name: str, **changes) -> None:
+        """A draft that is edited, and accepted after that."""
+        base = f"/solutions/{self.id}/initiatives"
+        made = self.send("POST", base, {"name": name, "streams": ["o2c"]})
+        body = {"expectedUpdatedAt": made["updatedAt"], **changes}
+        self.send("PATCH", f"{base}/{made['id']}", body)
+        self.send("POST", f"{base}/{made['id']}/status", {"status": "accepted"})
+
     def switch_off(self, *streams: str) -> None:
         from db import get_session
         from db_models import EngagementRow
@@ -325,6 +333,12 @@ def test_the_sheet_has_one_line_for_each_accepted_initiative(eng) -> None:
     eng.initiative("draft", name="Open idea")
     eng.initiative("dismissed", name="Dropped idea")
     first, second = eng.sheet()
+    assert list(first)[6:10] == [
+        "Combines options",
+        "Replaces",
+        "Changes",
+        "Revenue",
+    ]
     assert first.pop("ID").startswith("init-")
     assert first == {
         "Initiative": "'=HYPERLINK(1)",
@@ -333,6 +347,8 @@ def test_the_sheet_has_one_line_for_each_accepted_initiative(eng) -> None:
         "Processes": "Procure to Pay; Order to Cash",
         "Functions": "Sales; Finance",
         "Combines options": "Option A; Option B",
+        "Replaces": "",
+        "Changes": "",
         "Revenue": "'+5%",
         "Cost": "",
         "Customer experience": "",
@@ -403,6 +419,57 @@ def test_the_files_use_the_client_s_own_names(eng, monkeypatch) -> None:
     assert "Commercial team" in text
 
 
+def test_both_files_say_what_an_initiative_replaces_and_changes(
+    eng, monkeypatch
+) -> None:
+    def add(name: str) -> dict:
+        return eng.send("POST", f"/inventory/{eng.id}/applications", {"name": name})
+
+    formula, markup, plain = add("=Ledger"), add("Claims <b>& Co"), add("Plain")
+    eng.initiative(
+        "accepted",
+        name="One",
+        applications=[
+            {"applicationId": plain["id"], "effect": "replaces"},
+            {
+                "applicationId": formula["id"],
+                "effect": "changes",
+                "note": "The <i>year end",
+            },
+            {"applicationId": markup["id"], "effect": "replaces"},
+        ],
+    )
+    # By an edit, and without a note.
+    eng.edited(
+        "Two", applications=[{"applicationId": plain["id"], "effect": "changes"}]
+    )
+    one, two = eng.sheet()
+    assert one["Replaces"] == "Plain; Claims <b>& Co"
+    assert one["Changes"] == "'=Ledger (The <i>year end)"
+    assert (two["Replaces"], two["Changes"]) == ("", "Plain")
+    text, _ = eng.pack(monkeypatch)
+    assert "\nApplications\n" in text
+    assert (
+        "Replaces<br/>• Plain<br/>• Claims &lt;b&gt;&amp; Co<br/>"
+        "Changes<br/>• =Ledger (The &lt;i&gt;year end)"
+    ) in text
+    assert "\nChanges<br/>• Plain" in text
+
+    # The name it has now, also on what was accepted before.
+    eng.send(
+        "PATCH",
+        f"/inventory/{eng.id}/applications/{plain['id']}",
+        {"name": "+Books", "expectedUpdatedAt": plain["updatedAt"]},
+    )
+    one, two = eng.sheet()
+    assert one["Replaces"] == "'+Books; Claims <b>& Co"
+    assert two["Changes"] == "'+Books"
+    text, _ = eng.pack(monkeypatch)
+    assert "• +Books" in text
+    assert "Plain" not in text
+    assert "app-" not in text
+
+
 @pytest.mark.parametrize("name", ["handoff.pdf", "initiatives.csv"])
 def test_only_people_on_the_engagement_get_it_and_it_is_recorded(eng, name) -> None:
     path = f"/engagements/{eng.id}/{name}"
@@ -421,7 +488,22 @@ def test_only_people_on_the_engagement_get_it_and_it_is_recorded(eng, name) -> N
 
 
 def test_a_text_longer_than_a_page_still_makes_a_pack(eng, monkeypatch) -> None:
-    eng.initiative("accepted", name="Long one", narrative="many words " * 1500)
+    names = [f"{n} " + "long" * 29 for n in range(40)]
+    eng.initiative(
+        "accepted",
+        name="Long one",
+        narrative="many words " * 1500,
+        applications=[
+            {
+                "applicationId": eng.send(
+                    "POST", f"/inventory/{eng.id}/applications", {"name": name}
+                )["id"],
+                "effect": "replaces",
+                "note": "n" * 500,
+            }
+            for name in names
+        ],
+    )
     eng.row("o2c", "approved", goals=["goal words " * 1500])
     assert "Long one" in eng.pack(monkeypatch)[0]
 

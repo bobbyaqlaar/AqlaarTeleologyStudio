@@ -14,6 +14,7 @@ import type {
   OrgTheme,
   SolutionStatus,
 } from "@/lib/types";
+import { EFFECTS } from "@/lib/initiatives/initiative-form";
 import { ORG_THEME_MAP } from "@/lib/constants/org-themes";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -161,6 +162,25 @@ export function InitiativeCard({
                 {meta.label}
               </span>
             );
+          })}
+        </div>
+      ) : null}
+
+      {initiative.applications.length > 0 ? (
+        <div className="space-y-1 border-t border-border/70 pt-2">
+          {EFFECTS.map(({ id, label }) => {
+            const names = initiative.applications
+              .filter((item) => item.effect === id)
+              .map((item) => item.name);
+            return names.length > 0 ? (
+              <p
+                key={id}
+                className="text-xs break-words text-muted-foreground"
+              >
+                <span className="font-medium text-foreground">{label}:</span>{" "}
+                {names.join(", ")}
+              </p>
+            ) : null;
           })}
         </div>
       ) : null}

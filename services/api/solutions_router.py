@@ -30,6 +30,7 @@ from db_models import (
     ValueStreamRow,
 )
 from initiative_draft import normalize_initiative_item
+from inventory_store import REMOVED, Note, named_ids, names
 from scope import require_consultant, require_edit_unit
 from stream_ids import is_custom_stream_type
 from stream_scope import stream_is_enabled
@@ -84,6 +85,20 @@ class InitiativeStreamLinkModel(BaseModel):
     class_labels: list[str] = Field(default_factory=list, alias="classLabels")
 
 
+class NamedApplication(BaseModel):
+    """What an initiative does to one of the client's applications (PB-108)."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    application_id: str = Field(alias="applicationId")
+    effect: Literal["replaces", "changes"]
+    note: Note = ""  # which features, when it is not all of it
+
+
+class InitiativeApplicationModel(NamedApplication):
+    name: str  # the one it has now
+
+
 class InitiativeModel(BaseModel):
     model_config = ConfigDict(populate_by_name=True, ser_json_by_alias=True)
 
@@ -96,6 +111,7 @@ class InitiativeModel(BaseModel):
     stream_links: list[InitiativeStreamLinkModel] = Field(alias="streamLinks")
     consolidates: list[str]
     org_impact: dict = Field(alias="orgImpact")
+    applications: list[InitiativeApplicationModel]
     horizon: str
     status: str
     source: str
@@ -119,6 +135,7 @@ class CreateInitiativeRequest(BaseModel):
     function_units: list[str] = Field(default_factory=list, alias="functionUnits")
     consolidates: list[str] = Field(default_factory=list)
     org_impact: dict[OrgThemeId, str] = Field(default_factory=dict, alias="orgImpact")
+    applications: list[NamedApplication] = Field(default_factory=list)
 
 
 class EditInitiativeRequest(CreateInitiativeRequest):
@@ -158,7 +175,8 @@ def option_to_model(row: SolutionOptionRow) -> SolutionOptionModel:
     )
 
 
-def initiative_to_model(row: InitiativeRow) -> InitiativeModel:
+def initiative_to_model(row: InitiativeRow, called: dict[str, str]) -> InitiativeModel:
+    """`called` is the engagement's applications by id: `inventory_store.names`."""
     return InitiativeModel(
         id=row.id,
         engagement_id=row.engagement_id,
@@ -171,6 +189,12 @@ def initiative_to_model(row: InitiativeRow) -> InitiativeModel:
         ],
         consolidates=row.consolidates or [],
         org_impact=row.org_impact or {},
+        applications=[
+            InitiativeApplicationModel(
+                **item, name=called.get(item["applicationId"], REMOVED)
+            )
+            for item in row.applications
+        ],
         horizon=row.horizon,
         status=row.status,
         source=row.source,
@@ -264,7 +288,8 @@ def list_initiatives(
             select(InitiativeRow).where(InitiativeRow.engagement_id == engagement_id)
         ).all()
         rows.sort(key=lambda r: (r.status != "draft", r.created_at))
-        return [initiative_to_model(row) for row in rows]
+        called = names(session, engagement_id)
+        return [initiative_to_model(row, called) for row in rows]
 
 
 def usable_streams(session, engagement_id: str) -> set[str]:
@@ -292,10 +317,11 @@ _WRITTEN_FIELDS = {
     "functionUnits": "function_units",
     "consolidates": "consolidates",
     "orgImpact": "org_impact",
+    "applications": "applications",
 }
 
 
-def _write_content(session, row: InitiativeRow, sent: dict) -> list[str]:
+def _write_content(session, row: InitiativeRow, sent: dict, actor: Actor) -> list[str]:
     """Put what a person sent on the row; returns the fields that changed.
 
     An unknown process or function is refused, not dropped. One the row already
@@ -324,6 +350,17 @@ def _write_content(session, row: InitiativeRow, sent: dict) -> list[str]:
     )
     if item is None:
         raise HTTPException(status_code=422, detail="Name at least one process.")
+    if "applications" in sent:
+        # Not part of `normalize_initiative_item`: a model's draft goes through
+        # that, and only a person says what is replaced (PB-108).
+        wanted = [named["applicationId"] for named in sent["applications"]]
+        if len(set(wanted)) < len(wanted):
+            raise HTTPException(
+                status_code=422, detail="Name each application only once."
+            )
+        named_ids(session, row.engagement_id, actor, wanted, [])
+        # An edit holds only what was sent, and a note may not have been.
+        item["applications"] = [{"note": "", **named} for named in sent["applications"]]
     changed = [key for key in sent if item[key] != before[key]]
     for key in changed:
         setattr(row, _WRITTEN_FIELDS[key], item[key])
@@ -351,7 +388,7 @@ async def create_initiative(
                 created_at=stamp,
                 updated_at=stamp,
             )
-            _write_content(session, row, payload.model_dump(by_alias=True))
+            _write_content(session, row, payload.model_dump(by_alias=True), actor)
             session.add(row)
             record_audit(
                 session,
@@ -364,7 +401,7 @@ async def create_initiative(
             )
             session.commit()
             session.refresh(row)
-            return initiative_to_model(row)
+            return initiative_to_model(row, names(session, engagement_id))
 
     return await asyncio.to_thread(_run)
 
@@ -405,7 +442,7 @@ async def edit_initiative(
             sent = payload.model_dump(
                 by_alias=True, exclude_unset=True, exclude={"expected_updated_at"}
             )
-            changed = _write_content(session, row, sent)
+            changed = _write_content(session, row, sent, actor)
             if changed:
                 row.edited_by_person = True
                 row.updated_at = now_iso()
@@ -421,7 +458,7 @@ async def edit_initiative(
                 )
                 session.commit()
                 session.refresh(row)
-            return initiative_to_model(row)
+            return initiative_to_model(row, names(session, engagement_id))
 
     return await asyncio.to_thread(_run)
 
@@ -458,4 +495,4 @@ def set_initiative_status(
         )
         session.commit()
         session.refresh(row)
-        return initiative_to_model(row)
+        return initiative_to_model(row, names(session, engagement_id))

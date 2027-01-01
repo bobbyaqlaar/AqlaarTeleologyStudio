@@ -1,6 +1,7 @@
 "use client";
 
 import { Link2 } from "lucide-react";
+import { EFFECTS } from "@/lib/initiatives/initiative-form";
 import { streamShortLabel } from "@/lib/constants/value-streams";
 import type { StreamDisplayInfo } from "@/lib/process/current-flow-model";
 import type { Initiative } from "@/lib/types";
@@ -127,23 +128,45 @@ export function InitiativeLinkage({
         </div>
       </div>
 
-      {initiative.consolidates.length > 0 ? (
-        <div>
-          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            Consolidates
-          </p>
-          <ul className="mt-1 space-y-1">
-            {initiative.consolidates.map((item) => (
-              <li
-                key={item}
-                className="rounded-md border border-border bg-muted/10 px-2.5 py-1.5 text-xs"
-              >
-                {item}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
+      {EFFECTS.map(({ id, label }) => (
+        <NamedList
+          key={id}
+          title={label}
+          items={initiative.applications
+            .filter((item) => item.effect === id)
+            .map(({ name, note }) => (note ? `${name}: ${note}` : name))}
+        />
+      ))}
+      <NamedList title="Consolidates" items={initiative.consolidates} />
+    </div>
+  );
+}
+
+function NamedList({
+  title,
+  items,
+}: {
+  title: string;
+  items: string[];
+}): React.ReactNode {
+  if (items.length === 0) {
+    return null;
+  }
+  return (
+    <div>
+      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+        {title}
+      </p>
+      <ul aria-label={title} className="mt-1 space-y-1">
+        {items.map((item) => (
+          <li
+            key={item}
+            className="rounded-md border border-border bg-muted/10 px-2.5 py-1.5 text-xs break-words"
+          >
+            {item}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

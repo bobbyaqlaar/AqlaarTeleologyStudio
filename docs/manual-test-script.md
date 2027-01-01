@@ -109,6 +109,9 @@ then discovers process, ontology, and teleology on that engagement
       then click **Draft initiatives with AI**: both your initiatives are still
       there, the edited one with your text. **Accept** one: it has no **Edit**
       until **Return to draft**.
+- [ ] In the initiative form, **Add application…** → **Salesforce** (PB-108): Save asks whether it replaces or
+      changes it. Choose **Replaces**, save: the card reads *Replaces: Salesforce*. In
+      **Settings & Governance → Applications**, **Remove** Salesforce: refused, and the answer names the initiative.
 - [ ] With `OTS_LLM_PROVIDER=ollama` the source reads `heuristic+ollama` and
       there is **no** fallback — a dead daemon raises `LlmUnavailable` rather
       than reaching a hosted model (PB-124). Expect it to be **slow**: this
@@ -169,7 +172,7 @@ then discovers process, ontology, and teleology on that engagement
       and the badge turns *approved*.
 - [ ] The **Handoff** card says *Not signed off* and names what is still to approve.
       **Download document pack** gives a PDF marked *DRAFT - NOT SIGNED OFF* with the
-      goal you just approved; **Download initiatives** gives a CSV.
+      goal you just approved; **Download initiatives** gives a CSV with *Replaces* and *Changes* columns.
 
 ---
 

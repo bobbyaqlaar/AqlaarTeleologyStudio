@@ -36,6 +36,7 @@ from db_models import (
 )
 from export_router import TABLE_STYLE, watermark_and_footer
 from initiative_draft import _stream_label, _unit_label
+from inventory_store import REMOVED, names
 from membership import gate_engagement_access
 from org_themes import ORG_THEMES
 from stream_ids import STREAM_TYPES
@@ -48,6 +49,7 @@ router = APIRouter(
 )
 
 HORIZONS = ("now", "next", "later")
+EFFECTS = ("replaces", "changes")  # of an initiative on an application
 # As apps/web/lib/constants/org-themes.ts names them on screen.
 THEME_LABELS = {
     "revenue": "Revenue",
@@ -80,6 +82,16 @@ class Handoff:
     rows: list[TeleologyRowDB]
     initiatives: list[InitiativeRow]
     approvals: dict[str, Approval]
+    applications: dict[str, str]  # what each is called now, by its id
+
+    def named(self, row: InitiativeRow, effect: str) -> list[str]:
+        """What an initiative `replaces`, or `changes`, with its note."""
+        return [
+            self.applications.get(item["applicationId"], REMOVED)
+            + (f" ({item['note']})" if item["note"] else "")
+            for item in row.applications
+            if item["effect"] == effect
+        ]
 
     def stream(self, stream_type: str) -> str:
         config = self.engagement.value_streams_config or []
@@ -163,6 +175,7 @@ def _read(engagement_id: str, file_name: str, actor: Actor) -> Handoff:
                 key=lambda row: (HORIZONS.index(row.horizon), row.created_at),
             ),
             approvals=_approvals(session, engagement_id),
+            applications=names(session, engagement_id),
         )
         # The commit below expires what it still holds.
         session.expunge_all()
@@ -230,11 +243,14 @@ def _themes(themes: dict) -> list[str]:
     return lines
 
 
+def _headed(parts: list[tuple[str, list[str]]]) -> str:
+    return "\n".join(f"{name}\n{_bullets(items)}" for name, items in parts if items)
+
+
 def _target_state(row: TeleologyRowDB) -> str:
     goals = [_objective(item) for item in row.objectives or []] or row.goals or []
     ambitions = [*(row.ambitions or []), *_themes(row.org_ambitions or {})]
-    parts = [("Goals", goals), ("Ambitions", ambitions)]
-    return "\n".join(f"{name}\n{_bullets(items)}" for name, items in parts if items)
+    return _headed([("Goals", goals), ("Ambitions", ambitions)])
 
 
 def _left_out(count: int, one: str, many: str) -> list[Paragraph]:
@@ -327,7 +343,13 @@ def _story(handoff: Handoff) -> list:
     if accepted:
         story.append(
             _table(
-                ["Initiative", "When", "Processes and functions", "What it brings"],
+                [
+                    "Initiative",
+                    "When",
+                    "Processes and functions",
+                    "Applications",
+                    "What it brings",
+                ],
                 [
                     [
                         "\n".join(filter(None, [row.name, row.narrative])),
@@ -341,11 +363,17 @@ def _story(handoff: Handoff) -> list:
                                 ),
                             ]
                         ),
+                        _headed(
+                            [
+                                (effect.title(), handoff.named(row, effect))
+                                for effect in EFFECTS
+                            ]
+                        ),
                         _bullets(_themes(row.org_impact or {})),
                     ]
                     for row in accepted
                 ],
-                [75, 15, 45, 45],
+                [55, 15, 35, 40, 35],
             )
         )
     else:
@@ -415,6 +443,7 @@ def initiative_sheet(engagement_id: str, actor: Actor = Depends(get_actor)) -> R
             "Processes",
             "Functions",
             "Combines options",
+            *(effect.title() for effect in EFFECTS),
             *(THEME_LABELS[theme] for theme in ORG_THEMES),
             "Origin",
         ]
@@ -429,6 +458,7 @@ def initiative_sheet(engagement_id: str, actor: Actor = Depends(get_actor)) -> R
             "; ".join(handoff.stream(s) for s in row.streams or []),
             "; ".join(handoff.function(u) for u in row.function_units or []),
             "; ".join(row.consolidates or []),
+            *("; ".join(handoff.named(row, effect)) for effect in EFFECTS),
             *(str(impact.get(theme) or "") for theme in ORG_THEMES),
             _origin(row),
         ]

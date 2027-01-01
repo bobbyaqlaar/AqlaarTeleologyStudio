@@ -239,6 +239,11 @@ class InitiativeRow(SQLModel, table=True):
     stream_links: list = Field(default_factory=list, sa_column=Column(JSONB))
     consolidates: list = Field(default_factory=list, sa_column=Column(JSONB))
     org_impact: dict = Field(default_factory=dict, sa_column=Column(JSONB))
+    # PB-108: [{applicationId, effect: replaces | changes, note}], by people only.
+    applications: list = Field(
+        default_factory=list,
+        sa_column=Column(JSONB, nullable=False, server_default=sa.text("'[]'::jsonb")),
+    )
     horizon: str = "next"  # now | next | later
     status: str = "draft"  # draft | accepted | dismissed
     source: str = "claude"

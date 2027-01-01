@@ -22,6 +22,7 @@ FULL = {
     "consolidates": ["Two intakes"],
     "orgImpact": {"cost": "Less rework"},
 }
+CRM = {"applicationId": "salesforce", "effect": "replaces"}
 
 
 @pytest.fixture
@@ -83,6 +84,20 @@ def _draft(client, eng_id: str) -> dict:
     return reply.json()
 
 
+def _inventory(client, eng_id: str) -> dict[str, str]:
+    reply = client.get(f"/api/v1/inventory/{eng_id}", headers=HEADERS)
+    assert reply.status_code == 200, reply.text
+    return {item["id"]: item["name"] for item in reply.json()["applications"]}
+
+
+def _application(client, eng_id: str, name: str) -> str:
+    reply = client.post(
+        f"/api/v1/inventory/{eng_id}/applications", json={"name": name}, headers=HEADERS
+    )
+    assert reply.status_code == 200, reply.text
+    return reply.json()["id"]
+
+
 def _audit(client, eng_id: str, action: str) -> list[dict]:
     reply = client.get(f"/api/v1/audit/{eng_id}", headers=HEADERS)
     assert reply.status_code == 200, reply.text
@@ -114,6 +129,17 @@ def test_a_hand_written_initiative_is_stored_as_typed(client, eng) -> None:
         {"functionUnits": ["custom-not-here"]},
         {"horizon": "someday"},
         {"orgImpact": {"fame": "Lots"}},
+        {"applications": None},
+        {"applications": [{"applicationId": "app-none", "effect": "replaces"}]},
+        {"applications": [{"applicationId": "a\x00", "effect": "replaces"}]},
+        {"applications": [{"applicationId": "salesforce"}]},
+        {"applications": [{"applicationId": "salesforce", "effect": "retires"}]},
+        {"applications": [{**CRM, "note": "x" * 501}]},
+        {"applications": [{**CRM, "note": "a\x00b"}]},
+        # Twice, and not the same: which one is meant?
+        {"applications": [CRM, {**CRM, "effect": "changes"}]},
+        # One that is fine does not carry the other in.
+        {"applications": [CRM, {"applicationId": "app-none", "effect": "changes"}]},
     ],
     ids=lambda bad: next(iter(bad)) + "-" + str(next(iter(bad.values())))[:18],
 )
@@ -121,11 +147,113 @@ def test_a_bad_field_is_refused_and_nothing_is_stored(client, eng, bad) -> None:
     refused = _create(client, eng, **bad)
     assert refused.status_code == 422, refused.text
     assert _list(client, eng) == {}
+    assert _inventory(client, eng) == {}
 
     kept = _created(client, eng)
     refused = _patch(client, eng, kept, **bad)
     assert refused.status_code == 422, refused.text
     assert _list(client, eng) == {kept["id"]: kept}
+    assert _inventory(client, eng) == {}
+
+
+def test_an_initiative_says_what_it_replaces_and_changes(client, eng) -> None:
+    ledger = _application(client, eng, "Ledger")
+    created = _created(
+        client,
+        eng,
+        applications=[
+            {"applicationId": ledger, "effect": "changes", "note": "  The  year end "},
+            CRM,
+        ],
+    )
+    assert created["applications"] == [
+        {
+            "applicationId": ledger,
+            "name": "Ledger",
+            "effect": "changes",
+            "note": "The year end",
+        },
+        {**CRM, "name": "Salesforce", "note": ""},
+    ]
+    assert _list(client, eng)[created["id"]] == created
+    # A suggestion that is picked joins the inventory, as on a step.
+    assert _inventory(client, eng) == {ledger: "Ledger", "salesforce": "Salesforce"}
+    # An older screen does not send the field.
+    assert _created(client, eng)["applications"] == []
+
+
+def test_an_edit_of_the_applications_is_an_edit(client, eng) -> None:
+    ledger = _application(client, eng, "Ledger")
+    drafted = _draft(client, eng)["initiatives"][0]
+    assert drafted["applications"] == []
+    named = [{"applicationId": ledger, "effect": "replaces", "note": ""}]
+    first = _patch(client, eng, drafted, applications=named).json()
+    assert first["editedByPerson"] is True
+    assert first["applications"] == [{**named[0], "name": "Ledger"}]
+    [event] = _audit(client, eng, "initiative.edited")
+    assert event["detail"] == {"fields": ["applications"]}
+    # So a new draft keeps it.
+    _draft(client, eng)
+    assert _list(client, eng)[first["id"]] == first
+
+    # The same again is no change, also without the note that is empty anyway;
+    # another field leaves it; an empty list clears it.
+    assert _patch(client, eng, first, applications=named).json() == first
+    del named[0]["note"]
+    assert _patch(client, eng, first, applications=named).json() == first
+    second = _patch(client, eng, first, narrative="Corrected.").json()
+    assert second["applications"] == first["applications"]
+    third = _patch(
+        client, eng, second, applications=[{**named[0], "effect": "changes"}]
+    ).json()
+    assert [item["effect"] for item in third["applications"]] == ["changes"]
+    assert _patch(client, eng, third, applications=[]).json()["applications"] == []
+
+
+def test_an_application_of_another_engagement_is_refused(client, eng) -> None:
+    other = _two_stream_engagement(client, HEADERS)
+    theirs = _application(client, other, "Theirs")
+    named = [{"applicationId": theirs, "effect": "replaces"}]
+    assert _create(client, eng, applications=named).status_code == 422
+    assert _list(client, eng) == {}
+    client.delete(f"/api/v1/engagements/{other}", headers=HEADERS)
+
+
+def test_a_model_does_not_say_what_is_replaced(
+    client, eng, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _application(client, eng, "Ledger")
+
+    async def _llm(*_args, **_kwargs):
+        item = {**_llm_initiative("AI only"), "applications": [CRM]}
+        return {"initiatives": [item]}, "openrouter"
+
+    monkeypatch.setattr("agents_router.generate_json", _llm)
+    drafted = {item["name"]: item for item in _draft(client, eng)["initiatives"]}
+    assert drafted["AI only"]["applications"] == []
+    assert all(item["applications"] == [] for item in _list(client, eng).values())
+    assert set(_inventory(client, eng).values()) == {"Ledger"}
+
+
+def test_a_rename_shows_on_every_initiative_at_once(client, eng) -> None:
+    ledger = _application(client, eng, "Ledger")
+    named = [{"applicationId": ledger, "effect": "replaces"}]
+    ids = [_created(client, eng, applications=named)["id"] for _ in range(3)]
+    _status(client, eng, ids[0], "accepted")
+    _status(client, eng, ids[1], "dismissed")
+    [stored] = client.get(f"/api/v1/inventory/{eng}", headers=HEADERS).json()[
+        "applications"
+    ]
+    renamed = client.patch(
+        f"/api/v1/inventory/{eng}/applications/{ledger}",
+        json={"name": "Books", "expectedUpdatedAt": stored["updatedAt"]},
+        headers=HEADERS,
+    )
+    assert renamed.status_code == 200, renamed.text
+    shown = _list(client, eng)
+    assert [shown[i]["applications"][0]["name"] for i in ids] == ["Books"] * 3
+    back = _status(client, eng, ids[0], "draft")
+    assert back["applications"][0]["name"] == "Books"
 
 
 def test_a_process_that_is_not_loaded_is_refused(client, eng) -> None:

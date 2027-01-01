@@ -1463,6 +1463,41 @@
     },
     {
       "edge_type": "IMPORTS",
+      "source": "apps/web/components/initiatives/initiative-applications.tsx",
+      "target": "apps/web/components/inventory/application-picker.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/initiatives/initiative-applications.tsx",
+      "target": "apps/web/components/shared/status-banner.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/initiatives/initiative-applications.tsx",
+      "target": "apps/web/components/ui/button.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/initiatives/initiative-applications.tsx",
+      "target": "apps/web/components/ui/input.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/initiatives/initiative-applications.tsx",
+      "target": "apps/web/components/ui/label.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/initiatives/initiative-applications.tsx",
+      "target": "apps/web/lib/initiatives/initiative-form.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/initiatives/initiative-applications.tsx",
+      "target": "apps/web/lib/inventory/inventory.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
       "source": "apps/web/components/initiatives/initiative-card.tsx",
       "target": "apps/web/components/ui/badge.tsx"
     },
@@ -1480,6 +1515,11 @@
       "edge_type": "IMPORTS",
       "source": "apps/web/components/initiatives/initiative-card.tsx",
       "target": "apps/web/lib/constants/value-streams.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/initiatives/initiative-card.tsx",
+      "target": "apps/web/lib/initiatives/initiative-form.ts"
     },
     {
       "edge_type": "IMPORTS",
@@ -1539,6 +1579,11 @@
     {
       "edge_type": "IMPORTS",
       "source": "apps/web/components/initiatives/initiative-linkage.tsx",
+      "target": "apps/web/lib/initiatives/initiative-form.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/initiatives/initiative-linkage.tsx",
       "target": "apps/web/lib/process/current-flow-model.ts"
     },
     {
@@ -1555,6 +1600,11 @@
       "edge_type": "IMPORTS",
       "source": "apps/web/components/initiatives/initiatives-workspace.tsx",
       "target": "apps/web/components/engagements/workspace-load-switch.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/initiatives/initiatives-workspace.tsx",
+      "target": "apps/web/components/initiatives/initiative-applications.tsx"
     },
     {
       "edge_type": "IMPORTS",
@@ -1639,12 +1689,32 @@
     {
       "edge_type": "IMPORTS",
       "source": "apps/web/components/initiatives/initiatives-workspace.tsx",
+      "target": "apps/web/lib/inventory/inventory.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/initiatives/initiatives-workspace.tsx",
+      "target": "apps/web/lib/inventory/use-inventory.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/initiatives/initiatives-workspace.tsx",
       "target": "apps/web/lib/navigation/use-save-on-leave.ts"
     },
     {
       "edge_type": "IMPORTS",
       "source": "apps/web/components/initiatives/initiatives-workspace.tsx",
+      "target": "apps/web/lib/people/write-failure.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/initiatives/initiatives-workspace.tsx",
       "target": "apps/web/lib/process/current-flow-model.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/initiatives/initiatives-workspace.tsx",
+      "target": "apps/web/lib/services/inventory-service.ts"
     },
     {
       "edge_type": "IMPORTS",
@@ -4104,6 +4174,11 @@
     {
       "edge_type": "IMPORTS",
       "source": "apps/web/e2e/initiative-authoring.spec.ts",
+      "target": "apps/web/e2e/lib/demo-recording-flow.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/e2e/initiative-authoring.spec.ts",
       "target": "apps/web/lib/config/endpoints.ts"
     },
     {
@@ -4970,6 +5045,16 @@
       "edge_type": "IMPORTS",
       "source": "apps/web/lib/honest-load.test.ts",
       "target": "apps/web/lib/types/index.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/lib/initiatives/initiative-form.test.ts",
+      "target": "apps/web/components/initiatives/initiative-card.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/lib/initiatives/initiative-form.test.ts",
+      "target": "apps/web/components/initiatives/initiative-linkage.tsx"
     },
     {
       "edge_type": "IMPORTS",
@@ -6319,6 +6404,11 @@
     {
       "edge_type": "IMPORTS",
       "source": "services/api/handoff_router.py",
+      "target": "services/api/inventory_store.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/handoff_router.py",
       "target": "services/api/membership.py"
     },
     {
@@ -6810,6 +6900,11 @@
       "edge_type": "IMPORTS",
       "source": "services/api/solutions_router.py",
       "target": "services/api/initiative_draft.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/solutions_router.py",
+      "target": "services/api/inventory_store.py"
     },
     {
       "edge_type": "IMPORTS",
@@ -8505,6 +8600,14 @@
       ]
     },
     {
+      "id": "apps/web/components/initiatives/initiative-applications.tsx",
+      "language": "typescript",
+      "node_type": "CodebaseFile",
+      "symbols": [
+        "InitiativeApplications"
+      ]
+    },
+    {
       "id": "apps/web/components/initiatives/initiative-card.tsx",
       "language": "typescript",
       "node_type": "CodebaseFile",
@@ -9966,6 +10069,9 @@
       "language": "typescript",
       "node_type": "CodebaseFile",
       "symbols": [
+        "EFFECTS",
+        "NOTE_LENGTH",
+        "PickedApplication",
         "InitiativeFields",
         "blankFields",
         "fieldsFromInitiative",
@@ -10632,6 +10738,8 @@
         "SolutionOption",
         "InitiativeHorizon",
         "InitiativeStreamLink",
+        "ApplicationEffect",
+        "InitiativeApplication",
         "Initiative",
         "ReviewArtefactType",
         "ReviewQueueItem",
@@ -10909,6 +11017,13 @@
       "pillar": null,
       "source_file": ".agent-rfc/designs/adoption.md",
       "title": "Scaffold OTS (no structural style yet)"
+    },
+    {
+      "id": "rfc:designs/agentsmith-2-0-upgrade.md",
+      "node_type": "Guardrail",
+      "pillar": null,
+      "source_file": ".agent-rfc/designs/agentsmith-2-0-upgrade.md",
+      "title": "Agentsmith 2 0 upgrade"
     },
     {
       "id": "rfc:designs/agentsmith-3.md",
@@ -13020,6 +13135,7 @@
         "_approved",
         "_objective",
         "_themes",
+        "_headed",
         "_target_state",
         "_left_out",
         "_sign_off",
@@ -13029,6 +13145,7 @@
         "_safe_cell",
         "_origin",
         "initiative_sheet",
+        "named",
         "stream",
         "function",
         "accepted",
@@ -13076,16 +13193,21 @@
       "node_type": "CodebaseFile",
       "symbols": [
         "_one_line",
+        "_at_most",
         "_filled",
         "applications",
+        "names",
         "suggestions",
         "with_names",
         "_insert",
         "add_application",
         "name_taken",
-        "tag_step",
+        "named_ids",
+        "_list",
         "uses",
-        "record"
+        "_steps_naming",
+        "record",
+        "check"
       ]
     },
     {
@@ -13352,6 +13474,15 @@
       ]
     },
     {
+      "id": "services/api/migrations/versions/x180f8a9b0c1_initiative_applications.py",
+      "language": "python",
+      "node_type": "CodebaseFile",
+      "symbols": [
+        "upgrade",
+        "downgrade"
+      ]
+    },
+    {
       "id": "services/api/models.py",
       "language": "python",
       "node_type": "CodebaseFile",
@@ -13608,6 +13739,8 @@
         "ProposedChangeModel",
         "SolutionOptionModel",
         "InitiativeStreamLinkModel",
+        "NamedApplication",
+        "InitiativeApplicationModel",
         "InitiativeModel",
         "CreateInitiativeRequest",
         "EditInitiativeRequest",
@@ -14492,6 +14625,7 @@
         "_on_the_card",
         "test_the_sheet_says_where_an_initiative_came_from_as_the_card_does",
         "test_the_files_use_the_client_s_own_names",
+        "test_both_files_say_what_an_initiative_replaces_and_changes",
         "test_only_people_on_the_engagement_get_it_and_it_is_recorded",
         "test_a_text_longer_than_a_page_still_makes_a_pack",
         "test_a_theme_that_is_not_text_does_not_stop_the_pack",
@@ -14501,11 +14635,13 @@
         "approve",
         "row",
         "initiative",
+        "edited",
         "switch_off",
         "rename",
         "pack",
         "sheet",
         "store",
+        "add",
         "exported",
         "spy_text",
         "spy_page"
@@ -14541,9 +14677,16 @@
         "_patch",
         "_status",
         "_draft",
+        "_inventory",
+        "_application",
         "_audit",
         "test_a_hand_written_initiative_is_stored_as_typed",
         "test_a_bad_field_is_refused_and_nothing_is_stored",
+        "test_an_initiative_says_what_it_replaces_and_changes",
+        "test_an_edit_of_the_applications_is_an_edit",
+        "test_an_application_of_another_engagement_is_refused",
+        "test_a_model_does_not_say_what_is_replaced",
+        "test_a_rename_shows_on_every_initiative_at_once",
         "test_a_process_that_is_not_loaded_is_refused",
         "test_a_process_that_is_switched_off_is_refused",
         "test_an_edit_changes_what_was_sent_and_keeps_the_rest",
@@ -14591,9 +14734,11 @@
         "Engagement",
         "eng",
         "_tags_without_an_application",
+        "_named_without_an_application",
         "test_the_vendor_list_is_the_one_the_screens_had",
         "_old_tags",
         "test_old_tags_become_applications_and_no_step_changes",
+        "test_an_initiative_there_already_names_no_application",
         "test_a_consultant_records_an_application_with_its_facts",
         "test_what_nobody_said_is_not_known",
         "test_a_vendor_typed_by_name_is_the_vendor",
@@ -14615,6 +14760,8 @@
         "test_a_step_of_another_type_holds_an_application",
         "test_an_application_from_an_odd_old_tag_can_be_edited_and_removed",
         "test_a_long_list_of_uses_is_cut",
+        "test_an_initiative_holds_an_application",
+        "test_steps_and_initiatives_are_listed_together",
         "test_a_removed_vendor_is_a_suggestion_again",
         "_holding_a_tag",
         "_connector_ready",
@@ -14622,6 +14769,8 @@
         "test_the_locked_row_is_the_one_stored_now",
         "test_a_tag_that_is_first_stops_the_removal",
         "test_a_removal_that_is_first_stops_the_tag",
+        "test_an_initiative_that_is_first_stops_the_removal",
+        "test_a_removal_that_is_first_stops_the_initiative",
         "_answers",
         "_reality",
         "_pdf",
@@ -14639,10 +14788,15 @@
         "tag",
         "meta",
         "tags",
+        "initiatives",
+        "initiative",
+        "decide",
         "stored",
         "audit",
         "first",
         "removing",
+        "naming",
+        "writing",
         "replace",
         "spy",
         "everywhere",

@@ -80,6 +80,9 @@ test("the last approval signs the work off, and both files hold what was agreed"
   const made = await send<Initiative>("post", initiatives, {
     name: "One stock view",
     streams: ["o2c"],
+    applications: [
+      { applicationId: "sap-erp", effect: "changes", note: "Stock lists" },
+    ],
   });
   await send("post", `${initiatives}/${made.id}/status`, { status: "accepted" });
   await addParticipant(request, {
@@ -137,6 +140,8 @@ test("the last approval signs the work off, and both files hold what was agreed"
   const sheet = (await downloaded(page, "Download initiatives")).toString("utf8");
   expect(sheet.trim().split("\r\n")).toHaveLength(2);
   expect(sheet).toContain("One stock view");
+  expect(sheet).toContain("Combines options,Replaces,Changes,");
+  expect(sheet).toContain("SAP S/4HANA (Stock lists)");
   await expect(card.getByRole("status")).toHaveText("Initiatives downloaded.");
 });
 

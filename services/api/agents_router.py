@@ -883,7 +883,8 @@ async def draft_initiatives(
                         updated_at=now_iso(),
                     )
                     session.add(row)
-                    models.append(initiative_to_model(row))
+                    # A draft names no application, so there is none to look up.
+                    models.append(initiative_to_model(row, {}))
 
             record_audit(
                 session,

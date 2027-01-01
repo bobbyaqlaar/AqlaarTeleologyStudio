@@ -154,3 +154,85 @@ Gates run:             2027-01-02 on 8ebd28a + this change.
                          web, e2e, production build: not run, no file of theirs changed
                          burndown: MATCH
 ```
+
+# Slice B — what an initiative replaces or changes
+
+Built on `86d4d6c`. Red first, with only the new tests: 27 failed and 86 passed in the three files. Nothing in the
+approved design had to change. Two details it left open are written into it: a suggested vendor is added when the
+initiative is saved, as on a step, and the form asks "Replaces" or "Changes" instead of assuming one.
+
+## Pass 8 — findings: 3
+
+Scope: by reading — the whole diff, against the levers, and the files `kg impact` lists that use a changed name.
+
+1. **`test-the-contract`: an application sent in an edit without a note made both downloads a 500.** An edit keeps only
+   the fields that were sent, also inside the list, so the row had no `note`, and `handoff_router.py` reads it. The
+   screen always sends one, so only another client would meet this. The test sent it too. Red in two tests, then fixed
+   where the row is written.
+2. **`matches-the-existing-component-language`: the picker's name field was a form, and a form cannot stand in the
+   initiative form.** Enter would have saved the initiative. It is a group now; Enter still adds, here and on a step.
+3. **`docs-match-behaviour`: two sentences on the Applications screen spoke of steps only.** Both name initiatives now.
+
+## Pass 9 — findings: 2
+
+Scope: every new assertion, by planting 33 defects in the API, 12 in the web part's logic and 7 in the screens.
+
+1. **`test-that-cannot-fail`: initiatives of another engagement could have been counted.** A typed application has a random
+   id, so only a vendor's id is the same in two engagements. The test uses one now.
+2. **`gate-integrity`: a click in a new browser test had no limit of its own.** With its defect planted it took the whole
+   300 seconds of the test. It waits for the button first, with the usual limit.
+
+All 52 are caught, sources equal by sha256 before and after.
+
+## Pass 10 — findings: 2
+
+Scope: pictures of the card, the detail and the form at 375 and 1280 pixels, light and dark, with a name of 118
+characters and a note of 500; the keyboard alone; the browser console (no error); the document pack as a page.
+
+1. **`works-at-real-viewport-sizes`: a long name pushed the page sideways on a phone, and on a desktop the form under the
+   detail, where "Add application…" could not be clicked.** The grid and the form grew to the longest word. Red first
+   (722 pixels on a 375 pixel screen), then fixed in both places; each fix is proven by itself.
+2. **`keyboard-and-screen-reader-operable`: after an application was added or taken off, the focus was lost.** It goes to
+   "Replaces" of the one just added, and stays in the section after a removal. Red first in two tests.
+
+## Pass 11 — findings: 0
+
+Scope: the whole diff read once more after the last repair, and the four suites on that code (digest `76440ce4`, the same
+before the first and after the last).
+
+- Every suite passed on the first try. The whole API suite ran in one process, so the files that load the API modules
+  again ran before this slice's tests, as on CI.
+- The note repair of pass 8 is covered in the repository itself by that run.
+- Known and left: a name typed in the picker and not added is protected on Save, not on the other ways out of the form;
+  an engagement deleted while an initiative is being created can still answer 500, as before this slice.
+
+## Sign-off
+
+Slice B.
+
+```
+Group 1 · DRY & shared code           [x] checked — the picker, the inventory hook, the name lookup and the tag rule of slice A are used again; "Replaces" and "Changes" are named once on each side.
+Group 2 · Quality / safety            [x] checked — a note is one line and at most 500 characters, escaped in the PDF, shown as text; no application or note goes to a model with a draft.
+Group 3 · Architecture / hygiene      [x] checked — no package; one column; the initiative is locked before the application, a removal takes only the application.
+Group 4 · Process                     [x] checked — approved design, two details added, tests red first. Not pushed.
+Group 5 · Intuitive UI                [x] checked — 375 and 1280 pixels, dark and light, keyboard alone, a 118-character name; replaces or changes is asked, not assumed.
+Group 6 · Signal integrity            [x] checked — a list that cannot be read says so and keeps the stored names; a refused removal lists what names it and says what to do first.
+Group 7 · Auth & session integrity    [x] checked — only a consultant writes it; another engagement's id is refused and its initiatives are not counted.
+Group 8 · Security engineering        [x] checked — no credential added or printed; ids and the effect are checked on the server.
+Group 9 · Regulation & compliance     [x] checked — the new column has no field for a person; a change is in the audit trail.
+Group 10 · Code optimisation          [x] checked — one query for the names of a whole list, not one for each initiative.
+Group 11 · Invariants, not instances  [x] checked — I1 to I8 each have a test; I8 is new here.
+
+Tests added:           26 in test_initiative_authoring.py, test_inventory.py and test_handoff.py; initiative-form.test.ts (+4); initiative-authoring.spec.ts (+4); handoff.spec.ts extended.
+Mutation-checked:      yes — 52 in pass 9 and one for the form's width in pass 10; sources equal by sha256 after.
+Fixtures re-pinned:    KG fixture rebuilt with the change staged.
+KG query:              kg:bc473cdb9fe5 (the changed files read whole, the others where they use a changed name)
+Gates run:             2027-01-02 on 86d4d6c + this change.
+                         API     one process: 952 passed, 2 skipped, in 16 min on a busy Mac
+                         ruff    0.15.20, check and format: clean
+                         web     npm test: 335 passed   tsc --noEmit: 0   lint: 14 errors, 7 warnings (ratchet 14)
+                         e2e     --workers=1, both projects: 75 passed in 15.5 min
+                         production build and its suite: 10 passed
+                         burndown: MATCH
+                         Not checked by CI.
+```

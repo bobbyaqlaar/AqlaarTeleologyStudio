@@ -161,6 +161,7 @@ function initiative(source: string): Initiative {
     streamLinks: [],
     consolidates: [],
     orgImpact: {},
+    applications: [],
     horizon: "now",
     status: "draft",
     source,

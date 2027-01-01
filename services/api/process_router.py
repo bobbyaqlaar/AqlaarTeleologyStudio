@@ -14,7 +14,7 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from membership import gate_engagement_access
 from fuseki_client import FusekiClient
-from inventory_store import Name, add_application, tag_step, with_names
+from inventory_store import Name, add_application, named_ids, with_names
 from pydantic import BaseModel, ConfigDict, Field
 from scope import ConsultantDep, require_consultant, require_edit_element
 from sqlalchemy.dialects.postgresql import insert
@@ -280,7 +280,7 @@ async def set_element_meta(
             tagged = payload.new_application is not None or "systems" in fields
             if tagged:
                 current = entry.get("systems") or []
-                applications = tag_step(
+                applications = named_ids(
                     session,
                     engagement_id,
                     actor,
