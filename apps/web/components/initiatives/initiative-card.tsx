@@ -11,11 +11,13 @@ import type {
   FunctionalUnit,
   Initiative,
   InitiativeHorizon,
-  OrgTheme,
   SolutionStatus,
 } from "@/lib/types";
-import { EFFECTS } from "@/lib/initiatives/initiative-form";
-import { ORG_THEME_MAP } from "@/lib/constants/org-themes";
+import {
+  EFFECTS,
+  namedValues,
+  NO_VALUE_NAMED,
+} from "@/lib/initiatives/initiative-form";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -87,6 +89,7 @@ export function InitiativeCard({
   onRestore,
 }: InitiativeCardProps): React.ReactNode {
   const horizon = HORIZON_META[initiative.horizon];
+  const values = namedValues(initiative.orgImpact);
   const displayById = new Map(
     (streamDisplays ?? []).map((item) => [item.id, item]),
   );
@@ -185,21 +188,17 @@ export function InitiativeCard({
         </div>
       ) : null}
 
-      {Object.entries(initiative.orgImpact).filter(([, value]) => value)
-        .length > 0 ? (
-        <div className="space-y-1 border-t border-border/70 pt-2">
-          {Object.entries(initiative.orgImpact).map(([theme, value]) =>
-            value ? (
-              <p key={theme} className="text-xs text-muted-foreground">
-                <span className="font-medium text-foreground">
-                  {ORG_THEME_MAP[theme as OrgTheme]?.shortLabel ?? theme}:
-                </span>{" "}
-                {value}
-              </p>
-            ) : null,
-          )}
-        </div>
-      ) : null}
+      <div className="space-y-1 border-t border-border/70 pt-2 text-xs text-muted-foreground">
+        {values.map(({ value, effect }) => (
+          <p key={value.id}>
+            <span className="font-medium text-foreground">
+              {value.shortLabel}:
+            </span>{" "}
+            {effect}
+          </p>
+        ))}
+        {values.length === 0 ? <p>{NO_VALUE_NAMED}</p> : null}
+      </div>
 
       {canEdit ? (
         <div

@@ -365,6 +365,12 @@ Upgrading again starts each one with an empty list.
 column `applications.platform_ids`: every platform, and what each application runs on, is lost, so back up the
 database first. Upgrading again starts with no platform.
 
+**Going back before `z200b0c1d2e3` (PB-109).** `alembic downgrade y190a9b0c1d2` drops the table `client_purposes`:
+what every client's purpose says is lost, so back up the database first. Upgrading again starts with no purpose. Goals
+and initiatives are not touched in either direction, but the older app knows four business values. What was said
+about the three internal ones stays stored and is not shown on a goal; an initiative's card names it by its id
+(`ix`, `risk`, `brand`), and it is lost when someone edits that initiative's effects there.
+
 ### 5.3a Data models: storage, backup, restore (PB-155)
 
 Data models are in Fuseki's dataset `ots-tdb2`, on the volume `ots_fuseki-data`

@@ -14,7 +14,15 @@ function unit(
     goals: [],
     gaps: [],
     ambitions: [],
-    orgAmbitions: { revenue: [], cost: [], cx: [], ttm: [] },
+    orgAmbitions: {
+      revenue: [],
+      cost: [],
+      cx: [],
+      ttm: [],
+      ix: [],
+      risk: [],
+      brand: [],
+    },
     evidence: {
       stepCount: 0,
       stepsWithSystems: 0,

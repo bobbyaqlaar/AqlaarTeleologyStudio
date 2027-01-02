@@ -370,7 +370,7 @@ def test_a_draft_goes_beside_typed_gaps_ambitions_and_themes(
         assert after[field][-1].startswith(MARK)
     themes = after["orgAmbitions"]
     assert themes["cost"][:-1] == typed["orgAmbitions"]["cost"]
-    assert set(themes) == {"revenue", "cost", "cx", "ttm"}
+    assert set(themes) == {"revenue", "cost", "cx", "ttm", "ix", "risk", "brand"}
     for drafted in themes.values():
         assert drafted[-1].startswith(MARK)
 

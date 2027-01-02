@@ -484,6 +484,11 @@
     {
       "edge_type": "IMPORTS",
       "source": "apps/web/app/engagements/[id]/teleology/page.tsx",
+      "target": "apps/web/components/teleology/client-purpose-section.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/app/engagements/[id]/teleology/page.tsx",
       "target": "apps/web/components/teleology/teleology-workspace.tsx"
     },
     {
@@ -1529,11 +1534,6 @@
     {
       "edge_type": "IMPORTS",
       "source": "apps/web/components/initiatives/initiative-card.tsx",
-      "target": "apps/web/lib/constants/org-themes.ts"
-    },
-    {
-      "edge_type": "IMPORTS",
-      "source": "apps/web/components/initiatives/initiative-card.tsx",
       "target": "apps/web/lib/constants/value-streams.ts"
     },
     {
@@ -1559,6 +1559,11 @@
     {
       "edge_type": "IMPORTS",
       "source": "apps/web/components/initiatives/initiative-form.tsx",
+      "target": "apps/web/components/shared/business-values.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/initiatives/initiative-form.tsx",
       "target": "apps/web/components/ui/button.tsx"
     },
     {
@@ -1575,11 +1580,6 @@
       "edge_type": "IMPORTS",
       "source": "apps/web/components/initiatives/initiative-form.tsx",
       "target": "apps/web/components/ui/textarea.tsx"
-    },
-    {
-      "edge_type": "IMPORTS",
-      "source": "apps/web/components/initiatives/initiative-form.tsx",
-      "target": "apps/web/lib/constants/org-themes.ts"
     },
     {
       "edge_type": "IMPORTS",
@@ -3323,6 +3323,11 @@
     },
     {
       "edge_type": "IMPORTS",
+      "source": "apps/web/components/shared/business-values.tsx",
+      "target": "apps/web/lib/constants/org-themes.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
       "source": "apps/web/components/shared/draft-action-card.tsx",
       "target": "apps/web/components/ui/badge.tsx"
     },
@@ -3608,6 +3613,101 @@
     },
     {
       "edge_type": "IMPORTS",
+      "source": "apps/web/components/teleology/client-purpose-dialog.tsx",
+      "target": "apps/web/components/inventory/refusal.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/teleology/client-purpose-dialog.tsx",
+      "target": "apps/web/components/shared/business-values.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/teleology/client-purpose-dialog.tsx",
+      "target": "apps/web/components/ui/button.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/teleology/client-purpose-dialog.tsx",
+      "target": "apps/web/components/ui/dialog.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/teleology/client-purpose-dialog.tsx",
+      "target": "apps/web/components/ui/label.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/teleology/client-purpose-dialog.tsx",
+      "target": "apps/web/components/ui/textarea.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/teleology/client-purpose-dialog.tsx",
+      "target": "apps/web/lib/initiatives/initiative-form.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/teleology/client-purpose-dialog.tsx",
+      "target": "apps/web/lib/teleology/purpose.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/teleology/client-purpose-dialog.tsx",
+      "target": "apps/web/lib/types/index.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/teleology/client-purpose-section.tsx",
+      "target": "apps/web/components/shared/status-banner.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/teleology/client-purpose-section.tsx",
+      "target": "apps/web/components/teleology/client-purpose-dialog.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/teleology/client-purpose-section.tsx",
+      "target": "apps/web/components/ui/button.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/teleology/client-purpose-section.tsx",
+      "target": "apps/web/lib/api/workspace-load.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/teleology/client-purpose-section.tsx",
+      "target": "apps/web/lib/constants/org-themes.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/teleology/client-purpose-section.tsx",
+      "target": "apps/web/lib/context/role-context.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/teleology/client-purpose-section.tsx",
+      "target": "apps/web/lib/format/datetime.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/teleology/client-purpose-section.tsx",
+      "target": "apps/web/lib/people/write-failure.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/teleology/client-purpose-section.tsx",
+      "target": "apps/web/lib/services/purpose-service.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/teleology/client-purpose-section.tsx",
+      "target": "apps/web/lib/types/index.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
       "source": "apps/web/components/teleology/objectives-editor.tsx",
       "target": "apps/web/components/ui/button.tsx"
     },
@@ -3630,6 +3730,11 @@
       "edge_type": "IMPORTS",
       "source": "apps/web/components/teleology/objectives-editor.tsx",
       "target": "apps/web/lib/types/index.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/teleology/org-theme-section.tsx",
+      "target": "apps/web/components/shared/business-values.tsx"
     },
     {
       "edge_type": "IMPORTS",
@@ -4145,6 +4250,31 @@
       "edge_type": "IMPORTS",
       "source": "apps/web/e2e/ask-show-and-tell.spec.ts",
       "target": "apps/web/lib/testing/budgets.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/e2e/business-values.spec.ts",
+      "target": "apps/web/e2e/lib/api.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/e2e/business-values.spec.ts",
+      "target": "apps/web/lib/config/endpoints.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/e2e/business-values.spec.ts",
+      "target": "apps/web/lib/constants/org-themes.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/e2e/business-values.spec.ts",
+      "target": "apps/web/lib/testing/budgets.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/e2e/business-values.spec.ts",
+      "target": "apps/web/lib/types/index.ts"
     },
     {
       "edge_type": "IMPORTS",
@@ -4978,6 +5108,26 @@
     },
     {
       "edge_type": "IMPORTS",
+      "source": "apps/web/lib/constants/org-themes.test.ts",
+      "target": "apps/web/components/alignment/alignment-heatmap.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/lib/constants/org-themes.test.ts",
+      "target": "apps/web/components/teleology/org-theme-section.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/lib/constants/org-themes.test.ts",
+      "target": "apps/web/lib/constants/org-themes.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/lib/constants/org-themes.test.ts",
+      "target": "apps/web/lib/types/index.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
       "source": "apps/web/lib/constants/org-themes.ts",
       "target": "apps/web/lib/types/index.ts"
     },
@@ -5090,6 +5240,11 @@
       "edge_type": "IMPORTS",
       "source": "apps/web/lib/initiatives/initiative-form.test.ts",
       "target": "apps/web/components/initiatives/initiative-card.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/lib/initiatives/initiative-form.test.ts",
+      "target": "apps/web/components/initiatives/initiative-form.tsx"
     },
     {
       "edge_type": "IMPORTS",
@@ -5538,6 +5693,16 @@
     },
     {
       "edge_type": "IMPORTS",
+      "source": "apps/web/lib/services/purpose-service.ts",
+      "target": "apps/web/lib/api/backend.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/lib/services/purpose-service.ts",
+      "target": "apps/web/lib/types/index.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
       "source": "apps/web/lib/services/review-service.ts",
       "target": "apps/web/lib/api/backend.ts"
     },
@@ -5624,6 +5789,41 @@
     {
       "edge_type": "IMPORTS",
       "source": "apps/web/lib/teleology/open-row.ts",
+      "target": "apps/web/lib/types/index.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/lib/teleology/purpose.test.ts",
+      "target": "apps/web/lib/constants/org-themes.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/lib/teleology/purpose.test.ts",
+      "target": "apps/web/lib/initiatives/initiative-form.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/lib/teleology/purpose.test.ts",
+      "target": "apps/web/lib/teleology/purpose.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/lib/teleology/purpose.test.ts",
+      "target": "apps/web/lib/types/index.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/lib/teleology/purpose.ts",
+      "target": "apps/web/lib/constants/org-themes.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/lib/teleology/purpose.ts",
+      "target": "apps/web/lib/initiatives/initiative-form.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/lib/teleology/purpose.ts",
       "target": "apps/web/lib/types/index.ts"
     },
     {
@@ -5780,6 +5980,11 @@
       "edge_type": "IMPORTS",
       "source": "services/api/agents_router.py",
       "target": "services/api/models.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/agents_router.py",
+      "target": "services/api/org_themes.py"
     },
     {
       "edge_type": "IMPORTS",
@@ -6673,6 +6878,11 @@
     },
     {
       "edge_type": "IMPORTS",
+      "source": "services/api/main.py",
+      "target": "services/api/verdicts_router.py"
+    },
+    {
+      "edge_type": "IMPORTS",
       "source": "services/api/membership.py",
       "target": "services/api/audit.py"
     },
@@ -6954,6 +7164,11 @@
     {
       "edge_type": "IMPORTS",
       "source": "services/api/solutions_router.py",
+      "target": "services/api/org_themes.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/solutions_router.py",
       "target": "services/api/scope.py"
     },
     {
@@ -7080,6 +7295,26 @@
       "edge_type": "IMPORTS",
       "source": "services/api/tests/test_bpmn_step_names.py",
       "target": "main.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/tests/test_business_values.py",
+      "target": "main.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/tests/test_business_values.py",
+      "target": "services/api/tests/test_first_visit_race.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/tests/test_business_values.py",
+      "target": "services/api/tests/test_handoff.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/tests/test_business_values.py",
+      "target": "services/api/tests/test_inventory.py"
     },
     {
       "edge_type": "IMPORTS",
@@ -7585,6 +7820,41 @@
       "edge_type": "IMPORTS",
       "source": "services/api/tests/test_tenant_id.py",
       "target": "services/templates/tracing.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/verdicts_router.py",
+      "target": "services/api/audit.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/verdicts_router.py",
+      "target": "services/api/db.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/verdicts_router.py",
+      "target": "services/api/db_models.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/verdicts_router.py",
+      "target": "services/api/inventory_store.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/verdicts_router.py",
+      "target": "services/api/membership.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/verdicts_router.py",
+      "target": "services/api/org_themes.py"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "services/api/verdicts_router.py",
+      "target": "services/api/scope.py"
     },
     {
       "edge_type": "IMPORTS",
@@ -9014,6 +9284,14 @@
       ]
     },
     {
+      "id": "apps/web/components/shared/business-values.tsx",
+      "language": "typescript",
+      "node_type": "CodebaseFile",
+      "symbols": [
+        "BusinessValues"
+      ]
+    },
+    {
       "id": "apps/web/components/shared/draft-action-card.tsx",
       "language": "typescript",
       "node_type": "CodebaseFile",
@@ -9138,6 +9416,22 @@
       "node_type": "CodebaseFile",
       "symbols": [
         "StreamTabs"
+      ]
+    },
+    {
+      "id": "apps/web/components/teleology/client-purpose-dialog.tsx",
+      "language": "typescript",
+      "node_type": "CodebaseFile",
+      "symbols": [
+        "ClientPurposeDialog"
+      ]
+    },
+    {
+      "id": "apps/web/components/teleology/client-purpose-section.tsx",
+      "language": "typescript",
+      "node_type": "CodebaseFile",
+      "symbols": [
+        "ClientPurposeSection"
       ]
     },
     {
@@ -9294,6 +9588,12 @@
     },
     {
       "id": "apps/web/e2e/ask-show-and-tell.spec.ts",
+      "language": "typescript",
+      "node_type": "CodebaseFile",
+      "symbols": []
+    },
+    {
+      "id": "apps/web/e2e/business-values.spec.ts",
       "language": "typescript",
       "node_type": "CodebaseFile",
       "symbols": []
@@ -9987,6 +10287,12 @@
       ]
     },
     {
+      "id": "apps/web/lib/constants/org-themes.test.ts",
+      "language": "typescript",
+      "node_type": "CodebaseFile",
+      "symbols": []
+    },
+    {
       "id": "apps/web/lib/constants/org-themes.ts",
       "language": "typescript",
       "node_type": "CodebaseFile",
@@ -10139,6 +10445,8 @@
         "InitiativeFields",
         "blankFields",
         "fieldsFromInitiative",
+        "namedValues",
+        "NO_VALUE_NAMED",
         "fieldsToSave",
         "changedFields",
         "missingFrom"
@@ -10633,6 +10941,14 @@
       ]
     },
     {
+      "id": "apps/web/lib/services/purpose-service.ts",
+      "language": "typescript",
+      "node_type": "CodebaseFile",
+      "symbols": [
+        "purposeService"
+      ]
+    },
+    {
       "id": "apps/web/lib/services/review-service.ts",
       "language": "typescript",
       "node_type": "CodebaseFile",
@@ -10684,6 +11000,24 @@
         "fieldsFromRow",
         "fieldsToSave",
         "unsavedFields"
+      ]
+    },
+    {
+      "id": "apps/web/lib/teleology/purpose.test.ts",
+      "language": "typescript",
+      "node_type": "CodebaseFile",
+      "symbols": []
+    },
+    {
+      "id": "apps/web/lib/teleology/purpose.ts",
+      "language": "typescript",
+      "node_type": "CodebaseFile",
+      "symbols": [
+        "LINES",
+        "PurposeFields",
+        "fieldsFromPurpose",
+        "purposeToSave",
+        "purposeProblem"
       ]
     },
     {
@@ -10775,6 +11109,8 @@
         "InitializeGraphResult",
         "OrgTheme",
         "OrgAmbitions",
+        "ClientPurpose",
+        "ClientPurposeWrite",
         "TeleologyObjective",
         "TeleologyRow",
         "TeleologyMatrix",
@@ -12067,6 +12403,13 @@
       "title": "Review \u2014 PB-108, a client's applications"
     },
     {
+      "id": "rfc:reviews/pb-109-purpose-verdict.md",
+      "node_type": "Guardrail",
+      "pillar": null,
+      "source_file": ".agent-rfc/reviews/pb-109-purpose-verdict.md",
+      "title": "Review \u2014 PB-109, does it serve the purpose"
+    },
+    {
       "id": "rfc:reviews/pb-110-initiative-authoring.md",
       "node_type": "Guardrail",
       "pillar": null,
@@ -12548,6 +12891,7 @@
       "node_type": "CodebaseFile",
       "symbols": [
         "_model_unavailable",
+        "_for_each_value",
         "DraftedRowModel",
         "DraftResultModel",
         "_build_context",
@@ -12784,6 +13128,7 @@
         "InventoryEntry",
         "ApplicationRow",
         "PlatformRow",
+        "ClientPurposeRow",
         "CommentRow",
         "ConnectorConnectionRow",
         "ConnectorMappingRow",
@@ -13580,6 +13925,15 @@
       ]
     },
     {
+      "id": "services/api/migrations/versions/z200b0c1d2e3_client_purposes.py",
+      "language": "python",
+      "node_type": "CodebaseFile",
+      "symbols": [
+        "upgrade",
+        "downgrade"
+      ]
+    },
+    {
       "id": "services/api/models.py",
       "language": "python",
       "node_type": "CodebaseFile",
@@ -13662,7 +14016,9 @@
       "id": "services/api/org_themes.py",
       "language": "python",
       "node_type": "CodebaseFile",
-      "symbols": []
+      "symbols": [
+        "BusinessValue"
+      ]
     },
     {
       "id": "services/api/process_model_bpmn.py",
@@ -14138,6 +14494,49 @@
         "test_a_concept_in_use_names_the_step_as_it_is",
         "test_the_pdf_export_prints_the_name_and_not_what_it_would_do",
         "spy"
+      ]
+    },
+    {
+      "id": "services/api/tests/test_business_values.py",
+      "language": "python",
+      "node_type": "CodebaseFile",
+      "symbols": [
+        "client",
+        "eng",
+        "test_the_seven_values_are_the_owners",
+        "_goal_row",
+        "_gap_analysis",
+        "test_a_goal_can_name_it",
+        "test_an_initiative_can_name_it",
+        "test_an_initiative_cannot_name_an_eighth",
+        "test_an_initiative_that_names_none_is_saved_and_accepted",
+        "_asked_for",
+        "test_the_ai_is_asked_for_all_seven_in_words_it_can_read",
+        "test_a_drafted_goal_or_initiative_keeps_the_seven_and_drops_an_eighth",
+        "test_the_model_reads_a_goals_values_by_name",
+        "test_both_files_say_each_value_as_it_was_typed",
+        "test_right_to_left_text_is_in_the_sheet_as_typed",
+        "test_the_upgrade_changes_no_goal_and_no_initiative",
+        "_path",
+        "_read",
+        "_put",
+        "_write_purpose",
+        "_stored",
+        "test_a_purpose_nobody_wrote_is_not_an_empty_one",
+        "test_a_consultant_writes_the_purpose",
+        "test_the_purpose_is_rewritten_by_somebody_else",
+        "_join",
+        "test_the_same_purpose_again_writes_nothing",
+        "test_a_bad_purpose_is_refused_and_nothing_is_stored",
+        "test_the_longest_purpose_is_taken_whole",
+        "test_a_purpose_on_an_older_version_is_refused",
+        "test_a_purpose_that_is_gone_is_not_written_back",
+        "test_who_may_read_and_write_the_purpose",
+        "_typing",
+        "test_the_second_of_two_writes_is_told",
+        "test_a_write_that_was_taken_back_stops_nobody",
+        "test_the_purpose_goes_with_its_engagement",
+        "first"
       ]
     },
     {
@@ -15753,6 +16152,22 @@
         "__init__",
         "ensure_thesaurus_loaded",
         "query"
+      ]
+    },
+    {
+      "id": "services/api/verdicts_router.py",
+      "language": "python",
+      "node_type": "CodebaseFile",
+      "symbols": [
+        "_Camel",
+        "PurposeWrite",
+        "PurposeModel",
+        "_purpose_model",
+        "_changed_meanwhile",
+        "_write",
+        "get_purpose",
+        "put_purpose",
+        "_run"
       ]
     },
     {

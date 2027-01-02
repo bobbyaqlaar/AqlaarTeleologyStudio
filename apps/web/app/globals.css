@@ -71,6 +71,9 @@
   --color-org-cost: var(--org-cost);
   --color-org-cx: var(--org-cx);
   --color-org-ttm: var(--org-ttm);
+  --color-org-ix: var(--org-ix);
+  --color-org-risk: var(--org-risk);
+  --color-org-brand: var(--org-brand);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -165,6 +168,9 @@
   --org-cost: var(--gui-gold);
   --org-cx: var(--fn-customer-care);
   --org-ttm: var(--fn-it);
+  --org-ix: var(--fn-hr);
+  --org-risk: var(--fn-production);
+  --org-brand: var(--fn-products);
 }
 
 .dark {
@@ -247,6 +253,9 @@
   --org-cost: var(--gui-gold);
   --org-cx: var(--fn-customer-care);
   --org-ttm: var(--fn-it);
+  --org-ix: var(--fn-hr);
+  --org-risk: var(--fn-production);
+  --org-brand: var(--fn-products);
 }
 
 .bg-fn-sales { background-color: var(--fn-sales); }
@@ -263,16 +272,18 @@
 
 .bg-org-revenue-surface { background-color: color-mix(in oklch, var(--org-revenue) 15%, transparent); }
 .border-org-revenue { border-color: color-mix(in oklch, var(--org-revenue) 30%, transparent); }
-.text-org-revenue { color: var(--org-revenue); }
 .bg-org-cost-surface { background-color: color-mix(in oklch, var(--org-cost) 15%, transparent); }
 .border-org-cost { border-color: color-mix(in oklch, var(--org-cost) 30%, transparent); }
-.text-org-cost { color: var(--org-cost); }
 .bg-org-cx-surface { background-color: color-mix(in oklch, var(--org-cx) 15%, transparent); }
 .border-org-cx { border-color: color-mix(in oklch, var(--org-cx) 30%, transparent); }
-.text-org-cx { color: var(--org-cx); }
 .bg-org-ttm-surface { background-color: color-mix(in oklch, var(--org-ttm) 15%, transparent); }
 .border-org-ttm { border-color: color-mix(in oklch, var(--org-ttm) 30%, transparent); }
-.text-org-ttm { color: var(--org-ttm); }
+.bg-org-ix-surface { background-color: color-mix(in oklch, var(--org-ix) 15%, transparent); }
+.border-org-ix { border-color: color-mix(in oklch, var(--org-ix) 30%, transparent); }
+.bg-org-risk-surface { background-color: color-mix(in oklch, var(--org-risk) 15%, transparent); }
+.border-org-risk { border-color: color-mix(in oklch, var(--org-risk) 30%, transparent); }
+.bg-org-brand-surface { background-color: color-mix(in oklch, var(--org-brand) 15%, transparent); }
+.border-org-brand { border-color: color-mix(in oklch, var(--org-brand) 30%, transparent); }
 
 @layer base {
   * {

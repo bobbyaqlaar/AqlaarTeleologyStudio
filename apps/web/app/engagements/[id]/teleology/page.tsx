@@ -1,4 +1,5 @@
 import { AppShell } from "@/components/shell/app-shell";
+import { ClientPurposeSection } from "@/components/teleology/client-purpose-section";
 import { TeleologyWorkspace } from "@/components/teleology/teleology-workspace";
 import { firstLoadedStream } from "@/lib/constants/navigation";
 import { resolveStreamDisplay } from "@/lib/process/current-flow-model";
@@ -45,13 +46,16 @@ export default async function TeleologyPage({
       functionUnits={engagement.functionUnits}
       title="Target State"
     >
-      <TeleologyWorkspace
-        engagementId={engagement.id}
-        loadedStreams={loadedStreams}
-        streamDisplays={streamDisplays}
-        enterpriseFunctions={engagement.enterpriseFunctions}
-        functionUnits={engagement.functionUnits}
-      />
+      <div className="mx-auto max-w-[1600px] space-y-4">
+        <ClientPurposeSection engagementId={engagement.id} />
+        <TeleologyWorkspace
+          engagementId={engagement.id}
+          loadedStreams={loadedStreams}
+          streamDisplays={streamDisplays}
+          enterpriseFunctions={engagement.enterpriseFunctions}
+          functionUnits={engagement.functionUnits}
+        />
+      </div>
     </AppShell>
   );
 }

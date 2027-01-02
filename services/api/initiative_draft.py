@@ -100,10 +100,11 @@ def normalize_initiative_item(
     if horizon not in ("now", "next", "later"):
         horizon = "next"
 
+    impact = item.get("orgImpact") or {}
     org_impact = {
-        str(theme): str(value).strip()
-        for theme, value in (item.get("orgImpact") or {}).items()
-        if str(value).strip()
+        theme: text
+        for theme in ORG_THEMES
+        if (text := str(impact.get(theme) or "").strip())
     }
     name = str(item.get("name") or "").strip() or "Untitled initiative"
     return {

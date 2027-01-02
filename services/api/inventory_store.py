@@ -69,6 +69,7 @@ _Line = Annotated[str, Field(max_length=1000), AfterValidator(_one_line)]
 OneLine = Annotated[_Line, AfterValidator(_at_most(NAME_LENGTH))]
 Note = Annotated[_Line, AfterValidator(_at_most(NOTE_LENGTH))]
 Name = Annotated[OneLine, AfterValidator(_filled)]
+Sentence = Annotated[Note, AfterValidator(_filled)]
 
 
 #: One of the two lists. Every function that takes it works for both.

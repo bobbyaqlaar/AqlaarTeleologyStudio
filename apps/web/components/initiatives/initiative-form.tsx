@@ -1,7 +1,11 @@
 "use client";
 
-import { ORG_THEMES } from "@/lib/constants/org-themes";
-import type { InitiativeFields } from "@/lib/initiatives/initiative-form";
+import { BusinessValues } from "@/components/shared/business-values";
+import {
+  namedValues,
+  NO_VALUE_NAMED,
+  type InitiativeFields,
+} from "@/lib/initiatives/initiative-form";
 import type { InitiativeHorizon } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -149,29 +153,39 @@ export function InitiativeForm({
         />
         {applications}
         <fieldset className="space-y-2">
-          <legend className="text-sm font-medium">Expected effect</legend>
-          {ORG_THEMES.map((theme) => (
-            <div key={theme.id} className="space-y-1.5">
-              <Label
-                htmlFor={`initiative-${theme.id}`}
-                className="text-xs text-muted-foreground"
-              >
-                {theme.label}
-              </Label>
-              <Input
-                id={`initiative-${theme.id}`}
-                value={fields.orgImpact[theme.id] ?? ""}
-                onChange={(event) =>
-                  set({
-                    orgImpact: {
-                      ...fields.orgImpact,
-                      [theme.id]: event.target.value,
-                    },
-                  })
-                }
-              />
-            </div>
-          ))}
+          <legend className="text-sm font-medium">Business values</legend>
+          <p className="text-xs text-muted-foreground">
+            The effect you expect on each. Leave empty what it does not move.
+          </p>
+          <BusinessValues className="space-y-2">
+            {(theme) => (
+              <div key={theme.id} className="space-y-1.5">
+                <Label
+                  htmlFor={`initiative-${theme.id}`}
+                  className="text-xs text-muted-foreground"
+                >
+                  {theme.label}
+                </Label>
+                <Input
+                  id={`initiative-${theme.id}`}
+                  value={fields.orgImpact[theme.id] ?? ""}
+                  onChange={(event) =>
+                    set({
+                      orgImpact: {
+                        ...fields.orgImpact,
+                        [theme.id]: event.target.value,
+                      },
+                    })
+                  }
+                />
+              </div>
+            )}
+          </BusinessValues>
+          {namedValues(fields.orgImpact).length === 0 ? (
+            <p className="text-sm">
+              {NO_VALUE_NAMED}. You can still save and accept it.
+            </p>
+          ) : null}
         </fieldset>
         <div className="space-y-1.5">
           <Label htmlFor="initiative-gaps">Gaps it covers, one per line</Label>

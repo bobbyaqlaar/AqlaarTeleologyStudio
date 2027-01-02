@@ -31,6 +31,7 @@ from db_models import (
 )
 from initiative_draft import normalize_initiative_item
 from inventory_store import REMOVED, Note, named_ids, names
+from org_themes import OrgThemeId
 from scope import require_consultant, require_edit_unit
 from stream_ids import is_custom_stream_type
 from stream_scope import stream_is_enabled
@@ -121,7 +122,6 @@ class InitiativeModel(BaseModel):
 
 
 Horizon = Literal["now", "next", "later"]
-OrgThemeId = Literal["revenue", "cost", "cx", "ttm"]
 RequiredText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
 

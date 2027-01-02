@@ -1,4 +1,4 @@
-import { ORG_THEMES } from "@/lib/constants/org-themes";
+import { ORG_THEMES, type OrgThemeMeta } from "@/lib/constants/org-themes";
 import type {
   ApplicationEffect,
   Initiative,
@@ -64,6 +64,19 @@ export function fieldsFromInitiative(item: Initiative): InitiativeFields {
   };
 }
 
+/** The business values an initiative names, in their order. */
+export function namedValues(
+  orgImpact: Initiative["orgImpact"],
+): { value: OrgThemeMeta; effect: string }[] {
+  return ORG_THEMES.flatMap((value) => {
+    const effect = orgImpact[value.id]?.trim();
+    return effect ? [{ value, effect }] : [];
+  });
+}
+
+/** Said, and never enforced: it can be saved and accepted without one (PB-109). */
+export const NO_VALUE_NAMED = "No business value named";
+
 /** What a save sends: trimmed, with no empty line or theme. */
 export function fieldsToSave(fields: InitiativeFields): InitiativeFields {
   return {
@@ -74,9 +87,10 @@ export function fieldsToSave(fields: InitiativeFields): InitiativeFields {
       .map((line) => line.trim())
       .filter(Boolean),
     orgImpact: Object.fromEntries(
-      ORG_THEMES.map(({ id }) => [id, fields.orgImpact[id]?.trim()]).filter(
-        ([, text]) => text,
-      ),
+      namedValues(fields.orgImpact).map(({ value, effect }) => [
+        value.id,
+        effect,
+      ]),
     ),
     applications: fields.applications.map((item) => ({
       ...item,

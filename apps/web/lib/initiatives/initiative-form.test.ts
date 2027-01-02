@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { InitiativeCard } from "@/components/initiatives/initiative-card";
+import { InitiativeForm } from "@/components/initiatives/initiative-form";
 import { InitiativeLinkage } from "@/components/initiatives/initiative-linkage";
 import {
   blankFields,
@@ -14,7 +15,7 @@ import {
   NOTE_LENGTH,
   type InitiativeFields,
 } from "@/lib/initiatives/initiative-form";
-import type { Initiative } from "@/lib/types";
+import type { Initiative, OrgTheme } from "@/lib/types";
 
 // PB-110: what the initiative form sends, and when it counts as unsaved.
 
@@ -145,6 +146,61 @@ test("the card says what it replaces and changes, the detail says which part", (
   // Nothing is said where nothing was recorded.
   for (const shown of [card, detail]) {
     assert.doesNotMatch(shown({ ...stored, applications: [] }), /Replaces|Changes/);
+  }
+});
+
+// PB-109, typed by hand: what the card calls each value, in the list's order.
+const ON_THE_CARD: Record<OrgTheme, string> = {
+  revenue: "Rev",
+  cost: "Cost",
+  cx: "CX",
+  ttm: "TTM",
+  ix: "Internal - Experience",
+  risk: "Risk",
+  brand: "Brand",
+};
+const REMINDER = "No business value named";
+const form = (fields: InitiativeFields): string =>
+  renderToStaticMarkup(
+    createElement(InitiativeForm, {
+      title: "Edit initiative",
+      fields,
+      processes: [],
+      functions: [],
+      applications: null,
+      unsaved: false,
+      locked: false,
+      message: null,
+      onChange: none,
+      onSave: none,
+      onDiscard: none,
+    }),
+  );
+
+test("the card and the form say each of the seven values", () => {
+  const ids = Object.keys(ON_THE_CARD) as OrgTheme[];
+  for (const id of ids) {
+    const orgImpact = { [id]: "Calmer work" };
+    const shown = card({ ...stored, orgImpact });
+    assert.match(shown, new RegExp(`\\|${ON_THE_CARD[id]}:\\|+ Calmer work\\|`));
+    assert.ok(!shown.includes(REMINDER), id);
+    const typed = form({ ...opened, orgImpact });
+    assert.match(typed, new RegExp(`id="initiative-${id}"[^>]*value="Calmer work"`));
+    assert.ok(!typed.includes(REMINDER), id);
+    assert.deepEqual(edit({ orgImpact }), { orgImpact });
+  }
+  // Postgres gives the keys back in an order of its own.
+  const all = Object.fromEntries([...ids].reverse().map((id) => [id, `+${id}`]));
+  const order = [...card({ ...stored, orgImpact: all }).matchAll(/\+(\w+)/g)];
+  assert.deepEqual(order.map(([, id]) => id), ids);
+});
+
+test("an initiative that names no value says so, and can still be saved", () => {
+  for (const orgImpact of [{}, { cost: "" }, { ix: "  ", risk: "" }]) {
+    const fields = { ...opened, orgImpact };
+    assert.ok(card({ ...stored, orgImpact }).includes(`|${REMINDER}|`));
+    assert.ok(form(fields).includes(REMINDER));
+    assert.equal(missingFrom(fields), null);
   }
 });
 

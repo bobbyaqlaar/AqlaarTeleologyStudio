@@ -163,6 +163,22 @@ class PlatformRow(InventoryEntry, table=True):
     )
 
 
+class ClientPurposeRow(SQLModel, table=True):
+    """What the client is for (PB-109). No row means nobody has written it."""
+
+    __tablename__ = "client_purposes"
+
+    engagement_id: str = Field(
+        primary_key=True, foreign_key="engagements.id", ondelete="CASCADE"
+    )
+    statement: str
+    # Business value -> sentences. A value that is not in it was not named.
+    ambitions: dict = Field(sa_column=Column(JSONB, nullable=False))
+    updated_by_id: str
+    updated_by_name: str
+    updated_at: str
+
+
 class CommentRow(SQLModel, table=True):
     __tablename__ = "process_comments"
 

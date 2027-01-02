@@ -88,6 +88,9 @@ def test_unit_a_draft_removes_nothing_it_does_not_mention() -> None:
         "cost": ["Fewer credit notes"],
         "cx": ["One call"],
         "ttm": [],
+        "ix": [],
+        "risk": [],
+        "brand": [],
     }
 
 

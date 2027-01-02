@@ -17,7 +17,7 @@ from db_models import EngagementRow, TeleologyRowDB, ValueStreamRow
 from fastapi import APIRouter, Depends, HTTPException
 
 from membership import gate_engagement_access
-from org_themes import EMPTY_ORG
+from org_themes import EMPTY_ORG, ORG_THEMES
 from profiles import FUNCTION_UNIT_LIBRARY
 from pydantic import BaseModel, ConfigDict, Field
 from scope import require_edit_unit
@@ -189,8 +189,9 @@ def add_draft(row: TeleologyRowDB, drafted: dict) -> None:
     row.gaps = _beside(row.gaps, drafted.get("gaps"))
     row.ambitions = _beside(row.ambitions, drafted.get("ambitions"))
     themes = {**EMPTY_ORG, **(row.org_ambitions or {})}
-    for theme, texts in (drafted.get("orgAmbitions") or {}).items():
-        themes[theme] = _beside(themes.get(theme), texts)
+    ambitions = drafted.get("orgAmbitions") or {}
+    for theme in ORG_THEMES:
+        themes[theme] = _beside(themes[theme], ambitions.get(theme))
     row.org_ambitions = themes
 
 

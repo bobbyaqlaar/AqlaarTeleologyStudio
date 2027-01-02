@@ -61,6 +61,9 @@ def _teleology(user: str) -> dict:
                     "cost": [f"{MARK} Fewer manual steps"],
                     "cx": [f"{MARK} Fewer status calls"],
                     "ttm": [f"{MARK} Launch in weeks"],
+                    "ix": [f"{MARK} One sign-on for the teams"],
+                    "risk": [f"{MARK} An audit trail for each step"],
+                    "brand": [f"{MARK} Keep what was promised"],
                 },
             }
             for unit in [None, *units]
@@ -173,6 +176,9 @@ def _initiatives(user: str) -> dict:
                     "cost": f"{MARK} Less re-keying",
                     "cx": "",
                     "ttm": "",
+                    "ix": "",
+                    "risk": "",
+                    "brand": "",
                 },
                 "horizon": horizon,
             }

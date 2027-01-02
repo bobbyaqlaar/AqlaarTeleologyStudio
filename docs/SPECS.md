@@ -72,7 +72,7 @@ Note: PB-030 implemented ingest SHACL + class-field runtime gate; Fuseki-native 
 | **Streams** | Which journeys apply; baseline load per stream | Baseline TTL/BPMN from `data/baselines/{industry}/` |
 | **Process** | BPMN customization, function tags, the applications a step runs on | `process_states.bpmn_xml`, `element_meta` |
 | **Ontology** | OWL graph per stream, adding, editing and removing business concepts, BPMN links, thesaurus map, seed promote | Fuseki stream graph + `urn:ots:engagement:{id}:seeds` |
-| **Teleology** | Goals, gaps, ambitions vs org themes | `teleology_rows` |
+| **Teleology** | The client's purpose; goals, gaps and ambitions per process and function, and what each does for the seven business values | `client_purposes`, `teleology_rows` |
 | **Discovery** | Current vs desired alignment, evidence join | `GET /alignment/{eng}` |
 | **Solutions** | Stream-scoped options + cross-stream initiatives | `solution_options`, `initiatives` |
 | **Workshop** | Same-screen presenter over process → ontology → teleology | Reads process + Fuseki + teleology live |
@@ -104,7 +104,7 @@ Note: PB-030 implemented ingest SHACL + class-field runtime gate; Fuseki-native 
 | Scope | `/engagements/[id]` | scope directory workspace | `engagements`, profiles |
 | Process | `…/streams/[stream]/process` | `process-unified-workspace` (Steps default + BPMN tab), `process-model-workspace`, `bpmn-editor`, `function-tag-panel` | `process`, `process-model`, `gaps` |
 | Ontology | `…/streams/[stream]/ontology` | `owl-graph-viewer`, `add-concept-panel`, `owl-class-panel`, `thesaurus-panel`, `ai-link-suggestions-panel` | `ontology` (Fuseki) |
-| Teleology | `/engagements/[id]/teleology` | `teleology-workspace`, matrix + drill-down | `teleology` |
+| Teleology | `/engagements/[id]/teleology` | `client-purpose-section`, `client-purpose-dialog`; `teleology-workspace`, matrix + drill-down | `verdicts`, `teleology` |
 | Reality | `/engagements/[id]/reality` | `reality-workspace` three-pane compare | `reality`, `alignment` |
 | Alignment | `/engagements/[id]/alignment` | `alignment-heatmap`, `solution-option-card` | `alignment`, `agents/bridge-gaps` |
 | Initiatives | `/engagements/[id]/initiatives` | `initiative-card`, `initiative-form`, `initiative-applications`, `initiative-linkage` | `agents/draft-initiatives`, `solutions`, `inventory` |
@@ -129,6 +129,7 @@ Note: PB-030 implemented ingest SHACL + class-field runtime gate; Fuseki-native 
 | `inventory_router` | `/api/v1/inventory` | Postgres `applications` and `platforms`; every member reads, consultants add, edit and remove; also sends the vendor suggestions a client does not have yet |
 | `ontology_router` | `/api/v1/ontology` | Fuseki SPARQL; baseline TTL from disk; `POST` / `PATCH …/classes` add and edit a business concept, `POST …/classes/remove` removes one |
 | `teleology_router` | `/api/v1/teleology` | Postgres matrix |
+| `verdicts_router` | `/api/v1/verdicts` | Postgres `client_purposes`: `GET` and `PUT …/{id}/purpose`. Every member reads, consultants write; `null` when nobody has written it |
 | `comments_router` | `/api/v1/comments` | Postgres threads |
 | `gaps_router` | `/api/v1/gaps` | Postgres process + Fuseki labels + `llm.py` |
 | `agents_router` | `/api/v1/agents` | Postgres + Fuseki context + `llm.py` |
@@ -227,6 +228,7 @@ Host Postgres publishes **`5434`**. If another local stack already binds that po
 | `process_states` | First visit to a process, BPMN save, element tag, connector apply, AI tag accept | Process UI, gaps, agents, alignment |
 | `applications` | Applications screen, tagging a step, the initiative form, the migration that made the table | Applications screen, every reader of step tags (`inventory_store.with_names`), initiatives and both handoff files (`inventory_store.names`) |
 | `platforms` | Platforms screen | Platforms screen, Applications screen |
+| `client_purposes` | *Edit purpose* on Target State | Target State |
 | `teleology_rows` | First visit to the goals, consultant edit, agent draft, option accept | Teleology, alignment, review |
 | `process_comments` | Workshop parking lot, process comments | Review queue |
 | `solution_options` / `initiatives` | Bridge-gaps / draft-initiatives agents; initiatives also by hand (`edited_by_person`) | Alignment, initiatives, review |
@@ -242,6 +244,10 @@ Host Postgres publishes **`5434`**. If another local stack already binds that po
 `initiatives.applications` is a list of `{applicationId, effect, note}`: what the initiative `replaces` or `changes`, and which features when it is not all of it. An application is in it once. Only people write it, in the create and edit routes; a model's draft never does. The ids go through the same check and share lock as a step's (`inventory_store.named_ids`). Replies add the name it has now. An application that an initiative names, whatever its status, cannot be removed.
 
 `platforms` is a second list with the same columns, rules and routes; only consultants add to it, and nothing is suggested, so every id is `plat-<random>`. `applications.platform_ids` holds what an application runs on, sorted, each once; empty means *not known*. Saving it takes a share lock on each platform (`inventory_store.platform_ids`), and a removal locks the platform before it looks for uses, so a platform that an application runs on cannot be removed: 409 lists the applications. One product can be in both lists, as two entries. Steps and initiatives name applications only. Platforms are in no exported file and no AI prompt.
+
+**Business values (PB-109).** What a goal, the purpose or an initiative can serve. `services/api/org_themes.py` is the one list: Revenue (`revenue`), Cost (`cost`), Customer experience (`cx`), Time to market (`ttm`), and three under the word *Internal*: Internal - Experience (`ix`, the client's own people and their systems, not their customers), Enterprise risk management (`risk`) and Brand enhancement (`brand`). The request types, the AI answers' shape, the prompts and the labels in both handoff files come from it; `lib/constants/org-themes.ts` adds the colours, and `org-themes.test.ts` parses the Python list and fails when the two differ. A value that a stored goal or initiative does not hold reads as nothing stated, so none was changed when the list grew from four to seven. A value that a model makes up is dropped. An initiative that names none reads *No business value named* on its card and form; it can be saved and accepted.
+
+`client_purposes` holds at most one row for an engagement: `statement`, the values something was said about, and who wrote it last and when. No row means *nobody has written it*. The statement is one paragraph, each value has at most 20 sentences, and each text at most 500 characters. A save sends the `updatedAt` it opened, or `null` when there was none, and gets 409 when it is no longer that one. It can be rewritten, not emptied. A change writes `purpose.edited` to the audit trail with the names of the fields, not their text; saving the same again writes nothing. It needs no approval, and it is in no exported file and no AI prompt yet.
 
 ### 4.2 Fuseki (semantic truth)
 

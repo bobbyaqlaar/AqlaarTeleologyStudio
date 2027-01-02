@@ -55,6 +55,7 @@ from inventory_store import entries, suggestions, with_names
 from initiative_draft import deterministic_initiatives, normalize_initiative_item
 from llm import LlmUnavailable, generate_json
 from models import RunDueResponseModel, RunDueResultModel
+from org_themes import BUSINESS_VALUES, ORG_THEMES, VALUES_IN_WORDS
 from process_router import ProcessStateModel, locked_state
 from pydantic import BaseModel, ConfigDict, Field
 from scope import ConsultantDep
@@ -89,6 +90,17 @@ def _model_unavailable(step: str, cause: LlmUnavailable) -> HTTPException:
 
 STRING_LIST = {"type": "array", "items": {"type": "string"}}
 
+
+def _for_each_value(answer: dict) -> dict:
+    """The schema of an object with one `answer` for each business value."""
+    return {
+        "type": "object",
+        "properties": {theme: answer for theme in ORG_THEMES},
+        "required": list(ORG_THEMES),
+        "additionalProperties": False,
+    }
+
+
 DRAFT_SCHEMA = {
     "type": "object",
     "properties": {
@@ -101,17 +113,7 @@ DRAFT_SCHEMA = {
                     "goals": STRING_LIST,
                     "gaps": STRING_LIST,
                     "ambitions": STRING_LIST,
-                    "orgAmbitions": {
-                        "type": "object",
-                        "properties": {
-                            "revenue": STRING_LIST,
-                            "cost": STRING_LIST,
-                            "cx": STRING_LIST,
-                            "ttm": STRING_LIST,
-                        },
-                        "required": ["revenue", "cost", "cx", "ttm"],
-                        "additionalProperties": False,
-                    },
+                    "orgAmbitions": _for_each_value(STRING_LIST),
                 },
                 "required": [
                     "functionUnit",
@@ -128,14 +130,16 @@ DRAFT_SCHEMA = {
     "additionalProperties": False,
 }
 
-SYSTEM_PROMPT = """You are a transformation consultant's drafting agent. \
+SYSTEM_PROMPT = f"""You are a transformation consultant's drafting agent. \
 From the current state of a client's value-stream process map — steps, \
 owning function units, enterprise systems, live values imported from those \
 systems, and stakeholder workshop comments — draft the teleology matrix: \
 what the client is trying to achieve (goals), what blocks them today \
-(gaps), and what they should pursue (ambitions), plus organization-level \
-ambitions across revenue / cost / customer experience (cx) / time-to-market \
-(ttm) themes.
+(gaps), and what they should pursue (ambitions), plus ambitions for each \
+business value (orgAmbitions).
+
+Business values:
+{VALUES_IN_WORDS}
 
 Rules:
 - One row with functionUnit null (stream-wide), plus one row per function \
@@ -143,6 +147,7 @@ unit that appears in the process map (use the exact ids given).
 - 2-4 items per list; each one concrete, workshop-ready, grounded in the \
 provided evidence (name specific steps, systems, or comment themes — no \
 generic filler).
+- A business value that the evidence says nothing about gets an empty list.
 - Gaps must reflect real signals: untagged steps, steps with no owning \
 system, unresolved comments, conflicting imported values.
 - These are DRAFTS for human verification, not final answers."""
@@ -431,7 +436,7 @@ OPTIONS_SCHEMA = {
 
 BRIDGE_SYSTEM_PROMPT = """You are a transformation consultant's gap-bridging \
 agent. You are given the alignment picture for ONE value stream: the target \
-teleology (goals, ambitions, org-theme ambitions per function unit), the \
+teleology (goals, ambitions, business values per function unit), the \
 client's stated gaps, and the current-state evidence (process steps with \
 function/system tags, ontology classes and their links, unresolved \
 stakeholder comments, and a computed alignment score with its breakdown).
@@ -487,16 +492,13 @@ def _serialize_stream_alignment(stream: AlignmentStreamModel) -> str:
             lines.append(f"  stated gaps: {'; '.join(unit.gaps)}")
         if unit.ambitions:
             lines.append(f"  ambitions: {'; '.join(unit.ambitions)}")
-        themes = {
-            theme: values
-            for theme, values in (unit.org_ambitions or {}).items()
-            if values
-        }
-        if themes:
-            lines.append(
-                "  org themes: "
-                + " | ".join(f"{t}: {'; '.join(v)}" for t, v in themes.items())
-            )
+        named = [
+            f"{value.label}: {'; '.join(said)}"
+            for value in BUSINESS_VALUES
+            if (said := unit.org_ambitions.get(value.id))
+        ]
+        if named:
+            lines.append("  business values: " + " | ".join(named))
         lines.append(
             f"  evidence: {ev.step_count} steps ({ev.steps_with_systems} with "
             f"systems: {', '.join(ev.systems) or 'none'}), "
@@ -669,17 +671,7 @@ INITIATIVES_SCHEMA = {
                         },
                     },
                     "consolidates": {"type": "array", "items": {"type": "string"}},
-                    "orgImpact": {
-                        "type": "object",
-                        "properties": {
-                            "revenue": {"type": "string"},
-                            "cost": {"type": "string"},
-                            "cx": {"type": "string"},
-                            "ttm": {"type": "string"},
-                        },
-                        "required": ["revenue", "cost", "cx", "ttm"],
-                        "additionalProperties": False,
-                    },
+                    "orgImpact": _for_each_value({"type": "string"}),
                     "horizon": {"type": "string", "enum": ["now", "next", "later"]},
                 },
                 "required": [
@@ -719,12 +711,15 @@ short phrase) and the exact step names / ontology class labels it connects. \
 This is how the initiative "links the streams together" — be specific.
 - consolidates: which stated gaps or existing option titles (verbatim \
 strings from the input) this initiative absorbs or supersedes.
-- orgImpact: one sentence per theme (revenue / cost / cx / ttm); empty \
-string when no meaningful impact.
+- orgImpact: one sentence per business value (listed below); empty string \
+when no meaningful impact.
 - horizon: now (start immediately), next (this year), later (foundational, \
 sequence after prerequisites).
 - narrative: 2-4 sentences a stakeholder executive would understand.
-- These are DRAFTS for the consultant to accept or dismiss."""
+- These are DRAFTS for the consultant to accept or dismiss.
+
+Business values:
+{VALUES_IN_WORDS}"""
 
 
 class InitiativesResultModel(BaseModel):

@@ -17,10 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { ScoreBadge } from "@/components/alignment/score-badge";
 import { cn } from "@/lib/utils";
 
-const THEMES = ORG_THEMES.map((theme) => ({
-  id: theme.id,
-  label: theme.shortLabel,
-}));
+const INTERNAL = ORG_THEMES.filter((theme) => theme.internal);
 
 const STATUS_VARIANT: Record<
   string,
@@ -81,23 +78,53 @@ export function AlignmentHeatmap({
   return (
     <div className="overflow-hidden rounded-lg border border-border">
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[860px] text-left text-sm">
+        <table className="w-full min-w-[1000px] text-left text-sm">
           <thead className="border-b border-border bg-muted/30 text-xs uppercase tracking-wide text-muted-foreground">
             <tr>
-              <th className="px-3 py-2 font-medium">Scope</th>
-              <th className="px-3 py-2 font-medium">Capture completeness</th>
-              <th className="px-3 py-2 font-medium">Target</th>
-              <th className="px-3 py-2 font-medium">Reality</th>
-              {THEMES.map((theme) => (
+              {["Scope", "Capture completeness", "Target", "Reality"].map(
+                (name) => (
+                  <th key={name} rowSpan={2} className="px-3 py-2 font-medium">
+                    {name}
+                  </th>
+                ),
+              )}
+              {ORG_THEMES.filter((theme) => !theme.internal).map((theme) => (
                 <th
                   key={theme.id}
+                  rowSpan={2}
+                  title={theme.label}
                   className="px-2 py-2 text-center font-medium"
                 >
-                  {theme.label}
+                  {theme.shortLabel}
                 </th>
               ))}
-              <th className="px-3 py-2 font-medium">Status</th>
-              <th className="px-3 py-2 font-medium" aria-label="Select row" />
+              <th
+                colSpan={INTERNAL.length}
+                scope="colgroup"
+                className="px-2 pt-2 text-center font-medium"
+              >
+                Internal
+              </th>
+              <th rowSpan={2} className="px-3 py-2 font-medium">
+                Status
+              </th>
+              <th
+                rowSpan={2}
+                className="px-3 py-2 font-medium"
+                aria-label="Select row"
+              />
+            </tr>
+            <tr>
+              {INTERNAL.map((theme) => (
+                <th
+                  key={theme.id}
+                  title={theme.label}
+                  className="px-2 pb-2 text-center font-medium"
+                >
+                  {/* "Internal" is the heading above. */}
+                  {theme.shortLabel.replace("Internal - ", "")}
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>
@@ -166,7 +193,7 @@ export function AlignmentHeatmap({
                       </span>
                     ) : null}
                   </td>
-                  {THEMES.map((theme) => (
+                  {ORG_THEMES.map((theme) => (
                     <td key={theme.id} className="px-2 py-2.5 text-center">
                       {themeCell(unit.orgAmbitions[theme.id]?.length ?? 0)}
                     </td>

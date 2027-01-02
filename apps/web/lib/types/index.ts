@@ -457,13 +457,31 @@ export interface InitializeGraphResult {
   tripleCount: number;
 }
 
-export type OrgTheme = "revenue" | "cost" | "cx" | "ttm";
+/** A business value (PB-109). `lib/constants/org-themes.ts` names them. */
+export type OrgTheme =
+  | "revenue"
+  | "cost"
+  | "cx"
+  | "ttm"
+  | "ix"
+  | "risk"
+  | "brand";
 
-export interface OrgAmbitions {
-  revenue: string[];
-  cost: string[];
-  cx: string[];
-  ttm: string[];
+export type OrgAmbitions = Record<OrgTheme, string[]>;
+
+/** What the client is for, and what it wants for each business value. */
+export interface ClientPurpose {
+  statement: string;
+  ambitions: OrgAmbitions;
+  /** The name of whoever wrote it last. */
+  updatedBy: string;
+  updatedAt: string;
+}
+
+export interface ClientPurposeWrite
+  extends Pick<ClientPurpose, "statement" | "ambitions"> {
+  /** The `updatedAt` that was opened, or null when there was no purpose. */
+  expectedUpdatedAt: string | null;
 }
 
 /** Measurable Target State objective (PB-090). */

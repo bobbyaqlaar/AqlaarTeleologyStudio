@@ -281,11 +281,22 @@ Sidebar **Ontology (OWL)** for the active stream.
 
 ## 6. Consultant — teleology capture
 
+**The client's purpose** is the first section of the page: why the client is in business, and what it wants for each
+business value. Everyone on the engagement reads it; a consultant writes it.
+
+1. Click **Edit purpose**. Write one paragraph of at most 500 characters.
+2. Add what the client wants for a business value, one ambition per line. All of them are optional.
+3. Click **Save purpose**. The page shows who changed it last, and when.
+
+If someone else changed it while you were typing, the save is refused and your text stays: copy what you need, close
+the window, and open it again. The purpose needs no approval. It can be rewritten, not emptied. Goals you are editing on the same page are not
+touched.
+
 1. Sidebar **Teleology** (or **Continue to teleology** from ontology).
 2. Select stream row or function drill-down.
-3. Add **goals**, **gaps**, **ambitions**; map to org themes (revenue, cost, CX, TTM).
+3. Add **goals**, **gaps**, **ambitions**. Under **Business values**, say what this should do for Revenue, Cost, Customer experience and Time to market, and, under *Internal*, for Internal - Experience (the client's own people and their systems), Enterprise risk management and Brand enhancement. Leave empty what it does not serve.
 4. **Save row** after edits.
-5. Optional: **Draft with AI** — agent drafts from tagged process + ontology + comments. Drafted objectives, gaps, ambitions and org themes are added below the ones already there; objectives come without a measure. Remove the ones you do not want. Unsaved changes in the editor are saved before a draft, a submit, an added row, a move to another row or stream, or a link to another page; if they cannot be saved, nothing else happens and the page says why. The browser's Back saves too, but cannot tell you if that fails. On reload or close the browser asks first. **Add an item with + before you leave: text still in an “Add…” box is not saved.**
+5. Optional: **Draft with AI** — agent drafts from tagged process + ontology + comments. Drafted objectives, gaps, ambitions and business values are added below the ones already there; objectives come without a measure. Remove the ones you do not want. Unsaved changes in the editor are saved before a draft, a submit, an added row, a move to another row or stream, or a link to another page; if they cannot be saved, nothing else happens and the page says why. The browser's Back saves too, but cannot tell you if that fails. On reload or close the browser asks first. **Add an item with + before you leave: text still in an “Add…” box is not saved.**
 6. **Submit for review** when ready — status becomes *in review*.
 
 **View alignment** CTA jumps to the alignment heatmap.
@@ -323,12 +334,14 @@ Accepted options surface in **Review**.
 **Write one by hand** (one loaded process is enough):
 
 1. Click **New initiative**. A name and at least one process are required; the
-   summary, timing, functions, applications, expected effect and the gaps it covers are optional.
+   summary, timing, functions, applications, business values and the gaps it covers are optional.
 2. To say "build this instead of that", use **Add application…**: one of the client's applications, a suggestion, or
    **Another application…** to type a name. Then choose **Replaces** or **Changes**, and under **What changes** write
    which features, if it is not all of it. A name you type joins the client's list (§ 3.5) at once, also if you
    discard the form.
-3. Click **Save initiative**. The card reads *Written by hand*.
+3. Under **Business values**, write the effect you expect on each. An initiative with none says *No business value
+   named*, here and on its card. That is a reminder: you can save and accept it.
+4. Click **Save initiative**. The card reads *Written by hand*.
 
 **Edit a draft** with **Edit** on its card. An accepted or dismissed initiative has
 no Edit: click **Return to draft** or **Restore** first. If someone else changed it

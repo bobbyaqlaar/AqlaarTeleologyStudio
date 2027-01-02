@@ -38,7 +38,7 @@ from export_router import TABLE_STYLE, watermark_and_footer
 from initiative_draft import _stream_label, _unit_label
 from inventory_store import REMOVED, names
 from membership import gate_engagement_access
-from org_themes import ORG_THEMES
+from org_themes import BUSINESS_VALUES, ORG_THEMES
 from stream_ids import STREAM_TYPES
 from stream_scope import loaded_in_scope, stream_is_enabled
 
@@ -50,13 +50,6 @@ router = APIRouter(
 
 HORIZONS = ("now", "next", "later")
 EFFECTS = ("replaces", "changes")  # of an initiative on an application
-# As apps/web/lib/constants/org-themes.ts names them on screen.
-THEME_LABELS = {
-    "revenue": "Revenue",
-    "cost": "Cost",
-    "cx": "Customer experience",
-    "ttm": "Time to market",
-}
 
 _styles = getSampleStyleSheet()
 _body = _styles["BodyText"]
@@ -235,11 +228,11 @@ def _objective(item: dict) -> str:
 def _themes(themes: dict) -> list[str]:
     """`{"cost": ["a"]}` on a goal row, `{"cost": "a"}` on an initiative."""
     lines = []
-    for theme in ORG_THEMES:
-        value = themes.get(theme)
+    for theme in BUSINESS_VALUES:
+        value = themes.get(theme.id)
         said = "; ".join(map(str, value)) if isinstance(value, list) else value
         if said:
-            lines.append(f"{THEME_LABELS[theme]}: {said}")
+            lines.append(f"{theme.label}: {said}")
     return lines
 
 
@@ -444,7 +437,7 @@ def initiative_sheet(engagement_id: str, actor: Actor = Depends(get_actor)) -> R
             "Functions",
             "Combines options",
             *(effect.title() for effect in EFFECTS),
-            *(THEME_LABELS[theme] for theme in ORG_THEMES),
+            *(theme.label for theme in BUSINESS_VALUES),
             "Origin",
         ]
     )

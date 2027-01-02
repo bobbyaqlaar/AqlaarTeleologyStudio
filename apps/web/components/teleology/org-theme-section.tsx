@@ -2,6 +2,7 @@
 
 import { ORG_THEMES } from "@/lib/constants/org-themes";
 import type { OrgAmbitions } from "@/lib/types";
+import { BusinessValues } from "@/components/shared/business-values";
 import { StringListField } from "@/components/teleology/string-list-field";
 import { cn } from "@/lib/utils";
 
@@ -20,15 +21,15 @@ export function OrgThemeSection({
     <div className="space-y-4">
       <div>
         <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-          Organizational themes
+          Business values
         </p>
         <p className="text-xs text-muted-foreground">
-          Link ambitions to revenue, cost, customer experience, and time-to-market.
+          What this should do for each of them.
         </p>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        {ORG_THEMES.map((theme) => (
+      <BusinessValues className="grid gap-4 lg:grid-cols-2">
+        {(theme) => (
           <div
             key={theme.id}
             className={cn(
@@ -42,7 +43,7 @@ export function OrgThemeSection({
               description={theme.description}
               items={orgAmbitions[theme.id]}
               disabled={disabled}
-              placeholder={`${theme.shortLabel} ambition…`}
+              placeholder="Add one…"
               onChange={(items) =>
                 onChange({
                   ...orgAmbitions,
@@ -51,8 +52,8 @@ export function OrgThemeSection({
               }
             />
           </div>
-        ))}
-      </div>
+        )}
+      </BusinessValues>
     </div>
   );
 }
@@ -68,7 +69,7 @@ export function OrgThemeSummary({
 
   if (active.length === 0) {
     return (
-      <span className="text-xs text-muted-foreground">No themes linked</span>
+      <span className="text-xs text-muted-foreground">None named</span>
     );
   }
 

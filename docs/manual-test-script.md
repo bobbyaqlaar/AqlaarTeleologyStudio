@@ -111,6 +111,8 @@ then discovers process, ontology, and teleology on that engagement
       then click **Draft initiatives with AI**: both your initiatives are still
       there, the edited one with your text. **Accept** one: it has no **Edit**
       until **Return to draft**.
+- [ ] In the initiative form, leave **Business values** empty (PB-109): the form and, after saving, the card say *No
+      business value named*. **Accept** works all the same.
 - [ ] In the initiative form, **Add application…** → **Salesforce** (PB-108): Save asks whether it replaces or
       changes it. Choose **Replaces**, save: the card reads *Replaces: Salesforce*. In
       **Settings & Governance → Applications**, **Remove** Salesforce: refused, and the answer names the initiative.
@@ -142,7 +144,16 @@ then discovers process, ontology, and teleology on that engagement
 - [ ] As a **Stakeholder**: no **Add business concept** and no **Remove concept**.
 
 ### 4.6 Teleology
-- [ ] Go to `/engagements/<id>/teleology`.
+- [ ] Go to `/engagements/<id>/teleology`. The first section is **The client's purpose**: *Nobody has written it yet*
+      (PB-109).
+- [ ] Type a gap in the goal editor, do not save. Click **Edit purpose** → **Save purpose**: *Write the purpose
+      first.* Write one sentence, and two lines under **Enterprise risk management** → **Save purpose**: the page shows
+      only that value, your name and the time. The gap is still in the editor.
+- [ ] Open **Edit purpose** in two windows. Save in one, then in the other: refused with the name of who changed it,
+      and the text stays.
+- [ ] As a stakeholder on the engagement: the purpose is there, **Edit purpose** is not.
+- [ ] In the goal editor, **Business values** has four, then **Internal** with three. Add one under **Brand
+      enhancement** and save: the table shows *Brand · 1*. **Gap Analysis** has three columns under *Internal*.
 - [ ] The O2C stream row is auto-created and selected.
 - [ ] Type a goal in "Add goal…" and press Enter → item appears in the list.
 - [ ] Click **Save row** → *"Teleology row saved."*

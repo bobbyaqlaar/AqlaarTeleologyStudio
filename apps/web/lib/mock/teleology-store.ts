@@ -11,6 +11,9 @@ const emptyOrgAmbitions = (): OrgAmbitions => ({
   cost: [],
   cx: [],
   ttm: [],
+  ix: [],
+  risk: [],
+  brand: [],
 });
 
 function rowKey(
@@ -78,6 +81,7 @@ const seedRows: TeleologyRow[] = [
       "Automated dunning with CX-safe messaging",
     ],
     orgAmbitions: {
+      ...emptyOrgAmbitions(),
       revenue: ["Increase repeat purchase rate on key accounts"],
       cost: ["Cut days sales outstanding by 15 days"],
       cx: ["Proactive order status notifications"],
@@ -91,6 +95,7 @@ const seedRows: TeleologyRow[] = [
     gaps: ["Credit policy rules live in spreadsheets"],
     ambitions: ["Real-time credit exposure dashboard"],
     orgAmbitions: {
+      ...emptyOrgAmbitions(),
       revenue: [],
       cost: ["Reduce manual credit review hours by 40%"],
       cx: [],
@@ -104,6 +109,7 @@ const seedRows: TeleologyRow[] = [
     gaps: ["Inventory allocation conflicts across channels"],
     ambitions: ["Unified allocation engine across DCs"],
     orgAmbitions: {
+      ...emptyOrgAmbitions(),
       revenue: [],
       cost: ["Lower expedite shipping spend"],
       cx: ["Same-day status on fulfillment exceptions"],

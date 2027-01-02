@@ -41,6 +41,7 @@ from profiles_router import router as profiles_router
 from reality_router import router as reality_router
 from solutions_router import router as solutions_router
 from teleology_router import router as teleology_router
+from verdicts_router import router as verdicts_router
 
 fuseki = FusekiClient()
 
@@ -102,6 +103,7 @@ app.include_router(inventory_router)
 app.include_router(gaps_router)
 app.include_router(comments_router)
 app.include_router(teleology_router)
+app.include_router(verdicts_router)
 app.include_router(audit_router)
 app.include_router(export_router)
 app.include_router(handoff_router)

@@ -74,7 +74,7 @@ export function TeleologyMatrixTable({
               <th className="px-3 py-2 font-medium">Objectives</th>
               <th className="px-3 py-2 font-medium">Gaps</th>
               <th className="px-3 py-2 font-medium">Ambitions</th>
-              <th className="px-3 py-2 font-medium">Org themes</th>
+              <th className="px-3 py-2 font-medium">Business values</th>
               <th className="px-3 py-2 font-medium">Status</th>
               <th className="px-3 py-2 font-medium" aria-label="Select row" />
             </tr>

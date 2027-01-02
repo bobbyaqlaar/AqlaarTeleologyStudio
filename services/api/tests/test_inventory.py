@@ -40,7 +40,8 @@ VENDORS = {
 }
 BEFORE = "v160d6e7f8a9"
 TABLE_MADE = "w170e7f8a9b0"  # slice A
-ON_INITIATIVES = "x180f8a9b0c1"  # slice B; the next one adds platforms
+ON_INITIATIVES = "x180f8a9b0c1"  # slice B
+PLATFORMS_TOO = "y190a9b0c1d2"  # slice C
 STREAM = "o2c"
 NAMES = {"Task_1": "Capture order", "Task_2": "Approve & bill"}
 
@@ -415,9 +416,10 @@ def test_an_application_there_already_has_no_known_platform(eng: Engagement) -> 
         before = _digest("alembic_version")
         kept = eng.stored()
         assert "platform_ids" not in kept[own["id"]]
+        command.upgrade(config, PLATFORMS_TOO)
+        after = _digest("alembic_version", "applications", "platforms")
     finally:
         command.upgrade(config, "head")
-    after = _digest("alembic_version", "applications", "platforms")
     assert after == {t: d for t, d in before.items() if t != "applications"}
     assert eng.stored() == {own["id"]: {**kept[own["id"]], "platform_ids": []}}
     listed = eng.listed()

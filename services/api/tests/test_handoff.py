@@ -353,6 +353,9 @@ def test_the_sheet_has_one_line_for_each_accepted_initiative(eng) -> None:
         "Cost": "",
         "Customer experience": "",
         "Time to market": "'-3 weeks",
+        "Internal - Experience": "",
+        "Enterprise risk management": "",
+        "Brand enhancement": "",
         "Origin": "Written by hand",
     }
     assert (second["Initiative"], second["Horizon"]) == ("Later one", "Later")
