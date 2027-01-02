@@ -298,7 +298,7 @@ production suite).
 - Siblings looked for: every reader and writer of applications uses the shared functions; a function that owns a platform
   counts as used; deleting an engagement takes its platforms with it, and no other engagement's.
 - The whole API suite ran in one process, so the files that load the API modules again ran before this slice's tests, as on CI.
-- Known and left, older than PB-108: in a low window the top of the workshop's step is cut off and cannot be scrolled to.
+- Known and left, older than PB-108: in a low window the top of the workshop's step is cut off and cannot be scrolled to (filed afterwards as PB-177).
 
 ## Sign-off
 
