@@ -2,9 +2,9 @@
 
 **Date:** 2027-01-02
 **Branch:** `main`
-**HEAD:** the commit that carries this file (documents only: what slice C's push settled, and PB-177 filed).
-Before it: `fc63a14` (PB-108 slice C, a client's platforms and what an application runs on), `6ae76e7` (PB-108 slice B, what an initiative replaces or changes), `86d4d6c` (the owner's: CI runs AgentSmith 4.1.4), `e89f6cf` (four of slice A's tests, repaired for CI), `8ebd28a` (PB-108 slice A, a client's applications), `12d7173` (PB-171, PB-172, PB-175 and PB-176, four API defects found while recording the demo), `93f4733` (PB-170, PB-173 and PB-174, three screen defects), `9de006a` (PB-140, a template pack is cloned into an engagement), `dfdf477` and `058783f` (AgentSmith 4.1.3), `ad4af1d` (PB-105, step 7 signs off and hands off), `52fce62` (PB-157, the demo users keep their ids), `ab1e20c` (PB-166, a row is reached only through its own engagement), `0415da8` (PB-165, two writes at once), `fefda49` (PB-164, two first visits at once), `9a986b8` (PB-156, removing a business concept), `47a641b` (PB-160, the picker hides people after 12 months), `8f08b72` (PB-163, test databases of their own), `1ab3479` (PB-139, the participants screen), `8faf320` (PB-155, the stored data model), `747bdb6` (plan S16, adding a business concept), `8e17820` (PB-110, initiatives by hand), `35a5bb0` (PB-126, the curated alignments), `adc346a` (PB-154, a deploy needs the web CI), `73db057` (PB-153, the deploy switch), `bfad28b` (PB-152, the signed-out deep link), `a3804e2` (PB-113, the type errors and the production build), `2c17ef7` (PB-151, the sign-in tests), `158a329` (PB-150, the message beside the buttons), `a8d17e4` (PB-149, leaving saves too), `ad3a716` (the sample client is Zenith Tech), `2ec1310` (PB-148, every action saves first), `965a042` (PB-147 and PB-144, the open editor), `b488af9` (PB-146, the rest of the row), `1052ebd` (PB-143, objectives), `0da9728` (PB-142, e2e), `36dc57e` (PB-141), `146cc00` (PB-129).
-**Remote:** `origin/main` was at `fc63a14` when this was written (read after `git fetch`, 2027-01-02).
+**HEAD:** the commit that carries this file (documents only: PB-109's design, approved by the owner on 2027-01-02).
+Before it: `d393b2c` (documents only: what slice C's push settled, and PB-177 filed), `fc63a14` (PB-108 slice C, a client's platforms and what an application runs on), `6ae76e7` (PB-108 slice B, what an initiative replaces or changes), `86d4d6c` (the owner's: CI runs AgentSmith 4.1.4), `e89f6cf` (four of slice A's tests, repaired for CI), `8ebd28a` (PB-108 slice A, a client's applications), `12d7173` (PB-171, PB-172, PB-175 and PB-176, four API defects found while recording the demo), `93f4733` (PB-170, PB-173 and PB-174, three screen defects), `9de006a` (PB-140, a template pack is cloned into an engagement), `dfdf477` and `058783f` (AgentSmith 4.1.3), `ad4af1d` (PB-105, step 7 signs off and hands off), `52fce62` (PB-157, the demo users keep their ids), `ab1e20c` (PB-166, a row is reached only through its own engagement), `0415da8` (PB-165, two writes at once), `fefda49` (PB-164, two first visits at once), `9a986b8` (PB-156, removing a business concept), `47a641b` (PB-160, the picker hides people after 12 months), `8f08b72` (PB-163, test databases of their own), `1ab3479` (PB-139, the participants screen), `8faf320` (PB-155, the stored data model), `747bdb6` (plan S16, adding a business concept), `8e17820` (PB-110, initiatives by hand), `35a5bb0` (PB-126, the curated alignments), `adc346a` (PB-154, a deploy needs the web CI), `73db057` (PB-153, the deploy switch), `bfad28b` (PB-152, the signed-out deep link), `a3804e2` (PB-113, the type errors and the production build), `2c17ef7` (PB-151, the sign-in tests), `158a329` (PB-150, the message beside the buttons), `a8d17e4` (PB-149, leaving saves too), `ad3a716` (the sample client is Zenith Tech), `2ec1310` (PB-148, every action saves first), `965a042` (PB-147 and PB-144, the open editor), `b488af9` (PB-146, the rest of the row), `1052ebd` (PB-143, objectives), `0da9728` (PB-142, e2e), `36dc57e` (PB-141), `146cc00` (PB-129).
+**Remote:** `origin/main` was at `d393b2c` when this was written (read after `git fetch`, 2027-01-02).
 What is ahead of it, measure and never copy: `git rev-list --count origin/main..HEAD`.
 **Do not push unless asked.**
 
@@ -13,7 +13,7 @@ billing limit no longer stops it; the owner makes it private just before launch.
 `12d7173` passed all three: AgentSmith gates, CI: Web and CI: Python/FastAPI (read
 with `gh run list`). `8ebd28a` passed the first two and **failed the third**: four new tests
 passed in three shards and not in one process, as CI runs them. `e89f6cf` repaired the tests, and
-it, `86d4d6c`, `6ae76e7` and `fc63a14` passed all three (on `fc63a14` the API suite is 982 passed, 2 skipped, as here).
+it, `86d4d6c`, `6ae76e7`, `fc63a14` and `d393b2c` passed all three (on `fc63a14` the API suite is 982 passed, 2 skipped, as here).
 CI never runs the e2e suite.
 
 **CI is green on GitHub, first time ever (`791f4ed`, read with `gh run
@@ -82,7 +82,7 @@ nine sign-in tests pass (they fail with 401 on a Keycloak container older than t
 **PB-108 slice B** on 2027-01-02: an initiative says which applications it replaces or changes, on its form, card and detail, in the spreadsheet and in the document pack. Only people write it. An application that an initiative names cannot be removed. Upgrading runs migration `x180f8a9b0c1`; going back loses what was entered (OPERATIONS § 5.3).
 **PB-108 slice C** the same day, and with it PB-108: a client's platforms have a list of their own (**Settings & Governance → Platforms**), and an application says under **Runs on** which of them it runs on. A platform that an application runs on cannot be removed. Upgrading runs migration `y190a9b0c1d2`; going back loses what was entered (OPERATIONS § 5.3).
 **Next:**
-PB-109 (does an application, a platform or a concept serve the purpose). Its design comes first, in a session of its own, and nothing is built before the owner approves it; what to read for it is on its backlog row. The four review passes fit anywhere, and so does PB-177 (in a low window the top of a workshop slide cannot be reached). PB-130's remaining half is the owner's (size the Docker VM,
+**PB-109 slice A**, in a session of its own: seven business values everywhere the four are, the client's purpose on Target State, and the reminder on an initiative that names no value. The record is `.agent-rfc/designs/pb-109-purpose-verdict.md`, approved by the owner on 2027-01-02 for seven slices, A to G (does an application, a platform or a concept serve the purpose). Nothing of it is built yet. The four review passes fit anywhere, and so does PB-177 (in a low window the top of a workshop slide cannot be reached). PB-130's remaining half is the owner's (size the Docker VM,
 OPERATIONS § 2.4a; it is still 4 GB).
 
 **Progress at a glance: [`docs/BURNDOWN.md`](docs/BURNDOWN.md)**, with charts, the
@@ -342,7 +342,7 @@ answer; each needs its own design record:
 2. **PB-108, then PB-109** — the application inventory and the asset-level
    teleology verdict are **in scope** (plan Q4); the README/SPECS claim stands.
    PB-108 landed in three slices, the last on 2027-01-02.
-   PB-109 is next and needs a design of its own.
+   PB-109's design was approved on 2027-01-02 in seven slices; slice A is next.
 3. **PB-105** — landed 2026-12-30.
 4. **PB-126** — landed 2026-12-28.
 5. **PB-129** — landed 2026-12-25.

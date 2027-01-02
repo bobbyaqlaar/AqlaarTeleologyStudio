@@ -11353,6 +11353,13 @@
       "title": "PB-108 \u2014 a client's applications and platforms, and what an initiative does to them"
     },
     {
+      "id": "rfc:designs/pb-109-purpose-verdict.md",
+      "node_type": "Guardrail",
+      "pillar": null,
+      "source_file": ".agent-rfc/designs/pb-109-purpose-verdict.md",
+      "title": "PB-109 \u2014 does it serve the purpose: a verdict on applications, platforms and business concepts"
+    },
+    {
       "id": "rfc:designs/pb-110-initiative-authoring.md",
       "node_type": "Guardrail",
       "pillar": null,

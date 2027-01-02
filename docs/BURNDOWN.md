@@ -9,7 +9,7 @@ shrinking. It summarises two sources and holds no detail of its own:
   [`superpowers/plans/2026-12-04-workshop-journey-remediation.md`](./superpowers/plans/2026-12-04-workshop-journey-remediation.md),
   16 slices, each heading marked with its landing commit.
 
-**As of 2027-01-02** (measured on `fc63a14` plus the commit that carries this
+**As of 2027-01-02** (measured on `d393b2c` plus the commit that carries this
 file). The charts are Mermaid `xychart-beta`, which GitHub renders. In a viewer
 that does not, the History table holds the same numbers. Counts are **rows**, not effort: backlog rows carry no estimate, so a
 P3 research row and a one-line fix each count 1.
@@ -83,7 +83,7 @@ here; never edit it by hand.
   - PB-121: repository secrets the owner must create.
 - **Decided by the owner on 2026-12-20** (2 left; PB-130 in progress):
   PB-108 (the app inventory, Q4) landed in three slices, the last on 2027-01-02. PB-109, its verdict,
-  is next and needs a design. PB-105 (step 7 hands off a
+  has a design the owner approved on 2027-01-02 in seven slices; slice A is next. PB-105 (step 7 hands off a
   document pack and a spreadsheet, Q5) landed on 2026-12-30. PB-129 (the e2e stub model) landed on
   2026-12-25, PB-126 (the curated alignments) and PB-110 (initiatives by hand) on 2026-12-28. PB-130
   (shrink the Docker VM / Fuseki heap) is **in progress**: the heap is capped
@@ -130,7 +130,7 @@ docs/PRODUCT_ARCHIVE.md`. Chart 1's arrays are this table's columns, in order.
 | 2026-12-29 | `fefda49` + the PB-165 commit | 58 | 89 | 147 | Archived PB-160 (the picker hides people who have not signed in for 12 months) and PB-156 (a consultant removes a concept that nothing links to), which opened PB-164 (two first visits at once); archived PB-164, which opened PB-165 (the same collision in three writes); archived PB-165, which opened PB-166 (a step changed through another engagement's address) |
 | 2026-12-30 | `93f4733` + the PB-171, PB-172, PB-175 and PB-176 commit | 57 | 100 | 157 | Archived PB-166 (a step, variable, method or actor is reached only through its own engagement), PB-157 (the demo users keep their ids when the Keycloak container is recreated) and PB-105 (step 7 signs off and hands off a document pack and a spreadsheet); archived PB-140 (a template pack is cloned into an engagement, API only), and the owner's scope opened PB-167 (the screens read it), PB-168 (existing engagements move onto it) and PB-169 (compare it with a newer version); recording the demo opened PB-170 to PB-176, all archived the same day: the pinned column, `&amp;` in step names, the provider's error on screen, diagrams in dark mode, the path above the title, the data model's audit trail and the origin of an initiative |
 | 2027-01-01 | `12d7173` + the PB-108 slice A commit | 57 | 100 | 157 | No row moved in or out. PB-108 went from Decided to In progress: a client's applications have a list and a screen, and process steps name them (slice A of three) |
-| 2027-01-02 | `fc63a14` + the PB-177 commit | 57 | 101 | 158 | Archived PB-108: an initiative says which applications it replaces or changes (slice B, `6ae76e7`), and a client's platforms have a list that applications run on (slice C of three, `fc63a14`). Testing it opened PB-177 (the top of a workshop slide is out of reach in a low window) |
+| 2027-01-02 | `d393b2c` + the PB-109 design commit | 57 | 101 | 158 | Archived PB-108: an initiative says which applications it replaces or changes (slice B, `6ae76e7`), and a client's platforms have a list that applications run on (slice C of three, `fc63a14`). Testing it opened PB-177 (the top of a workshop slide is out of reach in a low window). The owner approved PB-109's design in seven slices; its row stays Decided until slice A lands |
 
 ## Plan slices
 
