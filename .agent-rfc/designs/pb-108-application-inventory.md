@@ -175,9 +175,13 @@ B comes before C because it is what the row was opened for. PB-108 is *In progre
 ### C — platforms
 
 1. **Table `platforms`** with the mixin; `platform_ids` on `applications`. Same rules, routes and screen as A,
-   from the same store, router and components with the list as a parameter.
+   from the same store, router and components with the list as a parameter. Every platform gets `plat-<random>`:
+   there is no list of platform vendors, so nothing is suggested, and a vendor's name typed here is only a name.
+   One name can be in both lists, because the two entries are separate (answer 7). `GET /{eng}` sends both lists.
 2. **"Runs on"** is ticked in the application's dialog. A platform is refused removal while an application runs
-   on it; same lock order. None ticked reads "Platform not known".
+   on it; same lock order. None ticked reads "Platform not known". An unknown id is 422. The ids are stored once
+   each, in one order, so ticking the same ones in another order changes nothing. The answer to a refused removal
+   lists the applications.
 
 ### Room for PB-109
 
@@ -224,13 +228,17 @@ age in the exported files.
   - oracle: SQL that expands `initiatives.applications` and joins it to `applications`
   - cases: create and edit beside a removal, in both orders; each status; unknown, repeated and another engagement's ids
   - enforcement: `test_inventory.py` and `test_initiative_authoring.py`, same CI step
+- I9 — every platform that an application runs on is in the inventory of its engagement, and is named once (slice C)
+  - oracle: SQL that expands `applications.platform_ids` and joins it to `platforms`
+  - cases: add and edit beside a removal, in both orders; unknown, repeated and another engagement's ids, and an application's id
+  - enforcement: `test_inventory.py`, same CI step
 
 ## Pillars
 
 - P1 applies — owner-decided on 2026-12-31 and 2027-01-01; this record precedes the code and was approved on 2027-01-01.
 - P2 applies — no package. Reused: the People screen's shape and dialogs, `StatusBanner`, `WorkspaceLoadSwitch`, `Select`, `record_audit`, `gate_engagement_access`, `require_edit_element`, `_write_content`. `kg impact` reads a change and lists nothing before one, so the readers were found by search: every use of `systems`, `SYSTEM_CATALOG`, `SYSTEM_MAP`, `element_meta` and `consolidates`. It is run again on the first staged change of each slice. One JSON column with row locks was chosen over link tables, because step tags are JSON already and two mechanisms would need two removal checks.
 - P3 gap — PB-103: the API process exports no spans, and these routes add no model call.
-- P4 applies — I1 to I8 written first and shown failing, then every new assertion mutated, with sha256 before and after. The browser suite gains a spec per slice. API suite in three shards; browser suite alone after restarting Fuseki.
+- P4 applies — I1 to I9 written first and shown failing, then every new assertion mutated, with sha256 before and after. The browser suite gains a spec per slice. API suite in three shards; browser suite alone after restarting Fuseki.
 - P7 applies — Pydantic V2 models; async handlers with the database work in `asyncio.to_thread` (PB-132); strict TypeScript without `any`; the installed Next.js guide is read before the new pages.
 - P8 gap — PB-103, as P3. The audit trail records every change.
 - P9 n/a — no orchestration.

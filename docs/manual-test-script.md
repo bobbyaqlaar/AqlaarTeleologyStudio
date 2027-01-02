@@ -85,6 +85,8 @@ then discovers process, ontology, and teleology on that engagement
 - [ ] Use it again → **Another application…** → type **Quote Desk** → **Add**; a second badge appears.
 - [ ] Gear icon → **Open applications**: both are listed, with *not known* for every other fact. Remove Quote Desk:
       it is refused and names the step (PB-108).
+- [ ] On the same screen → **Platforms** → **Add platform** → **AWS**. Back under **Applications**, edit Salesforce and tick
+      **AWS** under **Runs on**: the list says *Runs on: AWS*. Remove AWS under **Platforms**: refused, names Salesforce.
 - [ ] **Reload the page** — tags survive (persisted in Postgres, not client state).
 
 ### 4.4 AI gap analysis (OpenRouter primary; `ollama` in tests)

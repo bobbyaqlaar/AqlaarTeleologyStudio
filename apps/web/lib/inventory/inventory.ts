@@ -1,7 +1,12 @@
 import { BackendApiError } from "@/lib/api/backend";
 import { workspaceLoadKind } from "@/lib/api/workspace-load";
 import { writeFailure } from "@/lib/people/write-failure";
-import type { Application, ApplicationFacts, Inventory } from "@/lib/types";
+import type {
+  Application,
+  Inventory,
+  Platform,
+  PlatformFacts,
+} from "@/lib/types";
 
 /** `unavailable` is not an empty list: nothing was read. */
 export type InventoryView =
@@ -76,9 +81,9 @@ function wholeYears(since: string, today: string): number {
   return today.slice(5) < since.slice(5) ? years - 1 : years;
 }
 
-/** How long an application has been in use, and how sure that is. */
+/** How long something has been in use, and how sure that is. */
 export function ageText(
-  { inUseSince, inUseSinceApproximate }: ApplicationFacts,
+  { inUseSince, inUseSinceApproximate }: PlatformFacts,
   today: string,
 ): string {
   if (inUseSince === null) {
@@ -100,7 +105,7 @@ export function ageText(
 }
 
 export function ownerText(
-  { ownerFunction, ownerContact }: ApplicationFacts,
+  { ownerFunction, ownerContact }: PlatformFacts,
   functionLabel: (id: string) => string,
 ): string {
   const owner = [ownerFunction && functionLabel(ownerFunction), ownerContact]
@@ -109,14 +114,27 @@ export function ownerText(
   return `Owner: ${owner || "not known"}`;
 }
 
-export function originText({ origin }: ApplicationFacts): string {
+export function originText({ origin }: PlatformFacts): string {
   if (origin === null) {
     return "Bought or built: not known";
   }
   return origin === "bought" ? "Bought" : "Built in-house";
 }
 
-export const NOTHING_KNOWN: ApplicationFacts = {
+/** What an application runs on, in the order of the client's list. */
+export function platformText(
+  { platformIds }: Application,
+  platforms: Platform[],
+): string {
+  const names = platforms
+    .filter((platform) => platformIds.includes(platform.id))
+    .map((platform) => platform.name);
+  return names.length > 0
+    ? `Runs on: ${names.join(", ")}`
+    : "Platform not known";
+}
+
+export const NOTHING_KNOWN: PlatformFacts = {
   name: "",
   ownerFunction: null,
   ownerContact: null,
@@ -126,14 +144,15 @@ export const NOTHING_KNOWN: ApplicationFacts = {
 };
 
 /** Only what the person changed, so nothing else can be overwritten. */
-export function changedFacts(
-  opened: Application,
-  typed: ApplicationFacts,
-): Partial<ApplicationFacts> {
-  const keys = Object.keys(NOTHING_KNOWN) as (keyof ApplicationFacts)[];
+export function changedFacts<Facts extends PlatformFacts>(
+  opened: Facts,
+  typed: Facts,
+): Partial<Facts> {
+  const keys = Object.keys(typed) as (keyof Facts)[];
   return Object.fromEntries(
     keys
-      .filter((key) => typed[key] !== opened[key])
+      // As text, because the ids of the platforms are a list.
+      .filter((key) => JSON.stringify(typed[key]) !== JSON.stringify(opened[key]))
       .map((key) => [key, typed[key]]),
-  );
+  ) as Partial<Facts>;
 }

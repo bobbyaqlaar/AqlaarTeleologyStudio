@@ -11,6 +11,7 @@ import {
   demoIdentityHeaders,
 } from "./lib/api";
 import { pickOption } from "./lib/demo-recording-flow";
+import { atTheBottom } from "./lib/scroll";
 import { endpoint } from "../lib/config/endpoints";
 import { API_WRITE, MODEL_STEP } from "../lib/testing/budgets";
 import type { Engagement, Initiative, Inventory } from "../lib/types";
@@ -173,10 +174,11 @@ test("an initiative says which applications it replaces and changes", async ({
   await picker.click();
   await pickOption(page, "Another application…");
   await typed.fill("claims ledger");
+  await atTheBottom(button(page, "Add"));
   await button(page, "Add").click();
   await expect(
     newForm(page).getByText(/“Claims Ledger” is already in the inventory/),
-  ).toBeInViewport({ timeout: API_WRITE });
+  ).toBeInViewport({ ratio: 1, timeout: API_WRITE });
   await expect(typed).toHaveValue("claims ledger");
   await button(page, "Cancel").click();
 

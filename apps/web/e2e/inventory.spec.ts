@@ -6,16 +6,21 @@ import {
   demoIdentityHeaders,
 } from "./lib/api";
 import { pickOption } from "./lib/demo-recording-flow";
+import { atTheBottom } from "./lib/scroll";
 import { endpoint } from "../lib/config/endpoints";
+import { NAME_LENGTH } from "../lib/inventory/inventory";
 import { API_WRITE, BASELINE_LOAD, UI_SETTLE } from "../lib/testing/budgets";
 
-/** PB-108: a client's applications, and the steps that run on them. */
+/** PB-108: a client's applications and platforms, and the steps that run on them. */
 
 const API = endpoint("profiles.e2e.api");
 const consultant = demoIdentityHeaders("consultant");
 const stakeholder = demoIdentityHeaders("stakeholder");
 // data/baselines/telecom/o2c.bpmn: "Develop Sales Proposal"
 const STEP = "Task_etom_EARoot_EA5_EA1_EA2_EA7571";
+
+// A click on something that is not there would use up the whole test.
+test.use({ actionTimeout: UI_SETTLE });
 
 let engagementId: string;
 
@@ -99,14 +104,16 @@ test("a consultant records an application and keeps what is known about it", asy
     /Built in-house · In use since about 2009 \(about \d+ years\)/,
   );
 
-  // The same name twice is refused, beside the button that asked.
+  // The same name twice is refused, where the person can see it: on a phone
+  // the end of the dialog is off the screen when Enter is pressed at the top.
+  await page.setViewportSize({ width: 375, height: 600 });
   await page.getByRole("button", { name: "Add application" }).click();
   await add.getByLabel("Name").fill("policy admin");
-  await add.getByRole("button", { name: "Add application" }).click();
-  await expect(add.getByRole("alert")).toContainText(
-    "“Policy Admin” is already in the inventory",
-    { timeout: API_WRITE },
-  );
+  await add.getByLabel("Name").press("Enter");
+  await expect(
+    add.getByText(/“Policy Admin” is already in the inventory/),
+  ).toBeInViewport({ ratio: 1, timeout: API_WRITE });
+  await page.setViewportSize({ width: 1280, height: 720 });
   await add.getByRole("button", { name: "Cancel" }).click();
 
   // A stakeholder reads the list and cannot change it.
@@ -124,6 +131,117 @@ test("a consultant records an application and keeps what is known about it", asy
   await expect(page.getByText(/A consultant can change this list/)).toBeVisible();
   await expect(row).toBeVisible();
   await expect(page.getByRole("button", { name: /^(Add|Edit|Remove)/ })).toHaveCount(0);
+});
+
+test("a consultant says what an application runs on", async ({ page }) => {
+  await page.goto(`/engagements/${engagementId}/settings`);
+  await page.getByRole("link", { name: "Open applications" }).click();
+  await page.getByRole("button", { name: "Add application" }).click();
+  const add = page.getByRole("dialog", { name: "Add an application" });
+  await expect(add.getByRole("group", { name: "Runs on" })).toContainText(
+    "No platforms yet",
+  );
+  await add.getByLabel("Name").fill("Ledger");
+  await add.getByRole("button", { name: "Add application" }).click();
+  const ledger = page.getByRole("listitem").filter({ hasText: "Ledger" });
+  await expect(ledger).toContainText("Platform not known", { timeout: API_WRITE });
+
+  // The other list, with the same facts and words of its own.
+  await page.getByRole("link", { name: "Platforms" }).click();
+  await expect(page.getByText("No platforms yet")).toBeVisible({
+    timeout: UI_SETTLE,
+  });
+  for (const name of ["z/OS", "AWS"]) {
+    await page.getByRole("button", { name: "Add platform" }).click();
+    const dialog = page.getByRole("dialog", { name: "Add a platform" });
+    await dialog.getByLabel("Name").fill(name);
+    await dialog.getByRole("radio", { name: "Bought" }).check();
+    await expect(dialog.getByRole("group", { name: "Runs on" })).toHaveCount(0);
+    await dialog.getByRole("button", { name: "Add platform" }).click();
+    await expect(
+      page.getByRole("status").filter({ hasText: `${name} was added.` }),
+    ).toBeVisible({ timeout: API_WRITE });
+  }
+  const aws = page.getByRole("listitem").filter({ hasText: "AWS" });
+  await expect(aws).toContainText("Bought · In use since: not known");
+  await expect(aws).not.toContainText("Platform not known");
+
+  await page.getByRole("link", { name: "Applications", exact: true }).click();
+  await ledger.getByRole("button", { name: "Edit Ledger" }).click();
+  const edit = page.getByRole("dialog", { name: "Edit Ledger" });
+  await edit.getByRole("checkbox", { name: "z/OS" }).check();
+  await edit.getByRole("checkbox", { name: "AWS" }).check();
+  await edit.getByRole("button", { name: "Save changes" }).click();
+  await expect(ledger).toContainText("Runs on: AWS, z/OS", { timeout: API_WRITE });
+
+  // In use, so it stays, and the answer says by what.
+  await page.goto(`/engagements/${engagementId}/platforms`);
+  await page.getByRole("button", { name: "Remove AWS" }).click();
+  const remove = page.getByRole("dialog", { name: "Remove AWS?" });
+  await remove.getByRole("button", { name: "Remove platform" }).click();
+  await expect(remove.getByRole("alert")).toContainText("Applications: “Ledger”", {
+    timeout: API_WRITE,
+  });
+  await remove.getByRole("button", { name: "Cancel" }).click();
+
+  // Unticked, it can go. What was ticked before shows as ticked.
+  await page.goto(`/engagements/${engagementId}/applications`);
+  await ledger.getByRole("button", { name: "Edit Ledger" }).click();
+  await expect(edit.getByRole("checkbox", { name: "z/OS" })).toBeChecked();
+  await edit.getByRole("checkbox", { name: "AWS" }).uncheck();
+  await edit.getByRole("button", { name: "Save changes" }).click();
+  await expect(ledger.getByText("Runs on: z/OS", { exact: true })).toBeVisible({
+    timeout: API_WRITE,
+  });
+  await page.goto(`/engagements/${engagementId}/platforms`);
+  await page.getByRole("button", { name: "Remove AWS" }).click();
+  await remove.getByRole("button", { name: "Remove platform" }).click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "AWS was removed." }),
+  ).toBeVisible({ timeout: API_WRITE });
+  await expect(page.getByRole("listitem").filter({ hasText: "z/OS" })).toBeVisible();
+});
+
+test("a platform that is removed while it is ticked does not block the dialog", async ({
+  page,
+  request,
+}) => {
+  const base = `${API}/api/v1/inventory/${engagementId}`;
+  const made: Record<string, { id: string }> = {};
+  // The longest name the API takes, without a place to break it.
+  for (const name of ["AWS", "z/OS", "x".repeat(NAME_LENGTH)]) {
+    const answer = await request.post(`${base}/platforms`, {
+      headers: consultant,
+      data: { name },
+    });
+    expect(answer.status(), await answer.text()).toBe(200);
+    made[name] = (await answer.json()) as { id: string };
+  }
+  await page.goto(`/engagements/${engagementId}/applications`);
+  await page.getByRole("button", { name: "Add application" }).click();
+  const add = page.getByRole("dialog", { name: "Add an application" });
+  await add.getByLabel("Name").fill("Ledger");
+  await add.getByRole("checkbox", { name: "AWS" }).check();
+  const sideways = (dialog: Element): number =>
+    dialog.scrollWidth - dialog.clientWidth;
+  expect(await add.evaluate(sideways)).toBe(0);
+  await add.getByRole("checkbox", { name: "z/OS" }).check();
+  const gone = await request.delete(`${base}/platforms/${made.AWS.id}`, {
+    headers: consultant,
+  });
+  expect(gone.status()).toBe(204);
+
+  await add.getByRole("button", { name: "Add application" }).click();
+  await expect(add.getByRole("alert")).toContainText(
+    "A platform you chose is no longer in the inventory",
+    { timeout: API_WRITE },
+  );
+  // It left the choices, so the next try is about the other one only.
+  await expect(add.getByRole("checkbox", { name: "AWS" })).toHaveCount(0);
+  await add.getByRole("button", { name: "Add application" }).click();
+  await expect(
+    page.getByRole("listitem").filter({ hasText: "Ledger" }),
+  ).toContainText("Runs on: z/OS", { timeout: API_WRITE });
 });
 
 test("a step runs on the client's own applications, by name, on every screen", async ({
@@ -154,11 +272,22 @@ test("a step runs on the client's own applications, by name, on every screen", a
     panel.getByRole("button", { name: "Remove Policy Admin" }),
   ).toBeVisible({ timeout: API_WRITE });
 
-  // One that is not in any list, typed at the step.
+  // A name that is taken is refused, and the reason is on the screen.
+  const taken = /“Policy Admin” is already in the inventory/;
+  const addButton = page.getByRole("button", { name: "Add", exact: true });
   await panel.getByRole("combobox").click();
   await pickOption(page, "Another application…");
+  await panel.getByLabel("Name of the application").fill("policy admin");
+  await atTheBottom(addButton);
+  await addButton.click();
+  await expect(panel.getByText(taken)).toBeInViewport({
+    ratio: 1,
+    timeout: API_WRITE,
+  });
+
+  // One that is not in any list, typed at the step.
   await panel.getByLabel("Name of the application").fill("Rating Engine");
-  await panel.getByRole("button", { name: "Add", exact: true }).click();
+  await addButton.click();
   await expect(
     panel.getByRole("button", { name: "Remove Rating Engine" }),
   ).toBeVisible({ timeout: API_WRITE });
@@ -182,7 +311,7 @@ test("a step runs on the client's own applications, by name, on every screen", a
   await main.click();
   await pickOption(page, "Another application…");
   await page.getByLabel("Name of the application").fill("Quote Desk");
-  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await addButton.click();
   await expect(main).toContainText("Quote Desk", { timeout: API_WRITE });
   expect(await tagsOnStep(page)).toEqual(["Quote Desk", "Rating Engine"]);
 

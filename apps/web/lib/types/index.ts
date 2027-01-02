@@ -298,8 +298,8 @@ export interface BpmnElementMeta {
   aiSuggestion?: AiTagSuggestion | null;
 }
 
-/** What is known about an application. `null` is "not known" (PB-108). */
-export interface ApplicationFacts {
+/** What is known about something the client runs. `null` is "not known" (PB-108). */
+export interface PlatformFacts {
   name: string;
   /** An id in the engagement's directory of functions. */
   ownerFunction: string | null;
@@ -310,10 +310,18 @@ export interface ApplicationFacts {
   inUseSinceApproximate: boolean;
 }
 
-export interface Application extends ApplicationFacts {
+export interface ApplicationFacts extends PlatformFacts {
+  /** Ids of the platforms it runs on. Empty is "not known". */
+  platformIds: string[];
+}
+
+interface Stored {
   id: string;
   updatedAt: string;
 }
+
+export interface Platform extends PlatformFacts, Stored {}
+export interface Application extends ApplicationFacts, Stored {}
 
 /** A vendor's product that this client has not recorded. */
 export interface ApplicationSuggestion {
@@ -324,8 +332,12 @@ export interface ApplicationSuggestion {
 
 export interface Inventory {
   applications: Application[];
+  platforms: Platform[];
   suggestions: ApplicationSuggestion[];
 }
+
+/** One of the client's two lists. */
+export type InventoryList = "applications" | "platforms";
 
 /** What to change on a step. Without `systems`, what is there stays. */
 export interface ApplicationTagChange {

@@ -64,7 +64,7 @@
     {
       "edge_type": "IMPORTS",
       "source": "apps/web/app/engagements/[id]/applications/page.tsx",
-      "target": "apps/web/components/inventory/applications-workspace.tsx"
+      "target": "apps/web/components/inventory/inventory-workspace.tsx"
     },
     {
       "edge_type": "IMPORTS",
@@ -284,6 +284,26 @@
     {
       "edge_type": "IMPORTS",
       "source": "apps/web/app/engagements/[id]/people/page.tsx",
+      "target": "apps/web/lib/engagement/require-engagement.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/app/engagements/[id]/platforms/page.tsx",
+      "target": "apps/web/components/inventory/inventory-workspace.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/app/engagements/[id]/platforms/page.tsx",
+      "target": "apps/web/components/shell/app-shell.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/app/engagements/[id]/platforms/page.tsx",
+      "target": "apps/web/lib/constants/navigation.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/app/engagements/[id]/platforms/page.tsx",
       "target": "apps/web/lib/engagement/require-engagement.ts"
     },
     {
@@ -1469,7 +1489,7 @@
     {
       "edge_type": "IMPORTS",
       "source": "apps/web/components/initiatives/initiative-applications.tsx",
-      "target": "apps/web/components/shared/status-banner.tsx"
+      "target": "apps/web/components/inventory/refusal.tsx"
     },
     {
       "edge_type": "IMPORTS",
@@ -1723,46 +1743,6 @@
     },
     {
       "edge_type": "IMPORTS",
-      "source": "apps/web/components/inventory/application-dialog.tsx",
-      "target": "apps/web/components/shared/status-banner.tsx"
-    },
-    {
-      "edge_type": "IMPORTS",
-      "source": "apps/web/components/inventory/application-dialog.tsx",
-      "target": "apps/web/components/ui/button.tsx"
-    },
-    {
-      "edge_type": "IMPORTS",
-      "source": "apps/web/components/inventory/application-dialog.tsx",
-      "target": "apps/web/components/ui/dialog.tsx"
-    },
-    {
-      "edge_type": "IMPORTS",
-      "source": "apps/web/components/inventory/application-dialog.tsx",
-      "target": "apps/web/components/ui/input.tsx"
-    },
-    {
-      "edge_type": "IMPORTS",
-      "source": "apps/web/components/inventory/application-dialog.tsx",
-      "target": "apps/web/components/ui/label.tsx"
-    },
-    {
-      "edge_type": "IMPORTS",
-      "source": "apps/web/components/inventory/application-dialog.tsx",
-      "target": "apps/web/components/ui/select.tsx"
-    },
-    {
-      "edge_type": "IMPORTS",
-      "source": "apps/web/components/inventory/application-dialog.tsx",
-      "target": "apps/web/lib/inventory/inventory.ts"
-    },
-    {
-      "edge_type": "IMPORTS",
-      "source": "apps/web/components/inventory/application-dialog.tsx",
-      "target": "apps/web/lib/types/index.ts"
-    },
-    {
-      "edge_type": "IMPORTS",
       "source": "apps/web/components/inventory/application-picker.tsx",
       "target": "apps/web/components/shared/status-banner.tsx"
     },
@@ -1799,7 +1779,7 @@
     {
       "edge_type": "IMPORTS",
       "source": "apps/web/components/inventory/application-tag-panel.tsx",
-      "target": "apps/web/components/shared/status-banner.tsx"
+      "target": "apps/web/components/inventory/refusal.tsx"
     },
     {
       "edge_type": "IMPORTS",
@@ -1813,67 +1793,107 @@
     },
     {
       "edge_type": "IMPORTS",
-      "source": "apps/web/components/inventory/applications-workspace.tsx",
-      "target": "apps/web/components/engagements/named-state-frame.tsx"
+      "source": "apps/web/components/inventory/inventory-dialog.tsx",
+      "target": "apps/web/components/inventory/refusal.tsx"
     },
     {
       "edge_type": "IMPORTS",
-      "source": "apps/web/components/inventory/applications-workspace.tsx",
-      "target": "apps/web/components/engagements/workspace-load-switch.tsx"
-    },
-    {
-      "edge_type": "IMPORTS",
-      "source": "apps/web/components/inventory/applications-workspace.tsx",
-      "target": "apps/web/components/inventory/application-dialog.tsx"
-    },
-    {
-      "edge_type": "IMPORTS",
-      "source": "apps/web/components/inventory/applications-workspace.tsx",
-      "target": "apps/web/components/shared/remove-dialog.tsx"
-    },
-    {
-      "edge_type": "IMPORTS",
-      "source": "apps/web/components/inventory/applications-workspace.tsx",
-      "target": "apps/web/components/shared/status-banner.tsx"
-    },
-    {
-      "edge_type": "IMPORTS",
-      "source": "apps/web/components/inventory/applications-workspace.tsx",
+      "source": "apps/web/components/inventory/inventory-dialog.tsx",
       "target": "apps/web/components/ui/button.tsx"
     },
     {
       "edge_type": "IMPORTS",
-      "source": "apps/web/components/inventory/applications-workspace.tsx",
-      "target": "apps/web/lib/constants/function-units.ts"
+      "source": "apps/web/components/inventory/inventory-dialog.tsx",
+      "target": "apps/web/components/ui/dialog.tsx"
     },
     {
       "edge_type": "IMPORTS",
-      "source": "apps/web/components/inventory/applications-workspace.tsx",
-      "target": "apps/web/lib/context/role-context.tsx"
+      "source": "apps/web/components/inventory/inventory-dialog.tsx",
+      "target": "apps/web/components/ui/input.tsx"
     },
     {
       "edge_type": "IMPORTS",
-      "source": "apps/web/components/inventory/applications-workspace.tsx",
+      "source": "apps/web/components/inventory/inventory-dialog.tsx",
+      "target": "apps/web/components/ui/label.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/inventory/inventory-dialog.tsx",
+      "target": "apps/web/components/ui/select.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/inventory/inventory-dialog.tsx",
       "target": "apps/web/lib/inventory/inventory.ts"
     },
     {
       "edge_type": "IMPORTS",
-      "source": "apps/web/components/inventory/applications-workspace.tsx",
+      "source": "apps/web/components/inventory/inventory-dialog.tsx",
+      "target": "apps/web/lib/types/index.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/inventory/inventory-workspace.tsx",
+      "target": "apps/web/components/engagements/named-state-frame.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/inventory/inventory-workspace.tsx",
+      "target": "apps/web/components/engagements/workspace-load-switch.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/inventory/inventory-workspace.tsx",
+      "target": "apps/web/components/inventory/inventory-dialog.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/inventory/inventory-workspace.tsx",
+      "target": "apps/web/components/shared/remove-dialog.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/inventory/inventory-workspace.tsx",
+      "target": "apps/web/components/shared/status-banner.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/inventory/inventory-workspace.tsx",
+      "target": "apps/web/components/ui/button.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/inventory/inventory-workspace.tsx",
+      "target": "apps/web/lib/constants/function-units.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/inventory/inventory-workspace.tsx",
+      "target": "apps/web/lib/context/role-context.tsx"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/inventory/inventory-workspace.tsx",
+      "target": "apps/web/lib/inventory/inventory.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/inventory/inventory-workspace.tsx",
       "target": "apps/web/lib/inventory/use-inventory.ts"
     },
     {
       "edge_type": "IMPORTS",
-      "source": "apps/web/components/inventory/applications-workspace.tsx",
+      "source": "apps/web/components/inventory/inventory-workspace.tsx",
       "target": "apps/web/lib/people/write-failure.ts"
     },
     {
       "edge_type": "IMPORTS",
-      "source": "apps/web/components/inventory/applications-workspace.tsx",
+      "source": "apps/web/components/inventory/inventory-workspace.tsx",
       "target": "apps/web/lib/services/inventory-service.ts"
     },
     {
       "edge_type": "IMPORTS",
-      "source": "apps/web/components/inventory/applications-workspace.tsx",
+      "source": "apps/web/components/inventory/inventory-workspace.tsx",
       "target": "apps/web/lib/types/index.ts"
     },
     {
@@ -1890,6 +1910,11 @@
       "edge_type": "IMPORTS",
       "source": "apps/web/components/inventory/primary-application.tsx",
       "target": "apps/web/lib/inventory/inventory.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/components/inventory/refusal.tsx",
+      "target": "apps/web/components/shared/status-banner.tsx"
     },
     {
       "edge_type": "IMPORTS",
@@ -4179,6 +4204,11 @@
     {
       "edge_type": "IMPORTS",
       "source": "apps/web/e2e/initiative-authoring.spec.ts",
+      "target": "apps/web/e2e/lib/scroll.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/e2e/initiative-authoring.spec.ts",
       "target": "apps/web/lib/config/endpoints.ts"
     },
     {
@@ -4204,7 +4234,17 @@
     {
       "edge_type": "IMPORTS",
       "source": "apps/web/e2e/inventory.spec.ts",
+      "target": "apps/web/e2e/lib/scroll.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/e2e/inventory.spec.ts",
       "target": "apps/web/lib/config/endpoints.ts"
+    },
+    {
+      "edge_type": "IMPORTS",
+      "source": "apps/web/e2e/inventory.spec.ts",
+      "target": "apps/web/lib/inventory/inventory.ts"
     },
     {
       "edge_type": "IMPORTS",
@@ -8233,6 +8273,14 @@
       ]
     },
     {
+      "id": "apps/web/app/engagements/[id]/platforms/page.tsx",
+      "language": "typescript",
+      "node_type": "CodebaseFile",
+      "symbols": [
+        "EngagementPlatformsPage"
+      ]
+    },
+    {
       "id": "apps/web/app/engagements/[id]/reality/page.tsx",
       "language": "typescript",
       "node_type": "CodebaseFile",
@@ -8641,14 +8689,6 @@
       ]
     },
     {
-      "id": "apps/web/components/inventory/application-dialog.tsx",
-      "language": "typescript",
-      "node_type": "CodebaseFile",
-      "symbols": [
-        "ApplicationDialog"
-      ]
-    },
-    {
       "id": "apps/web/components/inventory/application-picker.tsx",
       "language": "typescript",
       "node_type": "CodebaseFile",
@@ -8667,11 +8707,19 @@
       ]
     },
     {
-      "id": "apps/web/components/inventory/applications-workspace.tsx",
+      "id": "apps/web/components/inventory/inventory-dialog.tsx",
       "language": "typescript",
       "node_type": "CodebaseFile",
       "symbols": [
-        "ApplicationsWorkspace"
+        "InventoryDialog"
+      ]
+    },
+    {
+      "id": "apps/web/components/inventory/inventory-workspace.tsx",
+      "language": "typescript",
+      "node_type": "CodebaseFile",
+      "symbols": [
+        "InventoryWorkspace"
       ]
     },
     {
@@ -8680,6 +8728,14 @@
       "node_type": "CodebaseFile",
       "symbols": [
         "PrimaryApplication"
+      ]
+    },
+    {
+      "id": "apps/web/components/inventory/refusal.tsx",
+      "language": "typescript",
+      "node_type": "CodebaseFile",
+      "symbols": [
+        "Refusal"
       ]
     },
     {
@@ -9329,6 +9385,14 @@
         "isKeycloakUp",
         "getPasswordToken",
         "loginViaKeycloak"
+      ]
+    },
+    {
+      "id": "apps/web/e2e/lib/scroll.ts",
+      "language": "typescript",
+      "node_type": "CodebaseFile",
+      "symbols": [
+        "atTheBottom"
       ]
     },
     {
@@ -10110,6 +10174,7 @@
         "ageText",
         "ownerText",
         "originText",
+        "platformText",
         "NOTHING_KNOWN",
         "changedFacts"
       ]
@@ -10689,10 +10754,13 @@
         "BaselineTemplate",
         "AiTagSuggestion",
         "BpmnElementMeta",
+        "PlatformFacts",
         "ApplicationFacts",
+        "Platform",
         "Application",
         "ApplicationSuggestion",
         "Inventory",
+        "InventoryList",
         "ApplicationTagChange",
         "ProcessComment",
         "ProcessState",
@@ -12708,6 +12776,7 @@
         "ProcessStateRow",
         "InventoryEntry",
         "ApplicationRow",
+        "PlatformRow",
         "CommentRow",
         "ConnectorConnectionRow",
         "ConnectorMappingRow",
@@ -13172,18 +13241,26 @@
       "symbols": [
         "_past_date",
         "_Camel",
-        "ApplicationFacts",
+        "NewPlatform",
         "NewApplication",
+        "PlatformEdit",
         "ApplicationEdit",
+        "PlatformModel",
         "ApplicationModel",
         "SuggestionModel",
         "InventoryModel",
         "_checked",
         "_locked",
+        "_create",
+        "_edit",
+        "_remove",
         "get_inventory",
         "create_application",
         "edit_application",
         "remove_application",
+        "create_platform",
+        "edit_platform",
+        "remove_platform",
         "_run"
       ]
     },
@@ -13195,16 +13272,20 @@
         "_one_line",
         "_at_most",
         "_filled",
-        "applications",
+        "entries",
         "names",
         "suggestions",
         "with_names",
         "_insert",
-        "add_application",
+        "add_entry",
         "name_taken",
+        "_held",
+        "_no_longer_there",
+        "platform_ids",
         "named_ids",
         "_list",
-        "uses",
+        "platform_uses",
+        "application_uses",
         "_steps_naming",
         "record",
         "check"
@@ -13475,6 +13556,15 @@
     },
     {
       "id": "services/api/migrations/versions/x180f8a9b0c1_initiative_applications.py",
+      "language": "python",
+      "node_type": "CodebaseFile",
+      "symbols": [
+        "upgrade",
+        "downgrade"
+      ]
+    },
+    {
+      "id": "services/api/migrations/versions/y190a9b0c1d2_platforms.py",
       "language": "python",
       "node_type": "CodebaseFile",
       "symbols": [
@@ -14735,14 +14825,17 @@
         "eng",
         "_tags_without_an_application",
         "_named_without_an_application",
+        "_on_a_platform_that_is_not_there",
         "test_the_vendor_list_is_the_one_the_screens_had",
         "_old_tags",
         "test_old_tags_become_applications_and_no_step_changes",
         "test_an_initiative_there_already_names_no_application",
-        "test_a_consultant_records_an_application_with_its_facts",
+        "test_an_application_there_already_has_no_known_platform",
+        "test_a_consultant_records_something_with_its_facts",
         "test_what_nobody_said_is_not_known",
         "test_a_vendor_typed_by_name_is_the_vendor",
         "test_a_bad_fact_is_refused_and_nothing_is_stored",
+        "test_one_name_is_one_platform_and_can_be_an_application_too",
         "test_one_name_is_one_application",
         "test_two_people_add_the_same_name_at_once",
         "test_an_edit_changes_what_was_sent_and_nothing_else",
@@ -14763,6 +14856,10 @@
         "test_an_initiative_holds_an_application",
         "test_steps_and_initiatives_are_listed_together",
         "test_a_removed_vendor_is_a_suggestion_again",
+        "test_an_application_runs_on_any_number_of_platforms",
+        "test_an_application_runs_on_a_platform_of_this_client",
+        "test_a_platform_that_an_application_runs_on_stays",
+        "test_a_platform_that_nothing_runs_on_can_go",
         "_holding_a_tag",
         "_connector_ready",
         "test_two_writes_to_the_tags_both_stay",
@@ -14771,12 +14868,15 @@
         "test_a_removal_that_is_first_stops_the_tag",
         "test_an_initiative_that_is_first_stops_the_removal",
         "test_a_removal_that_is_first_stops_the_initiative",
+        "_naming_a_platform",
+        "test_an_application_that_is_first_stops_the_platforms_removal",
+        "test_a_platforms_removal_that_is_first_stops_the_application",
         "_answers",
         "_reality",
         "_pdf",
         "test_every_reader_says_the_name_it_has_now",
         "test_the_model_chooses_from_this_clients_applications",
-        "test_a_function_that_owns_an_application_cannot_go",
+        "test_a_function_that_owns_something_cannot_go",
         "test_a_deleted_engagement_leaves_only_its_audit_trail",
         "__init__",
         "call",

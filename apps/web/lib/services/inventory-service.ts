@@ -1,38 +1,54 @@
 import { apiFetch } from "@/lib/api/backend";
-import type { Application, ApplicationFacts, Inventory } from "@/lib/types";
+import type {
+  ApplicationFacts,
+  Inventory,
+  InventoryList,
+  Platform,
+  PlatformFacts,
+} from "@/lib/types";
 
-function applicationPath(engagementId: string, id: string): string {
-  return `/api/v1/inventory/${engagementId}/applications/${encodeURIComponent(id)}`;
+/** What each list takes. */
+interface Facts {
+  applications: ApplicationFacts;
+  platforms: PlatformFacts;
 }
 
-/** The applications a client runs (PB-108). Failed requests throw. */
+function path(engagementId: string, list: InventoryList, id?: string): string {
+  const base = `/api/v1/inventory/${engagementId}/${list}`;
+  return id === undefined ? base : `${base}/${encodeURIComponent(id)}`;
+}
+
+/** The applications and platforms of a client (PB-108). Failed requests throw. */
 export const inventoryService = {
   get(engagementId: string): Promise<Inventory> {
     return apiFetch<Inventory>(`/api/v1/inventory/${engagementId}`);
   },
 
-  add(engagementId: string, facts: ApplicationFacts): Promise<Application> {
-    return apiFetch<Application>(
-      `/api/v1/inventory/${engagementId}/applications`,
-      { method: "POST", body: JSON.stringify(facts) },
-    );
+  add<List extends InventoryList>(
+    engagementId: string,
+    list: List,
+    facts: Facts[List],
+  ): Promise<Platform> {
+    return apiFetch<Platform>(path(engagementId, list), {
+      method: "POST",
+      body: JSON.stringify(facts),
+    });
   },
 
   /** Refused with 409 when the row is no longer the `opened` version. */
-  edit(
+  edit<List extends InventoryList>(
     engagementId: string,
-    opened: Application,
-    changes: Partial<ApplicationFacts>,
-  ): Promise<Application> {
-    return apiFetch<Application>(applicationPath(engagementId, opened.id), {
+    list: List,
+    opened: Platform,
+    changes: Partial<Facts[List]>,
+  ): Promise<Platform> {
+    return apiFetch<Platform>(path(engagementId, list, opened.id), {
       method: "PATCH",
       body: JSON.stringify({ ...changes, expectedUpdatedAt: opened.updatedAt }),
     });
   },
 
-  remove(engagementId: string, id: string): Promise<void> {
-    return apiFetch<void>(applicationPath(engagementId, id), {
-      method: "DELETE",
-    });
+  remove(engagementId: string, list: InventoryList, id: string): Promise<void> {
+    return apiFetch<void>(path(engagementId, list, id), { method: "DELETE" });
   },
 };

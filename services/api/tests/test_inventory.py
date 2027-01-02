@@ -1,4 +1,4 @@
-"""PB-108: a client's applications, and the steps and initiatives that name them.
+"""PB-108: a client's applications and platforms, and what names them.
 
 Requests go through the routes. What they stored is read with SQL, so a check
 shares no code with what it checks. The vendor names come from a copy of the
@@ -39,7 +39,8 @@ VENDORS = {
     )
 }
 BEFORE = "v160d6e7f8a9"
-TABLE_MADE = "w170e7f8a9b0"  # slice A; the next one adds them to initiatives
+TABLE_MADE = "w170e7f8a9b0"  # slice A
+ON_INITIATIVES = "x180f8a9b0c1"  # slice B; the next one adds platforms
 STREAM = "o2c"
 NAMES = {"Task_1": "Capture order", "Task_2": "Approve & bill"}
 
@@ -167,16 +168,20 @@ class Engagement:
         return answer.json() if answer.content else None
 
     # The inventory
-    def add(self, name: str = "Policy Admin", **facts: object) -> dict:
-        return self.ok("POST", self.path(), {"name": name, **facts})
+    def add(
+        self, name: str = "Policy Admin", kind: str = "applications", **facts: object
+    ) -> dict:
+        return self.ok("POST", self.path(kind=kind), {"name": name, **facts})
 
-    def path(self, app_id: str = "") -> str:
-        base = f"/inventory/{self.id}/applications"
-        return f"{base}/{app_id}" if app_id else base
+    def path(self, entry_id: str = "", kind: str = "applications") -> str:
+        base = f"/inventory/{self.id}/{kind}"
+        return f"{base}/{entry_id}" if entry_id else base
 
-    def edit(self, app: dict, **changes: object) -> httpx.Response:
-        body = {"expectedUpdatedAt": app["updatedAt"], **changes}
-        return self.call("PATCH", self.path(app["id"]), body)
+    def edit(
+        self, entry: dict, kind: str = "applications", **changes: object
+    ) -> httpx.Response:
+        body = {"expectedUpdatedAt": entry["updatedAt"], **changes}
+        return self.call("PATCH", self.path(entry["id"], kind), body)
 
     def listed(self, by: dict = CONSULTANT) -> dict:
         return self.ok("GET", f"/inventory/{self.id}", by=by)
@@ -231,8 +236,8 @@ class Engagement:
         path = self.initiatives(item["id"]) + "/status"
         return self.ok("POST", path, {"status": status})
 
-    def stored(self) -> dict[str, dict]:
-        rows = _sql("SELECT * FROM applications WHERE engagement_id = :e", e=self.id)
+    def stored(self, kind: str = "applications") -> dict[str, dict]:
+        rows = _sql(f"SELECT * FROM {kind} WHERE engagement_id = :e", e=self.id)
         return {row["id"]: row for row in rows}
 
     def audit(self, action: str) -> list[dict]:
@@ -278,6 +283,23 @@ def _named_without_an_application(*engagement_ids: str) -> list[dict]:
         WHERE i.engagement_id = ANY(:ids)
         GROUP BY i.id, n.item ->> 'applicationId'
         HAVING count(a.id) <> 1
+        """,
+        ids=list(engagement_ids),
+    )
+
+
+def _on_a_platform_that_is_not_there(*engagement_ids: str) -> list[dict]:
+    """Also one that an application names twice."""
+    return _sql(
+        """
+        SELECT a.id, n.platform
+        FROM applications a
+        CROSS JOIN LATERAL jsonb_array_elements_text(a.platform_ids) AS n(platform)
+        LEFT JOIN platforms p ON p.engagement_id = a.engagement_id
+                             AND p.id = n.platform
+        WHERE a.engagement_id = ANY(:ids)
+        GROUP BY a.id, n.platform
+        HAVING count(p.id) <> 1
         """,
         ids=list(engagement_ids),
     )
@@ -371,31 +393,60 @@ def test_an_initiative_there_already_names_no_application(eng: Engagement) -> No
         columns = sa.inspect(db.engine).get_columns("initiatives")
         assert "applications" not in {column["name"] for column in columns}
         before = _digest("alembic_version")
+        command.upgrade(config, ON_INITIATIVES)
+        after = _digest("alembic_version", "initiatives")
     finally:
         command.upgrade(config, "head")
-    assert _digest("alembic_version", "initiatives") == {
-        table: d for table, d in before.items() if table != "initiatives"
-    }
+    assert after == {t: d for t, d in before.items() if t != "initiatives"}
     stored = _sql("SELECT applications FROM initiatives")
     assert stored and all(row["applications"] == [] for row in stored)
     [listed] = eng.ok("GET", eng.initiatives())
     assert listed == {**item, "applications": []}
 
 
+def test_an_application_there_already_has_no_known_platform(eng: Engagement) -> None:
+    own = eng.add(
+        "Ledger", origin="built", platformIds=[eng.add(kind="platforms")["id"]]
+    )
+    config = db._alembic_config()
+    command.downgrade(config, ON_INITIATIVES)
+    try:
+        assert not sa.inspect(db.engine).has_table("platforms")
+        before = _digest("alembic_version")
+        kept = eng.stored()
+        assert "platform_ids" not in kept[own["id"]]
+    finally:
+        command.upgrade(config, "head")
+    after = _digest("alembic_version", "applications", "platforms")
+    assert after == {t: d for t, d in before.items() if t != "applications"}
+    assert eng.stored() == {own["id"]: {**kept[own["id"]], "platform_ids": []}}
+    listed = eng.listed()
+    assert listed["applications"] == [{**own, "platformIds": []}]
+    assert listed["platforms"] == []
+
+
 # --- Adding ------------------------------------------------------------------
 
 
-def test_a_consultant_records_an_application_with_its_facts(eng: Engagement) -> None:
+LISTS = pytest.mark.parametrize("kind", ["applications", "platforms"])
+
+
+@LISTS
+def test_a_consultant_records_something_with_its_facts(
+    eng: Engagement, kind: str
+) -> None:
     made = eng.add(
         "  Policy   Admin v3 ",
+        kind,
         ownerFunction="finance",
         ownerContact="Claims Ops, J. Smith",
         origin="built",
         inUseSince="2009-03-14",
         inUseSinceApproximate=True,
     )
-    assert re.fullmatch(r"app-[0-9a-f]{12}", made["id"])
-    row = eng.stored()[made["id"]]
+    prefix = {"applications": "app", "platforms": "plat"}[kind]
+    assert re.fullmatch(prefix + r"-[0-9a-f]{12}", made["id"])
+    row = eng.stored(kind)[made["id"]]
     facts = {
         "name": ("name", "Policy Admin v3"),
         "ownerFunction": ("owner_function", "finance"),
@@ -407,14 +458,17 @@ def test_a_consultant_records_an_application_with_its_facts(eng: Engagement) -> 
         assert made[field] == value, field
         assert row[column] == value, column
     assert made["inUseSince"] == "2009-03-14" == str(row["in_use_since"])
-    assert eng.listed()["applications"] == [made]
-    [event] = eng.audit("application.added")
-    assert (event["artefact_type"], event["artefact_id"]) == ("application", made["id"])
+    both = {"applications": [], "platforms": [], kind: [made]}
+    assert {name: eng.listed()[name] for name in both} == both
+    one = kind.removesuffix("s")
+    [event] = eng.audit(f"{one}.added")
+    assert (event["artefact_type"], event["artefact_id"]) == (one, made["id"])
     assert event["detail"] == {"name": "Policy Admin v3"}
 
 
-def test_what_nobody_said_is_not_known(eng: Engagement) -> None:
-    made = eng.add("Bare")
+@LISTS
+def test_what_nobody_said_is_not_known(eng: Engagement, kind: str) -> None:
+    made = eng.add("Bare", kind)
     for fact in ("ownerFunction", "ownerContact", "origin", "inUseSince"):
         assert made[fact] is None, fact
     assert made["inUseSinceApproximate"] is False
@@ -451,18 +505,19 @@ BAD_FACTS = [
 ]
 
 
+@LISTS
 @pytest.mark.parametrize("bad", BAD_FACTS, ids=lambda bad: ascii(bad)[:40])
 def test_a_bad_fact_is_refused_and_nothing_is_stored(
-    eng: Engagement, bad: dict
+    eng: Engagement, bad: dict, kind: str
 ) -> None:
-    kept = eng.add("Kept")
+    kept = eng.add("Kept", kind)
     before = _digest()
     # As the browser sends it: a lone surrogate is legal in JSON.
     for verb, path, body in (
-        ("POST", eng.path(), {"name": "New", **bad}),
+        ("POST", eng.path(kind=kind), {"name": "New", **bad}),
         (
             "PATCH",
-            eng.path(kept["id"]),
+            eng.path(kept["id"], kind),
             {"expectedUpdatedAt": kept["updatedAt"], **bad},
         ),
     ):
@@ -474,6 +529,29 @@ def test_a_bad_fact_is_refused_and_nothing_is_stored(
         )
         assert answer.status_code == 422, (verb, answer.text)
     assert _digest() == before
+
+
+def test_one_name_is_one_platform_and_can_be_an_application_too(
+    client: TestClient, eng: Engagement
+) -> None:
+    """A vendor's name too: ServiceNow can be in both lists, as two entries."""
+    # How another client writes it is not in the answer.
+    Engagement(client).add("SERVICEnow", "platforms")
+    first = eng.add("ServiceNow", "platforms")
+    assert first["id"].startswith("plat-")
+    other = eng.add("Mainframe", "platforms")
+    assert eng.add("ServiceNow")["id"] == "servicenow"
+    eng.add("Ledger")
+    before = _digest()
+    for refused in (
+        eng.call("POST", eng.path(kind="platforms"), {"name": "serviceNOW"}),
+        eng.edit(other, "platforms", name="SERVICENOW"),
+    ):
+        assert refused.status_code == 409, refused.text
+        assert "“ServiceNow”" in refused.json()["detail"]
+    assert _digest() == before
+    # Only a platform of that name is in the way.
+    assert eng.edit(other, "platforms", name="Ledger").is_success
 
 
 def test_one_name_is_one_application(eng: Engagement) -> None:
@@ -513,16 +591,20 @@ def test_two_people_add_the_same_name_at_once(eng: Engagement) -> None:
 # --- Editing -----------------------------------------------------------------
 
 
-def test_an_edit_changes_what_was_sent_and_nothing_else(eng: Engagement) -> None:
+@LISTS
+def test_an_edit_changes_what_was_sent_and_nothing_else(
+    eng: Engagement, kind: str
+) -> None:
     opened = eng.add(
         "Ledger",
+        kind,
         ownerFunction="finance",
         ownerContact="Pat Secret",
         origin="bought",
         inUseSince="2011-05-01",
         inUseSinceApproximate=True,
     )
-    changed = eng.edit(opened, name="General Ledger", origin=None)
+    changed = eng.edit(opened, kind, name="General Ledger", origin=None)
     assert changed.status_code == 200, changed.text
     after = changed.json()
     assert after["updatedAt"] != opened["updatedAt"]
@@ -532,17 +614,17 @@ def test_an_edit_changes_what_was_sent_and_nothing_else(eng: Engagement) -> None
         "origin": None,
         "updatedAt": after["updatedAt"],
     }
-    assert eng.listed()["applications"] == [after]
-    cleared = eng.edit(after, ownerContact=None, inUseSince=None)
+    assert eng.listed()[kind] == [after]
+    cleared = eng.edit(after, kind, ownerContact=None, inUseSince=None)
     # The mark says something about a date, so it goes with it only when asked.
     assert cleared.status_code == 422, cleared.text
     cleared = eng.edit(
-        after, ownerContact=" ", inUseSince=None, inUseSinceApproximate=False
+        after, kind, ownerContact=" ", inUseSince=None, inUseSinceApproximate=False
     ).json()
     assert cleared["ownerContact"] is None
     assert cleared["inUseSince"] is None
 
-    events = eng.audit("application.edited")
+    events = eng.audit(f"{kind.removesuffix('s')}.edited")
     assert [e["detail"] for e in events] == [
         {
             "name": "General Ledger",
@@ -560,28 +642,34 @@ def test_an_edit_changes_what_was_sent_and_nothing_else(eng: Engagement) -> None
     )
 
 
-def test_an_edit_that_changes_nothing_writes_nothing(eng: Engagement) -> None:
-    opened = eng.add("Ledger", origin="built")
+@LISTS
+def test_an_edit_that_changes_nothing_writes_nothing(
+    eng: Engagement, kind: str
+) -> None:
+    opened = eng.add("Ledger", kind, origin="built")
     before = _digest()
-    assert eng.edit(opened, name="Ledger", origin="built").json() == opened
+    assert eng.edit(opened, kind, name="Ledger", origin="built").json() == opened
     assert _digest() == before
 
 
-def test_an_edit_of_an_older_version_is_refused(eng: Engagement) -> None:
-    opened = eng.add("Ledger")
-    assert eng.edit(opened, origin="built").is_success
+@LISTS
+def test_an_edit_of_an_older_version_is_refused(eng: Engagement, kind: str) -> None:
+    opened = eng.add("Ledger", kind)
+    assert eng.edit(opened, kind, origin="built").is_success
     before = _digest()
-    late = eng.edit(opened, origin="bought")
+    late = eng.edit(opened, kind, origin="bought")
     assert late.status_code == 409, late.text
+    assert f"changed this {kind.removesuffix('s')}" in late.json()["detail"]
     assert _digest() == before
-    unstamped = eng.call("PATCH", eng.path(opened["id"]), {"origin": "bought"})
+    unstamped = eng.call("PATCH", eng.path(opened["id"], kind), {"origin": "bought"})
     assert unstamped.status_code == 422, unstamped.text
 
 
 # --- Who may -------------------------------------------------------------------
 
 
-def test_who_may_do_what(client: TestClient) -> None:
+@LISTS
+def test_who_may_do_what(client: TestClient, kind: str) -> None:
     """Written by hand: the owner's answer of 2026-12-31, one line a case."""
     table = [
         # who, verb, on, answer
@@ -604,12 +692,12 @@ def test_who_may_do_what(client: TestClient) -> None:
     ]
     for who, verb, on, expected in table:
         eng, neighbour = Engagement(client), Engagement(client)
-        one, other = eng.add("Mine"), neighbour.add("Theirs")
+        one, other = eng.add("Mine", kind), neighbour.add("Theirs", kind)
         path = {
-            "one": eng.path(one["id"]),
-            "other": eng.path(other["id"]),
-            "gone": eng.path("app-000000000000"),
-            "list": eng.path() if verb == "POST" else f"/inventory/{eng.id}",
+            "one": eng.path(one["id"], kind),
+            "other": eng.path(other["id"], kind),
+            "gone": eng.path("app-000000000000", kind),
+            "list": eng.path(kind=kind) if verb == "POST" else f"/inventory/{eng.id}",
         }[on]
         body = {
             "POST": {"name": "New"},
@@ -623,7 +711,10 @@ def test_who_may_do_what(client: TestClient) -> None:
             assert _digest() == before, case
         else:
             assert _digest() != before, case
-        assert neighbour.listed()["applications"] == [other], case
+        assert neighbour.listed()[kind] == [other], case
+        if on in ("other", "gone"):
+            said = f"This {kind.removesuffix('s')} was already removed."
+            assert answer.json()["detail"] == said, case
 
 
 def test_a_stakeholder_adds_only_through_a_step_of_their_own(eng: Engagement) -> None:
@@ -686,6 +777,7 @@ def test_a_tag_must_name_something(client: TestClient, eng: Engagement) -> None:
         # Beside one that is fine: nothing of it may be stored either.
         answer = eng.tag("workday", wrong)
         assert answer.status_code == 422, (wrong, answer.text)
+        assert "An application you chose is no longer" in answer.json()["detail"]
     for name in ("", " ", "x" * 121, "a\x00b"):
         assert eng.tag(newApplication={"name": name}).status_code == 422, ascii(name)
     assert _digest() == before
@@ -862,6 +954,100 @@ def test_a_removed_vendor_is_a_suggestion_again(eng: Engagement) -> None:
     assert eng.call("DELETE", eng.path("salesforce")).status_code == 204
     assert "salesforce" in {s["id"] for s in eng.listed()["suggestions"]}
     assert eng.tag("salesforce").is_success
+
+
+# --- What an application runs on -----------------------------------------------------
+
+
+def test_an_application_runs_on_any_number_of_platforms(eng: Engagement) -> None:
+    made = [eng.add(name, "platforms")["id"] for name in ("VMware", "AWS", "z/OS")]
+    some = sorted(made[:2])
+    # Twice, and in the wrong order: it is the same thing said again.
+    own = eng.add("Ledger", platformIds=[some[1], some[0], some[1]])
+    assert own["platformIds"] == some == eng.stored()[own["id"]]["platform_ids"]
+    assert eng.add("Bare")["platformIds"] == []
+    before = _digest()
+    same = eng.edit(own, platformIds=[some[1], some[0]])
+    assert same.json() == own
+    assert _digest() == before
+
+    # What was not sent stays, as for every other fact.
+    renamed = eng.edit(own, name="Books").json()
+    assert renamed["platformIds"] == some
+    moved = eng.edit(renamed, platformIds=[made[2]]).json()
+    assert moved["platformIds"] == [made[2]]
+    assert eng.audit("application.edited")[-1]["detail"] == {
+        "name": "Books",
+        "fields": ["platformIds"],
+    }
+    assert eng.edit(moved, platformIds=[]).json()["platformIds"] == []
+    assert _on_a_platform_that_is_not_there(eng.id) == []
+
+
+def test_an_application_runs_on_a_platform_of_this_client(
+    client: TestClient, eng: Engagement
+) -> None:
+    here = eng.add("AWS", "platforms")["id"]
+    own = eng.add("Ledger")
+    theirs = Engagement(client).add("Azure", "platforms")["id"]
+    before = _digest()
+    for wrong in (theirs, own["id"], "plat-000000000000", "salesforce", "", "a\x00b"):
+        # Beside one that is fine: nothing of it may be stored either.
+        facts = {"platformIds": [here, wrong]}
+        for answer in (
+            eng.call("POST", eng.path(), {"name": "New", **facts}),
+            eng.edit(own, **facts),
+        ):
+            assert answer.status_code == 422, (ascii(wrong), answer.text)
+            assert "A platform you chose is no longer" in answer.json()["detail"]
+    # Empty by an empty list only, so nothing else can be taken for it.
+    assert eng.edit(own, platformIds=None).status_code == 422
+    # A platform runs on nothing.
+    on_one = {"name": "New", "platformIds": [here]}
+    assert eng.call("POST", eng.path(kind="platforms"), on_one).status_code == 422
+    assert _digest() == before
+
+
+def test_a_platform_that_an_application_runs_on_stays(eng: Engagement) -> None:
+    aws = eng.add("AWS", "platforms")
+    for n in range(1, 8):
+        eng.add(f"App {n}", platformIds=[aws["id"]])
+    eng.add("Elsewhere", platformIds=[eng.add("Azure", "platforms")["id"]])
+    before = _digest()
+    refused = eng.call("DELETE", eng.path(aws["id"], "platforms"))
+    assert refused.status_code == 409, refused.text
+    assert refused.json()["detail"] == (
+        "“AWS” is in use. Applications: “App 1”, “App 2”, “App 3”, “App 4”, "
+        "“App 5” and 2 more. Untick it under “Runs on” in these applications first."
+    )
+    assert _digest() == before
+
+
+def test_a_platform_that_nothing_runs_on_can_go(
+    client: TestClient, eng: Engagement
+) -> None:
+    aws = eng.add("AWS", "platforms")
+    first, second = (
+        eng.add(name, platformIds=[aws["id"]]) for name in ("Ledger", "CRM")
+    )
+    # The same id in another engagement: only this one's applications count.
+    neighbour = Engagement(client)
+    neighbour.add("Theirs")
+    _write(
+        "UPDATE applications SET platform_ids = CAST(:p AS jsonb) "
+        "WHERE engagement_id = :e",
+        p=json.dumps([aws["id"]]),
+        e=neighbour.id,
+    )
+    assert eng.edit(first, platformIds=[]).is_success
+    assert eng.call("DELETE", eng.path(aws["id"], "platforms")).status_code == 409
+    # Removing an application frees its platforms.
+    assert eng.call("DELETE", eng.path(second["id"])).status_code == 204
+    assert eng.call("DELETE", eng.path(aws["id"], "platforms")).status_code == 204
+    assert eng.stored("platforms") == {}
+    [event] = eng.audit("platform.removed")
+    assert (event["artefact_type"], event["artefact_id"]) == ("platform", aws["id"])
+    assert event["detail"] == {"name": "AWS"}
 
 
 # --- At the same moment ----------------------------------------------------------------
@@ -1097,6 +1283,62 @@ def test_a_removal_that_is_first_stops_the_initiative(
     assert _named_without_an_application(eng.id) == []
 
 
+def _naming_a_platform(eng: Engagement, app_id: str, platform_id: str):
+    """Someone is ticking this platform, as the route does it."""
+
+    def first(session: Session) -> None:
+        named = {"e": eng.id, "a": app_id, "p": platform_id}
+        for statement in (
+            "SELECT 1 FROM applications WHERE engagement_id = :e AND id = :a "
+            "FOR NO KEY UPDATE",
+            "SELECT 1 FROM platforms WHERE engagement_id = :e AND id = :p "
+            "FOR KEY SHARE",
+            "UPDATE applications SET platform_ids = jsonb_build_array(CAST(:p AS text)) "
+            "WHERE engagement_id = :e AND id = :a",
+        ):
+            values = {k: v for k, v in named.items() if f":{k}" in statement}
+            session.execute(text(statement), values)
+
+    return first
+
+
+def test_an_application_that_is_first_stops_the_platforms_removal(
+    eng: Engagement,
+) -> None:
+    own, aws = eng.add("Ledger"), eng.add("AWS", "platforms")
+    answer = _second_visit(
+        _naming_a_platform(eng, own["id"], aws["id"]),
+        lambda: eng.call("DELETE", eng.path(aws["id"], "platforms")),
+    )
+    assert answer.status_code == 409, answer.text
+    assert eng.stored()[own["id"]]["platform_ids"] == [aws["id"]]
+    assert _on_a_platform_that_is_not_there(eng.id) == []
+
+
+@pytest.mark.parametrize("verb", ["POST", "PATCH"])
+def test_a_platforms_removal_that_is_first_stops_the_application(
+    eng: Engagement, verb: str
+) -> None:
+    own, aws = eng.add("Ledger"), eng.add("AWS", "platforms")
+
+    def removing(session: Session) -> None:
+        named = {"e": eng.id, "p": aws["id"]}
+        where = "FROM platforms WHERE engagement_id = :e AND id = :p"
+        session.execute(text(f"SELECT 1 {where} FOR UPDATE"), named)
+        session.execute(text(f"DELETE {where}"), named)
+
+    def writing() -> httpx.Response:
+        facts = {"platformIds": [aws["id"]]}
+        if verb == "PATCH":
+            return eng.edit(own, **facts)
+        return eng.call("POST", eng.path(), {"name": "New", **facts})
+
+    answer = _second_visit(removing, writing)
+    assert answer.status_code == 422, answer.text
+    assert set(eng.stored()) == {own["id"]}
+    assert _on_a_platform_that_is_not_there(eng.id) == []
+
+
 # --- Names, not ids ---------------------------------------------------------------------
 
 MARKUP = "Ledger <b>& Co"
@@ -1245,8 +1487,9 @@ def test_the_model_chooses_from_this_clients_applications(
 # --- What hangs together -----------------------------------------------------------------
 
 
-def test_a_function_that_owns_an_application_cannot_go(eng: Engagement) -> None:
-    eng.add("Ledger", ownerFunction="finance")
+@LISTS
+def test_a_function_that_owns_something_cannot_go(eng: Engagement, kind: str) -> None:
+    eng.add("Ledger", kind, ownerFunction="finance")
     functions = eng.ok("GET", f"/engagements/{eng.id}")["enterpriseFunctions"]
     counted = {fn["id"]: fn["usageCount"] for fn in functions}
     assert counted["finance"] == 1
@@ -1255,8 +1498,8 @@ def test_a_function_that_owns_an_application_cannot_go(eng: Engagement) -> None:
 
 def test_a_deleted_engagement_leaves_only_its_audit_trail(eng: Engagement) -> None:
     neighbour = Engagement(eng.client)
-    neighbour.add("Theirs")
-    eng.add("By hand")
+    neighbour.add("Theirs", platformIds=[neighbour.add("AWS", "platforms")["id"]])
+    eng.add("By hand", platformIds=[eng.add("AWS", "platforms")["id"]])
     assert eng.tag("salesforce").is_success
     eng.initiative("By hand", "replaces")
     named = [
@@ -1266,7 +1509,7 @@ def test_a_deleted_engagement_leaves_only_its_audit_trail(eng: Engagement) -> No
             "WHERE table_schema = 'public' AND column_name = 'engagement_id'"
         )
     ]
-    assert "applications" in named and len(named) > 10
+    assert {"applications", "platforms"} < set(named) and len(named) > 10
 
     def left(engagement_id: str) -> dict[str, int]:
         counts = {
@@ -1279,6 +1522,7 @@ def test_a_deleted_engagement_leaves_only_its_audit_trail(eng: Engagement) -> No
         return {table: n for table, n in counts.items() if n}
 
     assert left(eng.id)["applications"] == 2
+    assert left(eng.id)["platforms"] == 1
     assert left(eng.id)["initiatives"] == 1
     others = left(neighbour.id)
     assert eng.call("DELETE", f"/engagements/{eng.id}").status_code == 204

@@ -1,4 +1,4 @@
-import { ApplicationsWorkspace } from "@/components/inventory/applications-workspace";
+import { InventoryWorkspace } from "@/components/inventory/inventory-workspace";
 import { AppShell } from "@/components/shell/app-shell";
 import { firstLoadedStream } from "@/lib/constants/navigation";
 import { requireEngagement } from "@/lib/engagement/require-engagement";
@@ -30,7 +30,7 @@ export default async function EngagementApplicationsPage({
       functionUnits={engagement.functionUnits}
       title="Applications"
     >
-      <ApplicationsWorkspace engagement={engagement} />
+      <InventoryWorkspace engagement={engagement} list="applications" />
     </AppShell>
   );
 }

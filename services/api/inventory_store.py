@@ -1,9 +1,11 @@
-"""A client's applications, and the steps and initiatives that name them (PB-108).
+"""A client's applications and platforms, and what names them (PB-108).
+
+Steps and initiatives name applications, and an application names platforms.
 
 Locks, always in this order: the process row or the initiative, then the
-application. Naming one takes both, a removal only the application. So a removal
-that comes second sees the name, and a name that comes second finds the
-application gone.
+application, then the platform. Naming one takes both, a removal only what is
+removed. So a removal that comes second sees the name, and a name that comes
+second finds the entry gone.
 """
 
 from __future__ import annotations
@@ -11,7 +13,7 @@ from __future__ import annotations
 import unicodedata
 import uuid
 from collections.abc import Callable
-from typing import Annotated, Any
+from typing import Annotated, Any, TypeVar
 
 from fastapi import HTTPException
 from pydantic import AfterValidator, Field
@@ -22,7 +24,14 @@ from sqlmodel import Session, col, select
 from audit import Actor, record_audit
 from bpmn_utils import element_names
 from db import now_iso
-from db_models import ApplicationRow, EngagementRow, InitiativeRow, ProcessStateRow
+from db_models import (
+    ApplicationRow,
+    EngagementRow,
+    InitiativeRow,
+    InventoryEntry,
+    PlatformRow,
+    ProcessStateRow,
+)
 from stream_ids import STREAM_LABELS
 from system_catalog import SUGGESTED, VENDOR_ID_BY_NAME, VENDORS, Vendor
 
@@ -62,18 +71,23 @@ Note = Annotated[_Line, AfterValidator(_at_most(NOTE_LENGTH))]
 Name = Annotated[OneLine, AfterValidator(_filled)]
 
 
-def applications(session: Session, engagement_id: str) -> list[ApplicationRow]:
+#: One of the two lists. Every function that takes it works for both.
+Entry = TypeVar("Entry", bound=InventoryEntry)
+
+
+def entries(session: Session, kind: type[Entry], engagement_id: str) -> list[Entry]:
     return list(
         session.exec(
-            select(ApplicationRow)
-            .where(ApplicationRow.engagement_id == engagement_id)
-            .order_by(func.lower(ApplicationRow.name), col(ApplicationRow.id))
+            select(kind)
+            .where(kind.engagement_id == engagement_id)
+            .order_by(func.lower(kind.name), col(kind.id))
         ).all()
     )
 
 
 def names(session: Session, engagement_id: str) -> dict[str, str]:
-    return {row.id: row.name for row in applications(session, engagement_id)}
+    """Of the applications, by id."""
+    return {row.id: row.name for row in entries(session, ApplicationRow, engagement_id)}
 
 
 def suggestions(owned: list[ApplicationRow]) -> list[Vendor]:
@@ -102,46 +116,60 @@ def with_names(
 
 
 def _insert(
-    session: Session, engagement_id: str, actor: Actor, app_id: str, facts: dict
+    session: Session,
+    kind: type[InventoryEntry],
+    engagement_id: str,
+    actor: Actor,
+    entry_id: str,
+    facts: dict,
 ) -> bool:
     """False when the id or the name is taken; then nothing is written."""
     now = now_iso()
     added = session.execute(
-        insert(ApplicationRow)
+        insert(kind)
         .values(
             engagement_id=engagement_id,
-            id=app_id,
+            id=entry_id,
             created_at=now,
             updated_at=now,
             **{"in_use_since_approximate": False, **facts},
         )
         # Also waits for someone who is adding or removing the same one.
         .on_conflict_do_nothing()
-        .returning(col(ApplicationRow.id))
+        .returning(col(kind.id))
     ).first()
     if added is None:
         return False
-    record(session, engagement_id, actor, "added", app_id, {"name": facts["name"]})
+    detail = {"name": facts["name"]}
+    record(session, kind, engagement_id, actor, "added", entry_id, detail)
     return True
 
 
-def add_application(
-    session: Session, engagement_id: str, actor: Actor, facts: dict[str, Any]
+def add_entry(
+    session: Session,
+    kind: type[InventoryEntry],
+    engagement_id: str,
+    actor: Actor,
+    facts: dict[str, Any],
 ) -> str:
-    """The new application's id. 409 when the client has one with this name."""
-    own_id = f"app-{uuid.uuid4().hex[:12]}"
+    """The new entry's id. 409 when the client has one with this name."""
+    ids = [f"{kind.id_prefix}-{uuid.uuid4().hex[:12]}"]
     vendor_id = VENDOR_ID_BY_NAME.get(facts["name"].casefold())
-    for app_id in filter(None, (vendor_id, own_id)):
-        if _insert(session, engagement_id, actor, app_id, facts):
-            return app_id
-    raise name_taken(session, engagement_id, facts["name"])
+    if kind.noun == ApplicationRow.noun and vendor_id:
+        ids.insert(0, vendor_id)
+    for entry_id in ids:
+        if _insert(session, kind, engagement_id, actor, entry_id, facts):
+            return entry_id
+    raise name_taken(session, kind, engagement_id, facts["name"])
 
 
-def name_taken(session: Session, engagement_id: str, name: str) -> HTTPException:
+def name_taken(
+    session: Session, kind: type[InventoryEntry], engagement_id: str, name: str
+) -> HTTPException:
     there = session.exec(
-        select(ApplicationRow.name).where(
-            ApplicationRow.engagement_id == engagement_id,
-            func.lower(ApplicationRow.name) == func.lower(name),
+        select(kind.name).where(
+            kind.engagement_id == engagement_id,
+            func.lower(kind.name) == func.lower(name),
         )
     ).first()
     return HTTPException(
@@ -149,6 +177,45 @@ def name_taken(session: Session, engagement_id: str, name: str) -> HTTPException
         detail=f"“{there or name}” is already in the inventory. "
         "Use that one, or choose another name.",
     )
+
+
+def _held(
+    session: Session, kind: type[InventoryEntry], engagement_id: str, asked: set[str]
+) -> set[str]:
+    """Those that are in the list. None of them can be removed until the commit."""
+    # Compared here, not in SQL: an id a browser sends can hold a character
+    # that Postgres refuses.
+    known = session.exec(
+        select(kind.id).where(kind.engagement_id == engagement_id)
+    ).all()
+    return set(
+        session.exec(
+            select(kind.id)
+            .where(
+                kind.engagement_id == engagement_id,
+                col(kind.id).in_(asked.intersection(known)),
+            )
+            .order_by(kind.id)
+            .with_for_update(read=True, key_share=True)
+        ).all()
+    )
+
+
+def _no_longer_there(noun: str) -> HTTPException:
+    article = "An" if noun == "application" else "A"
+    return HTTPException(
+        status_code=422,
+        detail=f"{article} {noun} you chose is no longer in the inventory. "
+        "Choose another one.",
+    )
+
+
+def platform_ids(session: Session, engagement_id: str, wanted: list[str]) -> list[str]:
+    """The ids to store on an application: once each, always in one order."""
+    asked = set(wanted)
+    if asked - _held(session, PlatformRow, engagement_id, asked):
+        raise _no_longer_there(PlatformRow.noun)
+    return sorted(asked)
 
 
 def named_ids(
@@ -167,31 +234,14 @@ def named_ids(
     asked = set(ids) - set(current)
     for vendor_id in sorted(asked & VENDORS.keys()):
         facts = {"name": VENDORS[vendor_id].name}
-        _insert(session, engagement_id, actor, vendor_id, facts)
-    # Compared here, not in SQL: an id a browser sends can hold a character
-    # that Postgres refuses.
-    known = session.exec(
-        select(ApplicationRow.id).where(ApplicationRow.engagement_id == engagement_id)
-    ).all()
-    held = session.exec(
-        select(ApplicationRow.id)
-        .where(
-            ApplicationRow.engagement_id == engagement_id,
-            col(ApplicationRow.id).in_(asked.intersection(known)),
-        )
-        .order_by(ApplicationRow.id)
-        .with_for_update(read=True, key_share=True)
-    ).all()
-    missing = asked.difference(held)
+        _insert(session, ApplicationRow, engagement_id, actor, vendor_id, facts)
+    missing = asked - _held(session, ApplicationRow, engagement_id, asked)
     for vendor_id in sorted(missing & VENDORS.keys()):
         # Not added, so its name is another application's.
-        raise name_taken(session, engagement_id, VENDORS[vendor_id].name)
+        vendor = VENDORS[vendor_id].name
+        raise name_taken(session, ApplicationRow, engagement_id, vendor)
     if missing:
-        raise HTTPException(
-            status_code=422,
-            detail="An application you chose is no longer in the inventory. "
-            "Choose another one.",
-        )
+        raise _no_longer_there(ApplicationRow.noun)
     return ids
 
 
@@ -200,7 +250,22 @@ def _list(items: list[str]) -> str:
     return ", ".join(items[:_LISTED]) + (f" and {more} more." if more > 0 else ".")
 
 
-def uses(session: Session, engagement_id: str, app_id: str) -> list[str]:
+def platform_uses(session: Session, engagement_id: str, platform_id: str) -> list[str]:
+    """What runs on this platform, and what to do first. Empty when nothing does."""
+    found = [
+        f"“{row.name}”"
+        for row in entries(session, ApplicationRow, engagement_id)
+        if platform_id in row.platform_ids
+    ]
+    if not found:
+        return []
+    return [
+        f"Applications: {_list(found)}",
+        "Untick it under “Runs on” in these applications first.",
+    ]
+
+
+def application_uses(session: Session, engagement_id: str, app_id: str) -> list[str]:
     """What names this application, and what to do first. Empty when nothing does."""
     steps = _steps_naming(session, engagement_id, app_id)
     initiatives = session.exec(
@@ -260,18 +325,19 @@ def _steps_naming(session: Session, engagement_id: str, app_id: str) -> list[str
 
 def record(
     session: Session,
+    kind: type[InventoryEntry],
     engagement_id: str,
     actor: Actor,
     what: str,
-    app_id: str,
+    entry_id: str,
     detail: dict[str, Any],
 ) -> None:
     record_audit(
         session,
         actor,
-        action=f"application.{what}",
-        artefact_type="application",
-        artefact_id=app_id,
+        action=f"{kind.noun}.{what}",
+        artefact_type=kind.noun,
+        artefact_id=entry_id,
         engagement_id=engagement_id,
         detail=detail,
     )

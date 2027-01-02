@@ -9,12 +9,12 @@ from xml.sax.saxutils import escape
 
 from audit import Actor, ActorDep, record_audit
 from db import get_session, now_iso
-from db_models import EngagementRow, ProcessStateRow
+from db_models import ApplicationRow, EngagementRow, ProcessStateRow
 from fastapi import APIRouter, Depends, HTTPException
 
 from membership import gate_engagement_access
 from fuseki_client import FusekiClient
-from inventory_store import Name, add_application, named_ids, with_names
+from inventory_store import Name, add_entry, named_ids, with_names
 from pydantic import BaseModel, ConfigDict, Field
 from scope import ConsultantDep, require_consultant, require_edit_element
 from sqlalchemy.dialects.postgresql import insert
@@ -288,8 +288,9 @@ async def set_element_meta(
                     current=current,
                 )
                 if payload.new_application is not None:
-                    own = add_application(
+                    own = add_entry(
                         session,
+                        ApplicationRow,
                         engagement_id,
                         actor,
                         {"name": payload.new_application.name},

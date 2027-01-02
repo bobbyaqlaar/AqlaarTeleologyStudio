@@ -60,14 +60,14 @@ export function SettingsGovernanceWorkspace({
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
               <Server className="size-4 text-primary" aria-hidden />
-              Applications
+              Applications and platforms
             </CardTitle>
             <CardDescription>
-              See what the client runs, who owns it, and how old it is.
-              Consultants keep the list.
+              See what the client runs and what it runs on, who owns it, and how
+              old it is. Consultants keep both lists.
             </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="flex flex-wrap gap-2">
             <Link
               href={`/engagements/${engagement.id}/applications`}
               className={cn(
@@ -76,6 +76,16 @@ export function SettingsGovernanceWorkspace({
               )}
             >
               Open applications
+              <ArrowRight className="size-4" aria-hidden />
+            </Link>
+            <Link
+              href={`/engagements/${engagement.id}/platforms`}
+              className={cn(
+                buttonVariants({ variant: "outline", size: "sm" }),
+                "gap-2",
+              )}
+            >
+              Open platforms
               <ArrowRight className="size-4" aria-hidden />
             </Link>
           </CardContent>

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime, timezone
+from typing import ClassVar
 
 import sqlalchemy as sa
 from sqlalchemy import Column, Text
@@ -112,6 +113,9 @@ class ProcessStateRow(SQLModel, table=True):
 class InventoryEntry(SQLModel):
     """What is known about something the client runs. None is "not known"."""
 
+    noun: ClassVar[str]
+    id_prefix: ClassVar[str]
+
     # The engagement is in the key, so another engagement's id finds nothing.
     engagement_id: str = Field(
         primary_key=True, foreign_key="engagements.id", ondelete="CASCADE"
@@ -130,10 +134,31 @@ class InventoryEntry(SQLModel):
 class ApplicationRow(InventoryEntry, table=True):
     """One of a client's applications (PB-108). A step's `systems` name its id."""
 
+    noun = "application"
+    id_prefix = "app"
     __tablename__ = "applications"
     __table_args__ = (
         sa.Index(
             "uq_applications_name", "engagement_id", sa.text("lower(name)"), unique=True
+        ),
+    )
+
+    # Ids of platforms, sorted. Empty is "not known", as for the other facts.
+    platform_ids: list = Field(
+        default_factory=list,
+        sa_column=Column(JSONB, nullable=False, server_default=sa.text("'[]'::jsonb")),
+    )
+
+
+class PlatformRow(InventoryEntry, table=True):
+    """Something that a client's applications run on (PB-108)."""
+
+    noun = "platform"
+    id_prefix = "plat"
+    __tablename__ = "platforms"
+    __table_args__ = (
+        sa.Index(
+            "uq_platforms_name", "engagement_id", sa.text("lower(name)"), unique=True
         ),
     )
 

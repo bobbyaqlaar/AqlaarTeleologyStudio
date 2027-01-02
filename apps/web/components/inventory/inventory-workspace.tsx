@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { Plus } from "lucide-react";
 import { NamedStateFrame } from "@/components/engagements/named-state-frame";
 import { WorkspaceLoadSwitch } from "@/components/engagements/workspace-load-switch";
-import { ApplicationDialog } from "@/components/inventory/application-dialog";
+import { InventoryDialog } from "@/components/inventory/inventory-dialog";
 import { RemoveDialog } from "@/components/shared/remove-dialog";
 import { StatusBanner } from "@/components/shared/status-banner";
 import { Button } from "@/components/ui/button";
@@ -16,28 +17,66 @@ import {
   localDay,
   originText,
   ownerText,
+  platformText,
 } from "@/lib/inventory/inventory";
 import { useInventory } from "@/lib/inventory/use-inventory";
 import { writeFailure } from "@/lib/people/write-failure";
 import { inventoryService } from "@/lib/services/inventory-service";
-import type { Application, Engagement } from "@/lib/types";
+import type {
+  Application,
+  Engagement,
+  InventoryList,
+  Platform,
+} from "@/lib/types";
+
+type Entry = Application | Platform;
+
+const LISTS = {
+  applications: {
+    title: "Applications",
+    noun: "application",
+    purpose:
+      "What the client runs today. Process steps and initiatives choose from this list.",
+    readOnly:
+      "What the client runs today. A consultant can change this list. You can add to it while you tag a step of your function.",
+    empty:
+      "An application is also added here when someone puts it on a process step.",
+    kept: "An application that a process step or an initiative names cannot be removed.",
+    other: "platforms",
+  },
+  platforms: {
+    title: "Platforms",
+    noun: "platform",
+    purpose:
+      "What the client's applications run on. Tick them in the application under “Runs on”.",
+    readOnly:
+      "What the client's applications run on. A consultant can change this list.",
+    empty:
+      "Platforms are what the client's applications run on, such as a cloud or a mainframe.",
+    kept: "A platform that an application runs on cannot be removed.",
+    other: "applications",
+  },
+} as const;
 
 type OpenDialog =
   | { kind: "add" }
-  | { kind: "edit"; application: Application }
-  | { kind: "remove"; application: Application };
+  | { kind: "edit"; entry: Entry }
+  | { kind: "remove"; entry: Entry };
 
 interface Notice {
   variant: "success" | "warning";
   message: string;
 }
 
-/** What the client runs. Consultants keep the list; every member reads it. */
-export function ApplicationsWorkspace({
+/** One of the client's two lists. Consultants keep it; every member reads it. */
+export function InventoryWorkspace({
   engagement,
+  list,
 }: {
   engagement: Engagement;
+  list: InventoryList;
 }): React.ReactNode {
+  const { title, noun, purpose, readOnly, empty, kept, other } = LISTS[list];
   const { canEditAll } = useRole();
   const { inventory, reloadInventory } = useInventory(engagement.id);
   const [dialog, setDialog] = useState<OpenDialog | null>(null);
@@ -68,7 +107,7 @@ export function ApplicationsWorkspace({
     try {
       await send();
     } catch (error: unknown) {
-      const failure = writeFailure(error, "this application was already removed");
+      const failure = writeFailure(error, `this ${noun} was already removed`);
       if (failure.kind === "signed-out") {
         return failure.message;
       }
@@ -90,22 +129,28 @@ export function ApplicationsWorkspace({
   };
 
   const kind = inventory.kind;
-  const applications = kind === "ok" ? inventory.applications : [];
+  const entries: Entry[] = kind === "ok" ? inventory[list] : [];
+  const platforms = kind === "ok" ? inventory.platforms : [];
   const today = localDay(new Date());
 
   return (
     <WorkspaceLoadSwitch
       loading={kind === "loading"}
       kind={kind === "loading" ? "ok" : kind}
-      loadingMessage="Loading applications…"
+      loadingMessage={`Loading ${list}…`}
       onRetry={() => void reloadInventory()}
     >
       <div className="mx-auto max-w-3xl space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-muted-foreground">
-            {canEditAll
-              ? "What the client runs today. Process steps and initiatives choose from this list."
-              : "What the client runs today. A consultant can change this list. You can add to it while you tag a step of your function."}
+            {canEditAll ? purpose : readOnly} See also{" "}
+            <Link
+              href={`/engagements/${engagement.id}/${other}`}
+              className="underline underline-offset-4"
+            >
+              {LISTS[other].title}
+            </Link>
+            .
           </p>
           {canEditAll ? (
             <Button
@@ -113,7 +158,7 @@ export function ApplicationsWorkspace({
               onClick={() => setDialog({ kind: "add" })}
             >
               <Plus className="size-4" aria-hidden />
-              Add application
+              Add {noun}
             </Button>
           ) : null}
         </div>
@@ -128,43 +173,46 @@ export function ApplicationsWorkspace({
           </div>
         ) : null}
 
-        {applications.length === 0 ? (
+        {entries.length === 0 ? (
           <NamedStateFrame
             tone="empty"
-            title="No applications yet"
-            description="An application is also added here when someone puts it on a process step."
+            title={`No ${list} yet`}
+            description={empty}
           />
         ) : (
-          <ul aria-label="Applications" className="space-y-2">
-            {applications.map((application) => (
+          <ul aria-label={title} className="space-y-2">
+            {entries.map((entry) => (
               <li
-                key={application.id}
+                key={entry.id}
                 className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="min-w-0 space-y-1 text-sm break-words text-muted-foreground">
                   <p className="text-base font-medium text-foreground">
-                    {application.name}
+                    {entry.name}
                   </p>
-                  <p>{ownerText(application, functionLabel)}</p>
+                  <p>{ownerText(entry, functionLabel)}</p>
                   <p>
-                    {originText(application)} · {ageText(application, today)}
+                    {originText(entry)} · {ageText(entry, today)}
                   </p>
+                  {"platformIds" in entry ? (
+                    <p>{platformText(entry, platforms)}</p>
+                  ) : null}
                 </div>
                 {canEditAll ? (
                   <div className="flex shrink-0 gap-2">
                     <Button
                       size="sm"
                       variant="outline"
-                      aria-label={`Edit ${application.name}`}
-                      onClick={() => setDialog({ kind: "edit", application })}
+                      aria-label={`Edit ${entry.name}`}
+                      onClick={() => setDialog({ kind: "edit", entry })}
                     >
                       Edit
                     </Button>
                     <Button
                       size="sm"
                       variant="destructive"
-                      aria-label={`Remove ${application.name}`}
-                      onClick={() => setDialog({ kind: "remove", application })}
+                      aria-label={`Remove ${entry.name}`}
+                      onClick={() => setDialog({ kind: "remove", entry })}
                     >
                       Remove
                     </Button>
@@ -176,45 +224,49 @@ export function ApplicationsWorkspace({
         )}
 
         {canEditAll && dialog && dialog.kind !== "remove" ? (
-          <ApplicationDialog
-            application={dialog.kind === "edit" ? dialog.application : null}
+          <InventoryDialog
+            noun={noun}
+            entry={dialog.kind === "edit" ? dialog.entry : null}
             directory={directory}
-            onSave={(facts) =>
-              write(
+            platforms={list === "applications" ? platforms : undefined}
+            onSave={({ platformIds, ...known }) => {
+              const facts =
+                list === "applications" ? { ...known, platformIds } : known;
+              return write(
                 facts.name,
                 () =>
                   dialog.kind === "edit"
                     ? inventoryService.edit(
                         engagement.id,
-                        dialog.application,
-                        changedFacts(dialog.application, facts),
+                        list,
+                        dialog.entry,
+                        changedFacts(dialog.entry, facts),
                       )
-                    : inventoryService.add(engagement.id, facts),
+                    : inventoryService.add(engagement.id, list, facts),
                 dialog.kind === "edit"
                   ? `${facts.name} was saved.`
                   : `${facts.name} was added.`,
-              )
-            }
+              );
+            }}
             onClose={() => setDialog(null)}
           />
         ) : null}
         {canEditAll && dialog?.kind === "remove" ? (
           <RemoveDialog
-            title={`Remove ${dialog.application.name}?`}
-            confirmLabel="Remove application"
+            title={`Remove ${dialog.entry.name}?`}
+            confirmLabel={`Remove ${noun}`}
             onRemove={() =>
               write(
-                dialog.application.name,
+                dialog.entry.name,
                 () =>
-                  inventoryService.remove(engagement.id, dialog.application.id),
-                `${dialog.application.name} was removed.`,
+                  inventoryService.remove(engagement.id, list, dialog.entry.id),
+                `${dialog.entry.name} was removed.`,
               )
             }
             onClose={() => setDialog(null)}
           >
-            Its owner, origin and age go with it, and this cannot be undone. An
-            application that a process step or an initiative names cannot be
-            removed.
+            Its owner, origin and age go with it, and this cannot be undone.{" "}
+            {kept}
           </RemoveDialog>
         ) : null}
       </div>

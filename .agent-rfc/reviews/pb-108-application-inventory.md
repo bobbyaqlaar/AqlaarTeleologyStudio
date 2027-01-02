@@ -236,3 +236,97 @@ Gates run:             2027-01-02 on 86d4d6c + this change.
                          burndown: MATCH
                          Not checked by CI.
 ```
+
+# Slice C — platforms, and what an application runs on
+
+Built on `6ae76e7`. Red first, with only the new tests: 32 failed and 58 passed in `test_inventory.py`, 3 unit tests failed, and
+both new browser tests. The Next.js 16.2.9 guide read for the new page:
+`01-app/03-api-reference/03-file-conventions/page.md`. Nothing in the approved design had to change. Details it left open are
+written into it: a platform gets `plat-<random>` and nothing is suggested, because there is no list of platform vendors; one
+name can be in both lists; the ids on an application are stored once each, in one order; and I9. The settings page has one
+card with two links, and each screen links to the other.
+
+## Pass 12 — findings: 3
+
+Scope: running — the API suite in three shards, the new tests after `test_connector_write_gate.py`, the browser tests, and a
+read of the whole diff.
+
+1. **`environment-parity`: a vendor typed by name lost the vendor's id once the API modules were loaded twice.** The shared
+   function compared the class of the list with `is`. Only tests load the modules again, and CI does, in one process: 6 tests
+   failed in that order and none alone. It compares the name of the list now.
+2. **`gate-integrity`: a click in the new browser tests had no limit of its own.** On the old screens each test took the whole
+   300 seconds. Every action in `inventory.spec.ts` has the usual limit now.
+3. **`intuitive-journey`: the empty Platforms screen told everyone to add one,** also a stakeholder, who cannot. It says what a
+   platform is now.
+
+## Pass 13 — findings: 2
+
+Scope: every new assertion, by planting 44 defects in the API, 10 in the web part's logic and 13 in the screens.
+
+1. **`test-that-cannot-fail`: the answer to a name that is taken could have shown how another client writes it.** The filter by
+   engagement was there and no test needed it. One does now.
+2. **`test-that-cannot-fail`: "An platform you chose…" would have passed.** The tests read the whole sentence now, for both lists.
+
+All are caught except two that change no answer: the first of two reads of the ids is not limited to the engagement, but the
+second, which decides, is; and the platforms of an application are checked again when they were not sent. The sources are equal by sha256 before and after.
+
+## Pass 14 — findings: 1
+
+Scope: pictures of the four screens and the dialog at 375 and 1280 pixels, light and dark, with eight platforms and a name of
+118 characters without a break; the keyboard alone; the browser console (nothing from these pages).
+
+1. **`works-at-real-viewport-sizes`: a long platform name pushed the application's dialog 482 pixels sideways on a phone and 313
+   on a desktop,** so the other fields and the buttons ran out of it. Red first in the browser test (460 pixels), then fixed
+   in the form and the group; the test fails without either.
+
+## Pass 15 — findings: 1
+
+Scope: the first whole run of the browser suite on this slice's code (digest `092743ff`). It was stopped at the first failure.
+
+1. **`failure-mode-visibility`: the reason for a refusal could be below the edge of the window,** so a person who pressed Add saw
+   nothing happen. Slice B's own test found it, and only when the page happened to be scrolled that far. The form of an
+   initiative, the applications of a step and the dialog of both lists had it. Three checks now put the button at the edge, or
+   press Enter at the top of the dialog on a phone: all three failed each time, and pass with one shared component that
+   scrolls to the reason. The workshop's picker was tried too: its reason cannot be pushed off, so it stays as it was.
+
+## Pass 16 — findings: 0
+
+Scope: the whole diff read once more, and the four suites. The API suite ran before pass 15, which changed nothing under
+`services/api`. Everything else ran on the final code (digest `99dde615`, the same before the browser suite and after the
+production suite).
+
+- Siblings looked for: every reader and writer of applications uses the shared functions; a function that owns a platform
+  counts as used; deleting an engagement takes its platforms with it, and no other engagement's.
+- The whole API suite ran in one process, so the files that load the API modules again ran before this slice's tests, as on CI.
+- Known and left, older than PB-108: in a low window the top of the workshop's step is cut off and cannot be scrolled to.
+
+## Sign-off
+
+Slice C. With it PB-108 is complete.
+
+```
+Group 1 · DRY & shared code           [x] checked — one store, one router body, one dialog and one screen serve both lists; only the texts and "Runs on" differ.
+Group 2 · Quality / safety            [x] checked — the same checks on names, owners and dates as for applications; platforms go to no model and into no exported file.
+Group 3 · Architecture / hygiene      [x] checked — no package; one table and one column; the application is locked before the platform, a removal takes only the platform.
+Group 4 · Process                     [x] checked — approved design, open details and I9 added, tests red first. Not pushed.
+Group 5 · Intuitive UI                [x] checked — 375 and 1280 pixels, dark and light, keyboard alone, a 118-character name; the two screens link to each other.
+Group 6 · Signal integrity            [x] checked — "Platform not known" when nobody said; a refused removal lists the applications and says what to do first; the reason is always on the screen.
+Group 7 · Auth & session integrity    [x] checked — only a consultant changes either list; another engagement's platform is refused.
+Group 8 · Security engineering        [x] checked — no credential added or printed; ids are checked on the server.
+Group 9 · Regulation & compliance     [x] checked — the audit trail says which facts changed and never a contact's name.
+Group 10 · Code optimisation          [x] checked — two reads for both lists, not one for each application.
+Group 11 · Invariants, not instances  [x] checked — I1 to I9 each have a test; I9 is new here.
+
+Tests added:           30 in test_inventory.py (90 from 60, most run for both lists); inventory.test.ts (+1); inventory.spec.ts (+2, and two extended); initiative-authoring.spec.ts (one extended).
+Mutation-checked:      yes — 67 in pass 13, the two widths in pass 14, the three places of pass 15; sources equal by sha256 after.
+Fixtures re-pinned:    KG fixture rebuilt with the change staged.
+KG query:              kg:d27fbd048d6d (the changed files read whole, the others where they use a changed name)
+Gates run:             2027-01-02 on 6ae76e7 + this change.
+                         API     one process: 982 passed, 2 skipped, in 10 min
+                         ruff    0.15.20, check and format: clean
+                         web     npm test: 336 passed   tsc --noEmit: 0   lint: 14 errors, 7 warnings (ratchet 14)
+                         e2e     --workers=1, both projects: 77 passed in 9.0 min
+                         production build and its suite: 10 passed
+                         burndown: MATCH
+                         Not checked by CI.
+```

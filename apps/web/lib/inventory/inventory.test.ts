@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { ApplicationPicker } from "@/components/inventory/application-picker";
 import { ApplicationTagPanel } from "@/components/inventory/application-tag-panel";
 import { BackendApiError } from "@/lib/api/backend";
-import type { Application } from "@/lib/types";
+import type { Application, Platform, PlatformFacts } from "@/lib/types";
 import {
   afterFailedRead,
   ageText,
@@ -21,21 +21,27 @@ import {
   NOTHING_KNOWN,
   originText,
   ownerText,
+  platformText,
   stillOffered,
   tagFailure,
   withPrimary,
 } from "./inventory";
 
-const app = (id: string, name: string): Application => ({
+const platform = (id: string, name: string): Platform => ({
   ...NOTHING_KNOWN,
   id,
   name,
   updatedAt: "v1",
 });
+const app = (id: string, name: string): Application => ({
+  ...platform(id, name),
+  platformIds: [],
+});
 const crm = { id: "salesforce", name: "Salesforce", category: "CRM" };
 const list: InventoryView = {
   kind: "ok",
   applications: [app("app-1", "Policy Admin")],
+  platforms: [platform("plat-1", "AWS")],
   suggestions: [crm],
 };
 
@@ -84,6 +90,16 @@ test("a fact that nobody gave reads as not known", () => {
   assert.equal(origin("built"), "Built in-house");
 });
 
+test("an application says what it runs on by name, or that nobody said", () => {
+  const platforms = [platform("plat-2", "AWS"), platform("plat-1", "z/OS")];
+  const on = (...platformIds: string[]): string =>
+    platformText({ ...app("app-1", "Ledger"), platformIds }, platforms);
+  assert.equal(on(), "Platform not known");
+  assert.equal(on("plat-1"), "Runs on: z/OS");
+  // In the order of the list, whatever the order of the ids.
+  assert.equal(on("plat-1", "plat-2"), "Runs on: AWS, z/OS");
+});
+
 test("today is the day where the person is", () => {
   assert.equal(localDay(new Date(2027, 0, 1, 0, 5)), "2027-01-01");
   assert.equal(localDay(new Date(2027, 10, 30, 23, 55)), "2027-11-30");
@@ -111,7 +127,7 @@ test("a question offers every application of the client before a suggestion", ()
     id: `s-${i}`,
   }));
   const offered = (n: number): string[] =>
-    askChoices({ applications: apps(n), suggestions }).map((item) => item.id);
+    askChoices({ applications: apps(n), platforms: [], suggestions }).map((item) => item.id);
   assert.equal(offered(0).length, 8);
   assert.deepEqual(offered(2).slice(0, 3), ["app-0", "app-1", "s-0"]);
   assert.equal(offered(2).length, 8);
@@ -128,12 +144,23 @@ test("the workshop changes the main application and keeps the others", () => {
 });
 
 test("an edit sends what the person changed, and nothing else", () => {
-  const opened = { ...app("app-1", "Ledger"), origin: "built" as const };
+  const opened: Application = { ...app("app-1", "Ledger"), origin: "built" };
   assert.deepEqual(changedFacts(opened, { ...opened }), {});
   assert.deepEqual(
     changedFacts(opened, { ...opened, origin: null, ownerContact: "Ops" }),
     { origin: null, ownerContact: "Ops" },
   );
+  const placed = { ...opened, platformIds: ["plat-1", "plat-2"] };
+  assert.deepEqual(
+    changedFacts(placed, { ...placed, platformIds: ["plat-1", "plat-2"] }),
+    {},
+  );
+  assert.deepEqual(changedFacts(placed, { ...placed, platformIds: ["plat-2"] }), {
+    platformIds: ["plat-2"],
+  });
+  // A platform runs on nothing, so nothing is sent about that.
+  const aws: PlatformFacts = platform("plat-1", "AWS");
+  assert.deepEqual(changedFacts(aws, { ...NOTHING_KNOWN, name: "AWS" }), {});
 });
 
 test("a failed read is not an empty list, and does not hide one", () => {
@@ -178,7 +205,12 @@ function picker(inventory: InventoryView): string {
 test("the picker says which of three things is the case", () => {
   assert.match(picker({ kind: "loading" }), /Loading applications…/);
   assert.match(picker({ kind: "error" }), /unavailable.*Try again/);
-  const empty: InventoryView = { kind: "ok", applications: [], suggestions: [] };
+  const empty: InventoryView = {
+    kind: "ok",
+    applications: [],
+    platforms: [],
+    suggestions: [],
+  };
   assert.match(picker(empty), /Add application…/);
   assert.doesNotMatch(picker(empty), /unavailable|Loading/);
 });

@@ -31,6 +31,7 @@ from db_models import (
     MethodParamRow,
     MethodRow,
     PersonRow,
+    PlatformRow,
     ProcessGlobalRow,
     ProcessStateRow,
     ProcessStepRow,
@@ -239,12 +240,11 @@ def _compute_function_usage(
     ).all():
         _bump(actor_row.function_unit)
 
-    for owner in session.exec(
-        select(ApplicationRow.owner_function).where(
-            ApplicationRow.engagement_id == engagement_id
-        )
-    ).all():
-        _bump(owner)
+    for kind in (ApplicationRow, PlatformRow):
+        for owner in session.exec(
+            select(kind.owner_function).where(kind.engagement_id == engagement_id)
+        ).all():
+            _bump(owner)
 
     for participant in row.participants or []:
         if isinstance(participant, dict):

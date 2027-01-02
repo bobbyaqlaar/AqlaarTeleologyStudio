@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { StatusBanner } from "@/components/shared/status-banner";
+import { Refusal } from "@/components/inventory/refusal";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -26,34 +26,45 @@ import {
   NAME_LENGTH,
   NOTHING_KNOWN,
 } from "@/lib/inventory/inventory";
-import type { Application, ApplicationFacts } from "@/lib/types";
+import type {
+  Application,
+  ApplicationFacts,
+  Platform,
+  PlatformFacts,
+} from "@/lib/types";
 
 const NOT_KNOWN = "Not known";
-const ORIGINS: { value: ApplicationFacts["origin"]; label: string }[] = [
+const ORIGINS: { value: PlatformFacts["origin"]; label: string }[] = [
   { value: null, label: NOT_KNOWN },
   { value: "bought", label: "Bought" },
   { value: "built", label: "Built in-house" },
 ];
 
-interface ApplicationDialogProps {
+interface InventoryDialogProps {
+  noun: "application" | "platform";
   /** Null adds a new one. */
-  application: Application | null;
+  entry: Application | Platform | null;
   directory: { id: string; label: string }[];
+  /** What it can run on. Left out for a platform, which runs on nothing. */
+  platforms?: Platform[];
   /** Saves, and resolves to the reason when it did not. */
   onSave: (facts: ApplicationFacts) => Promise<string | null>;
   onClose: () => void;
 }
 
-/** Everything known about one application. Only its name is needed. */
-export function ApplicationDialog({
-  application,
+/** Everything known about one entry of a list. Only its name is needed. */
+export function InventoryDialog({
+  noun,
+  entry,
   directory,
+  platforms,
   onSave,
   onClose,
-}: ApplicationDialogProps): React.ReactNode {
-  const [facts, setFacts] = useState<ApplicationFacts>(
-    application ?? NOTHING_KNOWN,
-  );
+}: InventoryDialogProps): React.ReactNode {
+  const [facts, setFacts] = useState<ApplicationFacts>({
+    platformIds: [],
+    ...(entry ?? NOTHING_KNOWN),
+  });
   const [saving, setSaving] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const set = (patch: Partial<ApplicationFacts>): void =>
@@ -73,6 +84,10 @@ export function ApplicationDialog({
         origin: facts.origin,
         inUseSince: facts.inUseSince,
         inUseSinceApproximate: facts.inUseSinceApproximate,
+        // One that was removed meanwhile has no checkbox to take it off with.
+        platformIds: facts.platformIds.filter((id) =>
+          platforms?.some((platform) => platform.id === id),
+        ),
       }),
     );
     setSaving(false);
@@ -90,24 +105,26 @@ export function ApplicationDialog({
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="break-words">
-            {application ? `Edit ${application.name}` : "Add an application"}
+            {entry
+              ? `Edit ${entry.name}`
+              : `Add ${noun === "application" ? "an" : "a"} ${noun}`}
           </DialogTitle>
           <DialogDescription>
             Leave empty what nobody has told you. It then shows as not known.
           </DialogDescription>
         </DialogHeader>
         <form
-          id="application-form"
-          className="space-y-4"
+          id="inventory-form"
+          className="min-w-0 space-y-4"
           onSubmit={(event) => {
             event.preventDefault();
             void submit();
           }}
         >
           <div className="space-y-2">
-            <Label htmlFor="application-name">Name</Label>
+            <Label htmlFor="inventory-name">Name</Label>
             <Input
-              id="application-name"
+              id="inventory-name"
               value={facts.name}
               maxLength={NAME_LENGTH}
               required
@@ -116,14 +133,14 @@ export function ApplicationDialog({
           </div>
           <fieldset className="space-y-2">
             <legend className="text-sm font-medium">Owner</legend>
-            <Label htmlFor="application-function" className="font-normal">
+            <Label htmlFor="inventory-function" className="font-normal">
               Function
             </Label>
             <Select
               value={facts.ownerFunction ?? ""}
               onValueChange={(value) => set({ ownerFunction: value || null })}
             >
-              <SelectTrigger id="application-function" className="w-full">
+              <SelectTrigger id="inventory-function" className="w-full">
                 <SelectValue>
                   {facts.ownerFunction === null
                     ? NOT_KNOWN
@@ -140,11 +157,11 @@ export function ApplicationDialog({
                 ))}
               </SelectContent>
             </Select>
-            <Label htmlFor="application-contact" className="font-normal">
+            <Label htmlFor="inventory-contact" className="font-normal">
               Contact
             </Label>
             <Input
-              id="application-contact"
+              id="inventory-contact"
               value={facts.ownerContact ?? ""}
               maxLength={NAME_LENGTH}
               placeholder="A team or a person"
@@ -161,7 +178,7 @@ export function ApplicationDialog({
                 >
                   <input
                     type="radio"
-                    name="application-origin"
+                    name="inventory-origin"
                     className="size-4 accent-primary"
                     checked={facts.origin === choice.value}
                     onChange={() => set({ origin: choice.value })}
@@ -171,10 +188,45 @@ export function ApplicationDialog({
               ))}
             </div>
           </fieldset>
+          {platforms ? (
+            <fieldset className="min-w-0 space-y-2">
+              <legend className="text-sm font-medium">Runs on</legend>
+              {platforms.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  No platforms yet. Add them on the Platforms screen, then tick
+                  them here.
+                </p>
+              ) : (
+                platforms.map((platform) => (
+                  <label
+                    key={platform.id}
+                    className="flex items-start gap-2 text-sm"
+                  >
+                    <input
+                      type="checkbox"
+                      className="mt-0.5 size-4 shrink-0 accent-primary"
+                      checked={facts.platformIds.includes(platform.id)}
+                      onChange={(event) => {
+                        const others = facts.platformIds.filter(
+                          (id) => id !== platform.id,
+                        );
+                        set({
+                          platformIds: event.target.checked
+                            ? [...others, platform.id].sort()
+                            : others,
+                        });
+                      }}
+                    />
+                    <span className="min-w-0 break-words">{platform.name}</span>
+                  </label>
+                ))
+              )}
+            </fieldset>
+          ) : null}
           <div className="space-y-2">
-            <Label htmlFor="application-since">In use since</Label>
+            <Label htmlFor="inventory-since">In use since</Label>
             <Input
-              id="application-since"
+              id="inventory-since"
               type="date"
               className="w-fit"
               min={EARLIEST_DATE}
@@ -203,21 +255,21 @@ export function ApplicationDialog({
             </label>
           </div>
         </form>
-        {failure ? <StatusBanner variant="error" message={failure} /> : null}
+        <Refusal reason={failure} />
         <DialogFooter>
           <Button variant="outline" disabled={saving} onClick={onClose}>
             Cancel
           </Button>
           <Button
             type="submit"
-            form="application-form"
+            form="inventory-form"
             disabled={saving || !facts.name.trim()}
           >
             {saving
               ? "Saving…"
-              : application
+              : entry
                 ? "Save changes"
-                : "Add application"}
+                : `Add ${noun}`}
           </Button>
         </DialogFooter>
       </DialogContent>

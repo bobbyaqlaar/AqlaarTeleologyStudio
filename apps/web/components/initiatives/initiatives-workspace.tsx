@@ -345,9 +345,10 @@ export function InitiativesWorkspace({
     setSaving(true);
     let reason: string | null = null;
     try {
-      const { id } = await inventoryService.add(engagementId, {
+      const { id } = await inventoryService.add(engagementId, "applications", {
         ...NOTHING_KNOWN,
         name,
+        platformIds: [],
       });
       await reloadInventory();
       setForm(

@@ -6,7 +6,7 @@ import {
   useTagging,
   type TagApplications,
 } from "@/components/inventory/application-picker";
-import { StatusBanner } from "@/components/shared/status-banner";
+import { Refusal } from "@/components/inventory/refusal";
 import { Badge } from "@/components/ui/badge";
 import { applicationName, type InventoryView } from "@/lib/inventory/inventory";
 
@@ -94,7 +94,7 @@ export function ApplicationTagPanel({
           onRetry={onRetry}
         />
       ) : null}
-      {failure ? <StatusBanner variant="error" message={failure} /> : null}
+      <Refusal reason={failure} />
     </section>
   );
 }

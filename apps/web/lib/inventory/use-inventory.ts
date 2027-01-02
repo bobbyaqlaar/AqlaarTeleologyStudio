@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { afterFailedRead, type InventoryView } from "@/lib/inventory/inventory";
 import { inventoryService } from "@/lib/services/inventory-service";
 
-/** This client's applications, read again when the window gets the focus. */
+/** This client's applications and platforms, read again when the window gets the focus. */
 export function useInventory(engagementId: string): {
   inventory: InventoryView;
   reloadInventory: () => Promise<void>;

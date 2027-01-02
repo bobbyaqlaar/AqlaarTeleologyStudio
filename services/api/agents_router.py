@@ -38,6 +38,7 @@ from bpmn_utils import extract_tasks
 from db import get_session, now_iso
 from db_models import (
     AgentScheduleRow,
+    ApplicationRow,
     CommentRow,
     EngagementRow,
     InitiativeRow,
@@ -50,7 +51,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException
 from membership import gate_engagement_access
 from fuseki_client import FusekiClient
 from fuseki_safe import fetch_graph_or_empty
-from inventory_store import applications, suggestions, with_names
+from inventory_store import entries, suggestions, with_names
 from initiative_draft import deterministic_initiatives, normalize_initiative_item
 from llm import LlmUnavailable, generate_json
 from models import RunDueResponseModel, RunDueResultModel
@@ -1035,7 +1036,7 @@ async def _run_draft_process_tags(
                 )
             tasks = extract_tasks(state.bpmn_xml)
             element_meta = dict(state.element_meta or {})
-            owned = applications(session, engagement_id)
+            owned = entries(session, ApplicationRow, engagement_id)
             # Ids and names only: an owner can be a person.
             own = {row.id: row.name for row in owned}
             suggested = {vendor.id: vendor.name for vendor in suggestions(owned)}

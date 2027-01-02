@@ -3,7 +3,7 @@
 import { X } from "lucide-react";
 import { useRef, useState } from "react";
 import { ApplicationPicker } from "@/components/inventory/application-picker";
-import { StatusBanner } from "@/components/shared/status-banner";
+import { Refusal } from "@/components/inventory/refusal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -133,7 +133,7 @@ export function InitiativeApplications({
         A name you type under “Another application…” joins the client&apos;s list
         at once, also if you discard this form.
       </p>
-      {failure ? <StatusBanner variant="error" message={failure} /> : null}
+      <Refusal reason={failure} />
     </fieldset>
   );
 }

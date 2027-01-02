@@ -167,21 +167,26 @@ Creating an engagement adds only you. Only consultants can create one.
 - If someone else changed the same person meanwhile, your save is refused and shows what is stored now.
 - A change reaches someone with the app open on their next page, or when they return to the window.
 
-### 3.5 The client's applications
+### 3.5 The client's applications and platforms
 
-What the client runs today. Process steps and initiatives choose from this list.
+Two lists: the applications the client runs today, and the platforms they run on. Process steps and initiatives choose
+from the applications.
 
-1. Gear icon in the header → **Applications** → **Open applications**.
-2. **Add application** → only the name is needed. Add the owner (a function, a contact, or both), whether it was bought
+1. Gear icon in the header → **Applications and platforms** → **Open applications** or **Open platforms**. The two screens
+   work the same way, and each links to the other.
+2. **Add application** or **Add platform** → only the name is needed. Add the owner (a function, a contact, or both), whether it was bought
    or built, and the date it came into use when you know them. What you leave empty shows as *not known*.
 3. Nobody sure of the date? Tick **This date is approximate**: the list then shows the year only.
 4. **Edit** changes these facts. A new name shows on every step and initiative at once. **Remove** asks first and cannot be undone.
+5. To say what an application runs on, tick its platforms under **Runs on** when you add or edit it. Tick as many as you
+   need. With none ticked the list says *Platform not known*.
 
 - An application that a process step or an initiative names cannot be removed. The answer lists them: take it off them first. An accepted or dismissed initiative must go back to draft before you can change it.
-- Two applications of one client cannot have the same name.
-- A stakeholder reads the list, and can add to it only while tagging a step of their own function.
+- A platform that an application runs on cannot be removed. The answer lists the applications: untick it there first.
+- Two applications of one client cannot have the same name, and neither can two platforms. One product can be in both
+  lists: if steps run directly on ServiceNow, add it as an application too, and tick the platform under **Runs on**.
+- A stakeholder reads both lists, and can add an application only while tagging a step of their own function.
 - Vendors that were on steps before this list existed are in it already, with nothing known about them.
-- Platforms are not in the app yet.
 
 ---
 

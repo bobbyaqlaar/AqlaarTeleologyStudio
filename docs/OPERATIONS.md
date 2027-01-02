@@ -361,6 +361,10 @@ client's own application by its id (`app-…`). Upgrading again makes a new entr
 `initiatives.applications`: what every initiative replaces or changes is lost, so back up the database first.
 Upgrading again starts each one with an empty list.
 
+**Going back before `y190a9b0c1d2` (PB-108).** `alembic downgrade x180f8a9b0c1` drops the table `platforms` and the
+column `applications.platform_ids`: every platform, and what each application runs on, is lost, so back up the
+database first. Upgrading again starts with no platform.
+
 ### 5.3a Data models: storage, backup, restore (PB-155)
 
 Data models are in Fuseki's dataset `ots-tdb2`, on the volume `ots_fuseki-data`

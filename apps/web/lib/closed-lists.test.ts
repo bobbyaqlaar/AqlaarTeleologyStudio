@@ -68,7 +68,7 @@ test("every application an Ask question offers has its name on the button", () =
   const html = renderToStaticMarkup(
     createElement(AskAnswerControls, {
       prompt,
-      inventory: { kind: "ok", applications: [], suggestions },
+      inventory: { kind: "ok", applications: [], platforms: [], suggestions },
       busy: false,
       onAnswer: () => undefined,
     }),
